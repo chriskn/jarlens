@@ -1,0 +1,75 @@
+package com.jarlens.parser
+
+import com.jarlens.model.DependencyType
+import com.jarlens.model.Visibility
+
+data class ParsedClass(
+    val name: String, // Internal name: com/example/Foo
+    val superName: String?, // Internal name or null for Object
+    val interfaces: List<String>, // Internal names
+    val methods: List<ParsedMethod>,
+    val dependencies: Set<String>, // Internal names of referenced classes (for backward compat)
+    val typedDependencies: Map<String, DependencyType>, // Dependencies with their types
+    val innerClassInfo: InnerClassInfo?, // If this is an inner class
+    val isAbstract: Boolean = false, // True if class is abstract
+    val isInterface: Boolean = false, // True if this is an interface
+    val isEnum: Boolean = false, // True if this is an enum
+    val visibility: Visibility = Visibility.PUBLIC, // Class visibility (Phase 10: from ASM)
+    val fields: List<ParsedField> = emptyList(), // Fields in class (Phase 10: from ASM)
+    val enclosingClass: String? = null // Internal name of the enclosing class for local/anonymous classes
+)
+
+/**
+ * Complexity metrics captured during bytecode parsing.
+ */
+data class ComplexityMetrics(
+    val cyclomaticComplexity: Int = 1, // Decision points (starts at 1 for linear path)
+    val instructionCount: Int = 0, // Total bytecode instructions
+    val loopCount: Int = 0, // Loops (back edges grouped by loop header)
+    val maxLoopNestingDepth: Int = 0, // Deepest loop nesting (0 = no loops)
+    val maxStack: Int = 0, // JVM operand stack depth (expression complexity)
+    val maxLocals: Int = 0 // Local variable slots (this + params + locals)
+)
+
+data class ParsedMethod(
+    val name: String,
+    val descriptor: String,
+    val dependencies: Set<String>, // Internal names from method body
+    val methodCalls: List<MethodCallRecord> = emptyList(), // Method-level calls and field access
+    val selfFieldAccesses: Set<String> = emptySet(), // Field names accessed on own class (for LCOM4)
+    val visibility: Visibility = Visibility.PUBLIC, // Method visibility (Phase 10: from ASM)
+    val isSynthetic: Boolean = false, // True for synthetic or bridge methods (compiler-generated)
+    val complexity: ComplexityMetrics = ComplexityMetrics() // Complexity metrics (Phase 10)
+)
+
+/**
+ * Raw method call record captured during parsing.
+ * Uses internal class names (com/example/Foo) that will be converted later.
+ */
+data class MethodCallRecord(
+    val fromClass: String, // Internal name: com/example/Foo
+    val fromMethod: String, // Signature: "methodName(Ljava/lang/String;)V"
+    val toClass: String, // Internal name: com/example/Bar
+    val toMethod: String, // Signature: "targetMethod(I)I" or field name for field access
+    val type: DependencyType
+)
+
+/**
+ * Raw field record captured during bytecode parsing.
+ * Will be populated from ASM FieldVisitor in Phase 10.
+ */
+data class ParsedField(
+    val name: String, // Field name (e.g., "userId")
+    val descriptor: String, // JVM type descriptor (e.g., "Ljava/lang/String;")
+    val visibility: Visibility = Visibility.PUBLIC, // Field visibility (Phase 10: from ASM)
+    val isStatic: Boolean = false, // True if field is static
+    val isFinal: Boolean = false // True if field is final
+)
+
+data class InnerClassInfo(
+    val outerName: String?, // Null for local/anonymous
+    val innerName: String?, // Null for anonymous
+    val isAnonymous: Boolean,
+    val isLocal: Boolean,
+    val visibility: Visibility = Visibility.PUBLIC // Inner class visibility from InnerClasses attribute
+)

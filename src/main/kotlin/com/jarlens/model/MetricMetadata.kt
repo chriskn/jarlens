@@ -1,0 +1,605 @@
+package com.jarlens.model
+
+/**
+ * Categories for grouping related metrics.
+ */
+enum class MetricCategory {
+    SIZE,
+    COMPLEXITY,
+    COUPLING,
+    COHESION,
+    INHERITANCE,
+    DESIGN_QUALITY,
+    STRUCTURAL,
+    VISIBILITY
+}
+
+/**
+ * Levels at which metrics can be measured.
+ */
+enum class MetricLevel {
+    METHOD,
+    CLASS,
+    PACKAGE
+}
+
+/**
+ * Thresholds for color coding metrics in reports.
+ * @param high Values above this are colored red (high concern)
+ * @param medium Values above this are colored orange (medium concern)
+ * @param invertedScale If true, higher values are better (e.g., TCC)
+ */
+data class MetricThresholds(
+    val high: Double,
+    val medium: Double,
+    val invertedScale: Boolean = false
+)
+
+/**
+ * Centralized metadata for all metrics in JarLens.
+ * Single source of truth for metric names, descriptions, categories, and thresholds.
+ */
+@Suppress("LongParameterList")
+enum class MetricMetadata(
+    val id: String,
+    val displayName: String,
+    val description: String,
+    val categories: Set<MetricCategory>,
+    val levels: Set<MetricLevel>,
+    val csvHeader: String,
+    val thresholds: MetricThresholds? = null
+) {
+    // ===== METHOD-LEVEL METRICS =====
+
+    INSTRUCTION_COUNT(
+        id = "instructionCount",
+        displayName = "Instructions",
+        description = "Bytecode instruction count (direct measure of implementation size)",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Instructions"
+    ),
+
+    PARAMETER_COUNT(
+        id = "parameterCount",
+        displayName = "Params",
+        description = "Parameter count (>5 = potential code smell)",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Parameters",
+        thresholds = MetricThresholds(high = 5.0, medium = 3.0)
+    ),
+
+    CYCLOMATIC_COMPLEXITY(
+        id = "cyclomaticComplexity",
+        displayName = "CC",
+        description = "Cyclomatic complexity: decision points in control flow (McCabe). >10 = high complexity",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Cyclomatic Complexity",
+        thresholds = MetricThresholds(high = 10.0, medium = 5.0)
+    ),
+
+    LOOP_COUNT(
+        id = "loopCount",
+        displayName = "Loops",
+        description = "Number of loops in the method (backward jumps grouped by loop header)",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Loops"
+    ),
+
+    MAX_LOOP_NESTING_DEPTH(
+        id = "maxLoopNestingDepth",
+        displayName = "Max Loop Nesting",
+        description = "Deepest loop nesting in the method (0 = no loops, 2 = loop inside a loop)",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Max Loop Nesting"
+    ),
+
+    MAX_STACK(
+        id = "maxStack",
+        displayName = "Max Stack",
+        description = "JVM operand stack depth: peak expression complexity. " +
+            "Deeply chained calls or complex arithmetic push this up.",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Max Stack"
+    ),
+
+    MAX_LOCALS(
+        id = "maxLocals",
+        displayName = "Max Locals",
+        description = "Local variable slots: this + parameters + local variables. " +
+            "Measures state complexity of a method.",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Max Locals"
+    ),
+
+    FAN_IN(
+        id = "fanIn",
+        displayName = "Fan-In",
+        description = "Number of methods calling this method",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Fan-In"
+    ),
+
+    FAN_OUT(
+        id = "fanOut",
+        displayName = "Fan-Out",
+        description = "Number of methods called by this method",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Fan-Out"
+    ),
+
+    COUPLING_FACTOR(
+        id = "couplingFactor",
+        displayName = "Coupling",
+        description = "Method coupling factor (Fan-In + Fan-Out)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Coupling"
+    ),
+
+    METHOD_VISIBILITY(
+        id = "methodVisibility",
+        displayName = "Visibility",
+        description = "Method visibility (public, protected, package-private, private)",
+        categories = setOf(MetricCategory.VISIBILITY),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Visibility"
+    ),
+
+    // ===== CLASS-LEVEL METRICS =====
+
+    METHOD_COUNT(
+        id = "methodCount",
+        displayName = "Methods",
+        description = "Total number of methods in class",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Method Count"
+    ),
+
+    PUBLIC_METHOD_COUNT(
+        id = "publicMethodCount",
+        displayName = "Public",
+        description = "Number of public methods",
+        categories = setOf(MetricCategory.SIZE, MetricCategory.VISIBILITY),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Public Methods"
+    ),
+
+    NON_PRIVATE_METHOD_COUNT(
+        id = "nonPrivateMethodCount",
+        displayName = "Non-Private",
+        description = "Non-Private Methods: Methods accessible outside this class " +
+            "(public + protected + package-private, excludes private methods)",
+        categories = setOf(MetricCategory.SIZE, MetricCategory.VISIBILITY),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Non-Private Methods"
+    ),
+
+    TOTAL_INSTRUCTION_COUNT_CLASS(
+        id = "totalInstructionCountClass",
+        displayName = "Instructions",
+        description = "Total bytecode instructions (direct measure of implementation size)",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Instructions"
+    ),
+
+    MAX_STACK_CLASS(
+        id = "maxMethodStack",
+        displayName = "Max Stack",
+        description = "Peak JVM operand stack depth across all methods (expression complexity hotspot)",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Max Stack"
+    ),
+
+    MAX_LOCALS_CLASS(
+        id = "maxMethodLocals",
+        displayName = "Max Locals",
+        description = "Maximum local variable slots in any method (this + parameters + locals)",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Max Locals"
+    ),
+
+    AVG_METHOD_PARAMETER_COUNT(
+        id = "avgMethodParameterCount",
+        displayName = "Avg Params",
+        description = "Average parameter count per method",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Avg Params"
+    ),
+
+    MAX_METHOD_PARAMETER_COUNT(
+        id = "maxMethodParameterCount",
+        displayName = "Max Params",
+        description = "Maximum parameter count (>5 = potential code smell)",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Max Params",
+        thresholds = MetricThresholds(high = 5.0, medium = 3.0)
+    ),
+
+    WEIGHTED_METHODS_PER_CLASS(
+        id = "weightedMethodsPerClass",
+        displayName = "WMC",
+        description = "WMC: Weighted Methods per Class (sum of cyclomatic complexity). " +
+            ">50 = high complexity",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "WMC",
+        thresholds = MetricThresholds(high = 50.0, medium = 20.0)
+    ),
+
+    AVG_METHOD_COMPLEXITY(
+        id = "avgMethodComplexity",
+        displayName = "Avg CC",
+        description = "Avg CC: Average cyclomatic complexity per method. " +
+            ">10 = high complexity",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Avg Method CC",
+        thresholds = MetricThresholds(high = 10.0, medium = 5.0)
+    ),
+
+    MAX_METHOD_COMPLEXITY(
+        id = "maxMethodComplexity",
+        displayName = "Max CC",
+        description = "Max CC: Maximum cyclomatic complexity in class. " +
+            ">10 = high complexity",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Max Method CC",
+        thresholds = MetricThresholds(high = 10.0, medium = 5.0)
+    ),
+
+    INTERNAL_COUPLING(
+        id = "internalCoupling",
+        displayName = "Int. Coupling",
+        description = "Int. Coupling: Number of method-to-method calls within this class " +
+            "(internal method dependencies)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Internal Coupling"
+    ),
+
+    AFFERENT_COUPLING_CLASS(
+        id = "afferentCouplingClass",
+        displayName = "Ca",
+        description = "Afferent Coupling: Number of classes that depend on this class " +
+            "(incoming dependencies)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Afferent Coupling"
+    ),
+
+    EFFERENT_COUPLING_CLASS(
+        id = "efferentCouplingClass",
+        displayName = "Ce",
+        description = "Efferent Coupling: Number of classes this class depends on " +
+            "(outgoing dependencies)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Efferent Coupling"
+    ),
+
+    TOTAL_COUPLING_CLASS(
+        id = "totalCouplingClass",
+        displayName = "Coupling",
+        description = "Total Coupling: Ca + Ce (total number of dependencies)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Coupling"
+    ),
+
+    INSTABILITY_CLASS(
+        id = "instabilityClass",
+        displayName = "Instability",
+        description = "Instability: Ce / (Ca + Ce). Range 0-1. " +
+            "0 = stable (max incoming), 1 = unstable (max outgoing)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Instability"
+    ),
+
+    COUPLING_BETWEEN_OBJECTS(
+        id = "couplingBetweenObjects",
+        displayName = "CBO",
+        description = "Coupling Between Objects (1-4 good, 5-9 acceptable, >9 high)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "CBO",
+        thresholds = MetricThresholds(high = 9.0, medium = 4.0)
+    ),
+
+    RESPONSE_FOR_CLASS(
+        id = "responseForClass",
+        displayName = "RFC",
+        description = "Response For Class (<20 simple, 20-100 moderate, >100 complex)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "RFC",
+        thresholds = MetricThresholds(high = 100.0, medium = 20.0)
+    ),
+
+    LCOM4(
+        id = "lcom4",
+        displayName = "LCOM4",
+        description = "LCOM4: Lack of Cohesion (connected components). " +
+            "1 = cohesive, >1 = should split class",
+        categories = setOf(MetricCategory.COHESION),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "LCOM4",
+        thresholds = MetricThresholds(high = 3.0, medium = 1.0)
+    ),
+
+    TIGHT_CLASS_COHESION(
+        id = "tightClassCohesion",
+        displayName = "TCC",
+        description = "Tight Class Cohesion (0.0-1.0, higher = more cohesive). " +
+            "Share of method pairs using a common instance field. " +
+            "N/A without instance fields or with fewer than 2 methods",
+        categories = setOf(MetricCategory.COHESION),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "TCC",
+        thresholds = MetricThresholds(high = 0.2, medium = 0.5, invertedScale = true)
+    ),
+
+    DEPTH_OF_INHERITANCE(
+        id = "depthOfInheritance",
+        displayName = "DIT",
+        description = "Depth of Inheritance Tree: Maximum length from this class to root of hierarchy. " +
+            "Sweet spot: 2-5. Too deep (>5) = fragile, too shallow (0-1) = potential duplication",
+        categories = setOf(MetricCategory.INHERITANCE),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "DIT"
+    ),
+
+    NUMBER_OF_CHILDREN(
+        id = "numberOfChildren",
+        displayName = "NOC",
+        description = "Number of Children: Count of direct subclasses. " +
+            "High value indicates widely reused class - changes affect many subclasses",
+        categories = setOf(MetricCategory.INHERITANCE),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "NOC"
+    ),
+
+    CLASS_CYCLE_COUNT(
+        id = "classCycleCount",
+        displayName = "Cycles",
+        description = "Cycles: Number of dependency cycles this class participates in. " +
+            "Hover over the number to see which cycles. Zero is ideal.",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Cycles"
+    ),
+
+    // ===== PACKAGE-LEVEL METRICS =====
+
+    CLASS_COUNT(
+        id = "classCount",
+        displayName = "Classes",
+        description = "Total number of classes in package",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Classes"
+    ),
+
+    PUBLIC_CLASS_COUNT(
+        id = "publicClassCount",
+        displayName = "Public",
+        description = "Number of public classes",
+        categories = setOf(MetricCategory.SIZE, MetricCategory.VISIBILITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Public Classes"
+    ),
+
+    NON_PRIVATE_CLASS_COUNT(
+        id = "nonPrivateClassCount",
+        displayName = "Non-Private",
+        description = "Non-Private Classes: Classes accessible outside their declaring class " +
+            "(public + protected + package-private, excludes private nested classes)",
+        categories = setOf(MetricCategory.SIZE, MetricCategory.VISIBILITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Non-Private Classes"
+    ),
+
+    TOTAL_INSTRUCTION_COUNT_PKG(
+        id = "totalInstructionCountPkg",
+        displayName = "Total Inst",
+        description = "Total Instructions: Sum of bytecode instructions across all classes " +
+            "in package",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Total Instructions"
+    ),
+
+    AVG_INSTRUCTION_COUNT_PKG(
+        id = "avgInstructionCountPkg",
+        displayName = "Avg Inst",
+        description = "Avg Instructions: Average bytecode instruction count per class " +
+            "in package",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Avg Instructions"
+    ),
+
+    MAX_INSTRUCTION_COUNT_PKG(
+        id = "maxInstructionCountPkg",
+        displayName = "Max Inst",
+        description = "Max Instructions: Maximum bytecode instruction count in any class " +
+            "in package",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Max Instructions"
+    ),
+
+    AVG_CLASS_WMC(
+        id = "avgClassWmc",
+        displayName = "Avg WMC",
+        description = "Avg WMC: Average Weighted Methods per Class (sum of cyclomatic complexity) " +
+            "across package. >50 indicates high complexity",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Avg WMC",
+        thresholds = MetricThresholds(high = 50.0, medium = 20.0)
+    ),
+
+    MAX_CLASS_WMC(
+        id = "maxClassWmc",
+        displayName = "Max WMC",
+        description = "Max WMC: Maximum Weighted Methods per Class in package. " +
+            ">50 indicates high complexity",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Max WMC",
+        thresholds = MetricThresholds(high = 50.0, medium = 20.0)
+    ),
+
+    AVG_LCOM4(
+        id = "avgLcom4",
+        displayName = "Avg LCOM4",
+        description = "Avg LCOM4: Average Lack of Cohesion (connected components). " +
+            "1=cohesive, >1=should split class",
+        categories = setOf(MetricCategory.COHESION),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Avg LCOM4",
+        thresholds = MetricThresholds(high = 3.0, medium = 1.0)
+    ),
+
+    MAX_METHOD_CC_PKG(
+        id = "maxMethodCcPkg",
+        displayName = "Max Method CC",
+        description = "Max Method CC: Highest cyclomatic complexity of any method in package. " +
+            ">10 indicates high complexity",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Max Method CC",
+        thresholds = MetricThresholds(high = 10.0, medium = 5.0)
+    ),
+
+    INTERNAL_DEPENDENCIES(
+        id = "internalDependencies",
+        displayName = "Int. Coupling",
+        description = "Int. Coupling: Number of dependency relationships between classes " +
+            "within this package (intra-package dependencies)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Internal"
+    ),
+
+    RELATIONAL_COHESION(
+        id = "relationalCohesion",
+        displayName = "Cohesion",
+        description = "Cohesion: H = (R + 1) / N where R = Int. Coupling, N = Classes. " +
+            "Recommended: 1.5-4.0. Low (<1.5) = weak cohesion, High (>4.0) = over-coupling",
+        categories = setOf(MetricCategory.COHESION),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Cohesion"
+    ),
+
+    AFFERENT_COUPLING_PKG(
+        id = "afferentCouplingPkg",
+        displayName = "Ca",
+        description = "Ca: Afferent coupling - number of inter-package class dependencies " +
+            "coming into this package (sum of incoming edge labels in graph)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Ca"
+    ),
+
+    EFFERENT_COUPLING_PKG(
+        id = "efferentCouplingPkg",
+        displayName = "Ce",
+        description = "Ce: Efferent coupling - number of inter-package class dependencies " +
+            "going out of this package (sum of outgoing edge labels in graph)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Ce"
+    ),
+
+    TOTAL_COUPLING_PKG(
+        id = "totalCouplingPkg",
+        displayName = "Coupling",
+        description = "Coupling: Total inter-package coupling (Ca + Ce)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Coupling"
+    ),
+
+    INSTABILITY_PKG(
+        id = "instabilityPkg",
+        displayName = "Instability",
+        description = "Instability: I = Ce / (Ca + Ce). " +
+            "Range: 0.0 (stable, max incoming) to 1.0 (unstable, max outgoing)",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Instability"
+    ),
+
+    ABSTRACTNESS(
+        id = "abstractness",
+        displayName = "Abstractness",
+        description = "Abstractness: A = (Abstract Classes + Interfaces) / Total Classes. " +
+            "Range: 0.0 (fully concrete) to 1.0 (fully abstract)",
+        categories = setOf(MetricCategory.DESIGN_QUALITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Abstractness"
+    ),
+
+    DISTANCE(
+        id = "distance",
+        displayName = "Distance",
+        description = "Distance from Main Sequence: D = |Abstractness + Instability - 1|. " +
+            "Measures balance between abstraction and stability. " +
+            "Range: 0.0 (ideal balance) to 1.0 (problematic). " +
+            "Low values are good for application/service layers. " +
+            "High values indicate either 'Zone of Pain' (concrete + stable = rigid, hard to change) " +
+            "or 'Zone of Uselessness' (abstract + unstable = no implementations). " +
+            "Note: High D is acceptable for foundation packages like DTOs, models, and utilities " +
+            "which are intentionally concrete and stable.",
+        categories = setOf(MetricCategory.DESIGN_QUALITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Distance"
+    ),
+
+    PKG_CYCLE_COUNT(
+        id = "pkgCycleCount",
+        displayName = "Cycles",
+        description = "Cycles: Number of dependency cycles this package participates in. " +
+            "Hover over the number to see which cycles. Zero is ideal.",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Cycles"
+    );
+
+    companion object {
+        /**
+         * Find metric by ID.
+         */
+        fun findById(id: String): MetricMetadata? = values().find { it.id == id }
+
+        /**
+         * Get all metrics for a specific level.
+         */
+        fun forLevel(level: MetricLevel): List<MetricMetadata> =
+            values().filter { level in it.levels }
+
+        /**
+         * Get all metrics in a category.
+         */
+        fun forCategory(category: MetricCategory): List<MetricMetadata> =
+            values().filter { category in it.categories }
+    }
+}

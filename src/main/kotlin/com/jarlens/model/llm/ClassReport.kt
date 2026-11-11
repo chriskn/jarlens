@@ -1,0 +1,50 @@
+package com.jarlens.model.llm
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Detailed report for a single class.
+ */
+@Serializable
+data class ClassReport(
+    val name: String,
+    val type: ClassType,
+    val visibility: String,
+    val metrics: ClassMetrics,
+    val violations: List<Violation>,
+    val methods: List<MethodReport>
+)
+
+/**
+ * Type of class.
+ */
+@Serializable
+enum class ClassType { CLASS, INTERFACE, ABSTRACT_CLASS, ENUM }
+
+/**
+ * Metrics for a class.
+ * Nullable fields represent metrics that may be undefined (e.g., instability when no coupling exists).
+ */
+@Serializable
+data class ClassMetrics(
+    val wmc: Int,
+    val lcom4: Int,
+    val cbo: Int,
+    val rfc: Int,
+    val methodCount: Int,
+    val publicMethodCount: Int,
+    val afferentCoupling: Int,
+    val efferentCoupling: Int,
+    val internalCoupling: Int,
+    val instability: Double?, // Null when Ca + Ce = 0
+    val tcc: Double?, // null if undefined (no instance fields or fewer than 2 methods)
+    val averageMethodComplexity: Double,
+    val maxMethodComplexity: Int,
+    val averageMethodParameterCount: Double,
+    val maxMethodParameterCount: Int,
+    val totalInstructionCount: Int,
+    val dit: Int,
+    val noc: Int,
+    val maxMethodStack: Int,
+    val maxMethodLocals: Int
+)

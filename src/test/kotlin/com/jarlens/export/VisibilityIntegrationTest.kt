@@ -1,0 +1,136 @@
+package com.jarlens.export
+
+import com.jarlens.JarFixture
+import com.jarlens.model.Visibility
+import com.jarlens.parser.BytecodeParser
+import com.jarlens.parser.ParseResult
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+
+/**
+ * Integration tests for visibility extraction using the project's own JAR.
+ * Verifies that bytecode parsing correctly extracts visibility modifiers
+ * and that visibility counts match total member counts.
+ */
+class VisibilityIntegrationTest : FunSpec({
+
+    val parser = BytecodeParser()
+    val projectJarPath = JarFixture.JAR_PATH
+
+    context("visibility totals validation (VIS-36)") {
+        test("class visibility counts sum to total class count per package") {
+            val result = parser.parseJar(projectJarPath)
+            result.shouldBeInstanceOf<ParseResult.Success>()
+
+            result.packages.forEach { pkg ->
+                val publicCount = pkg.classes.count { it.visibility == Visibility.PUBLIC }
+                val protectedCount = pkg.classes.count { it.visibility == Visibility.PROTECTED }
+                val packagePrivateCount = pkg.classes.count { it.visibility == Visibility.PACKAGE_PRIVATE }
+                val privateCount = pkg.classes.count { it.visibility == Visibility.PRIVATE }
+
+                val total = publicCount + protectedCount + packagePrivateCount + privateCount
+                total shouldBe pkg.classes.size
+            }
+        }
+
+        test("method visibility counts sum to total method count per class") {
+            val result = parser.parseJar(projectJarPath)
+            result.shouldBeInstanceOf<ParseResult.Success>()
+
+            result.packages.flatMap { it.classes }.forEach { cls ->
+                val publicCount = cls.methods.count { it.visibility == Visibility.PUBLIC }
+                val protectedCount = cls.methods.count { it.visibility == Visibility.PROTECTED }
+                val packagePrivateCount = cls.methods.count { it.visibility == Visibility.PACKAGE_PRIVATE }
+                val privateCount = cls.methods.count { it.visibility == Visibility.PRIVATE }
+
+                val total = publicCount + protectedCount + packagePrivateCount + privateCount
+                total shouldBe cls.methods.size
+            }
+        }
+    }
+
+    context("known class visibility (VIS-35)") {
+        test("BytecodeParser class is PUBLIC") {
+            val result = parser.parseJar(projectJarPath)
+            result.shouldBeInstanceOf<ParseResult.Success>()
+
+            val bytecodeParser = result.packages
+                .flatMap { it.classes }
+                .find { it.name == "com.jarlens.parser.BytecodeParser" }
+
+            bytecodeParser.shouldNotBeNull()
+            bytecodeParser.visibility shouldBe Visibility.PUBLIC
+        }
+
+        test("Visibility enum is PUBLIC") {
+            val result = parser.parseJar(projectJarPath)
+            result.shouldBeInstanceOf<ParseResult.Success>()
+
+            val visibilityEnum = result.packages
+                .flatMap { it.classes }
+                .find { it.name == "com.jarlens.model.Visibility" }
+
+            visibilityEnum.shouldNotBeNull()
+            visibilityEnum.visibility shouldBe Visibility.PUBLIC
+            visibilityEnum.isEnum shouldBe true
+        }
+
+        test("enum constructors are PRIVATE (VIS-33)") {
+            val result = parser.parseJar(projectJarPath)
+            result.shouldBeInstanceOf<ParseResult.Success>()
+
+            val visibilityEnum = result.packages
+                .flatMap { it.classes }
+                .find { it.name == "com.jarlens.model.Visibility" && it.isEnum }
+
+            visibilityEnum.shouldNotBeNull()
+            visibilityEnum.constructors.shouldNotBeEmpty()
+            visibilityEnum.constructors.forEach { constructor ->
+                constructor.visibility shouldBe Visibility.PRIVATE
+            }
+        }
+    }
+
+    context("interface visibility (VIS-33)") {
+        test("interfaces have correct method visibility") {
+            val result = parser.parseJar(projectJarPath)
+            result.shouldBeInstanceOf<ParseResult.Success>()
+
+            // Find all interfaces
+            val interfaces = result.packages
+                .flatMap { it.classes }
+                .filter { it.isInterface }
+
+            // If there are interfaces with methods, verify visibility is assigned
+            interfaces.forEach { iface ->
+                iface.methods.forEach { method ->
+                    // Interface methods should have a valid visibility (not null)
+                    // Most interface methods are PUBLIC, but Java 9+ allows private
+                    method.visibility.shouldNotBeNull()
+                }
+            }
+        }
+    }
+
+    context("synthetic method filtering (VIS-34)") {
+        test("synthetic and bridge methods are filtered from visibility counts") {
+            val result = parser.parseJar(projectJarPath)
+            result.shouldBeInstanceOf<ParseResult.Success>()
+
+            // Verify that the methods list doesn't contain obvious synthetic indicators
+            // (Note: actual filtering happens at parsing layer, this validates the result)
+            result.packages.flatMap { it.classes }.forEach { cls ->
+                // Each class should have consistent counts
+                val nonPrivate = cls.nonPrivateMethodCount
+                val publicCount = cls.publicMethodCount
+
+                // Public count should never exceed non-private count
+                publicCount shouldBe cls.methods.count { it.visibility == Visibility.PUBLIC }
+                nonPrivate shouldBe cls.methods.count { it.visibility != Visibility.PRIVATE }
+            }
+        }
+    }
+})

@@ -1,0 +1,228 @@
+package com.jarlens.parser
+
+import com.jarlens.model.DependencyType
+import com.jarlens.model.priority
+
+/**
+ * Merges nested/inner classes with their parent classes.
+ *
+ * Companion objects, compiler-generated classes ($WhenMappings, $$serializer),
+ * and other nested classes are merged into their logical parent class.
+ * Dependencies are rewritten so that A$B -> X$Y becomes A -> X.
+ */
+object ClassMerger {
+    /**
+     * Merges anonymous, lambda and local classes into the class that encloses them.
+     * They are implementation details and are always merged, regardless of user preference
+     * for named nested classes.
+     *
+     * The merge target is the nearest enclosing class that is itself neither anonymous nor local
+     * (e.g. `A$B$1` merges into `A$B`, not into `A`). Only references to the merged classes are
+     * rewritten; dependencies on named nested classes keep their identity.
+     *
+     * @param classes List of parsed classes, may include anonymous and local classes
+     * @return List with anonymous and local classes merged into their enclosing classes
+     */
+    fun mergeAnonymousClasses(classes: List<ParsedClass>): List<ParsedClass> {
+        val embedded = classes.filter { it.isAnonymousOrLocal() }
+        if (embedded.isEmpty()) {
+            return classes
+        }
+
+        val byName = classes.associateBy { it.name }
+        val mergeTargets = embedded.associate { it.name to resolveHost(it, byName) }
+
+        return classes
+            .groupBy { mergeTargets[it.name] ?: it.name }
+            .map { (hostName, group) ->
+                if (group.size == 1 && group.single().name == hostName) {
+                    group.single()
+                } else {
+                    mergeIntoHost(hostName, group, mergeTargets)
+                }
+            }
+    }
+
+    private fun ParsedClass.isAnonymousOrLocal(): Boolean =
+        innerClassInfo?.isAnonymous == true || innerClassInfo?.isLocal == true
+
+    /**
+     * Follows the enclosing-class chain until it reaches a class that is neither anonymous nor local.
+     * Returns the last known enclosing name if the chain leaves the JAR.
+     */
+    private fun resolveHost(cls: ParsedClass, byName: Map<String, ParsedClass>): String {
+        var current = cls
+        val visited = mutableSetOf<String>()
+        while (current.isAnonymousOrLocal() && visited.add(current.name)) {
+            val enclosing = current.enclosingClass
+                ?: current.innerClassInfo?.outerName
+                ?: current.name.substringBeforeLast('$')
+            current = byName[enclosing] ?: return enclosing
+        }
+        return current.name
+    }
+
+    /**
+     * Merges anonymous/local classes into their host. The host keeps its identity; if the host
+     * is not in the JAR, the first class of the group is renamed to the host name.
+     */
+    private fun mergeIntoHost(
+        hostName: String,
+        group: List<ParsedClass>,
+        mergeTargets: Map<String, String>
+    ): ParsedClass {
+        val host = group.find { it.name == hostName } ?: group.first()
+        val embedded = group.filter { it !== host }
+
+        return host.copy(
+            name = hostName,
+            methods = rewriteMethodCalls(host.methods + embedded.flatMap { it.methods }, mergeTargets),
+            fields = host.fields + embedded.flatMap { it.fields },
+            dependencies = mergeDependencies(group, mergeTargets),
+            typedDependencies = mergeTypedDependencies(group, mergeTargets)
+        )
+    }
+
+    /**
+     * Merges nested classes into their parent classes.
+     *
+     * @param classes List of parsed classes, may include nested classes like A$B
+     * @return List of merged classes where nested classes are combined with parents
+     */
+    fun mergeNestedClasses(classes: List<ParsedClass>): List<ParsedClass> {
+        // Build parent mapping: "A$B$C" -> "A"
+        val parentMap = buildParentMap(classes)
+
+        // Group classes by root parent
+        val grouped = classes.groupBy { parentMap[it.name] ?: it.name }
+
+        // For each group, merge if needed
+        return grouped.values.map { group ->
+            if (group.size == 1) {
+                group.first()
+            } else {
+                mergeClassGroup(group, parentMap)
+            }
+        }
+    }
+
+    /**
+     * Builds a map from nested class names to their parent class names.
+     *
+     * Examples:
+     * - "com/example/A$B" -> "com/example/A"
+     * - "com/example/A$B$C" -> "com/example/A"
+     * - "com/example/A" -> "com/example/A"
+     */
+    private fun buildParentMap(classes: List<ParsedClass>): Map<String, String> {
+        return classes.associate { cls ->
+            val parentName = if (cls.name.contains('$')) {
+                cls.name.substringBefore('$')
+            } else {
+                cls.name
+            }
+            cls.name to parentName
+        }
+    }
+
+    /**
+     * Merges a group of classes that share the same parent.
+     *
+     * @param group List of classes where one is the parent and others are nested
+     * @param parentMap Mapping from any class name to its parent name
+     * @return Merged class with all methods, fields, and rewritten dependencies
+     */
+    private fun mergeClassGroup(
+        group: List<ParsedClass>,
+        parentMap: Map<String, String>
+    ): ParsedClass {
+        // Find the parent (class without $) or use first nested class as base
+        val parent = group.firstOrNull { !it.name.contains('$') } ?: group.first()
+        val nested = group.filter { it.name != parent.name }
+
+        // Merge methods from all classes with rewritten method calls
+        val allMethods = (parent.methods + nested.flatMap { it.methods })
+            .let { rewriteMethodCalls(it, parentMap) }
+
+        // Merge fields from all classes
+        val allFields = parent.fields + nested.flatMap { it.fields }
+
+        // Merge dependencies with rewriting
+        val mergedDependencies = mergeDependencies(group, parentMap)
+        val mergedTypedDependencies = mergeTypedDependencies(group, parentMap)
+
+        return parent.copy(
+            name = parentMap[parent.name] ?: parent.name, // Ensure parent name even if using nested as base
+            methods = allMethods,
+            fields = allFields,
+            dependencies = mergedDependencies,
+            typedDependencies = mergedTypedDependencies
+        )
+    }
+
+    /**
+     * Merges dependencies from all classes in the group, rewrites them to parent names, and deduplicates.
+     *
+     * Example: A$B depends on X$Y becomes A depends on X
+     */
+    private fun mergeDependencies(
+        group: List<ParsedClass>,
+        parentMap: Map<String, String>
+    ): Set<String> {
+        return group.flatMap { cls ->
+            cls.dependencies.map { dep ->
+                // Rewrite: A$B -> A, X$Y -> X
+                parentMap[dep] ?: dep
+            }
+        }.toSet() // Auto-deduplicates
+    }
+
+    /**
+     * Merges typed dependencies from all classes in the group.
+     * When multiple dependency types exist for the same target, keeps the highest priority.
+     *
+     * Example: If A$B -> X (DEPENDENCY) and A$C -> X (INHERITANCE),
+     * result is A -> X (INHERITANCE) because it has higher priority.
+     */
+    private fun mergeTypedDependencies(
+        group: List<ParsedClass>,
+        parentMap: Map<String, String>
+    ): Map<String, DependencyType> {
+        val allDeps = mutableMapOf<String, DependencyType>()
+
+        group.forEach { cls ->
+            cls.typedDependencies.forEach { (dep, type) ->
+                val rewritten = parentMap[dep] ?: dep
+                val current = allDeps[rewritten]
+
+                // Keep highest priority type
+                if (current == null || type.priority > current.priority) {
+                    allDeps[rewritten] = type
+                }
+            }
+        }
+
+        return allDeps
+    }
+
+    /**
+     * Rewrites method calls to use parent class names instead of nested class names.
+     *
+     * Example: Method in A$B calls method in X$Y becomes method in A calls method in X
+     */
+    private fun rewriteMethodCalls(
+        methods: List<ParsedMethod>,
+        parentMap: Map<String, String>
+    ): List<ParsedMethod> {
+        return methods.map { method ->
+            method.copy(
+                methodCalls = method.methodCalls.map { call ->
+                    call.copy(
+                        fromClass = parentMap[call.fromClass] ?: call.fromClass,
+                        toClass = parentMap[call.toClass] ?: call.toClass
+                    )
+                }
+            )
+        }
+    }
+}

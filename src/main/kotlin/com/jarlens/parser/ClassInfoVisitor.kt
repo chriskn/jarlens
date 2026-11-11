@@ -1,0 +1,281 @@
+package com.jarlens.parser
+
+import com.jarlens.model.DependencyType
+import com.jarlens.model.Visibility
+import com.jarlens.model.priority
+import org.objectweb.asm.AnnotationVisitor
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
+
+class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
+
+    private var className: String = ""
+    private var superName: String? = null
+    private val interfaces = mutableListOf<String>()
+    private val methods = mutableListOf<ParsedMethod>()
+    private val classDependencies = mutableSetOf<String>()
+    private val classTypedDependencies = mutableMapOf<String, DependencyType>()
+    private var innerClassInfo: InnerClassInfo? = null
+    private var enclosingClass: String? = null
+    private val methodVisitors = mutableListOf<MethodInfo>()
+    private val parsedFields = mutableListOf<ParsedField>()
+    private var isAbstract: Boolean = false
+    private var isInterface: Boolean = false
+    private var isEnum: Boolean = false
+    private var classVisibility: Visibility = Visibility.PUBLIC
+
+    private data class MethodInfo(
+        val signature: String,
+        val visitor: DependencyVisitor,
+        val visibility: Visibility,
+        val isSynthetic: Boolean,
+        val isStatic: Boolean
+    )
+
+    override fun visit(
+        version: Int,
+        access: Int,
+        name: String,
+        signature: String?,
+        superName: String?,
+        interfaces: Array<String>?
+    ) {
+        this.className = name
+        this.superName = superName
+        this.isAbstract = (access and Opcodes.ACC_ABSTRACT) != 0
+        this.isInterface = (access and Opcodes.ACC_INTERFACE) != 0
+        this.isEnum = (access and Opcodes.ACC_ENUM) != 0
+        this.classVisibility = extractVisibility(access)
+
+        // Supertypes are inheritance; type arguments in the generic signature are plain dependencies
+        superName?.let { addClassDependency(it, DependencyType.INHERITANCE) }
+        interfaces?.forEach { addClassDependency(it, DependencyType.INHERITANCE) }
+        SignatureTypes.referencedClasses(signature).forEach { addClassDependency(it, DependencyType.DEPENDENCY) }
+        this.interfaces.addAll(interfaces ?: emptyArray())
+    }
+
+    // Visible and invisible (CLASS retention) annotations are both compile-time dependencies
+    override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+        addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
+        return null // Only need presence, not annotation values
+    }
+
+    override fun visitMethod(
+        access: Int,
+        name: String,
+        descriptor: String,
+        signature: String?,
+        exceptions: Array<String>?
+    ): MethodVisitor {
+        val methodSignature = "$name$descriptor"
+
+        // Check for synthetic/bridge methods (compiler-generated)
+        val isSynthetic = (access and Opcodes.ACC_SYNTHETIC) != 0
+        val isBridge = (access and Opcodes.ACC_BRIDGE) != 0
+        val isConstructor = name == "<init>"
+
+        // Extract visibility with enum constructor special handling
+        // Enum constructors must be private per JLS 8.9
+        val visibility = extractVisibility(
+            access = access,
+            isEnum = this.isEnum,
+            isConstructor = isConstructor
+        )
+
+        // The method's own signature: parameter, return, throws and generic types
+        val methodType = Type.getMethodType(descriptor)
+        (methodType.argumentTypes + methodType.returnType).forEach {
+            addClassTypeDependency(it, DependencyType.DEPENDENCY)
+        }
+        exceptions?.forEach { addClassDependency(it, DependencyType.DEPENDENCY) }
+        SignatureTypes.referencedClasses(signature).forEach { addClassDependency(it, DependencyType.DEPENDENCY) }
+
+        val isStatic = (access and Opcodes.ACC_STATIC) != 0
+        val methodVisitor = DependencyVisitor(className, methodSignature)
+        methodVisitors.add(
+            MethodInfo(
+                signature = methodSignature,
+                visitor = methodVisitor,
+                visibility = visibility,
+                isSynthetic = isSynthetic || isBridge,
+                isStatic = isStatic
+            )
+        )
+
+        return methodVisitor
+    }
+
+    override fun visitField(
+        access: Int,
+        name: String,
+        descriptor: String,
+        signature: String?,
+        value: Any?
+    ): FieldVisitor? {
+        // Filter out synthetic fields (e.g., $assertionsDisabled, enum's $VALUES)
+        val isSynthetic = (access and Opcodes.ACC_SYNTHETIC) != 0
+
+        if (!isSynthetic) {
+            parsedFields.add(
+                ParsedField(
+                    name = name,
+                    descriptor = descriptor,
+                    visibility = extractVisibility(access),
+                    isStatic = (access and Opcodes.ACC_STATIC) != 0,
+                    isFinal = (access and Opcodes.ACC_FINAL) != 0
+                )
+            )
+
+            // Field type and generic type arguments are COMPOSITION dependencies (has-a relationship)
+            addClassTypeDependency(Type.getType(descriptor), DependencyType.COMPOSITION)
+            SignatureTypes.referencedClasses(signature).forEach {
+                addClassDependency(it, DependencyType.COMPOSITION)
+            }
+            return fieldAnnotationVisitor
+        }
+
+        return null
+    }
+
+    // Records field annotations as ANNOTATION dependencies
+    private val fieldAnnotationVisitor = object : FieldVisitor(Opcodes.ASM9) {
+        override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+            addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
+            return null
+        }
+    }
+
+    /**
+     * Records a class-level dependency, keeping the highest-priority type per target.
+     * Priority: INHERITANCE > COMPOSITION > ANNOTATION > DEPENDENCY. Self-references are ignored.
+     */
+    private fun addClassDependency(internalName: String, type: DependencyType) {
+        if (internalName == className) return
+        classDependencies.add(internalName)
+        val currentType = classTypedDependencies[internalName]
+        if (currentType == null || type.priority > currentType.priority) {
+            classTypedDependencies[internalName] = type
+        }
+    }
+
+    /** Records the class referenced by a type (element type for arrays; primitives are ignored). */
+    private fun addClassTypeDependency(type: Type, depType: DependencyType) {
+        TypeConverter.extractInternalNames(type).forEach { addClassDependency(it, depType) }
+    }
+
+    // EnclosingMethod attribute: present for local and anonymous classes only
+    override fun visitOuterClass(owner: String, name: String?, descriptor: String?) {
+        enclosingClass = owner
+    }
+
+    override fun visitInnerClass(
+        name: String,
+        outerName: String?,
+        innerName: String?,
+        access: Int
+    ) {
+        // Only store info if this callback describes the current class
+        if (name == className) {
+            // Use THIS access parameter for inner class visibility
+            val innerVisibility = extractVisibility(access)
+
+            innerClassInfo = InnerClassInfo(
+                outerName = outerName,
+                innerName = innerName,
+                isAnonymous = innerName == null,
+                isLocal = outerName == null && innerName != null,
+                visibility = innerVisibility
+            )
+
+            // Override class visibility for inner classes
+            this.classVisibility = innerVisibility
+        }
+    }
+
+    fun toParseResult(): ParsedClass {
+        // Build methods list with their dependencies and visibility
+        val parsedMethods = methodVisitors.map { info ->
+            val methodName = info.signature.substringBefore('(')
+            val descriptor = info.signature.substring(methodName.length)
+            ParsedMethod(
+                name = methodName,
+                descriptor = descriptor,
+                dependencies = info.visitor.dependencies,
+                methodCalls = info.visitor.methodCalls,
+                selfFieldAccesses = info.visitor.selfFieldAccesses,
+                visibility = info.visibility,
+                isSynthetic = info.isSynthetic,
+                complexity = info.visitor.complexity
+            )
+        }
+
+        // Aggregate all dependencies (class-level + all methods)
+        val allDependencies = classDependencies.toMutableSet()
+        parsedMethods.forEach { allDependencies.addAll(it.dependencies) }
+
+        // Aggregate typed dependencies (class-level + all methods)
+        val allTypedDependencies = classTypedDependencies.toMutableMap()
+        methodVisitors.forEach { info ->
+            info.visitor.typedDependencies.forEach { (dep, type) ->
+                // Merge with priority: INHERITANCE > COMPOSITION > ANNOTATION > DEPENDENCY
+                val currentType = allTypedDependencies[dep]
+                if (currentType == null || type.priority > currentType.priority) {
+                    allTypedDependencies[dep] = type
+                }
+            }
+        }
+
+        return ParsedClass(
+            name = className,
+            superName = superName,
+            interfaces = interfaces,
+            methods = parsedMethods,
+            dependencies = allDependencies,
+            typedDependencies = allTypedDependencies,
+            innerClassInfo = innerClassInfo,
+            isAbstract = isAbstract,
+            isInterface = isInterface,
+            isEnum = isEnum,
+            visibility = classVisibility,
+            fields = parsedFields,
+            enclosingClass = enclosingClass
+        )
+    }
+
+    /**
+     * Extracts visibility from ASM access flags.
+     *
+     * @param access ASM access flags (bitwise OR of ACC_* constants)
+     * @param isEnum True if this is an enum class
+     * @param isConstructor True if this is a constructor method
+     * @return Visibility level extracted from flags
+     */
+    private fun extractVisibility(
+        access: Int,
+        isEnum: Boolean = false,
+        isConstructor: Boolean = false
+    ): Visibility {
+        // Special case: enum constructors are always private (JLS 8.9)
+        if (isEnum && isConstructor) {
+            return Visibility.PRIVATE
+        }
+
+        // Check visibility flags using bitwise AND
+        return when {
+            (access and Opcodes.ACC_PUBLIC) != 0 -> Visibility.PUBLIC
+            (access and Opcodes.ACC_PROTECTED) != 0 -> Visibility.PROTECTED
+            (access and Opcodes.ACC_PRIVATE) != 0 -> Visibility.PRIVATE
+            else -> Visibility.PACKAGE_PRIVATE // No visibility flag = package-private
+        }
+    }
+
+    private companion object {
+        const val INHERITANCE_PRIORITY = 4
+        const val COMPOSITION_PRIORITY = 3
+        const val ANNOTATION_PRIORITY = 2
+        const val DEPENDENCY_PRIORITY = 1
+    }
+}

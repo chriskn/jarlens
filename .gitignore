@@ -1,0 +1,158 @@
+###############################################################################
+# GRADLE BUILD SYSTEM
+###############################################################################
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+gradle-app.setting
+.gradletasknamecache
+
+###############################################################################
+# KOTLIN COMPILER
+###############################################################################
+.kotlin/
+*.kotlin_module
+*.kotlin_builtins
+
+###############################################################################
+# JAVA COMPILED OUTPUT
+###############################################################################
+*.class
+out/
+bin/
+
+###############################################################################
+# IDE - INTELLIJ IDEA
+###############################################################################
+.idea/
+*.iml
+*.ipr
+*.iws
+
+###############################################################################
+# IDE - VISUAL STUDIO CODE
+###############################################################################
+.vscode/
+*.code-workspace
+
+###############################################################################
+# OPERATING SYSTEMS
+###############################################################################
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+###############################################################################
+# PACKAGE FILES
+###############################################################################
+# JAR files (except gradle wrapper and static test fixture)
+*.jar
+!src/test/resources/jarlens.jar
+*.war
+*.nar
+*.ear
+
+# Archives
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+###############################################################################
+# LOGS AND TEMPORARY FILES
+###############################################################################
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+hs_err_pid*
+replay_pid*
+
+###############################################################################
+# TEST OUTPUT AND REPORTS
+###############################################################################
+# Custom test output directories
+test-*/
+test_*/
+**/test-output/
+
+# Reports directory (if generated outside build/)
+reports/
+
+# Coverage data
+*.exec
+
+###############################################################################
+# BUILD REPORTS (specific patterns, not global)
+###############################################################################
+# Detekt reports
+build/reports/detekt/
+
+# Jacoco reports
+build/reports/jacoco/
+
+# Test reports (already covered by build/ but listed for clarity)
+build/reports/tests/
+build/test-results/
+
+###############################################################################
+# PROJECT-SPECIFIC TOOLS
+###############################################################################
+# Claude Code tool cache
+.claude/
+.claude-backup/
+
+# Planning files - selective ignore
+.planning/**/*.backup
+.planning/**/temp_*.txt
+.planning/iterations/
+
+###############################################################################
+# BUILD METADATA
+###############################################################################
+build-output.txt
+metrics.md
+
+###############################################################################
+# SECURITY - NEVER COMMIT THESE
+###############################################################################
+# Secrets and credentials
+*.key
+*.pem
+*.p12
+*.keystore
+secrets.properties
+local.properties
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+###############################################################################
+# PERFORMANCE AND DEBUGGING
+###############################################################################
+# JVM crash logs
+hs_err_pid*.log
+core.*
+
+# Profiling
+*.hprof
+*.jfr
