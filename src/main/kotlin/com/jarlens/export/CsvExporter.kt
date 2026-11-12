@@ -69,7 +69,16 @@ class CsvExporter {
             "Visibility" to "Class visibility level (PUBLIC, PROTECTED, PACKAGE_PRIVATE, PRIVATE)",
             "Type" to "Class type (Class, Interface, Abstract, Enum)",
             MetricMetadata.DEPTH_OF_INHERITANCE.column(),
-            MetricMetadata.NUMBER_OF_CHILDREN.column()
+            MetricMetadata.NUMBER_OF_CHILDREN.column(),
+            MetricMetadata.CONSTRUCTOR_COUNT.column(),
+            MetricMetadata.GETTER_COUNT.column(),
+            MetricMetadata.SETTER_COUNT.column(),
+            MetricMetadata.FACTORY_COUNT.column(),
+            MetricMetadata.DELEGATE_COUNT.column(),
+            MetricMetadata.ACCESSOR_RATIO.column(),
+            MetricMetadata.DELEGATION_RATIO.column(),
+            MetricMetadata.ATFD_CLASS.column(),
+            MetricMetadata.ATFD_CLASSES.column()
         )
     }
 
@@ -79,6 +88,7 @@ class CsvExporter {
     data class CsvExportResult(
         val packagesPath: String,
         val classesPath: String,
+        val methodsPath: String,
         val packageCyclesPath: String,
         val classCyclesPath: String,
         val excelPath: String,
@@ -90,10 +100,11 @@ class CsvExporter {
      * Generates files in the output directory:
      * - packages.csv: package-level metrics
      * - classes.csv: class-level metrics
+     * - methods.csv: one row per method
      * - package-cycles.txt: package-level circular dependencies
      * - class-cycles.txt: class-level circular dependencies
      * - metrics.xlsx: Excel workbook with all data in separate sheets
-     * - metrics-legend.csv: description of every column of packages.csv and classes.csv
+     * - metrics-legend.csv: description of every column of packages.csv, classes.csv and methods.csv
      * @param result The successful analysis result to export
      * @param outputDir Directory to write files to
      * @return CsvExportResult containing paths to all generated files
@@ -106,6 +117,7 @@ class CsvExporter {
 
         val packagesPath = File(dir, "packages.csv").absolutePath
         val classesPath = File(dir, "classes.csv").absolutePath
+        val methodsPath = File(dir, "methods.csv").absolutePath
         val packageCyclesPath = File(dir, "package-cycles.txt").absolutePath
         val classCyclesPath = File(dir, "class-cycles.txt").absolutePath
 
@@ -119,12 +131,18 @@ class CsvExporter {
             this@CsvExporter.writeClassMetrics(this, result)
         }
 
+        // Write methods CSV
+        csvWriter().open(methodsPath) {
+            this@CsvExporter.writeMethodMetrics(this, result)
+        }
+
         // Write column descriptions
         val legendPath = File(dir, LEGEND_FILE).absolutePath
         csvWriter().open(legendPath) {
             writeRow("File", "Column", "Description")
             PACKAGE_COLUMNS.forEach { (column, description) -> writeRow("packages.csv", column, description) }
             CLASS_COLUMNS.forEach { (column, description) -> writeRow("classes.csv", column, description) }
+            MethodRows.COLUMNS.forEach { (column, description) -> writeRow("methods.csv", column, description) }
         }
 
         // Write package cycles TXT
@@ -142,11 +160,22 @@ class CsvExporter {
         return CsvExportResult(
             packagesPath,
             classesPath,
+            methodsPath,
             packageCyclesPath,
             classCyclesPath,
             excelPath,
             legendPath
         )
+    }
+
+    private fun writeMethodMetrics(
+        writer: com.github.doyaaaaaken.kotlincsv.client.ICsvFileWriter,
+        result: AnalysisResult.Success
+    ) = writer.run {
+        writeRow(MethodRows.HEADERS)
+        MethodRows.rows(result).forEach { row ->
+            writeRow(row.map { value -> if (value is Double) formatMetric(value) else value })
+        }
     }
 
     @Suppress("LongMethod")
@@ -226,7 +255,16 @@ class CsvExporter {
                         else -> "Class"
                     },
                     cls.depthOfInheritance,
-                    cls.numberOfChildren
+                    cls.numberOfChildren,
+                    cls.constructorCount,
+                    cls.getterCount,
+                    cls.setterCount,
+                    cls.factoryCount,
+                    cls.delegateCount,
+                    formatMetric(cls.accessorRatio),
+                    formatMetric(cls.delegationRatio),
+                    cls.atfd,
+                    cls.atfdClasses
                 )
             }
         }

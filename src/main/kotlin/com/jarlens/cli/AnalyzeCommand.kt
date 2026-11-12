@@ -232,6 +232,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
                             "metrics.xlsx",
                             "packages.csv",
                             "classes.csv",
+                            "methods.csv",
                             "metrics-legend.csv",
                             "package-cycles.txt",
                             "class-cycles.txt"

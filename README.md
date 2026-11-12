@@ -39,7 +39,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.5.0-all.jar
+# JAR will be at: build/libs/jarlens-0.6.0-all.jar
 ```
 
 ### Basic Usage
@@ -69,7 +69,8 @@ java -jar jarlens.jar \
 - `metrics.xlsx` - Excel workbook with all metrics
 - `packages.csv` - Package metrics CSV
 - `classes.csv` - Class metrics CSV
-- `metrics-legend.csv` - Description of every column of `packages.csv` and `classes.csv`
+- `methods.csv` - Method metrics CSV (one row per method)
+- `metrics-legend.csv` - Description of every column of `packages.csv`, `classes.csv` and `methods.csv`
 - `package-cycles.txt` - Package cycle details
 - `class-cycles.txt` - Class cycle details
 
@@ -83,7 +84,7 @@ java -jar jarlens.jar \
 
 ```bash
 # Human-readable reports (default if no --for specified)
-# Generates: report.html, metrics.xlsx, packages.csv, classes.csv, metrics-legend.csv, package-cycles.txt, class-cycles.txt
+# Generates: report.html, metrics.xlsx, packages.csv, classes.csv, methods.csv, metrics-legend.csv, package-cycles.txt, class-cycles.txt
 java -jar jarlens.jar -i myapp.jar --for human -o output/
 
 # Machine-readable JSON for CI/CD pipelines
@@ -186,7 +187,7 @@ These filters are safe on Java JARs too — the patterns don't appear in Java by
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.5.0
+# Output: 0.6.0
 ```
 
 ### View Help
@@ -306,9 +307,11 @@ Analysis results plus a violation catalogue with impact and suggestions. Top-lev
 
 > **Note:** for large JARs this file is big (Hibernate: ~190 MB) and doesn't fit an LLM context yet. The report structure will be reworked in a later release.
 
-### CSV Output (--for human → packages.csv, classes.csv)
+### CSV Output (--for human → packages.csv, classes.csv, methods.csv)
 
-`packages.csv` (one row per package) and `classes.csv` (one row per class) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; undefined values are written as `N/A`.
+`packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; undefined values are written as `N/A`.
+
+`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases). A large JAR has tens of thousands of rows (Hibernate: ~76,000).
 
 ### Excel Output (--for human → metrics.xlsx)
 
@@ -316,6 +319,7 @@ Multi-sheet workbook automatically generated with human reports:
 - **Summary** - Overview dashboard with statistics
 - **Packages** - Package-level metrics
 - **Classes** - Class-level metrics  
+- **Methods** - One row per method, with numeric metric cells, an autofilter and a frozen header row
 - **Dependencies** - All dependencies with types
 - **Cycles** - Circular dependency details
 
@@ -379,6 +383,11 @@ The **Main Sequence** is the ideal balance between abstractness and stability:
 | **LCOM4** | Lack of Cohesion in Methods v4 - connected components of methods linked by shared instance fields or calls | 1-3 | 1 = perfect cohesion, >4 = split class |
 | **TCC** | Tight Class Cohesion - share of method pairs using a common instance field. N/A without instance fields or with fewer than 2 methods | >0.5 | <0.2 = low cohesion |
 | **RFC** | Response For Class - total methods that can be called | <50 | >50 = complex, hard to test |
+| **Constructors / Getters / Setters / Factories / Delegates** | Number of methods of each [kind](#method-kinds). Kotlin data class `componentN` and `copy` are not counted | - | - |
+| **Accessor Ratio** | Getters + setters over behavioural methods (methods with a body; constructors, `<clinit>`, lambdas and Kotlin data class methods excluded). N/A without behavioural methods | - | close to 1 = data holder |
+| **Delegation Ratio** | Delegates over behavioural methods. N/A without behavioural methods | - | close to 1 = facade or wrapper |
+| **ATFD** | Access To Foreign Data - distinct fields of unrelated classes of the JAR that the class reads or writes, directly or through getters and setters. See [ATFD](#atfd) | ≤5 | >5 with WMC ≥ 47 and TCC < 1/3 = God Class (Lanza & Marinescu) |
+| **ATFD Classes** | distinct classes whose fields make up ATFD | - | - |
 | **WMC** | Weighted Methods per Class - sum of cyclomatic complexity of the class's methods (compiler-generated bridge/synthetic methods excluded, lambda bodies included) | <50 | >50 = complex class |
 
 #### Interpreting LCOM4
@@ -445,6 +454,7 @@ Some metrics are undefined for some classes or packages. They are written as `N/
 
 - **Instability** when Ca = Ce = 0 (nothing depends on it and it depends on nothing inside the JAR)
 - **TCC** when the class has no instance fields or fewer than 2 methods
+- **Accessor Ratio** and **Delegation Ratio** when the class has no behavioural methods (interfaces with only abstract methods, classes with only constructors)
 - **Distance from the main sequence** when instability is N/A
 
 LCOM4 is 1 for classes without instance fields (no state to split).
@@ -457,9 +467,65 @@ LCOM4 is 1 for classes without instance fields (no state to split).
 | **Instructions** | bytecode instructions |
 | **Loops / Max Loop Nesting** | loops (backward jumps grouped by loop header) and their deepest nesting |
 | **Max Stack / Max Locals** | JVM operand stack depth and local variable slots |
+| **Switch Cases** | cases of `tableswitch`/`lookupswitch` instructions; default branch and tableswitch gaps are not counted |
 | **Fan-in / Fan-out** | calls from / to other methods inside the JAR; calls to inherited methods are attributed to the declaring class |
+| **Distinct Called Classes** | distinct classes inside the JAR that the method calls, excluding its own class |
+| **Is Lambda** | the method is the compiled body of a lambda (`lambda$...`), not a declared method |
+| **Kind** | what the method does, see [Method Kinds](#method-kinds) |
+| **ATFD** | fields of unrelated classes of the JAR that the method reads or writes, see [ATFD](#atfd) |
+
+#### Method Kinds
+
+The kind comes from the **bytecode shape** of the method, never from its name. The same rules apply to Java and Kotlin. Anything that does not match exactly is `OTHER`: a getter with a side effect, a setter with validation, a fluent setter (`return this`), a method with two calls.
+
+| Kind | Rule | Java example | Kotlin example |
+|------|------|--------------|----------------|
+| `CONSTRUCTOR` | `<init>` | `Foo() {}` | `class Foo(val x: Int)` |
+| `GETTER` | returns one field of its own class, nothing else | `int getX() { return x; }`, record accessor | `val x`, `var x`, `lateinit var x`, `object` and companion properties, top-level properties |
+| `SETTER` | stores its only parameter in one field of its own class, nothing else | `void setX(int x) { this.x = x; }` | `var x` (the compiler-inserted parameter null check is ignored) |
+| `FACTORY` | creates and returns an instance of **another** type, from parameters, fields and constants | `static Shape circle() { return new Circle(); }` | `fun circle(): Shape = Circle()` |
+| `DELEGATE` | forwards to exactly one instance method of another class **of the JAR**, nothing else | `int run(int x) { return svc.run(x); }` | `class X(svc: Svc) : Svc by svc`, `fun run(x: String) = svc.run(x)` |
+| `OTHER` | everything else | `getX() { return x > 0 ? x : 0; }`, `name.trim()`, `static Foo of() { return new Foo(); }` | custom getter or setter, `by lazy`, companion `create()` returning the outer class, `list.toList()` |
+
+Notes:
+- Calls into the JDK or libraries are not delegation (`name.trim()`, `list.size()`), and neither are static calls. Delegation depends on the JAR boundary: a library that wraps its own types heavily shows higher delegation ratios.
+- Creating the own type is not a factory, so Java `static Foo of()` and a Kotlin companion `create()` are `OTHER`.
+- Kotlin delegated properties (`by lazy`, `Delegates.observable`) are `OTHER`.
+- A Kotlin data class and a Java record with the same properties get the same counts and ratios: `componentN` and `copy` are skipped.
+- Constructors of merged anonymous and local classes count for the host class, like method count and WMC.
+
+#### ATFD
+
+**Access To Foreign Data** (Lanza & Marinescu) counts the fields of unrelated classes that a class uses. A field counts if a method reads or writes it directly, or calls its [`GETTER` or `SETTER`](#method-kinds). The getter and the setter of one field count once.
+
+| Counted | Java | Kotlin |
+|---------|------|--------|
+| field through an accessor | `account.getOwner()`, `account.setOwner(o)`, record accessor, `map(Account::getOwner)` | `account.owner`, `lateinit var`, data class property and `componentN` |
+| field directly | `account.balance` | `@JvmField` property |
+| static state that is not final | `Account.openCount`, static getter | `object` `var`, companion `var`, top-level `var` and `lateinit var` |
+
+Not counted:
+- **Constants:** `static final` fields, enum constants, `const val`, and the `val`s of objects, companions and files.
+- **Related classes:** the class itself, its nested, anonymous and local classes, its lambdas, and all their supertypes. An inner class reading its outer class, or a subclass reading an inherited field, is not foreign.
+- **Outside the JAR:** JDK and library fields (`point.x`, `list.size()`).
+- **Methods that are not plain accessors:** a getter with logic, a lazy-init getter, a custom Kotlin getter, `by lazy`, and calls through an interface or an abstract method, because the implementation is not known statically.
+
+Notes:
+- **ATFD Classes** counts the classes declaring those fields. With `--merge-nested`, a foreign nested class counts as its top-level class.
+- Classes removed with `--exclude` do not count, as for Ce.
+- Kotlin extension functions in a file facade (`*Kt`) read their receiver's properties, which counts as foreign data.
+- Lanza & Marinescu flag a God Class when `ATFD > 5`, `WMC ≥ 47` and `TCC < 1/3`. The JarLens God Class violation is still `WMC > 50`.
 
 ---
+
+## 🆕 Changes in 0.6.0
+
+0.6.0 adds new metrics and outputs. **All 0.5.0 metrics and their values are unchanged**, so 0.5.0 and 0.6.0 numbers are comparable. New columns are appended at the end of `classes.csv` and the Classes sheet. See the [CHANGELOG](CHANGELOG.md) for details.
+
+- **Per-method export:** `methods.csv` and a "Methods" sheet in `metrics.xlsx`, one row per method, with switch cases, distinct called classes and a lambda flag as new method metrics.
+- **[Method kinds](#method-kinds):** every method is a `CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE` or `OTHER`, from its bytecode shape, for Java and Kotlin. Per class: the count of each kind, plus the Accessor Ratio and Delegation Ratio.
+- **[ATFD](#atfd):** Access To Foreign Data per method and per class, plus ATFD Classes, the third metric of the Lanza & Marinescu God Class rule (with WMC and TCC). The God Class violation itself is unchanged (`WMC > 50`).
+- The HTML reports are unchanged.
 
 ## 🆕 Changes in 0.5.0
 
@@ -502,7 +568,7 @@ The cyclomatic complexity definition is more useful for the goal of identifying 
 
 ### Scope: DIT, RFC, Ce, CBO
 
-Jarlens only tracks classes and calls **within the analyzed JAR**. External dependencies (JDK, Kotlin stdlib, third-party libraries) are excluded by `DependencyFilter`.
+Jarlens only tracks classes and calls **within the analyzed JAR**. External dependencies (JDK, Kotlin stdlib, third-party libraries) are not part of the coupling graph.
 
 | Metric | jarlens scope | ckjm scope |
 |--------|--------------|------------|

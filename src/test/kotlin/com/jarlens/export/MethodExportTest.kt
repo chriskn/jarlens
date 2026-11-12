@@ -1,0 +1,193 @@
+package com.jarlens.export
+
+import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
+import com.jarlens.model.AnalysisResult
+import com.jarlens.model.Class
+import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
+import com.jarlens.model.Method
+import com.jarlens.model.MethodCall
+import com.jarlens.model.MethodKind
+import com.jarlens.model.Package
+import com.jarlens.model.Visibility
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.apache.poi.xssf.usermodel.XSSFWorkbook
+import java.io.File
+import java.io.FileInputStream
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.deleteRecursively
+
+/** methods.csv and the Excel "Methods" sheet: one row per method. */
+@OptIn(kotlin.io.path.ExperimentalPathApi::class)
+class MethodExportTest : FunSpec({
+    lateinit var tempDir: File
+    lateinit var exporter: CsvExporter
+
+    beforeTest {
+        tempDir = createTempDirectory("method-export-test").toFile()
+        exporter = CsvExporter()
+    }
+
+    afterTest {
+        tempDir.toPath().deleteRecursively()
+    }
+
+    context("methods.csv and Methods sheet") {
+        val expectedHeader = listOf(
+            "Package", "Class", "Method", "Descriptor", "Visibility", "Is Lambda", "Kind",
+            "Cyclomatic Complexity", "Instructions", "Loops", "Max Loop Nesting", "Switch Cases",
+            "Max Stack", "Max Locals", "Parameters", "Fan-In", "Fan-Out", "Coupling",
+            "Distinct Called Classes", "ATFD"
+        )
+
+        fun methodResult(): AnalysisResult.Success {
+            val call =
+                MethodCall("com.example.Service", "run(I)V", "com.example.Other", "go()V", DependencyType.DEPENDENCY)
+            val run = Method(
+                "run",
+                "(I)V",
+                outgoingCalls = setOf(call),
+                visibility = Visibility.PROTECTED,
+                cyclomaticComplexity = 12,
+                instructionCount = 80,
+                loopCount = 2,
+                maxLoopNestingDepth = 2,
+                maxStack = 4,
+                maxLocals = 6,
+                switchCaseCount = 3,
+                kind = MethodKind.DELEGATE,
+                foreignDataAccesses = setOf(FieldRef("com.example.Other", "a"), FieldRef("com.example.Other", "b"))
+            )
+            val lambda = Method("lambda\$run\$0", "()V", visibility = Visibility.PRIVATE)
+            val cls = Class("com.example.Service", listOf(run, lambda), emptySet(), emptySet())
+            return AnalysisResult.Success(
+                packages = listOf(Package("com.example", listOf(cls))),
+                packageDependencies = emptyList(),
+                cycles = emptyList(),
+                classCycles = emptyList(),
+                packageMetrics = emptyMap()
+            )
+        }
+
+        test("methods.csv has one row per method with the documented header") {
+            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+
+            File(exportResult.methodsPath).name shouldBe "methods.csv"
+            val rows = csvReader().readAll(File(exportResult.methodsPath))
+            rows[0] shouldBe expectedHeader
+            rows.size shouldBe 3
+        }
+
+        test("methods.csv writes metric values per method") {
+            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+
+            val rows = csvReader().readAllWithHeader(File(exportResult.methodsPath))
+            val run = rows.single { it["Method"] == "run" }
+            run["Package"] shouldBe "com.example"
+            run["Class"] shouldBe "com.example.Service"
+            run["Descriptor"] shouldBe "(I)V"
+            run["Visibility"] shouldBe "PROTECTED"
+            run["Is Lambda"] shouldBe "false"
+            run["Kind"] shouldBe "DELEGATE"
+            run["Cyclomatic Complexity"] shouldBe "12"
+            run["Instructions"] shouldBe "80"
+            run["Loops"] shouldBe "2"
+            run["Max Loop Nesting"] shouldBe "2"
+            run["Switch Cases"] shouldBe "3"
+            run["Max Stack"] shouldBe "4"
+            run["Max Locals"] shouldBe "6"
+            run["Parameters"] shouldBe "1"
+            run["Fan-In"] shouldBe "0"
+            run["Fan-Out"] shouldBe "1"
+            run["Coupling"] shouldBe "1.000"
+            run["Distinct Called Classes"] shouldBe "1"
+            run["ATFD"] shouldBe "2"
+        }
+
+        test("methods.csv marks lambda bodies and writes N/A for undefined coupling") {
+            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+
+            val lambda = csvReader().readAllWithHeader(File(exportResult.methodsPath))
+                .single { it["Method"] == "lambda\$run\$0" }
+            lambda["Is Lambda"] shouldBe "true"
+            lambda["Kind"] shouldBe "OTHER"
+            lambda["Coupling"] shouldBe "N/A"
+        }
+
+        test("metrics-legend.csv describes every column of methods.csv") {
+            val outputDir = File(tempDir, "out")
+            val exportResult = exporter.export(methodResult(), outputDir.absolutePath, "test.jar")
+
+            val legend = csvReader().readAll(File(outputDir, "metrics-legend.csv"))
+            val documented = legend.drop(1).filter { it[2].isNotBlank() }.map { it[0] to it[1] }.toSet()
+            csvReader().readAll(File(exportResult.methodsPath))[0].forEach { column ->
+                ("methods.csv" to column in documented) shouldBe true
+            }
+        }
+
+        test("Excel workbook has a Methods sheet with numeric metric cells") {
+            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+
+            FileInputStream(exportResult.excelPath).use { fis ->
+                XSSFWorkbook(fis).use { workbook ->
+                    val sheet = workbook.getSheet("Methods")
+                    sheet shouldNotBe null
+                    val headerRow = sheet.getRow(0)
+                    val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
+                    header shouldBe expectedHeader
+                    sheet.lastRowNum shouldBe 2
+                    val run = sheet.getRow(1)
+                    run.getCell(2).stringCellValue shouldBe "run"
+                    run.getCell(6).stringCellValue shouldBe "DELEGATE"
+                    run.getCell(7).numericCellValue shouldBe 12.0
+                    run.getCell(11).numericCellValue shouldBe 3.0
+                    sheet.getRow(2).getCell(17).stringCellValue shouldBe "N/A"
+                    run.getCell(header.indexOf("ATFD")).numericCellValue shouldBe 2.0
+                    sheet.paneInformation shouldNotBe null
+                }
+            }
+        }
+
+        test("the Methods sheet comes right after the Classes sheet") {
+            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+
+            FileInputStream(exportResult.excelPath).use { fis ->
+                XSSFWorkbook(fis).use { workbook ->
+                    (0 until workbook.numberOfSheets).map { workbook.getSheetName(it) } shouldBe listOf(
+                        "Summary", "Health", "Packages", "Classes", "Methods", "Package Cycles", "Class Cycles"
+                    )
+                }
+            }
+        }
+
+        test("Methods sheet columns fit their content, capped at 60 characters") {
+            val longDescriptor = "(" + "Lcom/example/VeryLongParameterTypeName;".repeat(4) + ")V"
+            val method = Method("go", longDescriptor)
+            val cls = Class("com.example.Service", listOf(method), emptySet(), emptySet())
+            val result = AnalysisResult.Success(
+                packages = listOf(Package("com.example", listOf(cls))),
+                packageDependencies = emptyList(),
+                cycles = emptyList(),
+                classCycles = emptyList(),
+                packageMetrics = emptyMap()
+            )
+
+            val exportResult = exporter.export(result, File(tempDir, "out").absolutePath, "test.jar")
+
+            FileInputStream(exportResult.excelPath).use { fis ->
+                XSSFWorkbook(fis).use { workbook ->
+                    val sheet = workbook.getSheet("Methods")
+                    val charWidth = 256
+                    sheet.getColumnWidth(expectedHeader.indexOf("Descriptor")) shouldBe 60 * charWidth
+                    sheet.getColumnWidth(expectedHeader.indexOf("Class")) shouldBeGreaterThan
+                        "com.example.Service".length * charWidth
+                    sheet.getColumnWidth(expectedHeader.indexOf("Cyclomatic Complexity")) shouldBeGreaterThan
+                        "Cyclomatic Complexity".length * charWidth
+                }
+            }
+        }
+    }
+})

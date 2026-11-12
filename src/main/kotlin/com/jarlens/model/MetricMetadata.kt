@@ -118,6 +118,55 @@ enum class MetricMetadata(
         csvHeader = "Max Locals"
     ),
 
+    SWITCH_CASE_COUNT(
+        id = "switchCaseCount",
+        displayName = "Switch Cases",
+        description = "Cases of tableswitch/lookupswitch instructions (default branch excluded). " +
+            "A high CC with many switch cases is a flat dispatch, not tangled logic",
+        categories = setOf(MetricCategory.COMPLEXITY),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Switch Cases"
+    ),
+
+    DISTINCT_CALLED_CLASSES(
+        id = "distinctCalledClasses",
+        displayName = "Called Classes",
+        description = "Distinct classes of the JAR called by this method, excluding its own class",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Distinct Called Classes"
+    ),
+
+    ATFD_METHOD(
+        id = "methodAtfd",
+        displayName = "ATFD",
+        description = "Access To Foreign Data: fields of unrelated classes of the JAR this method reads or " +
+            "writes, directly or through getters and setters. Constants (static final) are not counted",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "ATFD"
+    ),
+
+    IS_LAMBDA(
+        id = "isLambda",
+        displayName = "Lambda",
+        description = "True if the method is the compiled body of a lambda, not a declared method",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Is Lambda"
+    ),
+
+    METHOD_KIND(
+        id = "methodKind",
+        displayName = "Kind",
+        description = "What the method does, from its bytecode shape: CONSTRUCTOR, GETTER, SETTER, " +
+            "FACTORY (creates an instance of another type), DELEGATE (only forwards to another class " +
+            "of the JAR) or OTHER",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Kind"
+    ),
+
     FAN_IN(
         id = "fanIn",
         displayName = "Fan-In",
@@ -139,7 +188,8 @@ enum class MetricMetadata(
     COUPLING_FACTOR(
         id = "couplingFactor",
         displayName = "Coupling",
-        description = "Method coupling factor (Fan-In + Fan-Out)",
+        description = "Method coupling factor: Fan-Out / (Fan-In + Fan-Out), 0.0 to 1.0. " +
+            "N/A for methods without calls",
         categories = setOf(MetricCategory.COUPLING),
         levels = setOf(MetricLevel.METHOD),
         csvHeader = "Coupling"
@@ -315,7 +365,8 @@ enum class MetricMetadata(
     COUPLING_BETWEEN_OBJECTS(
         id = "couplingBetweenObjects",
         displayName = "CBO",
-        description = "Coupling Between Objects (1-4 good, 5-9 acceptable, >9 high)",
+        description = "Coupling Between Objects: distinct classes that use this class or are used by it " +
+            "(union of Ca and Ce). The outgoing-only count is Ce (1-4 good, 5-9 acceptable, >9 high)",
         categories = setOf(MetricCategory.COUPLING),
         levels = setOf(MetricLevel.CLASS),
         csvHeader = "CBO",
@@ -373,6 +424,94 @@ enum class MetricMetadata(
         categories = setOf(MetricCategory.INHERITANCE),
         levels = setOf(MetricLevel.CLASS),
         csvHeader = "NOC"
+    ),
+
+    CONSTRUCTOR_COUNT(
+        id = "constructorCount",
+        displayName = "Constructors",
+        description = "Number of constructors (no synthetic or default-argument constructors)",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Constructors"
+    ),
+
+    GETTER_COUNT(
+        id = "getterCount",
+        displayName = "Getters",
+        description = "Number of getters: methods that only return one field of the class. " +
+            "Kotlin data class componentN and copy are not counted",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Getters"
+    ),
+
+    SETTER_COUNT(
+        id = "setterCount",
+        displayName = "Setters",
+        description = "Number of setters: methods that only store their parameter in one field of the class",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Setters"
+    ),
+
+    FACTORY_COUNT(
+        id = "factoryCount",
+        displayName = "Factories",
+        description = "Number of factory methods: methods that only create and return an instance of another type",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Factories"
+    ),
+
+    DELEGATE_COUNT(
+        id = "delegateCount",
+        displayName = "Delegates",
+        description = "Number of delegating methods: methods that only forward to one instance method " +
+            "of another class of the JAR",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Delegates"
+    ),
+
+    ACCESSOR_RATIO(
+        id = "accessorRatio",
+        displayName = "Accessor Ratio",
+        description = "Share of behavioural methods that are plain getters or setters (0.0-1.0). " +
+            "Close to 1 = data holder. Behavioural methods have a body and are no constructors, " +
+            "static initializers, lambdas or Kotlin data class methods. N/A without behavioural methods",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Accessor Ratio"
+    ),
+
+    DELEGATION_RATIO(
+        id = "delegationRatio",
+        displayName = "Delegation Ratio",
+        description = "Share of behavioural methods that only forward to another class of the JAR (0.0-1.0). " +
+            "Close to 1 = facade or wrapper. N/A without behavioural methods",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Delegation Ratio"
+    ),
+
+    ATFD_CLASS(
+        id = "atfd",
+        displayName = "ATFD",
+        description = "Access To Foreign Data (Lanza & Marinescu): distinct fields of unrelated classes of the JAR " +
+            "that the class reads or writes, directly or through getters and setters. Unrelated: not the class, " +
+            "its nested classes or their supertypes. Constants (static final) are not counted",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "ATFD"
+    ),
+
+    ATFD_CLASSES(
+        id = "atfdClasses",
+        displayName = "ATFD Classes",
+        description = "Distinct classes whose fields make up ATFD",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "ATFD Classes"
     ),
 
     CLASS_CYCLE_COUNT(

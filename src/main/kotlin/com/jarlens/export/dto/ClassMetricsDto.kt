@@ -35,5 +35,14 @@ data class ClassMetricsDto(
     val couplingBetweenObjects: Int,
     val tightClassCohesion: Double?, // null if undefined (no instance fields or fewer than 2 methods)
     val maxMethodStack: Int,
-    val maxMethodLocals: Int
+    val maxMethodLocals: Int,
+    val constructorCount: Int,
+    val getterCount: Int,
+    val setterCount: Int,
+    val factoryCount: Int,
+    val delegateCount: Int,
+    val accessorRatio: Double?, // null if the class has no behavioural methods
+    val delegationRatio: Double?, // null if the class has no behavioural methods
+    val atfd: Int, // Access To Foreign Data: distinct foreign fields
+    val atfdClasses: Int // Distinct classes declaring those fields
 )

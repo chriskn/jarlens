@@ -134,7 +134,7 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
         internalCoupling = internalCoupling,
         methodCount = methods.size,
         publicMethodCount = publicMethodCount,
-        methods = methods.map { it.toDto() },
+        methods = methods.map { it.toDto(name) },
         cycleCount = cycleCount,
         depthOfInheritance = depthOfInheritance,
         numberOfChildren = numberOfChildren,
@@ -149,7 +149,16 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
         couplingBetweenObjects = couplingBetweenObjects,
         tightClassCohesion = tightClassCohesion.takeUnless { it.isNaN() },
         maxMethodStack = maxMethodStack,
-        maxMethodLocals = maxMethodLocals
+        maxMethodLocals = maxMethodLocals,
+        constructorCount = constructorCount,
+        getterCount = getterCount,
+        setterCount = setterCount,
+        factoryCount = factoryCount,
+        delegateCount = delegateCount,
+        accessorRatio = accessorRatio.takeUnless { it.isNaN() },
+        delegationRatio = delegationRatio.takeUnless { it.isNaN() },
+        atfd = atfd,
+        atfdClasses = atfdClasses
     )
 }
 
@@ -158,11 +167,15 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
  * Materializes computed properties: fanIn, fanOut, couplingFactor, complexity metrics.
  * Includes visibility for API surface analysis.
  * Converts NaN couplingFactor to null for JSON compatibility.
+ * @param declaringClass Fully qualified name of the class the method belongs to
  */
-fun Method.toDto(): MethodMetricsDto {
+fun Method.toDto(declaringClass: String): MethodMetricsDto {
     return MethodMetricsDto(
         name = name,
         descriptor = descriptor,
+        declaringClass = declaringClass,
+        isLambda = isLambda,
+        kind = kind,
         visibility = visibility,
         fanIn = fanIn,
         fanOut = fanOut,
@@ -171,6 +184,9 @@ fun Method.toDto(): MethodMetricsDto {
         instructionCount = instructionCount,
         loopCount = loopCount,
         maxLoopNestingDepth = maxLoopNestingDepth,
+        switchCaseCount = switchCaseCount,
+        distinctCalledClasses = distinctCalledClasses,
+        atfd = atfd,
         maxStack = maxStack,
         maxLocals = maxLocals,
         parameterCount = parameterCount

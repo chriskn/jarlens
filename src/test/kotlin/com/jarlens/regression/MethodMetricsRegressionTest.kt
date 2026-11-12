@@ -128,6 +128,42 @@ class MethodMetricsRegressionTest : FunSpec({
         }
     }
 
+    context("switch case count") {
+        val flow = result.classNamed("fixtures.metrics.Flow")
+
+        test("tableswitch gaps are not counted as cases") {
+            flow.method("sparseSwitch").switchCaseCount shouldBe 4
+        }
+
+        test("dense tableswitch and lookupswitch count their cases") {
+            flow.method("denseSwitch").switchCaseCount shouldBe 3
+            flow.method("lookupSwitch").switchCaseCount shouldBe 3
+        }
+
+        test("methods without a switch have no cases") {
+            flow.method("tryCatchFinally").switchCaseCount shouldBe 0
+        }
+    }
+
+    context("method export fields in JSON") {
+        test("app-data.json carries switch cases, called classes, lambda flag and declaring class") {
+            val appData = Json.parseToJsonElement(JsonExporter().exportToString(result))
+            val json = appData.methodJson("fixtures.metrics.Flow", "sparseSwitch")
+
+            json.getValue("switchCaseCount").jsonPrimitive.int shouldBe 4
+            json.getValue("distinctCalledClasses").jsonPrimitive.int shouldBe 0
+            json.getValue("isLambda").jsonPrimitive.content shouldBe "false"
+            json.getValue("declaringClass").jsonPrimitive.content shouldBe "fixtures.metrics.Flow"
+        }
+
+        test("analysis.json carries the same fields") {
+            val llm = LlmJsonExporter().exportToString(result, "fixture.jar")
+            llm shouldContain "\"switchCaseCount\""
+            llm shouldContain "\"distinctCalledClasses\""
+            llm shouldContain "\"isLambda\""
+        }
+    }
+
     context("B12: loop metrics replace the meaningless nesting depth") {
         val appData = Json.parseToJsonElement(JsonExporter().exportToString(result))
 

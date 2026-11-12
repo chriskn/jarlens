@@ -4,8 +4,10 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
 import com.jarlens.model.Method
 import com.jarlens.model.MethodCall
+import com.jarlens.model.MethodKind
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
 import com.jarlens.model.Visibility
@@ -29,24 +31,42 @@ class DtoMapperTest : FunSpec({
     context("Method.toDto()") {
         test("maps parameterCount from descriptor") {
             val method = Method("add", "(II)I") // 2 int params
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.parameterCount shouldBe 2
         }
 
         test("parameterCount is 0 for no-arg methods") {
             val method = Method("run", "()V")
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.parameterCount shouldBe 0
         }
 
         test("preserves name and descriptor") {
             val method = Method("calculate", "(II)I")
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.name shouldBe "calculate"
             dto.descriptor shouldBe "(II)I"
+        }
+
+        test("maps switchCaseCount, distinctCalledClasses, isLambda and declaringClass") {
+            val method = Method(
+                "lambda\$run\$0",
+                "()V",
+                outgoingCalls = setOf(
+                    methodCall("com.A", "lambda\$run\$0()V", "com.B", "b()V"),
+                    methodCall("com.A", "lambda\$run\$0()V", "com.C", "c()V")
+                ),
+                switchCaseCount = 7
+            )
+            val dto = method.toDto("com.A")
+
+            dto.switchCaseCount shouldBe 7
+            dto.distinctCalledClasses shouldBe 2
+            dto.isLambda shouldBe true
+            dto.declaringClass shouldBe "com.A"
         }
 
         test("materializes fanIn and fanOut") {
@@ -61,7 +81,7 @@ class DtoMapperTest : FunSpec({
                     methodCall("com.B", "target()V", "com.D", "d()V")
                 )
             )
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.fanIn shouldBe 2
             dto.fanOut shouldBe 1
@@ -69,7 +89,7 @@ class DtoMapperTest : FunSpec({
 
         test("converts NaN couplingFactor to null") {
             val method = Method("isolated", "()V")
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.couplingFactor shouldBe null
         }
@@ -85,21 +105,21 @@ class DtoMapperTest : FunSpec({
                     methodCall("com.B", "balanced()V", "com.C", "c()V")
                 )
             )
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.couplingFactor shouldBe 0.5
         }
 
         test("maps maxStack from method") {
             val method = Method("compute", "()V", maxStack = 7)
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.maxStack shouldBe 7
         }
 
         test("maps maxLocals from method") {
             val method = Method("compute", "()V", maxLocals = 4)
-            val dto = method.toDto()
+            val dto = method.toDto("com.Example")
 
             dto.maxLocals shouldBe 4
         }
@@ -407,6 +427,69 @@ class DtoMapperTest : FunSpec({
             // Timestamp should be in ISO-8601 format (basic validation)
             dto.timestamp.contains("T") shouldBe true
             dto.timestamp.contains("Z") shouldBe true
+        }
+    }
+
+    context("method kinds") {
+        test("maps the method kind") {
+            Method("getA", "()I", kind = MethodKind.GETTER).toDto("com.A").kind shouldBe MethodKind.GETTER
+            Method("x", "()V").toDto("com.A").kind shouldBe MethodKind.OTHER
+        }
+
+        test("maps class kind counts and ratios") {
+            val clazz = Class(
+                "com.A",
+                listOf(
+                    Method("<init>", "()V", instructionCount = 4, kind = MethodKind.CONSTRUCTOR),
+                    Method("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
+                    Method("setA", "(I)V", instructionCount = 3, kind = MethodKind.SETTER),
+                    Method("make", "()Lcom/B;", instructionCount = 4, kind = MethodKind.FACTORY),
+                    Method("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE)
+                ),
+                emptySet(),
+                emptySet()
+            )
+            val dto = clazz.toDto()
+
+            dto.constructorCount shouldBe 1
+            dto.getterCount shouldBe 1
+            dto.setterCount shouldBe 1
+            dto.factoryCount shouldBe 1
+            dto.delegateCount shouldBe 1
+            dto.accessorRatio shouldBe 0.5
+            dto.delegationRatio shouldBe 0.25
+        }
+
+        test("undefined ratios are null") {
+            val dto = Class("com.Empty", emptyList(), emptySet(), emptySet()).toDto()
+
+            dto.accessorRatio.shouldBeNull()
+            dto.delegationRatio.shouldBeNull()
+        }
+    }
+
+    context("ATFD") {
+        val bean = FieldRef("com.Bean", "x")
+        val other = FieldRef("com.Other", "y")
+
+        test("maps the method's ATFD") {
+            Method("a", "()V", foreignDataAccesses = setOf(bean, other)).toDto("com.A").atfd shouldBe 2
+        }
+
+        test("maps the class's ATFD and ATFD classes") {
+            val clazz = Class(
+                "com.A",
+                listOf(
+                    Method("a", "()V", foreignDataAccesses = setOf(bean, other)),
+                    Method("b", "()V", foreignDataAccesses = setOf(bean))
+                ),
+                emptySet(),
+                emptySet()
+            )
+            val dto = clazz.toDto()
+
+            dto.atfd shouldBe 2
+            dto.atfdClasses shouldBe 2
         }
     }
 

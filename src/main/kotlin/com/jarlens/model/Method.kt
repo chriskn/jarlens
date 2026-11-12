@@ -17,7 +17,11 @@ data class Method(
     val loopCount: Int = 0, // Number of loops (backward jumps grouped by loop header)
     val maxLoopNestingDepth: Int = 0, // Deepest loop nesting (0 = no loops, 1 = loop, 2 = loop in loop)
     val maxStack: Int = 0, // JVM operand stack depth required (expression complexity)
-    val maxLocals: Int = 0 // Local variable slots: this + parameters + local variables
+    val maxLocals: Int = 0, // Local variable slots: this + parameters + local variables
+    val switchCaseCount: Int = 0, // Cases of tableswitch/lookupswitch instructions (default branch excluded)
+    val kind: MethodKind = MethodKind.OTHER, // What the method does, from its bytecode shape
+    val accessedField: FieldRef? = null, // Field behind a getter or setter; internal, not exported
+    val foreignDataAccesses: Set<FieldRef> = emptySet() // Fields of unrelated JAR classes accessed (ATFD)
 ) {
     /**
      * Parameter count: number of parameters this method accepts.
@@ -29,7 +33,31 @@ data class Method(
 
     companion object {
         const val CYCLOMATIC_COMPLEXITY_THRESHOLD = 10
+        private val DATA_CLASS_COMPONENT = Regex("component\\d+")
+
+        /** javac (`lambda$run$0`) and Kotlin (`run$lambda$1`, `run$lambda-2`) lambda body names. */
+        fun isLambdaName(name: String): Boolean =
+            name.startsWith("lambda\$") || name.contains("\$lambda$") || name.contains("\$lambda-")
     }
+
+    /** True for the `componentN` and `copy` methods the Kotlin compiler generates for data classes. */
+    val isKotlinDataClassGenerated: Boolean
+        get() = DATA_CLASS_COMPONENT.matches(name) || name == "copy" || name == "copy\$default"
+
+    /** Access To Foreign Data: fields of unrelated classes of the JAR this method reads or writes. */
+    val atfd: Int
+        get() = foreignDataAccesses.size
+
+    /** True if this method is the compiled body of a lambda rather than a declared method. */
+    val isLambda: Boolean
+        get() = isLambdaName(name)
+
+    /**
+     * Distinct classes of the JAR this method calls, excluding its own class.
+     * Calls into classes outside the JAR are not part of the call graph and not counted.
+     */
+    val distinctCalledClasses: Int
+        get() = outgoingCalls.filter { it.toClass != it.fromClass }.mapTo(mutableSetOf()) { it.toClass }.size
 
     /** Signature combining name and descriptor for unique identification */
     val signature: String

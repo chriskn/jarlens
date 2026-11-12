@@ -1,6 +1,7 @@
 package com.jarlens.parser
 
 import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
@@ -27,6 +28,10 @@ class DependencyVisitor(
     private val _selfFieldAccesses = mutableSetOf<String>()
     val selfFieldAccesses: Set<String> get() = _selfFieldAccesses
 
+    // Fields of other classes, for ATFD. Own-class accesses are never foreign data.
+    private val _fieldAccesses = mutableSetOf<FieldRef>()
+    val fieldAccesses: Set<FieldRef> get() = _fieldAccesses
+
     // Annotation tracking (Phase 15)
     private val _annotations = mutableSetOf<String>()
     val annotations: Set<String> get() = _annotations
@@ -36,12 +41,48 @@ class DependencyVisitor(
     private var instructionCount = 0
     private var maxStack = 0
     private var maxLocals = 0
+    private var switchCaseCount = 0
     private val catchHandlers = mutableSetOf<Label>()
 
     // Loop detection: a jump to an already visited label is a back edge. All back edges to the
     // same header belong to one loop spanning [header position, last back edge position].
     private val labelPositions = mutableMapOf<Label, Int>()
     private val loopEnds = mutableMapOf<Label, Int>()
+
+    // Body shape for method kind classification: the last instructions are kept until the
+    // method ends, but only up to the cap, so large methods use no memory for it.
+    private val shapeInsns = ArrayList<ShapeInsn>()
+    private var shapeSimple = true
+
+    /** The recorded instruction sequence of a small, straight-line body. */
+    val shape: BodyShape
+        get() = when {
+            !shapeSimple || shapeInsns.size > BodyShape.MAX_INSNS -> BodyShape.NOT_SIMPLE
+            else -> BodyShape(shapeInsns.toList())
+        }
+
+    private fun record(insn: ShapeInsn) {
+        if (!shapeSimple) return
+        shapeInsns.add(insn)
+        // A pending Kotlin parameter check (aload, ldc) can still be dropped, so allow two extra
+        if (shapeInsns.size > BodyShape.MAX_INSNS + PENDING_CHECK_INSNS) markShapeNotSimple()
+    }
+
+    private fun markShapeNotSimple() {
+        shapeSimple = false
+        shapeInsns.clear()
+        shapeInsns.trimToSize()
+    }
+
+    /** Drops `aload n; ldc; invokestatic Intrinsics.check...Parameter...` from the recorded shape. */
+    private fun isParameterCheck(opcode: Int, owner: String, name: String): Boolean =
+        opcode == Opcodes.INVOKESTATIC && owner == INTRINSICS && name in PARAMETER_CHECKS &&
+            shapeInsns.size >= PENDING_CHECK_INSNS && shapeInsns.last().opcode == Opcodes.LDC &&
+            shapeInsns[shapeInsns.size - PENDING_CHECK_INSNS].opcode == Opcodes.ALOAD
+
+    private fun dropParameterCheckLoads() {
+        repeat(PENDING_CHECK_INSNS) { shapeInsns.removeAt(shapeInsns.lastIndex) }
+    }
 
     /**
      * Returns complexity metrics captured during bytecode parsing.
@@ -53,7 +94,8 @@ class DependencyVisitor(
             loopCount = loopEnds.size,
             maxLoopNestingDepth = maxLoopNestingDepth(),
             maxStack = maxStack,
-            maxLocals = maxLocals
+            maxLocals = maxLocals,
+            switchCaseCount = switchCaseCount
         )
 
     // Track method invocations
@@ -65,6 +107,11 @@ class DependencyVisitor(
         isInterface: Boolean
     ) {
         instructionCount++
+        if (shapeSimple && isParameterCheck(opcode, owner, name)) {
+            dropParameterCheckLoads()
+        } else {
+            record(ShapeInsn(opcode, owner, name, descriptor))
+        }
         addOperandDependency(owner) // Owner is an array type for calls like array.clone()
         // Also track parameter and return types
         val methodType = Type.getMethodType(descriptor)
@@ -96,18 +143,22 @@ class DependencyVisitor(
         descriptor: String
     ) {
         instructionCount++
+        record(ShapeInsn(opcode, owner, name, descriptor))
         addDependency(owner, DependencyType.DEPENDENCY)
         addTypeAsDependency(Type.getType(descriptor))
 
-        // Record same-class field access for LCOM4 (separate from coupling metrics)
+        // Record same-class field access for LCOM4 (separate from coupling metrics), others for ATFD
         if (owner == currentClass) {
             _selfFieldAccesses.add(name)
+        } else {
+            _fieldAccesses.add(FieldRef(owner, name))
         }
     }
 
     // Track type references (new, anewarray, checkcast, instanceof)
     override fun visitTypeInsn(opcode: Int, type: String) {
         instructionCount++
+        record(ShapeInsn(opcode, type))
         // Type references are dependencies (object creation, casting); operand may be an array type
         addOperandDependency(type)
     }
@@ -120,6 +171,7 @@ class DependencyVisitor(
         vararg bootstrapMethodArguments: Any
     ) {
         instructionCount++
+        record(ShapeInsn(Opcodes.INVOKEDYNAMIC, name = name, descriptor = descriptor))
         val callSiteType = Type.getMethodType(descriptor)
         (callSiteType.argumentTypes + callSiteType.returnType).forEach { addTypeAsDependency(it) }
 
@@ -174,6 +226,7 @@ class DependencyVisitor(
         handler: Label,
         type: String?
     ) {
+        markShapeNotSimple()
         type?.let { addDependency(it, DependencyType.DEPENDENCY) }
         // A catch clause is one decision. javac emits one entry per covered range and per
         // multi-catch type, all sharing the handler. Catch-any entries (type == null) implement
@@ -198,12 +251,14 @@ class DependencyVisitor(
     // Count all instructions for instruction count metric
     override fun visitInsn(opcode: Int) {
         instructionCount++
+        record(ShapeInsn(opcode))
     }
 
     // Track branch instructions for cyclomatic and cognitive complexity
     override fun visitJumpInsn(opcode: Int, label: Label) {
         labelPositions[label]?.let { loopEnds[label] = instructionCount }
         instructionCount++
+        record(ShapeInsn(opcode))
         when (opcode) {
             // Conditional branches - each adds a decision point
             Opcodes.IFEQ, Opcodes.IFNE, Opcodes.IFLT,
@@ -221,26 +276,34 @@ class DependencyVisitor(
     // Track switch statements for cyclomatic and cognitive complexity
     override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray, labels: Array<Label>) {
         instructionCount++
+        markShapeNotSimple()
+        switchCaseCount += keys.size
         cyclomaticComplexity += keys.size // Each case adds a decision point
     }
 
     override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) {
         instructionCount++
+        markShapeNotSimple()
         // Each case adds a decision point; gaps in the value range jump to default and are not cases
-        cyclomaticComplexity += labels.count { it != dflt }
+        val cases = labels.count { it != dflt }
+        switchCaseCount += cases
+        cyclomaticComplexity += cases
     }
 
     // Count other instruction types
     override fun visitIntInsn(opcode: Int, operand: Int) {
         instructionCount++
+        record(ShapeInsn(opcode))
     }
 
     override fun visitVarInsn(opcode: Int, varIndex: Int) {
         instructionCount++
+        record(ShapeInsn(opcode, varIndex = varIndex))
     }
 
     override fun visitLdcInsn(value: Any) {
         instructionCount++
+        record(ShapeInsn(Opcodes.LDC))
         // Class literals (Foo.class) and method type constants
         if (value is Type) {
             addMethodOrClassType(value)
@@ -249,10 +312,12 @@ class DependencyVisitor(
 
     override fun visitIincInsn(varIndex: Int, increment: Int) {
         instructionCount++
+        record(ShapeInsn(Opcodes.IINC, varIndex = varIndex))
     }
 
     override fun visitMultiANewArrayInsn(descriptor: String, numDimensions: Int) {
         instructionCount++
+        record(ShapeInsn(Opcodes.MULTIANEWARRAY, descriptor = descriptor))
         addTypeAsDependency(Type.getType(descriptor))
     }
 
@@ -295,6 +360,9 @@ class DependencyVisitor(
         }
 
     private companion object {
+        const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
+        const val PENDING_CHECK_INSNS = 2
+        val PARAMETER_CHECKS = setOf("checkNotNullParameter", "checkParameterIsNotNull")
         val FIELD_HANDLE_TAGS = setOf(Opcodes.H_GETFIELD, Opcodes.H_GETSTATIC, Opcodes.H_PUTFIELD, Opcodes.H_PUTSTATIC)
         const val INHERITANCE_PRIORITY = 4
         const val COMPOSITION_PRIORITY = 3

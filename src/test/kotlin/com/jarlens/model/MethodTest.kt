@@ -20,6 +20,50 @@ class MethodTest : FunSpec({
         }
     }
 
+    context("distinctCalledClasses") {
+        test("is 0 without outgoing calls") {
+            Method("m", "()V").distinctCalledClasses shouldBe 0
+        }
+
+        test("counts each called class once however many of its methods are called") {
+            val method = Method(
+                "m",
+                "()V",
+                outgoingCalls = setOf(
+                    methodCall(toClass = "com.example.A", toMethod = "x()V"),
+                    methodCall(toClass = "com.example.A", toMethod = "y()V"),
+                    methodCall(toClass = "com.example.B", toMethod = "z()V")
+                )
+            )
+            method.distinctCalledClasses shouldBe 2
+        }
+
+        test("does not count calls into the own class") {
+            val method = Method(
+                "m",
+                "()V",
+                outgoingCalls = setOf(
+                    methodCall(fromClass = "com.example.Self", toClass = "com.example.Self", toMethod = "x()V"),
+                    methodCall(fromClass = "com.example.Self", toClass = "com.example.Other", toMethod = "y()V")
+                )
+            )
+            method.distinctCalledClasses shouldBe 1
+        }
+    }
+
+    context("isLambda") {
+        test("is true for javac and Kotlin lambda bodies") {
+            Method("lambda\$run\$0", "()V").isLambda shouldBe true
+            Method("run\$lambda\$1", "()V").isLambda shouldBe true
+            Method("run\$lambda-2", "()V").isLambda shouldBe true
+        }
+
+        test("is false for ordinary methods") {
+            Method("run", "()V").isLambda shouldBe false
+            Method("lambdaFactory", "()V").isLambda shouldBe false
+        }
+    }
+
     context("fanIn") {
         test("method with no incoming calls has fanIn 0") {
             val method = Method("isolated", "()V", emptySet(), emptySet())

@@ -107,13 +107,8 @@ class ClassAnalyzer {
         fun resolve(owner: String, signature: String): String? =
             resolveInHierarchy(owner, signature) ?: resolveDefaultStub(owner, signature)
 
-        private fun resolveInHierarchy(owner: String, signature: String): String? {
-            val direct = "$owner#$signature"
-            if (direct in keys) return direct
-            return hierarchy.supertypesInResolutionOrder(owner)
-                .map { "$it#$signature" }
-                .firstOrNull { it in keys }
-        }
+        private fun resolveInHierarchy(owner: String, signature: String): String? =
+            hierarchy.firstDeclaring(owner) { "$it#$signature" in keys }?.let { "$it#$signature" }
 
         private fun resolveDefaultStub(owner: String, signature: String): String? {
             val stubName = signature.substringBefore('(')

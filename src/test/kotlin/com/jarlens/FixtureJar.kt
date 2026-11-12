@@ -48,12 +48,13 @@ object FixtureJar {
     }
 
     private fun classFiles(dir: String): List<File> {
-        val url = checkNotNull(FixtureJar::class.java.classLoader.getResource(dir)) {
-            "Fixture package $dir not found on the test classpath"
-        }
-        return File(url.toURI())
-            .listFiles { file -> file.isFile && file.extension == "class" }
-            .orEmpty()
+        // Java and Kotlin fixtures of one package live in different class output directories
+        val roots = FixtureJar::class.java.classLoader.getResources(dir).toList()
+        check(roots.isNotEmpty()) { "Fixture package $dir not found on the test classpath" }
+        return roots
+            .flatMap { url ->
+                File(url.toURI()).listFiles { file -> file.isFile && file.extension == "class" }.orEmpty().toList()
+            }
             .sortedBy { it.name }
     }
 }

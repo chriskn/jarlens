@@ -11,8 +11,9 @@ import org.apache.poi.ss.usermodel.CellStyle
 import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.HorizontalAlignment
 import org.apache.poi.ss.usermodel.IndexedColors
+import org.apache.poi.ss.usermodel.Sheet
 import org.apache.poi.ss.util.CellRangeAddress
-import org.apache.poi.xssf.usermodel.XSSFSheet
+import org.apache.poi.xssf.streaming.SXSSFWorkbook
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
 import java.io.FileOutputStream
@@ -63,10 +64,20 @@ class ExcelExporter {
         createPackageCyclesSheet(workbook, result, headerStyle)
         createClassCyclesSheet(workbook, result, headerStyle)
 
+        // The Methods sheet has one row per method (Hibernate: 76,000). It is streamed to temporary files
+        // instead of held in memory, which would double the heap needed for the workbook.
+        val streaming = SXSSFWorkbook(workbook, STREAMING_WINDOW_ROWS)
+        createMethodsSheet(streaming, result, headerStyle)
+        streaming.setSheetOrder("Methods", METHODS_SHEET_INDEX)
+
         // Write to file
         val file = File(outputPath)
-        FileOutputStream(file).use { workbook.write(it) }
-        workbook.close()
+        try {
+            FileOutputStream(file).use { streaming.write(it) }
+        } finally {
+            streaming.dispose()
+            streaming.close()
+        }
 
         return file.absolutePath
     }
@@ -74,7 +85,7 @@ class ExcelExporter {
     /**
      * Add AutoFilter to a sheet for the header row.
      */
-    private fun addAutoFilter(sheet: XSSFSheet, headerRowIndex: Int, columnCount: Int) {
+    private fun addAutoFilter(sheet: Sheet, headerRowIndex: Int, columnCount: Int) {
         if (columnCount > 0) {
             sheet.setAutoFilter(CellRangeAddress(headerRowIndex, headerRowIndex, 0, columnCount - 1))
         }
@@ -85,7 +96,7 @@ class ExcelExporter {
      */
     @Suppress("MagicNumber")
     private fun addCellComment(cell: Cell, description: String) {
-        val sheet = cell.sheet as XSSFSheet
+        val sheet = cell.sheet
         val drawing = sheet.createDrawingPatriarch()
         // Comment box dimensions: 3 columns wide, 4 rows tall
         val anchor = drawing.createAnchor(
@@ -156,6 +167,15 @@ class ExcelExporter {
             "Type" -> "Class type (Class, Interface, Abstract, Enum)"
             "DIT" -> MetricMetadata.DEPTH_OF_INHERITANCE.description
             "NOC" -> MetricMetadata.NUMBER_OF_CHILDREN.description
+            "Constructors" -> MetricMetadata.CONSTRUCTOR_COUNT.description
+            "Getters" -> MetricMetadata.GETTER_COUNT.description
+            "Setters" -> MetricMetadata.SETTER_COUNT.description
+            "Factories" -> MetricMetadata.FACTORY_COUNT.description
+            "Delegates" -> MetricMetadata.DELEGATE_COUNT.description
+            "Accessor Ratio" -> MetricMetadata.ACCESSOR_RATIO.description
+            "Delegation Ratio" -> MetricMetadata.DELEGATION_RATIO.description
+            "ATFD" -> MetricMetadata.ATFD_CLASS.description
+            "ATFD Classes" -> MetricMetadata.ATFD_CLASSES.description
 
             // Summary sheet metrics
             "JAR" -> "JAR file name"
@@ -465,7 +485,9 @@ class ExcelExporter {
             "Private Methods", "WMC", "Avg Method CC", "Max Method CC",
             "LCOM4", "Avg Params", "Max Params",
             "Instructions", "Max Stack", "Max Locals", "RFC", "CBO", "TCC",
-            "Internal Coupling", "Visibility", "Type", "DIT", "NOC"
+            "Internal Coupling", "Visibility", "Type", "DIT", "NOC",
+            "Constructors", "Getters", "Setters", "Factories", "Delegates", "Accessor Ratio", "Delegation Ratio",
+            "ATFD", "ATFD Classes"
         )
 
         val headerRow = sheet.createRow(0)
@@ -516,7 +538,16 @@ class ExcelExporter {
                         else -> "Class"
                     },
                     cls.depthOfInheritance.toString(),
-                    cls.numberOfChildren.toString()
+                    cls.numberOfChildren.toString(),
+                    cls.constructorCount.toString(),
+                    cls.getterCount.toString(),
+                    cls.setterCount.toString(),
+                    cls.factoryCount.toString(),
+                    cls.delegateCount.toString(),
+                    formatMetric(cls.accessorRatio),
+                    formatMetric(cls.delegationRatio),
+                    cls.atfd.toString(),
+                    cls.atfdClasses.toString()
                 )
 
                 values.forEachIndexed { i, value ->
@@ -528,6 +559,48 @@ class ExcelExporter {
         headers.indices.forEach { sheet.autoSizeColumn(it) }
         sheet.createFreezePane(0, 1)
         addAutoFilter(sheet, 0, headers.size)
+    }
+
+    /**
+     * One row per method. Metric cells are numeric (not text) so the autofilter sorts them correctly;
+     * undefined coupling stays the text "N/A".
+     */
+    private fun createMethodsSheet(
+        workbook: SXSSFWorkbook,
+        result: AnalysisResult.Success,
+        headerStyle: CellStyle
+    ) {
+        val sheet = workbook.createSheet("Methods")
+
+        val headerRow = sheet.createRow(0)
+        MethodRows.COLUMNS.forEachIndexed { i, (header, description) ->
+            headerRow.createCell(i).apply {
+                setCellValue(header)
+                cellStyle = headerStyle
+                addCellComment(this, description)
+            }
+        }
+
+        // Widths from the longest text per column: autoSizeColumn measures every cell, which takes about
+        // a minute for a large JAR (Hibernate: 76,000 rows). Headers get room for the autofilter button.
+        val widths = IntArray(MethodRows.HEADERS.size) { MethodRows.HEADERS[it].length + FILTER_BUTTON_CHARS }
+        MethodRows.rows(result).forEachIndexed { index, values ->
+            val row = sheet.createRow(index + 1)
+            values.forEachIndexed { i, value ->
+                val cell = row.createCell(i)
+                when (value) {
+                    is Int -> cell.setCellValue(value.toDouble())
+                    is Double -> cell.setCellValue(value)
+                    is Boolean -> cell.setCellValue(value)
+                    else -> cell.setCellValue(value.toString())
+                }
+                widths[i] = maxOf(widths[i], value.toString().length)
+            }
+        }
+
+        widths.forEachIndexed { i, chars -> sheet.setColumnWidth(i, minOf(chars + 1, MAX_COLUMN_CHARS) * CHAR_WIDTH) }
+        sheet.createFreezePane(0, 1)
+        addAutoFilter(sheet, 0, MethodRows.HEADERS.size)
     }
 
     private fun createPackageCyclesSheet(
@@ -600,4 +673,12 @@ class ExcelExporter {
 
     private fun formatMetric(value: Double): String =
         if (value.isNaN()) "N/A" else "%.3f".format(Locale.US, value)
+
+    private companion object {
+        const val CHAR_WIDTH = 256 // Excel column width unit: 1/256 of a character
+        const val MAX_COLUMN_CHARS = 60
+        const val FILTER_BUTTON_CHARS = 3
+        const val STREAMING_WINDOW_ROWS = 100 // Rows kept in memory while the Methods sheet is written
+        const val METHODS_SHEET_INDEX = 4 // After Summary, Health, Packages and Classes
+    }
 }

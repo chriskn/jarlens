@@ -5,7 +5,9 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
 import com.jarlens.model.Method
+import com.jarlens.model.MethodKind
 import com.jarlens.model.Package
 import com.jarlens.model.Visibility
 import io.kotest.core.spec.style.FunSpec
@@ -20,6 +22,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 
 @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+@Suppress("LargeClass")
 class CsvExporterTest : FunSpec({
     lateinit var tempDir: File
     lateinit var exporter: CsvExporter
@@ -56,7 +59,9 @@ class CsvExporterTest : FunSpec({
                 "Method Count,Public Methods,Protected Methods,Package-Private Methods,Private Methods," +
                 "WMC,Avg Method CC,Max Method CC,LCOM4," +
                 "Avg Params,Max Params,Instructions,Max Stack,Max Locals,RFC,CBO,TCC," +
-                "Internal Coupling,Visibility,Type,DIT,NOC"
+                "Internal Coupling,Visibility,Type,DIT,NOC," +
+                "Constructors,Getters,Setters,Factories,Delegates,Accessor Ratio,Delegation Ratio," +
+                "ATFD,ATFD Classes"
         }
 
         test("has cycles file") {
@@ -676,6 +681,95 @@ class CsvExporterTest : FunSpec({
                 dataRow.getCell(0).stringCellValue shouldBe "com.example.Service"
                 dataRow.getCell(10).stringCellValue shouldBe "8" // WMC = 3 + 5
                 workbook.close()
+            }
+        }
+
+        test("classes.csv and the Classes sheet write method kind counts and ratios") {
+            val outputDir = File(tempDir, "kind-test")
+            val methods = listOf(
+                Method("<init>", "()V", instructionCount = 5, kind = MethodKind.CONSTRUCTOR),
+                Method("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
+                Method("setA", "(I)V", instructionCount = 3, kind = MethodKind.SETTER),
+                Method("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE),
+                Method("compute", "()V", instructionCount = 9, kind = MethodKind.OTHER)
+            )
+            val foo = Class("com.example.Foo", methods, emptySet(), emptySet())
+            val api = Class("com.example.Api", listOf(Method("go", "()V")), emptySet(), emptySet())
+            val result = AnalysisResult.Success(
+                packages = listOf(Package("com.example", listOf(foo, api))),
+                packageDependencies = emptyList(),
+                cycles = emptyList(),
+                classCycles = emptyList(),
+                packageMetrics = emptyMap()
+            )
+
+            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+
+            val rows = csvReader().readAllWithHeader(File(exportResult.classesPath))
+            val fooRow = rows.single { it["Class"] == "com.example.Foo" }
+            fooRow["Constructors"] shouldBe "1"
+            fooRow["Getters"] shouldBe "1"
+            fooRow["Setters"] shouldBe "1"
+            fooRow["Factories"] shouldBe "0"
+            fooRow["Delegates"] shouldBe "1"
+            fooRow["Accessor Ratio"] shouldBe "0.500"
+            fooRow["Delegation Ratio"] shouldBe "0.250"
+            val apiRow = rows.single { it["Class"] == "com.example.Api" }
+            apiRow["Accessor Ratio"] shouldBe "N/A"
+            apiRow["Delegation Ratio"] shouldBe "N/A"
+
+            FileInputStream(exportResult.excelPath).use { fis ->
+                XSSFWorkbook(fis).use { workbook ->
+                    val sheet = workbook.getSheet("Classes")
+                    val headerRow = sheet.getRow(0)
+                    val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
+                    val first = header.indexOf("Constructors")
+                    header.subList(first, first + 7) shouldBe listOf(
+                        "Constructors", "Getters", "Setters", "Factories", "Delegates",
+                        "Accessor Ratio", "Delegation Ratio"
+                    )
+                    val fooCells = sheet.getRow(1)
+                    fooCells.getCell(header.indexOf("Getters")).stringCellValue shouldBe "1"
+                    fooCells.getCell(header.indexOf("Accessor Ratio")).stringCellValue shouldBe "0.500"
+                    sheet.getRow(2).getCell(header.indexOf("Delegation Ratio")).stringCellValue shouldBe "N/A"
+                }
+            }
+        }
+
+        test("classes.csv and the Classes sheet write ATFD and ATFD Classes") {
+            val outputDir = File(tempDir, "atfd-test")
+            val methods = listOf(
+                Method(
+                    "a",
+                    "()V",
+                    foreignDataAccesses = setOf(FieldRef("com.example.Bean", "x"), FieldRef("com.example.Bean", "y"))
+                ),
+                Method("b", "()V", foreignDataAccesses = setOf(FieldRef("com.example.Other", "z")))
+            )
+            val foo = Class("com.example.Foo", methods, emptySet(), emptySet())
+            val result = AnalysisResult.Success(
+                packages = listOf(Package("com.example", listOf(foo))),
+                packageDependencies = emptyList(),
+                cycles = emptyList(),
+                classCycles = emptyList(),
+                packageMetrics = emptyMap()
+            )
+
+            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+
+            val row = csvReader().readAllWithHeader(File(exportResult.classesPath)).single()
+            row["ATFD"] shouldBe "3"
+            row["ATFD Classes"] shouldBe "2"
+
+            FileInputStream(exportResult.excelPath).use { fis ->
+                XSSFWorkbook(fis).use { workbook ->
+                    val sheet = workbook.getSheet("Classes")
+                    val headerRow = sheet.getRow(0)
+                    val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
+                    header.takeLast(2) shouldBe listOf("ATFD", "ATFD Classes")
+                    sheet.getRow(1).getCell(header.indexOf("ATFD")).stringCellValue shouldBe "3"
+                    sheet.getRow(1).getCell(header.indexOf("ATFD Classes")).stringCellValue shouldBe "2"
+                }
             }
         }
 

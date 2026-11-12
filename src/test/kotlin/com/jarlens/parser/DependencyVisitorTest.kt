@@ -1,7 +1,9 @@
 package com.jarlens.parser
 
+import com.jarlens.model.FieldRef
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
 
 class DependencyVisitorTest : FunSpec({
@@ -45,6 +47,146 @@ class DependencyVisitorTest : FunSpec({
 
             visitor.dependencies shouldBe setOf("com/example/Other")
             visitor.methodCalls shouldBe emptyList()
+        }
+    }
+
+    context("field access to other classes (ATFD)") {
+        listOf(Opcodes.GETFIELD, Opcodes.GETSTATIC, Opcodes.PUTFIELD, Opcodes.PUTSTATIC).forEach { opcode ->
+            test("records opcode $opcode on another class") {
+                val visitor = DependencyVisitor("com/example/Foo", "bar()V")
+
+                visitor.visitFieldInsn(opcode, "com/example/Other", "count", "I")
+
+                visitor.fieldAccesses shouldBe setOf(FieldRef("com/example/Other", "count"))
+            }
+        }
+
+        test("does not record access to the own class, which LCOM4 records") {
+            val visitor = DependencyVisitor("com/example/Foo", "bar()V")
+
+            visitor.visitFieldInsn(Opcodes.GETFIELD, "com/example/Foo", "x", "I")
+
+            visitor.fieldAccesses shouldBe emptySet()
+            visitor.selfFieldAccesses shouldBe setOf("x")
+        }
+
+        test("records each field once") {
+            val visitor = DependencyVisitor("com/example/Foo", "bar()V")
+
+            visitor.visitFieldInsn(Opcodes.GETFIELD, "com/example/Other", "count", "I")
+            visitor.visitFieldInsn(Opcodes.PUTFIELD, "com/example/Other", "count", "I")
+
+            visitor.fieldAccesses shouldBe setOf(FieldRef("com/example/Other", "count"))
+        }
+    }
+
+    context("body shape") {
+        val intrinsics = "kotlin/jvm/internal/Intrinsics"
+        val checkDescriptor = "(Ljava/lang/Object;Ljava/lang/String;)V"
+
+        fun visitor() = DependencyVisitor("com/example/Foo", "bar()V")
+
+        test("a method without code has an empty shape") {
+            visitor().shape shouldBe BodyShape.EMPTY
+        }
+
+        test("records opcodes with their operands") {
+            val v = visitor()
+            v.visitVarInsn(Opcodes.ALOAD, 0)
+            v.visitFieldInsn(Opcodes.GETFIELD, "com/example/Foo", "x", "I")
+            v.visitInsn(Opcodes.IRETURN)
+
+            v.shape.insns shouldBe listOf(
+                ShapeInsn(Opcodes.ALOAD, varIndex = 0),
+                ShapeInsn(Opcodes.GETFIELD, "com/example/Foo", "x", "I"),
+                ShapeInsn(Opcodes.IRETURN)
+            )
+        }
+
+        test("records method calls and type instructions") {
+            val v = visitor()
+            v.visitTypeInsn(Opcodes.NEW, "com/example/Bar")
+            v.visitMethodInsn(Opcodes.INVOKESPECIAL, "com/example/Bar", "<init>", "()V", false)
+
+            v.shape.insns shouldBe listOf(
+                ShapeInsn(Opcodes.NEW, "com/example/Bar"),
+                ShapeInsn(Opcodes.INVOKESPECIAL, "com/example/Bar", "<init>", "()V")
+            )
+        }
+
+        test("records jumps, as the lateinit shape needs them") {
+            val v = visitor()
+            v.visitJumpInsn(Opcodes.IFNULL, Label())
+
+            v.shape.insns shouldBe listOf(ShapeInsn(Opcodes.IFNULL))
+        }
+
+        listOf("checkNotNullParameter", "checkParameterIsNotNull").forEach { check ->
+            test("drops the Kotlin parameter check $check but still counts its instructions") {
+                val v = visitor()
+                v.visitVarInsn(Opcodes.ALOAD, 1)
+                v.visitLdcInsn("<set-?>")
+                v.visitMethodInsn(Opcodes.INVOKESTATIC, intrinsics, check, checkDescriptor, false)
+                v.visitInsn(Opcodes.RETURN)
+
+                v.shape.insns shouldBe listOf(ShapeInsn(Opcodes.RETURN))
+                v.complexity.instructionCount shouldBe 4
+            }
+        }
+
+        test("other Intrinsics calls are kept") {
+            val v = visitor()
+            v.visitLdcInsn("x")
+            v.visitMethodInsn(
+                Opcodes.INVOKESTATIC,
+                intrinsics,
+                "throwUninitializedPropertyAccessException",
+                "(Ljava/lang/String;)V",
+                false
+            )
+
+            v.shape.insns.size shouldBe 2
+        }
+
+        test("a body of the maximum length is kept") {
+            val v = visitor()
+            repeat(BodyShape.MAX_INSNS) { v.visitInsn(Opcodes.NOP) }
+
+            v.shape.isSimple shouldBe true
+            v.shape.insns.size shouldBe BodyShape.MAX_INSNS
+        }
+
+        test("a longer body overflows and keeps no instructions") {
+            val v = visitor()
+            repeat(BodyShape.MAX_INSNS + 1) { v.visitInsn(Opcodes.NOP) }
+
+            v.shape shouldBe BodyShape.NOT_SIMPLE
+        }
+
+        test("the cap counts instructions after the parameter checks are dropped") {
+            val v = visitor()
+            repeat(BodyShape.MAX_INSNS) { v.visitInsn(Opcodes.NOP) }
+            v.visitVarInsn(Opcodes.ALOAD, 1)
+            v.visitLdcInsn("p")
+            v.visitMethodInsn(Opcodes.INVOKESTATIC, intrinsics, "checkNotNullParameter", checkDescriptor, false)
+
+            v.shape.isSimple shouldBe true
+        }
+
+        test("a switch marks the shape as not simple") {
+            val v = visitor()
+            val label = Label()
+            v.visitTableSwitchInsn(0, 1, label, label, label)
+
+            v.shape shouldBe BodyShape.NOT_SIMPLE
+        }
+
+        test("an exception handler marks the shape as not simple") {
+            val v = visitor()
+            val label = Label()
+            v.visitTryCatchBlock(label, label, label, "java/lang/Exception")
+
+            v.shape shouldBe BodyShape.NOT_SIMPLE
         }
     }
 })

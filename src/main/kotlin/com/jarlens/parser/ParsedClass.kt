@@ -1,6 +1,8 @@
 package com.jarlens.parser
 
 import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
+import com.jarlens.model.MethodKind
 import com.jarlens.model.Visibility
 
 data class ParsedClass(
@@ -28,7 +30,8 @@ data class ComplexityMetrics(
     val loopCount: Int = 0, // Loops (back edges grouped by loop header)
     val maxLoopNestingDepth: Int = 0, // Deepest loop nesting (0 = no loops)
     val maxStack: Int = 0, // JVM operand stack depth (expression complexity)
-    val maxLocals: Int = 0 // Local variable slots (this + params + locals)
+    val maxLocals: Int = 0, // Local variable slots (this + params + locals)
+    val switchCaseCount: Int = 0 // Switch cases, default branch and tableswitch gaps excluded
 )
 
 data class ParsedMethod(
@@ -39,7 +42,13 @@ data class ParsedMethod(
     val selfFieldAccesses: Set<String> = emptySet(), // Field names accessed on own class (for LCOM4)
     val visibility: Visibility = Visibility.PUBLIC, // Method visibility (Phase 10: from ASM)
     val isSynthetic: Boolean = false, // True for synthetic or bridge methods (compiler-generated)
-    val complexity: ComplexityMetrics = ComplexityMetrics() // Complexity metrics (Phase 10)
+    val complexity: ComplexityMetrics = ComplexityMetrics(), // Complexity metrics (Phase 10)
+    val isStatic: Boolean = false, // True for static methods
+    val shape: BodyShape? = null, // Body shape until the kind is resolved, then dropped
+    val kind: MethodKind = MethodKind.OTHER, // Set by MethodKindResolver
+    val accessedField: FieldRef? = null, // Field behind a getter or setter (internal names)
+    val fieldAccesses: Set<FieldRef> = emptySet(), // Fields of other classes accessed, until resolved, then dropped
+    val foreignDataAccesses: Set<FieldRef> = emptySet() // Set by ForeignDataResolver (ATFD)
 )
 
 /**

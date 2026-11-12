@@ -234,7 +234,16 @@ class LlmReportBuilder {
                 dit = clazz.depthOfInheritance,
                 noc = clazz.numberOfChildren,
                 maxMethodStack = clazz.maxMethodStack,
-                maxMethodLocals = clazz.maxMethodLocals
+                maxMethodLocals = clazz.maxMethodLocals,
+                constructorCount = clazz.constructorCount,
+                getterCount = clazz.getterCount,
+                setterCount = clazz.setterCount,
+                factoryCount = clazz.factoryCount,
+                delegateCount = clazz.delegateCount,
+                accessorRatio = clazz.accessorRatio.takeUnless { it.isNaN() },
+                delegationRatio = clazz.delegationRatio.takeUnless { it.isNaN() },
+                atfd = clazz.atfd,
+                atfdClasses = clazz.atfdClasses
             ),
             violations = classViolations,
             methods = clazz.methods.map { method ->
@@ -259,16 +268,21 @@ class LlmReportBuilder {
             name = method.name,
             signature = method.descriptor,
             visibility = method.visibility.name,
+            isLambda = method.isLambda,
+            kind = method.kind.name,
             metrics = MethodMetrics(
                 cyclomaticComplexity = method.cyclomaticComplexity,
                 instructionCount = method.instructionCount,
                 parameterCount = method.parameterCount,
                 loopCount = method.loopCount,
                 maxLoopNestingDepth = method.maxLoopNestingDepth,
+                switchCaseCount = method.switchCaseCount,
                 maxStack = method.maxStack,
                 maxLocals = method.maxLocals,
                 fanIn = method.fanIn,
                 fanOut = method.fanOut,
+                distinctCalledClasses = method.distinctCalledClasses,
+                atfd = method.atfd,
                 couplingFactor = if (method.couplingFactor.isNaN()) null else method.couplingFactor
             ),
             violations = methodViolations

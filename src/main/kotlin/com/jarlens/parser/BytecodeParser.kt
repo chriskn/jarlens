@@ -7,6 +7,7 @@ import com.jarlens.model.Constructor
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
 import com.jarlens.model.Field
+import com.jarlens.model.FieldRef
 import com.jarlens.model.Method
 import com.jarlens.model.Package
 import com.jarlens.reader.JarReadResult
@@ -43,7 +44,7 @@ class BytecodeParser(
         val warnings = mutableListOf<String>()
 
         // Step 2: Parse each class file with ASM
-        val parsedClasses = classes.mapNotNull { (entryName, bytes) ->
+        val rawClasses = classes.mapNotNull { (entryName, bytes) ->
             try {
                 val reader = ClassReader(bytes)
                 val visitor = ClassInfoVisitor()
@@ -60,6 +61,11 @@ class BytecodeParser(
                 null
             }
         }
+
+        // Step 2.4: Classify methods while every declaring class is still separate, so companions,
+        // synthetic accessors of other classes and the JAR boundary are known. Foreign data needs the
+        // kinds, and the true declaring classes and supertypes of fields.
+        val parsedClasses = ForeignDataResolver.resolve(MethodKindResolver.resolve(rawClasses), ::isExcluded)
 
         // Step 2.5a: ALWAYS merge anonymous/lambda classes (implementation details)
         val withAnonymousMerged = ClassMerger.mergeAnonymousClasses(parsedClasses)
@@ -123,16 +129,20 @@ class BytecodeParser(
         return enrichedPackages to warnings
     }
 
-    /**
-     * Removes classes matching the user exclusion filter. With --merge-nested, nested classes of an
-     * excluded class are removed too; otherwise the merge would recreate the excluded class.
-     */
+    /** Removes classes matching the user exclusion filter. */
     private fun applyExclusions(classes: List<ParsedClass>): List<ParsedClass> {
         if (exclusionFilter.isEmpty) return classes
-        return classes.filter { parsed ->
-            val excludedByParent = mergeNested && exclusionFilter.shouldExclude(parsed.name.substringBefore('$'))
-            !exclusionFilter.shouldExclude(parsed.name) && !excludedByParent
-        }
+        return classes.filter { parsed -> !isExcluded(parsed.name) }
+    }
+
+    /**
+     * True if the user exclusion filter removes the class. With --merge-nested, nested classes of an
+     * excluded class are removed too; otherwise the merge would recreate the excluded class.
+     */
+    private fun isExcluded(className: String): Boolean {
+        if (exclusionFilter.isEmpty) return false
+        val excludedByParent = mergeNested && exclusionFilter.shouldExclude(className.substringBefore('$'))
+        return exclusionFilter.shouldExclude(className) || excludedByParent
     }
 
     private fun buildDependencyGraph(
@@ -227,9 +237,15 @@ class BytecodeParser(
                     loopCount = m.complexity.loopCount,
                     maxLoopNestingDepth = m.complexity.maxLoopNestingDepth,
                     maxStack = m.complexity.maxStack,
-                    maxLocals = m.complexity.maxLocals
+                    maxLocals = m.complexity.maxLocals,
+                    switchCaseCount = m.complexity.switchCaseCount,
+                    kind = m.kind,
+                    accessedField = m.accessedField?.let(::toDomain),
+                    foreignDataAccesses = m.foreignDataAccesses.map(::toDomain).toSet()
                 )
             }
+
+    private fun toDomain(field: FieldRef) = FieldRef(TypeConverter.internalToClassName(field.owner), field.name)
 
     /**
      * Compiler-generated methods are not counted: bridge methods, enum `$values()`, accessors and
@@ -238,12 +254,9 @@ class BytecodeParser(
      */
     private fun isCountedMethod(method: ParsedMethod): Boolean = when {
         method.name == "<init>" -> !method.isSynthetic && !method.descriptor.contains("DefaultConstructorMarker")
-        method.isSynthetic -> isLambdaBody(method.name)
+        method.isSynthetic -> Method.isLambdaName(method.name)
         else -> true
     }
-
-    private fun isLambdaBody(name: String): Boolean =
-        name.startsWith("lambda$") || name.contains("\$lambda$") || name.contains("\$lambda-")
 
     private fun extractFields(parsed: ParsedClass): List<Field> =
         parsed.fields.map { f ->

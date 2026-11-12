@@ -46,5 +46,14 @@ data class ClassMetrics(
     val dit: Int,
     val noc: Int,
     val maxMethodStack: Int,
-    val maxMethodLocals: Int
+    val maxMethodLocals: Int,
+    val constructorCount: Int,
+    val getterCount: Int,
+    val setterCount: Int,
+    val factoryCount: Int,
+    val delegateCount: Int,
+    val accessorRatio: Double?, // Null when the class has no behavioural methods
+    val delegationRatio: Double?, // Null when the class has no behavioural methods
+    val atfd: Int, // Access To Foreign Data: distinct foreign fields
+    val atfdClasses: Int // Distinct classes declaring those fields
 )

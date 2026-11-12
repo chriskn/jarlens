@@ -3,6 +3,7 @@ package com.jarlens.model
 /**
  * Represents a class with coupling metrics and visibility tracking.
  */
+@Suppress("TooManyFunctions") // One small private helper per metric
 data class Class(
     val name: String, // Fully qualified name
     val methods: List<Method>,
@@ -58,6 +59,61 @@ data class Class(
      */
     val publicMethodCount: Int
         get() = methods.count { it.visibility == Visibility.PUBLIC }
+
+    /** Constructors (`<init>` methods; no synthetic or default-argument ones). */
+    val constructorCount: Int
+        get() = methods.count { it.kind == MethodKind.CONSTRUCTOR }
+
+    /** Getters, by bytecode shape. Kotlin data class `componentN` and `copy` are not counted. */
+    val getterCount: Int
+        get() = countKind(MethodKind.GETTER)
+
+    val setterCount: Int
+        get() = countKind(MethodKind.SETTER)
+
+    val factoryCount: Int
+        get() = countKind(MethodKind.FACTORY)
+
+    val delegateCount: Int
+        get() = countKind(MethodKind.DELEGATE)
+
+    /**
+     * Share of behavioural methods that are plain getters or setters. NaN (N/A) without behavioural
+     * methods: there is nothing to compare against.
+     */
+    val accessorRatio: Double
+        get() = ratioOfBehavioural(getterCount + setterCount)
+
+    /** Share of behavioural methods that only forward to another class of the JAR. NaN without any. */
+    val delegationRatio: Double
+        get() = ratioOfBehavioural(delegateCount)
+
+    /**
+     * Access To Foreign Data (Lanza & Marinescu): distinct fields of unrelated classes of the JAR that the
+     * class's methods read or write, directly or through getters and setters.
+     */
+    val atfd: Int
+        get() = foreignData().size
+
+    /** Distinct classes whose fields the class accesses (the classes behind [atfd]). */
+    val atfdClasses: Int
+        get() = foreignData().mapTo(HashSet()) { it.owner }.size
+
+    private fun foreignData(): Set<FieldRef> = methods.flatMapTo(HashSet()) { it.foreignDataAccesses }
+
+    private fun countKind(kind: MethodKind): Int =
+        methods.count { it.kind == kind && !it.isKotlinDataClassGenerated }
+
+    /** Methods with a body, excluding constructors, `<clinit>`, lambdas and data class methods. */
+    private fun behaviouralMethodCount(): Int = methods.count {
+        it.instructionCount > 0 && !isConstructor(it.name) && it.name != "<clinit>" &&
+            !it.isLambda && !it.isKotlinDataClassGenerated
+    }
+
+    private fun ratioOfBehavioural(count: Int): Double {
+        val behavioural = behaviouralMethodCount()
+        return if (behavioural == 0) Double.NaN else count.toDouble() / behavioural
+    }
 
     /**
      * Weighted Methods per Class (WMC): sum of cyclomatic complexity across all methods.
@@ -139,10 +195,11 @@ data class Class(
         }
 
     /**
-     * Coupling Between Objects (CBO): Count of distinct classes coupled to this class.
-     * Includes both afferent (classes depending on this) and efferent (classes this depends on).
+     * Coupling Between Objects (CBO): Count of distinct classes coupled to this class in either direction.
+     * CBO = |Ca-classes ∪ Ce-classes|, so a class that is both a caller and a callee counts once.
+     * Different from the classic C&K/ckjm CBO, which is outgoing only: that value is
+     * [efferentCoupling]. A widely used class gets a high CBO from fan-in alone.
      *
-     * Different from efferentCoupling which counts dependency instances.
      * Threshold: 1-4 (good), 5-9 (acceptable), >9 (high coupling, fragile).
      */
     val couplingBetweenObjects: Int
@@ -201,9 +258,6 @@ data class Class(
         return countConnectedComponents(methodConnections)
     }
 
-    private fun isKotlinDataClassGenerated(name: String): Boolean =
-        name.matches(Regex("component\\d+")) || name == "copy" || name == "copy\$default"
-
     private fun isConstructor(name: String): Boolean = name == "<init>"
 
     /**
@@ -211,7 +265,7 @@ data class Class(
      * data-class generated methods are behaviorally meaningless here.
      */
     private fun cohesionMethods(): List<Method> =
-        methods.filter { !isKotlinDataClassGenerated(it.name) && !isConstructor(it.name) }
+        methods.filter { !it.isKotlinDataClassGenerated && !isConstructor(it.name) }
 
     /** Cohesion is about shared instance state; static fields do not count. */
     private fun instanceFieldNames(): Set<String> =

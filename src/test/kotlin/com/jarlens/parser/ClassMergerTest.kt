@@ -1,6 +1,7 @@
 package com.jarlens.parser
 
 import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
 import com.jarlens.model.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -323,6 +324,66 @@ class ClassMergerTest : FunSpec({
         // fromClass: A$B -> A, toClass: X$Y -> X
         methodCall.fromClass shouldBe "com/example/A"
         methodCall.toClass shouldBe "com/example/X"
+    }
+
+    test("foreign data and accessed fields follow the nested merge") {
+        fun cls(name: String, methods: List<ParsedMethod> = emptyList()) = ParsedClass(
+            name = name,
+            superName = "java/lang/Object",
+            interfaces = emptyList(),
+            methods = methods,
+            dependencies = emptySet(),
+            typedDependencies = emptyMap(),
+            innerClassInfo = null
+        )
+        val nestedB = cls(
+            "com/example/A\$B",
+            listOf(
+                ParsedMethod(
+                    name = "getG",
+                    descriptor = "()I",
+                    dependencies = emptySet(),
+                    accessedField = FieldRef("com/example/A\$B", "g"),
+                    foreignDataAccesses = setOf(FieldRef("com/example/X\$Y", "f"), FieldRef("com/example/Z", "h"))
+                )
+            )
+        )
+
+        val result = ClassMerger.mergeNestedClasses(
+            listOf(cls("com/example/A"), nestedB, cls("com/example/X"), cls("com/example/X\$Y"))
+        )
+
+        val method = result.first { it.name == "com/example/A" }.methods.single()
+        method.accessedField shouldBe FieldRef("com/example/A", "g")
+        method.foreignDataAccesses shouldBe setOf(FieldRef("com/example/X", "f"), FieldRef("com/example/Z", "h"))
+    }
+
+    test("accessed fields follow the anonymous merge") {
+        val host = ParsedClass(
+            name = "com/example/Foo",
+            superName = "java/lang/Object",
+            interfaces = emptyList(),
+            methods = emptyList(),
+            dependencies = emptySet(),
+            typedDependencies = emptyMap(),
+            innerClassInfo = null
+        )
+        val anonymous = host.copy(
+            name = "com/example/Foo\$1",
+            methods = listOf(
+                ParsedMethod(
+                    name = "getX",
+                    descriptor = "()I",
+                    dependencies = emptySet(),
+                    accessedField = FieldRef("com/example/Foo\$1", "x")
+                )
+            ),
+            innerClassInfo = InnerClassInfo(outerName = null, innerName = null, isAnonymous = true, isLocal = false)
+        )
+
+        val result = ClassMerger.mergeAnonymousClasses(listOf(host, anonymous))
+
+        result.single().methods.single().accessedField shouldBe FieldRef("com/example/Foo", "x")
     }
 
     test("compiler-generated classes merge into parent") {

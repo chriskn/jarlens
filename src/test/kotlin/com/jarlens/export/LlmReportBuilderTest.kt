@@ -4,8 +4,10 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
 import com.jarlens.model.Method
 import com.jarlens.model.MethodCall
+import com.jarlens.model.MethodKind
 import com.jarlens.model.Package
 import com.jarlens.model.Visibility
 import io.kotest.core.spec.style.FunSpec
@@ -181,6 +183,77 @@ class LlmReportBuilderTest : FunSpec({
 
             // com.A appears in both directions → counted once
             report.packages[0].classes[0].metrics.cbo shouldBe 1
+        }
+    }
+
+    context("MethodMetrics completeness") {
+        test("includes switchCaseCount, distinctCalledClasses and isLambda") {
+            val method = Method(
+                "lambda\$run\$0",
+                "()V",
+                outgoingCalls = setOf(
+                    methodCall("com.A", "lambda\$run\$0()V", "com.B", "b()V"),
+                    methodCall("com.A", "lambda\$run\$0()V", "com.B", "c()V"),
+                    methodCall("com.A", "lambda\$run\$0()V", "com.C", "d()V")
+                ),
+                switchCaseCount = 5
+            )
+            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val methodReport = report.packages[0].classes[0].methods.single()
+
+            methodReport.metrics.switchCaseCount shouldBe 5
+            methodReport.metrics.distinctCalledClasses shouldBe 2
+            methodReport.isLambda shouldBe true
+        }
+    }
+
+    context("method kinds") {
+        test("method report carries the kind") {
+            val method = Method("getA", "()I", kind = MethodKind.GETTER)
+            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(Package("com.pkg", listOf(cls)))
+
+            report.packages[0].classes[0].methods.single().kind shouldBe "GETTER"
+        }
+
+        test("class metrics carry kind counts and ratios, null when undefined") {
+            val methods = listOf(
+                Method("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
+                Method("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE),
+                Method("compute", "()V", instructionCount = 9, kind = MethodKind.OTHER),
+                Method("other", "()V", instructionCount = 9, kind = MethodKind.OTHER)
+            )
+            val cls = Class("com.A", methods, emptySet(), emptySet())
+            val empty = Class("com.B", emptyList(), emptySet(), emptySet())
+            val classes = buildReport(Package("com.pkg", listOf(cls, empty))).packages[0].classes
+
+            val metrics = classes.single { it.name == "com.A" }.metrics
+            metrics.getterCount shouldBe 1
+            metrics.delegateCount shouldBe 1
+            metrics.setterCount shouldBe 0
+            metrics.factoryCount shouldBe 0
+            metrics.constructorCount shouldBe 0
+            metrics.accessorRatio shouldBe 0.25
+            metrics.delegationRatio shouldBe 0.25
+            classes.single { it.name == "com.B" }.metrics.accessorRatio shouldBe null
+        }
+    }
+
+    context("ATFD") {
+        test("method and class metrics carry ATFD") {
+            val bean = FieldRef("com.Bean", "x")
+            val other = FieldRef("com.Other", "y")
+            val methods = listOf(
+                Method("a", "()V", foreignDataAccesses = setOf(bean, other)),
+                Method("b", "()V", foreignDataAccesses = setOf(bean))
+            )
+            val classReport = buildReport(Package("com.pkg", listOf(Class("com.A", methods, emptySet(), emptySet()))))
+                .packages[0].classes[0]
+
+            classReport.methods.single { it.name == "a" }.metrics.atfd shouldBe 2
+            classReport.metrics.atfd shouldBe 2
+            classReport.metrics.atfdClasses shouldBe 2
         }
     }
 

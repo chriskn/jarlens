@@ -208,7 +208,10 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
                 selfFieldAccesses = info.visitor.selfFieldAccesses,
                 visibility = info.visibility,
                 isSynthetic = info.isSynthetic,
-                complexity = info.visitor.complexity
+                complexity = info.visitor.complexity,
+                isStatic = info.isStatic,
+                shape = info.visitor.shape,
+                fieldAccesses = info.visitor.fieldAccesses
             )
         }
 

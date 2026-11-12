@@ -1,6 +1,7 @@
 package com.jarlens.parser
 
 import com.jarlens.model.DependencyType
+import com.jarlens.model.FieldRef
 import com.jarlens.model.priority
 
 /**
@@ -206,7 +207,7 @@ object ClassMerger {
     }
 
     /**
-     * Rewrites method calls to use parent class names instead of nested class names.
+     * Rewrites method calls and field references to use parent class names instead of nested class names.
      *
      * Example: Method in A$B calls method in X$Y becomes method in A calls method in X
      */
@@ -214,6 +215,8 @@ object ClassMerger {
         methods: List<ParsedMethod>,
         parentMap: Map<String, String>
     ): List<ParsedMethod> {
+        fun FieldRef.rewritten() = parentMap[owner]?.let { copy(owner = it) } ?: this
+
         return methods.map { method ->
             method.copy(
                 methodCalls = method.methodCalls.map { call ->
@@ -221,7 +224,9 @@ object ClassMerger {
                         fromClass = parentMap[call.fromClass] ?: call.fromClass,
                         toClass = parentMap[call.toClass] ?: call.toClass
                     )
-                }
+                },
+                accessedField = method.accessedField?.rewritten(),
+                foreignDataAccesses = method.foreignDataAccesses.map { it.rewritten() }.toSet()
             )
         }
     }
