@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 data class PackageMetricsDto(
     val name: String,
     val instability: Double?, // null if no dependencies (Ca + Ce = 0)
+    val abstractness: Double?, // A = (abstract classes + interfaces) / classes
+    val distance: Double?, // D = |A + I - 1|, null if instability is undefined
     val afferentCoupling: Int,
     val efferentCoupling: Int,
     val classCount: Int,

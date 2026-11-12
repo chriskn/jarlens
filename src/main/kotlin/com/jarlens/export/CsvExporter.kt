@@ -3,6 +3,7 @@ package com.jarlens.export
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
+import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
 import java.io.File
 import java.io.IOException
@@ -17,6 +18,9 @@ class CsvExporter {
     companion object {
         private const val SEPARATOR_LENGTH = 60
         const val LEGEND_FILE = "metrics-legend.csv"
+
+        // Written for a package without computed metrics (only in hand-built results)
+        private val NO_PACKAGE_METRICS = PackageLevelMetrics(0, 0, Double.NaN, 0, 0.0, Double.NaN, Double.NaN)
 
         // Column header -> description. Descriptions go to metrics-legend.csv, not into the data files,
         // so packages.csv and classes.csv stay machine-readable (header row + data rows only).
@@ -39,7 +43,12 @@ class CsvExporter {
             MetricMetadata.AFFERENT_COUPLING_PKG.column(),
             MetricMetadata.EFFERENT_COUPLING_PKG.column(),
             MetricMetadata.TOTAL_COUPLING_PKG.column(),
-            MetricMetadata.INSTABILITY_PKG.column()
+            MetricMetadata.INSTABILITY_PKG.column(),
+            MetricMetadata.ABSTRACTNESS.column(),
+            MetricMetadata.DISTANCE.column(),
+            MetricMetadata.PKG_CYCLE_COUNT.csvHeader to
+                "Number of package-level dependency cycles this package participates in " +
+                "(listed in package-cycles.txt). Zero is ideal."
         )
 
         private val CLASS_COLUMNS: List<Pair<String, String>> = listOf(
@@ -78,7 +87,10 @@ class CsvExporter {
             MetricMetadata.ACCESSOR_RATIO.column(),
             MetricMetadata.DELEGATION_RATIO.column(),
             MetricMetadata.ATFD_CLASS.column(),
-            MetricMetadata.ATFD_CLASSES.column()
+            MetricMetadata.ATFD_CLASSES.column(),
+            MetricMetadata.CLASS_CYCLE_COUNT.csvHeader to
+                "Number of class-level dependency cycles this class participates in " +
+                "(listed in class-cycles.txt). Zero is ideal."
         )
     }
 
@@ -184,10 +196,11 @@ class CsvExporter {
         result: AnalysisResult.Success
     ) = writer.run {
         writeRow(PACKAGE_COLUMNS.map { it.first })
+        val cycleCounts = cycleMembershipCounts(result.cycles)
         result.packages.forEach { pkg ->
-            val metrics = result.packageMetrics[pkg.name]
-            val ca = metrics?.afferentCoupling ?: 0
-            val ce = metrics?.efferentCoupling ?: 0
+            val metrics = result.packageMetrics.getOrDefault(pkg.name, NO_PACKAGE_METRICS)
+            val ca = metrics.afferentCoupling
+            val ce = metrics.efferentCoupling
             val classWMCs = pkg.classes.map { it.weightedMethodsPerClass }
             val classLCOM4s = pkg.classes.map { it.lackOfCohesionOfMethods4 }
             val instructionCounts = pkg.classes.map { it.totalInstructionCount }
@@ -198,8 +211,8 @@ class CsvExporter {
                 pkg.classes.count { it.visibility == Visibility.PROTECTED },
                 pkg.classes.count { it.visibility == Visibility.PACKAGE_PRIVATE },
                 pkg.classes.count { it.visibility == Visibility.PRIVATE },
-                metrics?.internalDependencies ?: 0,
-                formatMetric(metrics?.relationalCohesion ?: 0.0),
+                metrics.internalDependencies,
+                formatMetric(metrics.relationalCohesion),
                 formatMetric(if (classWMCs.isEmpty()) 0.0 else classWMCs.average()),
                 classWMCs.maxOrNull() ?: 0,
                 formatMetric(if (classLCOM4s.isEmpty()) 0.0 else classLCOM4s.average()),
@@ -210,7 +223,10 @@ class CsvExporter {
                 ca,
                 ce,
                 ca + ce,
-                formatMetric(metrics?.instability ?: Double.NaN)
+                formatMetric(metrics.instability),
+                formatMetric(metrics.abstractness),
+                formatMetric(metrics.distance),
+                cycleCounts.getOrDefault(pkg.name, 0)
             )
         }
     }
@@ -221,6 +237,7 @@ class CsvExporter {
         result: AnalysisResult.Success
     ) = writer.run {
         writeRow(CLASS_COLUMNS.map { it.first })
+        val cycleCounts = cycleMembershipCounts(result.classCycles)
         result.packages.forEach { pkg ->
             pkg.classes.forEach { cls ->
                 writeRow(
@@ -264,7 +281,8 @@ class CsvExporter {
                     formatMetric(cls.accessorRatio),
                     formatMetric(cls.delegationRatio),
                     cls.atfd,
-                    cls.atfdClasses
+                    cls.atfdClasses,
+                    cycleCounts.getOrDefault(cls.name, 0)
                 )
             }
         }

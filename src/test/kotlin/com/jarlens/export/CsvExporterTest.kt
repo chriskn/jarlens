@@ -9,6 +9,7 @@ import com.jarlens.model.FieldRef
 import com.jarlens.model.Method
 import com.jarlens.model.MethodKind
 import com.jarlens.model.Package
+import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -46,7 +47,7 @@ class CsvExporterTest : FunSpec({
             content shouldContain "Package,Classes,Public Classes,Protected Classes," +
                 "Package-Private Classes,Private Classes,Internal,Cohesion,Avg WMC,Max WMC," +
                 "Avg LCOM4,Max Method CC,Total Instructions,Avg Instructions,Max Instructions," +
-                "Ca,Ce,Coupling,Instability"
+                "Ca,Ce,Coupling,Instability,Abstractness,Distance,Cycles"
         }
 
         test("has class metrics header") {
@@ -61,7 +62,7 @@ class CsvExporterTest : FunSpec({
                 "Avg Params,Max Params,Instructions,Max Stack,Max Locals,RFC,CBO,TCC," +
                 "Internal Coupling,Visibility,Type,DIT,NOC," +
                 "Constructors,Getters,Setters,Factories,Delegates,Accessor Ratio,Delegation Ratio," +
-                "ATFD,ATFD Classes"
+                "ATFD,ATFD Classes,Cycles"
         }
 
         test("has cycles file") {
@@ -489,6 +490,19 @@ class CsvExporterTest : FunSpec({
                 ("classes.csv" to column in documented) shouldBe true
             }
         }
+
+        test("metrics-legend.csv points the Cycles columns to the cycle files") {
+            val outputDir = File(tempDir, "out")
+            exporter.export(singleClassResult, outputDir.absolutePath, "test.jar")
+            val cycles = csvReader().readAll(File(outputDir, "metrics-legend.csv"))
+                .filter { it[1] == "Cycles" }
+                .associate { it[0] to it[2] }
+
+            cycles.keys shouldBe setOf("packages.csv", "classes.csv")
+            cycles.getValue("packages.csv") shouldContain "package-cycles.txt"
+            cycles.getValue("classes.csv") shouldContain "class-cycles.txt"
+            cycles.values.forEach { it shouldNotContain "Hover" }
+        }
     }
 
     context("empty results") {
@@ -766,9 +780,98 @@ class CsvExporterTest : FunSpec({
                     val sheet = workbook.getSheet("Classes")
                     val headerRow = sheet.getRow(0)
                     val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
-                    header.takeLast(2) shouldBe listOf("ATFD", "ATFD Classes")
+                    val first = header.indexOf("ATFD")
+                    header.subList(first, first + 2) shouldBe listOf("ATFD", "ATFD Classes")
                     sheet.getRow(1).getCell(header.indexOf("ATFD")).stringCellValue shouldBe "3"
                     sheet.getRow(1).getCell(header.indexOf("ATFD Classes")).stringCellValue shouldBe "2"
+                }
+            }
+        }
+
+        test("packages.csv and the Packages sheet write Abstractness, Distance and Cycles") {
+            val outputDir = File(tempDir, "main-sequence-test")
+            fun metrics(abstractness: Double, distance: Double) =
+                PackageLevelMetrics(1, 1, 0.5, 0, 1.0, abstractness, distance)
+            val result = AnalysisResult.Success(
+                packages = listOf("com.a", "com.b", "com.c").map { Package(it, emptyList()) },
+                packageDependencies = emptyList(),
+                cycles = listOf(listOf("com.a", "com.b", "com.a")),
+                classCycles = emptyList(),
+                packageMetrics = mapOf(
+                    "com.a" to metrics(0.5, 0.25),
+                    "com.b" to metrics(0.0, Double.NaN),
+                    "com.c" to metrics(1.0, 0.75)
+                )
+            )
+
+            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+
+            val rows = csvReader().readAllWithHeader(File(exportResult.packagesPath)).associateBy { it["Package"] }
+            rows.mapValues { (_, row) -> listOf(row["Abstractness"], row["Distance"], row["Cycles"]) } shouldBe mapOf(
+                "com.a" to listOf("0.500", "0.250", "1"),
+                "com.b" to listOf("0.000", "N/A", "1"),
+                "com.c" to listOf("1.000", "0.750", "0")
+            )
+
+            FileInputStream(exportResult.excelPath).use { fis ->
+                XSSFWorkbook(fis).use { workbook ->
+                    val sheet = workbook.getSheet("Packages")
+                    val headerRow = sheet.getRow(0)
+                    val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
+                    header.takeLast(4) shouldBe listOf("Instability", "Abstractness", "Distance", "Cycles")
+                    val cells = (1..3).associate { r ->
+                        val row = sheet.getRow(r)
+                        row.getCell(0).stringCellValue to header.takeLast(3).map {
+                            row.getCell(header.indexOf(it)).stringCellValue
+                        }
+                    }
+                    cells shouldBe mapOf(
+                        "com.a" to listOf("0.500", "0.250", "1"),
+                        "com.b" to listOf("0.000", "N/A", "1"),
+                        "com.c" to listOf("1.000", "0.750", "0")
+                    )
+                    headerRow.getCell(header.indexOf("Cycles")).cellComment.string.string shouldContain
+                        "this package"
+                }
+            }
+        }
+
+        test("classes.csv and the Classes sheet write the number of class cycles per class") {
+            val outputDir = File(tempDir, "class-cycles-test")
+            val classes = listOf("A", "B", "C", "D").map { Class("com.a.$it", emptyList(), emptySet(), emptySet()) }
+            val result = AnalysisResult.Success(
+                packages = listOf(Package("com.a", classes)),
+                packageDependencies = emptyList(),
+                cycles = emptyList(),
+                classCycles = listOf(
+                    listOf("com.a.A", "com.a.B", "com.a.A"),
+                    listOf("com.a.A", "com.a.C", "com.a.A")
+                ),
+                packageMetrics = emptyMap()
+            )
+
+            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+
+            val rows = csvReader().readAllWithHeader(File(exportResult.classesPath))
+            rows.associate { it["Class"] to it["Cycles"] } shouldBe mapOf(
+                "com.a.A" to "2",
+                "com.a.B" to "1",
+                "com.a.C" to "1",
+                "com.a.D" to "0"
+            )
+
+            FileInputStream(exportResult.excelPath).use { fis ->
+                XSSFWorkbook(fis).use { workbook ->
+                    val sheet = workbook.getSheet("Classes")
+                    val headerRow = sheet.getRow(0)
+                    val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
+                    header.last() shouldBe "Cycles"
+                    (1..4).associate { r ->
+                        sheet.getRow(r).getCell(0).stringCellValue to
+                            sheet.getRow(r).getCell(header.indexOf("Cycles")).stringCellValue
+                    } shouldBe mapOf("com.a.A" to "2", "com.a.B" to "1", "com.a.C" to "1", "com.a.D" to "0")
+                    headerRow.getCell(header.indexOf("Cycles")).cellComment.string.string shouldContain
+                        "this class"
                 }
             }
         }

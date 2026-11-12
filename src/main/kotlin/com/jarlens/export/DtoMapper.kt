@@ -44,7 +44,7 @@ fun cycleMembershipCounts(cycles: List<List<String>>): Map<String, Int> =
 
 /**
  * Convert Package to PackageMetricsDto.
- * Materializes computed properties: instability, afferentCoupling, efferentCoupling,
+ * Materializes computed properties: instability, abstractness, distance, afferentCoupling, efferentCoupling,
  * internalDependencies, relationalCohesion, complexity aggregations.
  */
 fun Package.toDto(
@@ -59,6 +59,8 @@ fun Package.toDto(
     return PackageMetricsDto(
         name = name,
         instability = if (instability.isNaN()) null else instability,
+        abstractness = metrics?.abstractness?.takeUnless { it.isNaN() },
+        distance = metrics?.distance?.takeUnless { it.isNaN() },
         afferentCoupling = afferentCoupling,
         efferentCoupling = efferentCoupling,
         classCount = classes.size,

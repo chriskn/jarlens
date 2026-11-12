@@ -39,7 +39,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.6.0-all.jar
+# JAR will be at: build/libs/jarlens-0.6.1-all.jar
 ```
 
 ### Basic Usage
@@ -187,7 +187,7 @@ These filters are safe on Java JARs too — the patterns don't appear in Java by
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.6.0
+# Output: 0.6.1
 ```
 
 ### View Help
@@ -310,6 +310,8 @@ Analysis results plus a violation catalogue with impact and suggestions. Top-lev
 ### CSV Output (--for human → packages.csv, classes.csv, methods.csv)
 
 `packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; undefined values are written as `N/A`.
+
+`packages.csv` ends with `Instability, Abstractness, Distance, Cycles` and `classes.csv` with `Cycles`, the same values as in the HTML report. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of.
 
 `methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases). A large JAR has tens of thousands of rows (Hibernate: ~76,000).
 
@@ -517,6 +519,10 @@ Notes:
 - Lanza & Marinescu flag a God Class when `ATFD > 5`, `WMC ≥ 47` and `TCC < 1/3`. The JarLens God Class violation is still `WMC > 50`.
 
 ---
+
+## 🆕 Changes in 0.6.1
+
+`packages.csv` and the Packages sheet now include `Abstractness`, `Distance` and `Cycles`, and `classes.csv` and the Classes sheet include `Cycles`, as in the HTML report. `app-data.json` packages gain `abstractness` and `distance`. The new columns are appended at the end; all other columns and values are unchanged.
 
 ## 🆕 Changes in 0.6.0
 

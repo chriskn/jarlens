@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 – Main Sequence and Cycles in CSV and Excel
+
+Patch release: the CSV, Excel and JSON outputs now contain the package and class columns that only the HTML report showed. All 0.6.0 values are unchanged.
+
+### Output changes
+- **`packages.csv` and the "Packages" sheet:** `Abstractness`, `Distance` and `Cycles` are appended after `Instability`. They show the values of the HTML report, which were missing from the CSV and Excel output so far. `Cycles` is the number of package cycles the package is part of.
+- **`classes.csv` and the "Classes" sheet:** `Cycles` is appended after `ATFD Classes`, the number of class cycles the class is part of (as in the HTML report and `cycleCount` in `app-data.json`).
+- **`app-data.json`:** packages gain `abstractness` and `distance` (`null` when instability is undefined).
+- All existing columns and fields keep their position and values.
+
 ## 0.6.0 – Method Kinds and ATFD
 
 New metrics for role and God Class analysis: per-method export, method kinds and ATFD (feature requests 2.2, 2.3 and 2.1).

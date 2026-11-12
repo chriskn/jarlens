@@ -141,6 +141,8 @@ class ExcelExporter {
             "Ce" -> MetricMetadata.EFFERENT_COUPLING_PKG.description
             "Coupling" -> MetricMetadata.TOTAL_COUPLING_PKG.description
             "Instability" -> MetricMetadata.INSTABILITY_PKG.description
+            "Abstractness" -> MetricMetadata.ABSTRACTNESS.description
+            "Distance" -> MetricMetadata.DISTANCE.description
 
             // Class-level metrics (note: "Instability" uses package-level description, same text)
             "Class" -> null
@@ -413,7 +415,7 @@ class ExcelExporter {
             "Package-Private Classes", "Private Classes", "Internal", "Cohesion",
             "Avg WMC", "Max WMC", "Avg LCOM4", "Max Method CC",
             "Total Instructions", "Avg Instructions", "Max Instructions",
-            "Ca", "Ce", "Coupling", "Instability"
+            "Ca", "Ce", "Coupling", "Instability", "Abstractness", "Distance", "Cycles"
         )
 
         val headerRow = sheet.createRow(0)
@@ -421,13 +423,15 @@ class ExcelExporter {
             headerRow.createCell(i).apply {
                 setCellValue(header)
                 cellStyle = xssfHeaderStyle
-                // Add description as cell comment
-                getMetricDescription(header)?.let { desc ->
+                // Add description as cell comment ("Cycles" means the total on the Summary sheet)
+                val description = if (header == "Cycles") PACKAGE_CYCLES_DESCRIPTION else getMetricDescription(header)
+                description?.let { desc ->
                     addCellComment(this, desc)
                 }
             }
         }
 
+        val cycleCounts = cycleMembershipCounts(result.cycles)
         var rowNum = 1
         result.packages.forEach { pkg ->
             val metrics = result.packageMetrics[pkg.name]
@@ -457,7 +461,10 @@ class ExcelExporter {
                 ca.toString(),
                 ce.toString(),
                 (ca + ce).toString(),
-                formatMetric(metrics?.instability ?: Double.NaN)
+                formatMetric(metrics?.instability ?: Double.NaN),
+                formatMetric(metrics?.abstractness ?: Double.NaN),
+                formatMetric(metrics?.distance ?: Double.NaN),
+                cycleCounts.getOrDefault(pkg.name, 0).toString()
             )
 
             values.forEachIndexed { i, value ->
@@ -487,7 +494,7 @@ class ExcelExporter {
             "Instructions", "Max Stack", "Max Locals", "RFC", "CBO", "TCC",
             "Internal Coupling", "Visibility", "Type", "DIT", "NOC",
             "Constructors", "Getters", "Setters", "Factories", "Delegates", "Accessor Ratio", "Delegation Ratio",
-            "ATFD", "ATFD Classes"
+            "ATFD", "ATFD Classes", "Cycles"
         )
 
         val headerRow = sheet.createRow(0)
@@ -495,13 +502,15 @@ class ExcelExporter {
             headerRow.createCell(i).apply {
                 setCellValue(header)
                 cellStyle = xssfHeaderStyle
-                // Add description as cell comment
-                getMetricDescription(header)?.let { desc ->
+                // Add description as cell comment ("Cycles" means the total on the Summary sheet)
+                val description = if (header == "Cycles") CLASS_CYCLES_DESCRIPTION else getMetricDescription(header)
+                description?.let { desc ->
                     addCellComment(this, desc)
                 }
             }
         }
 
+        val cycleCounts = cycleMembershipCounts(result.classCycles)
         var rowNum = 1
         result.packages.forEach { pkg ->
             pkg.classes.forEach { cls ->
@@ -547,7 +556,8 @@ class ExcelExporter {
                     formatMetric(cls.accessorRatio),
                     formatMetric(cls.delegationRatio),
                     cls.atfd.toString(),
-                    cls.atfdClasses.toString()
+                    cls.atfdClasses.toString(),
+                    cycleCounts.getOrDefault(cls.name, 0).toString()
                 )
 
                 values.forEachIndexed { i, value ->
@@ -680,5 +690,9 @@ class ExcelExporter {
         const val FILTER_BUTTON_CHARS = 3
         const val STREAMING_WINDOW_ROWS = 100 // Rows kept in memory while the Methods sheet is written
         const val METHODS_SHEET_INDEX = 4 // After Summary, Health, Packages and Classes
+        const val PACKAGE_CYCLES_DESCRIPTION = "Number of package-level dependency cycles this package " +
+            "participates in (listed on the Package Cycles sheet). Zero is ideal."
+        const val CLASS_CYCLES_DESCRIPTION = "Number of class-level dependency cycles this class " +
+            "participates in (listed on the Class Cycles sheet). Zero is ideal."
     }
 }

@@ -10,6 +10,7 @@ import com.jarlens.model.MethodCall
 import com.jarlens.model.MethodKind
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
+import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -327,6 +328,21 @@ class DtoMapperTest : FunSpec({
             val dto = pkg.toDto(emptyMap())
 
             dto.instability.shouldBeNull()
+        }
+
+        test("includes abstractness and distance from the package metrics, NaN distance as null") {
+            val metrics = mapOf(
+                "com.a" to PackageLevelMetrics(1, 3, 0.75, 0, 1.0, 0.5, 0.25),
+                "com.b" to PackageLevelMetrics(0, 0, Double.NaN, 0, 1.0, 1.0, Double.NaN)
+            )
+
+            val a = Package("com.a", emptyList()).toDto(metrics)
+            val b = Package("com.b", emptyList()).toDto(metrics)
+
+            a.abstractness shouldBe 0.5
+            a.distance shouldBe 0.25
+            b.abstractness shouldBe 1.0
+            b.distance.shouldBeNull()
         }
 
         test("maps classes to DTOs") {
