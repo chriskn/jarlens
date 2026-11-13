@@ -35,6 +35,15 @@ data class MetricThresholds(
     val invertedScale: Boolean = false
 )
 
+// Shared by the Generated Methods and ratio descriptions
+private const val GENERATED_METHODS = "data class componentN/copy/equals/hashCode/toString, record " +
+    "equals/hashCode/toString, enum values/valueOf, synthetic and bridge methods"
+private const val BEHAVIOURAL_METHODS = "Behavioural methods have a body and are no constructors, static " +
+    "initializers, lambdas or generated methods ($GENERATED_METHODS)"
+private const val ATFD_RESOLVED = "ATFD plus fields reached through interface or abstract getters and setters " +
+    "whose JAR implementations are all plain accessors. With one implementation its field counts; with several, " +
+    "the accessor counts once (its getter and setter together), for its declaring type"
+
 /**
  * Centralized metadata for all metrics in JarLens.
  * Single source of truth for metric names, descriptions, categories, and thresholds.
@@ -147,6 +156,15 @@ enum class MetricMetadata(
         csvHeader = "ATFD"
     ),
 
+    ATFD_RESOLVED_METHOD(
+        id = "methodAtfdResolved",
+        displayName = "ATFD Resolved",
+        description = "$ATFD_RESOLVED. Equals ATFD when the method uses no such accessors",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "ATFD Resolved"
+    ),
+
     IS_LAMBDA(
         id = "isLambda",
         displayName = "Lambda",
@@ -154,6 +172,59 @@ enum class MetricMetadata(
         categories = setOf(MetricCategory.STRUCTURAL),
         levels = setOf(MetricLevel.METHOD),
         csvHeader = "Is Lambda"
+    ),
+
+    IS_STATIC(
+        id = "isStatic",
+        displayName = "Static",
+        description = "True for static methods (ACC_STATIC); the descriptor does not show it",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Is Static"
+    ),
+
+    HAS_BODY(
+        id = "hasBody",
+        displayName = "Has Body",
+        description = "False for abstract and native methods, which have no code (Instructions = 0). " +
+            "Methods without a body are not behavioural (Accessor Ratio, Delegation Ratio)",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Has Body"
+    ),
+
+    IS_GENERATED(
+        id = "isGenerated",
+        displayName = "Generated",
+        description = "True for compiler-generated methods: data class componentN/copy/equals/hashCode/toString, " +
+            "record equals/hashCode/toString, enum values/valueOf. Other synthetic methods are not listed. " +
+            "Generated methods are not behavioural (Accessor Ratio, Delegation Ratio)",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Is Generated"
+    ),
+
+    ENCLOSING_METHOD(
+        id = "enclosingMethod",
+        displayName = "Enclosing Method",
+        description = "For a lambda body: name and descriptor of the method of the same class that creates it " +
+            "(another lambda for nested lambdas). For the methods of a Kotlin lambda compiled to a class " +
+            "(e.g. a suspend lambda): the method that creates the class. Sum a method's CC with its lambdas' " +
+            "through this column. Empty otherwise",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Enclosing Method"
+    ),
+
+    FIRST_LINE(
+        id = "firstLine",
+        displayName = "First Line",
+        description = "Smallest source line number of the method (LineNumberTable). Empty without debug info, " +
+            "for methods without a body and for code the Kotlin compiler generates without line numbers " +
+            "(data class members, static initializers of objects, lambda class constructors)",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "First Line"
     ),
 
     METHOD_KIND(
@@ -477,8 +548,7 @@ enum class MetricMetadata(
         id = "accessorRatio",
         displayName = "Accessor Ratio",
         description = "Share of behavioural methods that are plain getters or setters (0.0-1.0). " +
-            "Close to 1 = data holder. Behavioural methods have a body and are no constructors, " +
-            "static initializers, lambdas or Kotlin data class methods. N/A without behavioural methods",
+            "Close to 1 = data holder. $BEHAVIOURAL_METHODS. N/A without behavioural methods",
         categories = setOf(MetricCategory.STRUCTURAL),
         levels = setOf(MetricLevel.CLASS),
         csvHeader = "Accessor Ratio"
@@ -488,7 +558,7 @@ enum class MetricMetadata(
         id = "delegationRatio",
         displayName = "Delegation Ratio",
         description = "Share of behavioural methods that only forward to another class of the JAR (0.0-1.0). " +
-            "Close to 1 = facade or wrapper. N/A without behavioural methods",
+            "Close to 1 = facade or wrapper. $BEHAVIOURAL_METHODS. N/A without behavioural methods",
         categories = setOf(MetricCategory.STRUCTURAL),
         levels = setOf(MetricLevel.CLASS),
         csvHeader = "Delegation Ratio"
@@ -524,7 +594,72 @@ enum class MetricMetadata(
         csvHeader = "Cycles"
     ),
 
+    FRAMEWORK_INSTANTIATED(
+        id = "frameworkInstantiated",
+        displayName = "Framework Instantiated",
+        description = "How the class is created by a framework rather than by code in the JAR: " +
+            "services (listed in META-INF/services), spi-factory (returned by a method of a services class), " +
+            "bean (returned by a @Bean or @Produces method), annotation:<Name> (carries a DI, JAX-RS, JPA or " +
+            "serialisation annotation). Empty = created by code or not detectable. Classes with Ca = 0 and " +
+            "this flag are used by the framework, not unused",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Framework Instantiated"
+    ),
+
+    CLASS_KIND(
+        id = "kind",
+        displayName = "Kind",
+        description = "Kind: Interface, Annotation, Enum, Record, FileFacade (Kotlin top-level functions and " +
+            "properties, *Kt), Companion, Object (Kotlin singleton), DataClass (Kotlin data class), Synthetic " +
+            "(compiler-generated class), Abstract, Class. Kotlin kinds are read from kotlin.Metadata",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Kind"
+    ),
+
+    GENERATED_METHOD_COUNT(
+        id = "generatedMethodCount",
+        displayName = "Generated Methods",
+        description = "Compiler-generated methods: $GENERATED_METHODS. Lambda bodies are code of the class and " +
+            "not counted. Synthetic methods are not in Method Count or methods.csv. Generated methods are not " +
+            "behavioural (Accessor Ratio, Delegation Ratio)",
+        categories = setOf(MetricCategory.SIZE),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "Generated Methods"
+    ),
+
+    ATFD_RESOLVED_CLASS(
+        id = "atfdResolved",
+        displayName = "ATFD Resolved",
+        description = "$ATFD_RESOLVED. Equals ATFD when the class uses no such accessors",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "ATFD Resolved"
+    ),
+
+    ATFD_CLASSES_RESOLVED(
+        id = "atfdClassesResolved",
+        displayName = "ATFD Classes Resolved",
+        description = "Distinct classes whose fields make up ATFD Resolved",
+        categories = setOf(MetricCategory.COUPLING),
+        levels = setOf(MetricLevel.CLASS),
+        csvHeader = "ATFD Classes Resolved"
+    ),
+
     // ===== PACKAGE-LEVEL METRICS =====
+
+    DATA_CLASS_SHARE(
+        id = "dataClassShare",
+        displayName = "Data Class Share",
+        description = "Share of the package's classes that hold data (0.0-1.0): Kotlin data classes, records and " +
+            "classes with Accessor Ratio >= 0.5, each class once. Interfaces count in the denominator. A stable, " +
+            "concrete package with a high share is a data package (DTOs, domain model), for which a large " +
+            "Distance towards the Zone of Pain is expected. N/A for an empty package",
+        categories = setOf(MetricCategory.DESIGN_QUALITY),
+        levels = setOf(MetricLevel.PACKAGE),
+        csvHeader = "Data Class Share"
+    ),
 
     CLASS_COUNT(
         id = "classCount",

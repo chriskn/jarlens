@@ -14,6 +14,8 @@ data class ClassMetricsDto(
     val isAbstract: Boolean,
     val isInterface: Boolean,
     val isEnum: Boolean,
+    val kind: String, // Class kind label: Class, Interface, Abstract, Enum, Record, DataClass, Object, ...
+    val frameworkInstantiated: List<String>, // services, spi-factory, bean, annotation:<Name>; empty if none
     val instability: Double?, // null if no dependencies (Ca + Ce = 0)
     val afferentCoupling: Int,
     val efferentCoupling: Int,
@@ -44,5 +46,8 @@ data class ClassMetricsDto(
     val accessorRatio: Double?, // null if the class has no behavioural methods
     val delegationRatio: Double?, // null if the class has no behavioural methods
     val atfd: Int, // Access To Foreign Data: distinct foreign fields
-    val atfdClasses: Int // Distinct classes declaring those fields
+    val atfdClasses: Int, // Distinct classes declaring those fields
+    val generatedMethodCount: Int, // Compiler-generated methods, including synthetic ones not in methodCount
+    val atfdResolved: Int, // ATFD plus fields behind abstract accessors with plain implementations
+    val atfdClassesResolved: Int // Distinct classes declaring those fields
 )

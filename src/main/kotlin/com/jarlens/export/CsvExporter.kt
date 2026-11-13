@@ -48,7 +48,8 @@ class CsvExporter {
             MetricMetadata.DISTANCE.column(),
             MetricMetadata.PKG_CYCLE_COUNT.csvHeader to
                 "Number of package-level dependency cycles this package participates in " +
-                "(listed in package-cycles.txt). Zero is ideal."
+                "(listed in package-cycles.txt). Zero is ideal.",
+            MetricMetadata.DATA_CLASS_SHARE.column()
         )
 
         private val CLASS_COLUMNS: List<Pair<String, String>> = listOf(
@@ -90,7 +91,12 @@ class CsvExporter {
             MetricMetadata.ATFD_CLASSES.column(),
             MetricMetadata.CLASS_CYCLE_COUNT.csvHeader to
                 "Number of class-level dependency cycles this class participates in " +
-                "(listed in class-cycles.txt). Zero is ideal."
+                "(listed in class-cycles.txt). Zero is ideal.",
+            MetricMetadata.FRAMEWORK_INSTANTIATED.column(),
+            MetricMetadata.CLASS_KIND.column(),
+            MetricMetadata.GENERATED_METHOD_COUNT.column(),
+            MetricMetadata.ATFD_RESOLVED_CLASS.column(),
+            MetricMetadata.ATFD_CLASSES_RESOLVED.column()
         )
     }
 
@@ -226,7 +232,8 @@ class CsvExporter {
                 formatMetric(metrics.instability),
                 formatMetric(metrics.abstractness),
                 formatMetric(metrics.distance),
-                cycleCounts.getOrDefault(pkg.name, 0)
+                cycleCounts.getOrDefault(pkg.name, 0),
+                formatMetric(metrics.dataClassShare)
             )
         }
     }
@@ -282,7 +289,12 @@ class CsvExporter {
                     formatMetric(cls.delegationRatio),
                     cls.atfd,
                     cls.atfdClasses,
-                    cycleCounts.getOrDefault(cls.name, 0)
+                    cycleCounts.getOrDefault(cls.name, 0),
+                    cls.frameworkInstantiated.joinToString(";"),
+                    cls.kind.label,
+                    cls.generatedMethodCount,
+                    cls.atfdResolved,
+                    cls.atfdClassesResolved
                 )
             }
         }

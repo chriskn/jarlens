@@ -53,7 +53,8 @@ enum class ViolationCategory { STRUCTURAL, COUPLING, COMPLEXITY, COHESION }
 data class Location(
     val `package`: String,
     val `class`: String? = null,
-    val method: String? = null
+    val method: String? = null,
+    val classKind: String? = null // Kind of the class (FileFacade, DataClass, ...); null for package violations
 )
 
 /**

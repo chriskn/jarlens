@@ -685,6 +685,7 @@ class MultiFileReportGenerator {
                             ${metricTh(MetricMetadata.EFFERENT_COUPLING_CLASS)}
                             ${metricTh(MetricMetadata.TOTAL_COUPLING_CLASS)}
                             <th data-sort="text">In Cycle<span class="sort-indicator" aria-hidden="true"></span></th>
+                            <th data-sort="text" title="${MetricMetadata.CLASS_KIND.description}">${MetricMetadata.CLASS_KIND.displayName}<span class="sort-indicator" aria-hidden="true"></span></th>
                         </tr>
                     </thead>
                     <tbody id="class-metrics-tbody">
@@ -4848,8 +4849,14 @@ class MultiFileReportGenerator {
 
                         const pkgName = cls.name.substring(0, cls.name.lastIndexOf('.'));
 
+                        // How a framework creates the class (services, spi-factory, bean, annotation:<Name>)
+                        const framework = cls.frameworkInstantiated || [];
+                        const nameTitle = framework.length > 0
+                            ? ' title="Framework instantiated: ' + framework.join('; ') + '"'
+                            : '';
+
                         return '<tr data-package="' + pkgName + '">' +
-                            '<td>' + cls.name + '</td>' +
+                            '<td' + nameTitle + '>' + cls.name + '</td>' +
                             '<td>' + cls.methodCount + '</td>' +
                             '<td>' + nonPrivateMethods + '</td>' +
                             '<td>' + internalCoupling + '</td>' +
@@ -4869,6 +4876,7 @@ class MultiFileReportGenerator {
                             '<td title="' + cycleTooltip + '">' +
                                 (cycleCount > 0 ? '<span class="cycle-count">' + cycleCount + '</span>' : cycleCount) +
                             '</td>' +
+                            '<td>' + cls.kind + '</td>' +
                         '</tr>';
                     }).join('');
 

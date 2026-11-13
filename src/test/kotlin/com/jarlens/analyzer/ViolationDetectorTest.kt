@@ -2,6 +2,7 @@ package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
+import com.jarlens.model.ClassKind
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
 import com.jarlens.model.Field
@@ -156,6 +157,28 @@ class ViolationDetectorTest : FunSpec({
             val catalog = detector.detectAll(result, summary)
 
             catalog.topCritical.any { it.type == ViolationType.GOD_CLASS } shouldBe true
+        }
+
+        test("class and method violations show the class kind; package violations have none") {
+            val methods = (1..5).map { i -> Method(name = "method$i", descriptor = "()V", cyclomaticComplexity = 15) }
+            val facade = Class(
+                name = "com.example.RoutingKt",
+                methods = methods,
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet(),
+                kind = ClassKind.FILE_FACADE
+            )
+            val result = createAnalysisResult(
+                packages = listOf(Package("com.example", listOf(facade))),
+                cycles = listOf(listOf("com.a", "com.b", "com.a"))
+            )
+
+            val violations = detector.detectAll(result, createSimpleJarSummary()).byCategory.values.flatten()
+
+            violations.single { it.type == ViolationType.GOD_CLASS }.location.classKind shouldBe "FileFacade"
+            violations.filter { it.type == ViolationType.HIGH_COMPLEXITY_METHOD }
+                .map { it.location.classKind }.toSet() shouldBe setOf("FileFacade")
+            violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.classKind shouldBe null
         }
 
         test("high complexity method creates violation") {

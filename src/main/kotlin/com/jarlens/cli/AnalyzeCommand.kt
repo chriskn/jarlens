@@ -19,6 +19,7 @@ import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
+import com.jarlens.parser.FrameworkAnnotations
 import java.io.File
 import java.io.IOException
 
@@ -90,6 +91,13 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
             "Example: --exclude-class '*\$Builder'"
     ).multiple()
 
+    private val frameworkAnnotationsFile by option(
+        "--framework-annotations",
+        help = "File with more framework annotations for the Framework Instantiated column, one " +
+            "'<class|method|field|bean> <prefix>' per line, e.g. 'class com/acme/Wired'. " +
+            "Added to the bundled list"
+    ).file(mustExist = true, canBeDir = false, mustBeReadable = true)
+
     init {
         val version = javaClass.classLoader
             .getResourceAsStream("version.properties")
@@ -129,7 +137,8 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         // Analyze JAR
         val analyzer = PackageAnalyzer(
             mergeNested = mergeNested,
-            exclusionFilter = exclusionFilter
+            exclusionFilter = exclusionFilter,
+            frameworkAnnotations = loadFrameworkAnnotations()
         )
         val result = analyzer.analyze(inputJar.path)
 
@@ -172,6 +181,13 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
                 }
             }
         }
+    }
+
+    /** The bundled framework annotations plus those of --framework-annotations. */
+    private fun loadFrameworkAnnotations(): FrameworkAnnotations = try {
+        FrameworkAnnotations.load(frameworkAnnotationsFile)
+    } catch (e: IllegalArgumentException) {
+        throw CliktError("Invalid --framework-annotations file: ${e.message}", cause = e)
     }
 
     /**

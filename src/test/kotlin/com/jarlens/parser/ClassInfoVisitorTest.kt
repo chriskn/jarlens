@@ -6,6 +6,8 @@ import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
 
 class ClassInfoVisitorTest : FunSpec({
 
@@ -304,6 +306,98 @@ class ClassInfoVisitorTest : FunSpec({
                 it.toClass == result.name && it.toMethod == "name"
             }
             selfClassCalls shouldBe emptyList()
+        }
+    }
+
+    context("class kind facts") {
+        /** Parses a class written with ASM: [access] flags and, if [kotlinKind] is set, kotlin.Metadata with `k`. */
+        fun parse(access: Int, kotlinKind: Int? = null): ParsedClass {
+            val writer = ClassWriter(0)
+            writer.visit(Opcodes.V17, access, "com/example/Generated", null, "java/lang/Object", null)
+            if (kotlinKind != null) {
+                writer.visitAnnotation("Lkotlin/Metadata;", true).apply {
+                    visit("mv", intArrayOf(2, 3, 0))
+                    visit("k", kotlinKind)
+                    visit("xi", 48)
+                    visitEnd()
+                }
+            }
+            writer.visitEnd()
+            val visitor = ClassInfoVisitor()
+            ClassReader(writer.toByteArray()).accept(visitor, ClassReader.SKIP_FRAMES)
+            return visitor.toParseResult()
+        }
+
+        test("reads k from kotlin.Metadata") {
+            parse(Opcodes.ACC_PUBLIC, kotlinKind = 3).kotlinKind shouldBe 3
+            parse(Opcodes.ACC_PUBLIC, kotlinKind = 1).kotlinKind shouldBe 1
+        }
+
+        test("a class without kotlin.Metadata has no Kotlin kind") {
+            parse(Opcodes.ACC_PUBLIC).kotlinKind shouldBe null
+        }
+
+        test("reads the annotation and synthetic flags of the class") {
+            val annotation = parse(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT or Opcodes.ACC_ANNOTATION
+            )
+            annotation.isAnnotation shouldBe true
+            annotation.isInterface shouldBe true
+
+            val synthetic = parse(Opcodes.ACC_SYNTHETIC)
+            synthetic.isSynthetic shouldBe true
+            synthetic.isAnnotation shouldBe false
+        }
+
+        test("kotlin.Metadata is still recorded as an annotation and a dependency") {
+            val parsed = parse(Opcodes.ACC_PUBLIC, kotlinKind = 1)
+            parsed.annotations shouldBe listOf("Lkotlin/Metadata;")
+            parsed.dependencies shouldBe setOf("kotlin/Metadata", "java/lang/Object")
+        }
+    }
+
+    context("method columns from compiled fixtures") {
+        /** Parses a compiled fixture class with debug info, as BytecodeParser does. */
+        fun parseFixture(path: String): Map<String, ParsedMethod> {
+            val bytes = checkNotNull(ClassInfoVisitorTest::class.java.classLoader.getResourceAsStream(path)).readBytes()
+            val visitor = ClassInfoVisitor()
+            ClassReader(bytes).accept(visitor, ClassReader.SKIP_FRAMES)
+            return visitor.toParseResult().methods.associateBy { it.name + it.descriptor }
+        }
+
+        val lambdas = parseFixture("fixtures/methodcols/Lambdas.class")
+
+        test("abstract and native methods have no body") {
+            lambdas.getValue("size()I").hasBody shouldBe false
+            lambdas.getValue("nativeTime()J").hasBody shouldBe false
+            lambdas.getValue("twice(I)I").hasBody shouldBe true
+        }
+
+        test("a Java lambda body is enclosed by the method with its invokedynamic, also inside another lambda") {
+            lambdas.getValue("lambda\$outer\$1()V").enclosingMethod shouldBe "outer()Ljava/lang/Runnable;"
+            lambdas.getValue("lambda\$outer\$0()Ljava/lang/String;").enclosingMethod shouldBe "lambda\$outer\$1()V"
+            lambdas.getValue("lambda\$sum\$2(Ljava/lang/Integer;)I").enclosingMethod shouldBe "sum(Ljava/util/List;)I"
+            lambdas.getValue("outer()Ljava/lang/Runnable;").enclosingMethod shouldBe null
+        }
+
+        test("the first line comes from the line number table") {
+            val source = java.io.File("src/test/java/fixtures/methodcols/Lambdas.java").readLines()
+            lambdas.getValue("twice(I)I").firstLine shouldBe source.indexOfFirst { it.contains("return x * 2") } + 1
+            lambdas.getValue("size()I").firstLine shouldBe null
+        }
+
+        test("a Kotlin lambda class is enclosed by the method of its EnclosingMethod attribute") {
+            val suspendLambda = parseFixture("fixtures/methodcols/KLambdas\$suspending\$1.class")
+
+            suspendLambda.values.filter { !it.isSynthetic }.map { it.enclosingMethod }.toSet() shouldBe
+                setOf("suspending(I)Lkotlin/jvm/functions/Function1;")
+        }
+
+        test("a Kotlin invokedynamic lambda is enclosed like a Java one") {
+            val kotlin = parseFixture("fixtures/methodcols/KLambdas.class")
+
+            kotlin.getValue("runner\$lambda\$0(I)I").enclosingMethod shouldBe
+                "runner(I)Lkotlin/jvm/functions/Function0;"
         }
     }
 })

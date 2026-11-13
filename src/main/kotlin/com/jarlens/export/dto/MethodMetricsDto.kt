@@ -25,7 +25,13 @@ data class MethodMetricsDto(
     val switchCaseCount: Int,
     val distinctCalledClasses: Int,
     val atfd: Int, // Foreign fields accessed
+    val atfdResolved: Int, // ATFD plus fields behind abstract accessors with plain implementations
     val maxStack: Int,
     val maxLocals: Int,
-    val parameterCount: Int
+    val parameterCount: Int,
+    val isStatic: Boolean,
+    val hasBody: Boolean, // False for abstract and native methods
+    val isGenerated: Boolean, // Compiler-generated data class, record or enum member
+    val enclosingMethod: String?, // For a lambda body: name + descriptor of the method that creates it
+    val firstLine: Int? // Smallest line number; null without debug info
 )

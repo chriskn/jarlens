@@ -818,10 +818,13 @@ class CsvExporterTest : FunSpec({
                     val sheet = workbook.getSheet("Packages")
                     val headerRow = sheet.getRow(0)
                     val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
-                    header.takeLast(4) shouldBe listOf("Instability", "Abstractness", "Distance", "Cycles")
+                    // The 0.6.1 columns keep their order; later columns are appended after Cycles
+                    val instability = header.indexOf("Instability")
+                    header.subList(instability, instability + 4) shouldBe
+                        listOf("Instability", "Abstractness", "Distance", "Cycles")
                     val cells = (1..3).associate { r ->
                         val row = sheet.getRow(r)
-                        row.getCell(0).stringCellValue to header.takeLast(3).map {
+                        row.getCell(0).stringCellValue to listOf("Abstractness", "Distance", "Cycles").map {
                             row.getCell(header.indexOf(it)).stringCellValue
                         }
                     }
@@ -865,7 +868,8 @@ class CsvExporterTest : FunSpec({
                     val sheet = workbook.getSheet("Classes")
                     val headerRow = sheet.getRow(0)
                     val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
-                    header.last() shouldBe "Cycles"
+                    // Cycles keeps its 0.6.1 position; later columns are appended after it
+                    header[header.indexOf("ATFD Classes") + 1] shouldBe "Cycles"
                     (1..4).associate { r ->
                         sheet.getRow(r).getCell(0).stringCellValue to
                             sheet.getRow(r).getCell(header.indexOf("Cycles")).stringCellValue

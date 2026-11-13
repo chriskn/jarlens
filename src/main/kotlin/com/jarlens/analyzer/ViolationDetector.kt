@@ -127,7 +127,8 @@ class ViolationDetector(
                         description = "Class has CBO of ${clazz.couplingBetweenObjects}, exceeding threshold of ${thresholds.cbo}",
                         location = Location(
                             `package` = findPackageName(result, clazz),
-                            `class` = clazz.name
+                            `class` = clazz.name,
+                            classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(
                             name = "CBO",
@@ -199,7 +200,8 @@ class ViolationDetector(
                         description = "Class has WMC of ${clazz.weightedMethodsPerClass}, far exceeding threshold of ${thresholds.wmc}",
                         location = Location(
                             `package` = findPackageName(result, clazz),
-                            `class` = clazz.name
+                            `class` = clazz.name,
+                            classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(
                             name = "WMC",
@@ -231,7 +233,8 @@ class ViolationDetector(
                         location = Location(
                             `package` = findPackageName(result, clazz),
                             `class` = clazz.name,
-                            method = method.name
+                            method = method.name,
+                            classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(
                             name = "Cyclomatic Complexity",
@@ -272,7 +275,8 @@ class ViolationDetector(
                         description = "Class has LCOM4 of ${clazz.lackOfCohesionOfMethods4}, exceeding threshold of ${thresholds.lcom4}",
                         location = Location(
                             `package` = findPackageName(result, clazz),
-                            `class` = clazz.name
+                            `class` = clazz.name,
+                            classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(
                             name = "LCOM4",

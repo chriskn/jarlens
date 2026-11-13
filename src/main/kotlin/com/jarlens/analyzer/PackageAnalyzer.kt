@@ -2,18 +2,22 @@ package com.jarlens.analyzer
 
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.ClassKind
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
 import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.parser.BytecodeParser
+import com.jarlens.parser.FrameworkAnnotations
 import com.jarlens.parser.ParseResult
 
 class PackageAnalyzer(
     private val mergeNested: Boolean = false,
     private val exclusionFilter: ExclusionFilter = ExclusionFilter.NONE,
+    private val frameworkAnnotations: FrameworkAnnotations = FrameworkAnnotations.DEFAULT,
     private val parser: BytecodeParser = BytecodeParser(
         mergeNested = mergeNested,
-        exclusionFilter = exclusionFilter
+        exclusionFilter = exclusionFilter,
+        frameworkAnnotations = frameworkAnnotations
     ),
     private val cycleDetector: CycleDetector = CycleDetector()
 ) {
@@ -141,11 +145,26 @@ class PackageAnalyzer(
                 internalDependencies = internalDeps,
                 relationalCohesion = relationalCohesion,
                 abstractness = abstractness,
-                distance = distance
+                distance = distance,
+                dataClassShare = dataClassShare(pkg)
             )
         }
 
         return metrics
+    }
+
+    /**
+     * Share of the package's classes that hold data: Kotlin data classes, records, and classes whose Accessor
+     * Ratio is at least 0.5, each class once. Interfaces and abstract classes count in the denominator. NaN for
+     * an empty package.
+     */
+    private fun dataClassShare(pkg: Package): Double {
+        if (pkg.classes.isEmpty()) return Double.NaN
+        val dataClasses = pkg.classes.count { cls ->
+            cls.kind == ClassKind.DATA_CLASS || cls.kind == ClassKind.RECORD ||
+                (!cls.accessorRatio.isNaN() && cls.accessorRatio >= DATA_ACCESSOR_RATIO)
+        }
+        return dataClasses.toDouble() / pkg.classes.size
     }
 
     /**
@@ -199,4 +218,8 @@ class PackageAnalyzer(
 
     private fun packageOf(className: String): String =
         className.substringBeforeLast('.', "")
+
+    private companion object {
+        const val DATA_ACCESSOR_RATIO = 0.5 // A class with at least half plain accessors holds data
+    }
 }

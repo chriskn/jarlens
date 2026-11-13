@@ -2,6 +2,7 @@ package com.jarlens.parser
 
 import com.jarlens.model.DependencyType
 import com.jarlens.model.FieldRef
+import com.jarlens.model.Method
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
@@ -32,9 +33,17 @@ class DependencyVisitor(
     private val _fieldAccesses = mutableSetOf<FieldRef>()
     val fieldAccesses: Set<FieldRef> get() = _fieldAccesses
 
-    // Annotation tracking (Phase 15)
-    private val _annotations = mutableSetOf<String>()
-    val annotations: Set<String> get() = _annotations
+    // Method annotations, visible then invisible as ASM visits them (Framework Instantiated)
+    private val _annotations = mutableListOf<String>()
+    val annotations: List<String> get() = _annotations
+
+    // Lambda bodies of the own class this method creates with invokedynamic (name + descriptor)
+    private val _lambdaBodies = mutableSetOf<String>()
+    val lambdaBodies: Set<String> get() = _lambdaBodies
+
+    /** Smallest line number of the method; null without debug info. */
+    var firstLine: Int? = null
+        private set
 
     // Complexity tracking (Phase 10)
     private var cyclomaticComplexity = 1 // Start at 1 for linear path
@@ -188,6 +197,7 @@ class DependencyVisitor(
     private fun addHandleTarget(handle: Handle) {
         addOperandDependency(handle.owner)
         val targetSig = handle.name + handle.desc
+        if (handle.owner == currentClass && Method.isLambdaName(handle.name)) _lambdaBodies.add(targetSig)
         val isSelfCall = handle.owner == currentClass && targetSig == currentMethod
         if (handle.tag !in FIELD_HANDLE_TAGS && !isSelfCall) {
             _methodCalls.add(
@@ -238,6 +248,11 @@ class DependencyVisitor(
 
     override fun visitLabel(label: Label) {
         labelPositions[label] = instructionCount
+    }
+
+    // The smallest line, because Kotlin maps inlined code to lines behind the end of the file
+    override fun visitLineNumber(line: Int, start: Label) {
+        firstLine = firstLine?.let { minOf(it, line) } ?: line
     }
 
     /** Deepest nesting of loop intervals (structured code: intervals are nested or disjoint). */
@@ -323,9 +338,7 @@ class DependencyVisitor(
 
     // Visible and invisible (CLASS retention) annotations are both compile-time dependencies
     override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
-        if (visible) {
-            _annotations.add(descriptor)
-        }
+        _annotations.add(descriptor)
         addTypeAsDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
         return null // Only need presence, not annotation values
     }

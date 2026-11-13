@@ -34,7 +34,13 @@ internal object MethodRows {
         MetricMetadata.FAN_OUT.column(),
         MetricMetadata.COUPLING_FACTOR.column(),
         MetricMetadata.DISTINCT_CALLED_CLASSES.column(),
-        MetricMetadata.ATFD_METHOD.column()
+        MetricMetadata.ATFD_METHOD.column(),
+        MetricMetadata.ATFD_RESOLVED_METHOD.column(),
+        MetricMetadata.IS_STATIC.column(),
+        MetricMetadata.HAS_BODY.column(),
+        MetricMetadata.IS_GENERATED.column(),
+        MetricMetadata.ENCLOSING_METHOD.column(),
+        MetricMetadata.FIRST_LINE.column()
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -45,7 +51,10 @@ internal object MethodRows {
             pkg.classes.flatMap { cls -> cls.methods.map { method -> row(pkg, cls, method) } }
         }
 
-    /** Values in [COLUMNS] order: Int, Boolean, String, or Double (coupling; [NOT_AVAILABLE] when undefined). */
+    /**
+     * Values in [COLUMNS] order: Int, Boolean, String, or Double (coupling; [NOT_AVAILABLE] when undefined).
+     * Enclosing method and first line are empty strings when unknown.
+     */
     private fun row(pkg: Package, cls: Class, method: Method): List<Any> = listOf(
         pkg.name,
         cls.name,
@@ -66,7 +75,13 @@ internal object MethodRows {
         method.fanOut,
         if (method.couplingFactor.isNaN()) NOT_AVAILABLE else method.couplingFactor,
         method.distinctCalledClasses,
-        method.atfd
+        method.atfd,
+        method.atfdResolved,
+        method.isStatic,
+        method.hasBody,
+        method.isGenerated,
+        method.enclosingMethod.orEmpty(),
+        method.firstLine ?: ""
     )
 
     private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description

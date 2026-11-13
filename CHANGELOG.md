@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.7.0 – Class Facts
+
+Facts about classes that metrics alone cannot show: how a framework creates a class, what kind of class it is, which methods the compiler generated, the data reached through interfaces, and the share of data classes per package (`JARLENS_NEXT_RELEASE_SPEC.md`; feature requests 3.1, 3.2, 4.1, 4.3 and 6.1).
+
+0.6 and 0.7.0 numbers **are comparable**. All 0.6 values are unchanged except:
+- the Accessor Ratio and Delegation Ratio of data classes, records and enums, because generated methods are no longer behavioural;
+- the output of `--merge-nested`, see Fixes.
+
+This was checked on the six Iteration 11 JARs (spring-webmvc, kafka-clients, keycloak-services, ktor-server-core-jvm, exposed-core, checkstyle) against 0.6.0: `packages.csv`, both cycle files, every 0.6.0 column of `classes.csv` and `methods.csv`, and the violation summaries and health scores of `analysis.json` match, apart from those ratios.
+
+### Output changes
+- **`classes.csv` and the "Classes" sheet:** `Framework Instantiated`, `Kind`, `Generated Methods`, `ATFD Resolved` and `ATFD Classes Resolved` are appended after `Cycles`. The `Type` column is unchanged.
+- **`methods.csv` and the "Methods" sheet:** `ATFD Resolved`, `Is Static`, `Has Body`, `Is Generated`, `Enclosing Method` and `First Line` are appended after `ATFD`.
+- **`packages.csv` and the "Packages" sheet:** `Data Class Share` is appended after `Cycles`.
+- **`metrics-legend.csv`** and the Excel header comments describe every new column.
+- **`app-data.json`:**
+  - Classes gain `kind`, `frameworkInstantiated`, `generatedMethodCount`, `atfdResolved` and `atfdClassesResolved`.
+  - Methods gain `atfdResolved`, `isStatic`, `hasBody`, `isGenerated`, `enclosingMethod` and `firstLine`.
+  - Packages gain `dataClassShare`.
+- **`analysis.json`:** the same fields for classes, methods and packages. Violations of a class or method gain `location.classKind`, so file facades, companions and data classes can be told apart in the violation lists; no violation, count or score changes.
+- **HTML reports:** the class table has a `Kind` column, and the class name shows the framework reasons as a tooltip.
+- **CLI:** `--framework-annotations <file>` adds annotations to the bundled list.
+- All existing columns and fields keep their position and values (apart from the changes above).
+
+### New metrics
+- **Framework Instantiated** per class: how a framework creates the class, in this order:
+  - `services`: listed in a `META-INF/services` file of the JAR;
+  - `spi-factory`: returned by a public method of a `services` class;
+  - `bean`: returned by a `@Bean` or `@Produces` method;
+  - `annotation:<Name>`: the first framework annotation on the class, its methods or its fields (Spring, Jakarta and javax, JAX-RS, JPA, Jackson, Avro, kotlinx.serialization, DynamoDB, Micronaut; list in `framework-annotations.txt`). At most one annotation reason per class.
+
+  Nested classes inherit nothing; with `--merge-nested` the reasons are united into the top-level class. On the six JARs the flagged counts match the spec's prototype (keycloak 812, spring-webmvc 18, kafka 4, checkstyle 5, ktor 2, exposed 0).
+- **Kind** per class: `Annotation`, `Interface`, `Enum`, `Record`, `FileFacade`, `Synthetic`, `Companion`, `Object`, `DataClass`, `Abstract` or `Class`, from the access flags, the superclass and `kotlin.Metadata`. Kotlin kinds require `kotlin.Metadata`, so Java singletons stay classes. A companion is found through its outer class's static field: companions have no `INSTANCE` field.
+- **Generated Methods** per class, **Is Generated** per method: synthetic and bridge methods (not lambda bodies); data class `componentN`, `copy` and `copy$default`; data class and record `equals`, `hashCode` and `toString`; enum `values` and `valueOf`. Generated methods are no longer behavioural: 14 of the 35 data classes of ktor and exposed now reach Accessor Ratio 0.8 (before: 0); the others declare behaviour. WMC and Method Count are unchanged.
+- **Method columns:**
+  - `Is Static`; `Has Body` (false for abstract and native methods);
+  - `Enclosing Method`: for a lambda body, the method of the same class whose `invokedynamic` creates it; for the methods of a Kotlin lambda compiled to a class, the method creating the class. Every Java lambda of spring-webmvc and kafka-clients gets one; for exposed `Table` and kafka `ShareConsumeRequestManager`, the methods plus their lambdas add up to the WMC;
+  - `First Line`: the smallest line number of the method. The parser now reads debug information; no metric changes.
+- **ATFD Resolved** per class and method, **ATFD Classes Resolved** per class: ATFD plus the data reached through interface or abstract accessors whose implementations in the JAR are all plain getters or setters. With one implementation its field counts; with several, the accessor counts once for its declaring type (getter and setter together). `ATFD` is unchanged. Classes gaining data: checkstyle 413 (through `DetailAST`), keycloak 30, kafka 27, ktor 15, exposed 10, spring-webmvc 6.
+- **Data Class Share** per package: classes with kind `DataClass` or `Record`, or Accessor Ratio ≥ 0.5, over all classes of the package. A stable, concrete package with a high share is a data package, for which the Zone of Pain is expected. `checkstyle.utils` has 0.05.
+
+### Fixes
+- **`--merge-nested` lost edges to merged nested classes.** A class without nested classes of its own kept references to nested classes of other classes (`ClientUtils` → `JaasContext$Type`). After the merge `JaasContext$Type` no longer exists, so the dependency was dropped, while a class with nested classes had the same reference rewritten to `JaasContext`. Now every reference follows the merge. On kafka-clients with `--merge-nested`, Ce changes for 609 of 1,299 classes and 42 packages; Ca, CBO, Instability, RFC, cycles and ATFD Classes follow. Output without `--merge-nested` is unchanged.
+
+### Docs
+- **README:** new sections Class Kinds, Generated Methods, Framework Instantiated, Framework Annotations and ATFD Resolved; the new columns in the metric tables and output descriptions; the Lanza & Marinescu rule with both ATFD variants; a 0.7.0 summary.
+
+### Known limitations
+- **Framework Instantiated** does not see classes registered in code (Spring default strategies, Ktor `install(...)`, class names in configuration). On library JARs it marks few classes; its target is application code.
+- **Data Class Share:** Java DTOs with fluent setters (`return this`) or hand-written `equals`/`hashCode`/`toString` stay below Accessor Ratio 0.5, because those methods are `OTHER`. keycloak's `oid4vc.model` reaches only 0.43.
+- **Generated methods:** a hand-written `equals`, `hashCode` or `toString` of a data class or record counts as generated. Kotlin enum `getEntries()` is not counted as generated.
+- **Enclosing Method:** Kotlin helpers named like lambdas but not created by `invokedynamic` (`suspendConversion`, getters of local `by lazy` values) have none (5 of 566 in ktor and exposed).
+- **First Line** is empty for code the Kotlin compiler emits without line numbers (data class members, static initializers of objects, lambda class constructors).
+- **ATFD Resolved** follows only accessors whose implementations are all plain; one implementation with logic leaves the call uncounted.
+
+### Performance
+- **Runtime:** hibernate-core 7.3 (7,256 classes, 76,581 methods) with `--for-all` takes 42.6 s instead of 39.5 s with 0.6.1 (+8 %, mean of 2 alternating runs). Reading debug information for `First Line`, the annotations for `Framework Instantiated` and the new columns cost the extra time.
+- **Heap:** unchanged. Both versions run with `-Xmx1200m` and fail with `-Xmx1000m`.
+
 ## 0.6.1 – Main Sequence and Cycles in CSV and Excel
 
 Patch release: the CSV, Excel and JSON outputs now contain the package and class columns that only the HTML report showed. All 0.6.0 values are unchanged.

@@ -20,5 +20,7 @@ data class PackageLevelMetrics(
     val internalDependencies: Int, // Number of dependency relationships within the package (intra-package)
     val relationalCohesion: Double, // H = (R + 1) / N where R = internal dependencies, N = number of classes
     val abstractness: Double, // A = (Abstract Classes + Interfaces) / Total Classes
-    val distance: Double // D = |A + I - 1| - Distance from Main Sequence
+    val distance: Double, // D = |A + I - 1| - Distance from Main Sequence
+    // Share of data classes (data class, record or Accessor Ratio >= 0.5); NaN for an empty package
+    val dataClassShare: Double = Double.NaN
 )

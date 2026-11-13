@@ -19,19 +19,20 @@ import com.jarlens.model.Class as DomainClass
 class BytecodeParser(
     private val classAnalyzer: ClassAnalyzer = ClassAnalyzer(),
     private val mergeNested: Boolean = false,
-    private val exclusionFilter: ExclusionFilter = ExclusionFilter.NONE
+    private val exclusionFilter: ExclusionFilter = ExclusionFilter.NONE,
+    private val frameworkAnnotations: FrameworkAnnotations = FrameworkAnnotations.DEFAULT
 ) {
 
     private val jarReader = JarReader()
 
     fun parseJar(jarPath: String): ParseResult {
-        // Step 1: Read all .class bytes from JAR
+        // Step 1: Read all .class bytes and the service provider files from JAR
         val readResult = jarReader.readClasses(jarPath)
 
         return when (readResult) {
             is JarReadResult.Failure -> ParseResult.Failure(readResult.error)
             is JarReadResult.Success -> {
-                val (packages, warnings) = parseClassBytes(readResult.classes)
+                val (packages, warnings) = parseClassBytes(readResult.classes, readResult.serviceEntries)
                 ParseResult.Success(packages, warnings)
             }
         }
@@ -40,7 +41,10 @@ class BytecodeParser(
     // ASM throws AIOOBE for class files that are truncated (too few bytes to read the structure).
     // This is a known, specific ASM behaviour — not a generic bounds check mistake.
     @Suppress("TooGenericExceptionCaught")
-    private fun parseClassBytes(classes: Map<String, ByteArray>): Pair<List<Package>, List<String>> {
+    private fun parseClassBytes(
+        classes: Map<String, ByteArray>,
+        serviceEntries: Set<String>
+    ): Pair<List<Package>, List<String>> {
         val warnings = mutableListOf<String>()
 
         // Step 2: Parse each class file with ASM
@@ -48,7 +52,8 @@ class BytecodeParser(
             try {
                 val reader = ClassReader(bytes)
                 val visitor = ClassInfoVisitor()
-                reader.accept(visitor, ClassReader.SKIP_FRAMES or ClassReader.SKIP_DEBUG)
+                // Debug info is read for the first line of each method (LineNumberTable)
+                reader.accept(visitor, ClassReader.SKIP_FRAMES)
                 visitor.toParseResult()
             } catch (e: ClassFormatError) {
                 warnings += "skipping '$entryName': ${e.message}"
@@ -64,8 +69,17 @@ class BytecodeParser(
 
         // Step 2.4: Classify methods while every declaring class is still separate, so companions,
         // synthetic accessors of other classes and the JAR boundary are known. Foreign data needs the
-        // kinds, and the true declaring classes and supertypes of fields.
-        val parsedClasses = ForeignDataResolver.resolve(MethodKindResolver.resolve(rawClasses), ::isExcluded)
+        // kinds, and the true declaring classes and supertypes of fields. Framework reasons need the
+        // return types of all classes and must not pass from a nested class to its outer class. A
+        // companion's class kind needs its outer class.
+        val withKinds = MethodKindResolver.resolve(ClassKindResolver.resolve(rawClasses))
+        val withForeignData = ForeignDataResolver.resolve(withKinds, ::isExcluded)
+        val parsedClasses = FrameworkResolver.resolve(
+            withForeignData,
+            serviceEntries,
+            frameworkAnnotations,
+            ::isExcluded
+        )
 
         // Step 2.5a: ALWAYS merge anonymous/lambda classes (implementation details)
         val withAnonymousMerged = ClassMerger.mergeAnonymousClasses(parsedClasses)
@@ -209,7 +223,10 @@ class BytecodeParser(
             superClassName = parsed.superName?.let { TypeConverter.internalToClassName(it) },
             visibility = parsed.visibility,
             fields = extractFields(parsed),
-            constructors = extractConstructors(parsed)
+            constructors = extractConstructors(parsed),
+            frameworkInstantiated = parsed.frameworkReasons,
+            kind = parsed.kind,
+            generatedMethodCount = parsed.methods.count { it.isGenerated } // Before synthetic methods are dropped
         )
     }
 
@@ -241,7 +258,13 @@ class BytecodeParser(
                     switchCaseCount = m.complexity.switchCaseCount,
                     kind = m.kind,
                     accessedField = m.accessedField?.let(::toDomain),
-                    foreignDataAccesses = m.foreignDataAccesses.map(::toDomain).toSet()
+                    foreignDataAccesses = m.foreignDataAccesses.map(::toDomain).toSet(),
+                    resolvedAccessorData = m.resolvedAccessorData.map(::toDomain).toSet(),
+                    isGenerated = m.isGenerated,
+                    isStatic = m.isStatic,
+                    hasBody = m.hasBody,
+                    enclosingMethod = m.enclosingMethod,
+                    firstLine = m.firstLine
                 )
             }
 

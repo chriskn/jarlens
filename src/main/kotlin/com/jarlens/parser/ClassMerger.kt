@@ -64,8 +64,9 @@ object ClassMerger {
     }
 
     /**
-     * Merges anonymous/local classes into their host. The host keeps its identity; if the host
-     * is not in the JAR, the first class of the group is renamed to the host name.
+     * Merges anonymous/local classes into their host. The host keeps its identity, including its
+     * framework reasons; if the host is not in the JAR, the first class of the group is renamed to
+     * the host name.
      */
     private fun mergeIntoHost(
         hostName: String,
@@ -97,12 +98,23 @@ object ClassMerger {
         // Group classes by root parent
         val grouped = classes.groupBy { parentMap[it.name] ?: it.name }
 
-        // For each group, merge if needed
+        // The names the merge replaces: members of groups with more than one class. A class that is not merged
+        // keeps its name, but its references to merged nested classes of other classes must follow the merge,
+        // or its dependencies on them would be lost.
+        val renamed = grouped.filterValues { it.size > 1 }
+            .flatMap { (parent, group) -> group.map { it.name to parent } }
+            .toMap()
+
+        // For each group, merge if needed; a class that is not merged keeps its name, its references follow
         return grouped.values.map { group ->
-            if (group.size == 1) {
-                group.first()
-            } else {
-                mergeClassGroup(group, parentMap)
+            when {
+                group.size > 1 -> mergeClassGroup(group, parentMap)
+                renamed.isEmpty() -> group.single()
+                else -> group.single().copy(
+                    methods = rewriteMethodCalls(group.single().methods, renamed),
+                    dependencies = mergeDependencies(group, renamed),
+                    typedDependencies = mergeTypedDependencies(group, renamed)
+                )
             }
         }
     }
@@ -157,7 +169,8 @@ object ClassMerger {
             methods = allMethods,
             fields = allFields,
             dependencies = mergedDependencies,
-            typedDependencies = mergedTypedDependencies
+            typedDependencies = mergedTypedDependencies,
+            frameworkReasons = FrameworkResolver.merge((listOf(parent) + nested).map { it.frameworkReasons })
         )
     }
 
@@ -226,7 +239,8 @@ object ClassMerger {
                     )
                 },
                 accessedField = method.accessedField?.rewritten(),
-                foreignDataAccesses = method.foreignDataAccesses.map { it.rewritten() }.toSet()
+                foreignDataAccesses = method.foreignDataAccesses.map { it.rewritten() }.toSet(),
+                resolvedAccessorData = method.resolvedAccessorData.map { it.rewritten() }.toSet()
             )
         }
     }

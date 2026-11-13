@@ -190,6 +190,7 @@ class LlmReportBuilder {
             relationalCohesion = pkgMetrics?.relationalCohesion ?: 0.0,
             abstractness = pkgMetrics?.abstractness ?: 0.0,
             distance = pkgMetrics?.distance?.takeIf { !it.isNaN() },
+            dataClassShare = pkgMetrics?.dataClassShare?.takeIf { !it.isNaN() },
             averageClassWMC = classes.map { it.weightedMethodsPerClass }.average().takeIf { classes.isNotEmpty() } ?: 0.0,
             maxClassWMC = classes.maxOfOrNull { it.weightedMethodsPerClass } ?: 0,
             averageClassLCOM4 = classes.map { it.lackOfCohesionOfMethods4 }.average().takeIf { classes.isNotEmpty() } ?: 0.0,
@@ -213,7 +214,9 @@ class LlmReportBuilder {
         return ClassReport(
             name = clazz.name,
             type = determineClassType(clazz),
+            kind = clazz.kind.label,
             visibility = clazz.visibility.name,
+            frameworkInstantiated = clazz.frameworkInstantiated,
             metrics = ClassMetrics(
                 wmc = clazz.weightedMethodsPerClass,
                 lcom4 = clazz.lackOfCohesionOfMethods4,
@@ -243,7 +246,10 @@ class LlmReportBuilder {
                 accessorRatio = clazz.accessorRatio.takeUnless { it.isNaN() },
                 delegationRatio = clazz.delegationRatio.takeUnless { it.isNaN() },
                 atfd = clazz.atfd,
-                atfdClasses = clazz.atfdClasses
+                atfdClasses = clazz.atfdClasses,
+                generatedMethodCount = clazz.generatedMethodCount,
+                atfdResolved = clazz.atfdResolved,
+                atfdClassesResolved = clazz.atfdClassesResolved
             ),
             violations = classViolations,
             methods = clazz.methods.map { method ->
@@ -270,6 +276,11 @@ class LlmReportBuilder {
             visibility = method.visibility.name,
             isLambda = method.isLambda,
             kind = method.kind.name,
+            isStatic = method.isStatic,
+            hasBody = method.hasBody,
+            isGenerated = method.isGenerated,
+            enclosingMethod = method.enclosingMethod,
+            firstLine = method.firstLine,
             metrics = MethodMetrics(
                 cyclomaticComplexity = method.cyclomaticComplexity,
                 instructionCount = method.instructionCount,
@@ -283,6 +294,7 @@ class LlmReportBuilder {
                 fanOut = method.fanOut,
                 distinctCalledClasses = method.distinctCalledClasses,
                 atfd = method.atfd,
+                atfdResolved = method.atfdResolved,
                 couplingFactor = if (method.couplingFactor.isNaN()) null else method.couplingFactor
             ),
             violations = methodViolations

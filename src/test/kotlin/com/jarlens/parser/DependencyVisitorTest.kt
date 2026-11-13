@@ -3,8 +3,10 @@ package com.jarlens.parser
 import com.jarlens.model.FieldRef
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 
 class DependencyVisitorTest : FunSpec({
 
@@ -187,6 +189,56 @@ class DependencyVisitorTest : FunSpec({
             v.visitTryCatchBlock(label, label, label, "java/lang/Exception")
 
             v.shape shouldBe BodyShape.NOT_SIMPLE
+        }
+    }
+
+    context("lambda bodies and line numbers") {
+        val metafactory = Handle(
+            Opcodes.H_INVOKESTATIC,
+            "java/lang/invoke/LambdaMetafactory",
+            "metafactory",
+            "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;" +
+                "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)" +
+                "Ljava/lang/invoke/CallSite;",
+            false
+        )
+
+        fun DependencyVisitor.lambdaSite(owner: String, name: String) = visitInvokeDynamicInsn(
+            "run",
+            "()Ljava/lang/Runnable;",
+            metafactory,
+            Type.getType("()V"),
+            Handle(Opcodes.H_INVOKESTATIC, owner, name, "()V", false),
+            Type.getType("()V")
+        )
+
+        test("records the lambda bodies of its own class that an invokedynamic refers to") {
+            val v = DependencyVisitor("com/example/Foo", "run()V")
+            v.lambdaSite("com/example/Foo", "lambda\$run\$0")
+            v.lambdaSite("com/example/Foo", "run\$lambda\$1")
+
+            v.lambdaBodies shouldBe setOf("lambda\$run\$0()V", "run\$lambda\$1()V")
+        }
+
+        test("method references and lambdas of other classes are not recorded") {
+            val v = DependencyVisitor("com/example/Foo", "run()V")
+            v.lambdaSite("com/example/Foo", "helper")
+            v.lambdaSite("com/example/Bar", "lambda\$go\$0")
+
+            v.lambdaBodies shouldBe emptySet()
+        }
+
+        test("the first line is the smallest line number of the method") {
+            val v = DependencyVisitor("com/example/Foo", "run()V")
+            v.visitLineNumber(12, Label())
+            v.visitLineNumber(10, Label())
+            v.visitLineNumber(240, Label()) // inlined Kotlin code is mapped behind the end of the file
+
+            v.firstLine shouldBe 10
+        }
+
+        test("no line numbers without debug info") {
+            DependencyVisitor("com/example/Foo", "run()V").firstLine shouldBe null
         }
     }
 })

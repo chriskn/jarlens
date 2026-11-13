@@ -28,6 +28,7 @@ data class PackageMetrics(
     val relationalCohesion: Double,
     val abstractness: Double,
     val distance: Double?, // Null when instability is undefined
+    val dataClassShare: Double?, // Data classes, records and Accessor Ratio >= 0.5 over classes; null if empty
     val averageClassWMC: Double,
     val maxClassWMC: Int,
     val averageClassLCOM4: Double,

@@ -39,7 +39,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.6.1-all.jar
+# JAR will be at: build/libs/jarlens-0.7.0-all.jar
 ```
 
 ### Basic Usage
@@ -169,6 +169,8 @@ java -jar jarlens.jar \
 
 This merges named nested classes — companion objects, data class helpers, sealed class variants — into their parent. Without this flag, each nested class appears as a separate row in the report.
 
+A merged nested class takes its edges with it: dependencies, calls and foreign fields that point to `Owner$Part` point to `Owner`, from every class, also from classes that are not merged themselves.
+
 **Always merged (regardless of flag):** anonymous classes, lambda classes and local classes (`MyClass$1`, `MyClass$myMethod$1`, `MyClass$1Helper`). They are implementation details and are merged into their nearest enclosing class (`Outer$Inner$1` merges into `Outer$Inner`). Merging them never changes dependencies on named nested classes.
 
 **Always filtered (regardless of flag):** Kotlin compiler-generated artifacts whose bytecode structure inflates metrics with no real design information:
@@ -183,11 +185,29 @@ These filters are safe on Java JARs too — the patterns don't appear in Java by
 
 > **Note for Kotlin projects:** recommend running with `--merge-nested` so companion objects and sealed class variants are attributed to their parent class. Without the flag they appear as separate classes (e.g., `MyClass$Companion` with its own Ca/Ce), which can mislead coupling analysis.
 
+### Framework Annotations
+
+The `Framework Instantiated` column marks classes that a framework creates (see [Framework Instantiated](#framework-instantiated)). The bundled list covers Spring, Jakarta and javax (inject, CDI, EJB, JAX-RS, servlets, JPA), Jackson, Avro, kotlinx.serialization, the AWS DynamoDB mapper and Micronaut. Add your own annotations with a file in the same format:
+
+```bash
+java -jar jarlens.jar -i myapp.jar --framework-annotations my-annotations.txt -o reports/
+```
+
+```text
+# <level> <prefix of the annotation's internal name>; "#" starts a comment
+class com/acme/wiring/Wired
+method com/acme/events/OnEvent
+field com/acme/config/Setting
+bean com/acme/wiring/Produces
+```
+
+`class`, `method` and `field` say where the annotation must be; `bean` marks factory-method annotations (like `@Bean`) whose return type the framework creates. The lines are added to the bundled list. A line with an unknown level is an error naming the file and line.
+
 ### View Version
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.6.1
+# Output: 0.7.0
 ```
 
 ### View Help
@@ -258,7 +278,8 @@ The HTML report is a self-contained file (works offline) with these sections:
 
 #### 6. Class Details Table
 - **All Classes**: Complete list with drill-down
-- **Per-Class Metrics**: DIT, NOC, CBO, LCOM4, RFC, WMC
+- **Per-Class Metrics**: DIT, NOC, CBO, LCOM4, RFC, WMC, and the [kind](#class-kinds) of each class
+- **Framework Instantiated**: hover over a class name to see why a framework creates it
 - **Dependency Breakdown**: See what each class depends on
 - **Method List**: Expand to see all methods and their calls
 
@@ -311,9 +332,9 @@ Analysis results plus a violation catalogue with impact and suggestions. Top-lev
 
 `packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; undefined values are written as `N/A`.
 
-`packages.csv` ends with `Instability, Abstractness, Distance, Cycles` and `classes.csv` with `Cycles`, the same values as in the HTML report. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of.
+`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
 
-`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases). A large JAR has tens of thousands of rows (Hibernate: ~76,000).
+`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
 
 ### Excel Output (--for human → metrics.xlsx)
 
@@ -354,6 +375,7 @@ com.myapp.model -> com.myapp.util -> com.myapp.model
 | **Abstractness** | A | Ratio of abstract classes to total classes | 0 = concrete, 1 = fully abstract |
 | **Distance from Main Sequence** | D | `abs(A + I - 1)` - How far from ideal balance | 0 = ideal, >0.3 = problematic |
 | **Relational Cohesion** | H | `(R + 1) / N`, R = dependencies between classes of the package, N = classes | <1.5 = low cohesion, >4.0 = high cohesion |
+| **Data Class Share** | - | Share of classes that hold data: [kind](#class-kinds) `DataClass` or `Record`, or Accessor Ratio ≥ 0.5, each class once; interfaces count in the denominator | high with A ≈ 0 and I ≈ 0 = data package (DTOs, domain model): the Zone of Pain is expected there |
 
 #### The Main Sequence
 
@@ -386,11 +408,60 @@ The **Main Sequence** is the ideal balance between abstractness and stability:
 | **TCC** | Tight Class Cohesion - share of method pairs using a common instance field. N/A without instance fields or with fewer than 2 methods | >0.5 | <0.2 = low cohesion |
 | **RFC** | Response For Class - total methods that can be called | <50 | >50 = complex, hard to test |
 | **Constructors / Getters / Setters / Factories / Delegates** | Number of methods of each [kind](#method-kinds). Kotlin data class `componentN` and `copy` are not counted | - | - |
-| **Accessor Ratio** | Getters + setters over behavioural methods (methods with a body; constructors, `<clinit>`, lambdas and Kotlin data class methods excluded). N/A without behavioural methods | - | close to 1 = data holder |
+| **Accessor Ratio** | Getters + setters over behavioural methods: methods with a body, without constructors, `<clinit>`, lambdas and [generated methods](#generated-methods). N/A without behavioural methods | - | close to 1 = data holder |
 | **Delegation Ratio** | Delegates over behavioural methods. N/A without behavioural methods | - | close to 1 = facade or wrapper |
 | **ATFD** | Access To Foreign Data - distinct fields of unrelated classes of the JAR that the class reads or writes, directly or through getters and setters. See [ATFD](#atfd) | ≤5 | >5 with WMC ≥ 47 and TCC < 1/3 = God Class (Lanza & Marinescu) |
 | **ATFD Classes** | distinct classes whose fields make up ATFD | - | - |
+| **ATFD Resolved / ATFD Classes Resolved** | ATFD plus data reached through interface or abstract accessors whose implementations are all plain. See [ATFD Resolved](#atfd-resolved) | - | ≥ ATFD |
+| **Kind** | Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class. See [Class Kinds](#class-kinds). The `Type` column is unchanged | - | - |
+| **Generated Methods** | compiler-generated methods, including synthetic ones that are not in Method Count. See [Generated Methods](#generated-methods) | - | - |
+| **Framework Instantiated** | how a framework creates the class, e.g. `services;spi-factory`, `annotation:Path`. Empty if not detected. See [Framework Instantiated](#framework-instantiated) | - | set with Ca = 0 = used by the framework, not unused |
 | **WMC** | Weighted Methods per Class - sum of cyclomatic complexity of the class's methods (compiler-generated bridge/synthetic methods excluded, lambda bodies included) | <50 | >50 = complex class |
+
+#### Class Kinds
+
+`Kind` comes from the access flags, the superclass and `kotlin.Metadata`. The first rule that matches wins:
+
+| Kind | Rule | Example |
+|------|------|---------|
+| `Annotation` | `ACC_ANNOTATION` | `@interface Marker`, `annotation class Marker` |
+| `Interface` | `ACC_INTERFACE` | Java and Kotlin interfaces |
+| `Enum` | `ACC_ENUM` | `enum Color`, `enum class Color` |
+| `Record` | superclass `java.lang.Record` | `record Point(int x, int y)` |
+| `FileFacade` | `kotlin.Metadata` kind 2, 4 or 5 | `ApplicationKt` (top-level functions and properties), `@JvmMultifileClass` facades and their parts |
+| `Synthetic` | `kotlin.Metadata` kind 3, or `ACC_SYNTHETIC` | Kotlin lambda classes, `$WhenMappings`, javac switch maps |
+| `Companion` | Kotlin class held by its outer class in a `static final` field named like it | `companion object`, `companion object Factory` |
+| `Object` | Kotlin class with a `public static final INSTANCE` of its own type | `object Registry`, `data object Empty` |
+| `DataClass` | Kotlin class with `component1()` and a `copy` returning its own type | `data class Point(val x: Int)` |
+| `Abstract` | `ACC_ABSTRACT` | abstract and sealed classes |
+| `Class` | everything else | |
+
+The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `analysis.json`, violations of a class or method carry the kind as `location.classKind`, so file facades, companions and data classes can be told apart in the violation lists.
+
+#### Generated Methods
+
+A method is generated when it is:
+- synthetic or a bridge, including Kotlin `$default` stubs, but not a lambda body;
+- `componentN()`, `copy` returning the own type, or `copy$default` of a `DataClass`;
+- `equals`, `hashCode` or `toString` of a `DataClass` or `Record`, also when written by hand;
+- the static `values()` or `valueOf(String)` of an `Enum`.
+
+Generated methods are not behavioural, so they don't lower the Accessor Ratio: a Kotlin data class or a record with plain properties has Accessor Ratio 1.0. WMC and Method Count are unchanged. `Generated Methods` counts all of them per class, including synthetic methods, which are not in Method Count or `methods.csv`.
+
+#### Framework Instantiated
+
+Classes that a framework creates often have Ca = 0, although they are used. `Framework Instantiated` lists why a class is created by a framework, in this order:
+
+| Reason | Detection |
+|--------|-----------|
+| `services` | listed in a `META-INF/services` file of the JAR |
+| `spi-factory` | returned by a public method of a `services` class (interfaces and abstract classes too) |
+| `bean` | returned by a `@Bean` or `@Produces` method |
+| `annotation:<Name>` | the first [framework annotation](#framework-annotations) on the class, then its methods, then its fields, e.g. `annotation:Component`, `annotation:Path`, `annotation:JsonProperty` |
+
+At most one `annotation:` reason is reported: the column is evidence that a framework creates the class, not a list of its annotations. Nested classes inherit nothing (the `$Builder` of a `@Component` is not flagged); with `--merge-nested` the reasons of nested classes are united into the top-level class. Excluded classes are not reported and create nothing.
+
+Known limitation: classes registered in code (Spring default strategies, Ktor `install(...)`, class names in configuration files) leave no trace in bytecode and are not detected. On library JARs the column therefore marks few classes; its target is application code.
 
 #### Interpreting LCOM4
 
@@ -456,8 +527,11 @@ Some metrics are undefined for some classes or packages. They are written as `N/
 
 - **Instability** when Ca = Ce = 0 (nothing depends on it and it depends on nothing inside the JAR)
 - **TCC** when the class has no instance fields or fewer than 2 methods
-- **Accessor Ratio** and **Delegation Ratio** when the class has no behavioural methods (interfaces with only abstract methods, classes with only constructors)
+- **Accessor Ratio** and **Delegation Ratio** when the class has no behavioural methods (interfaces with only abstract methods, classes with only constructors, enums with only `values` and `valueOf`)
 - **Distance from the main sequence** when instability is N/A
+- **Data Class Share** for a package without classes
+
+`Enclosing Method` and `First Line` are empty when unknown (`null` in JSON): `First Line` without debug info, for methods without a body, and for code the Kotlin compiler generates without line numbers.
 
 LCOM4 is 1 for classes without instance fields (no state to split).
 
@@ -475,6 +549,12 @@ LCOM4 is 1 for classes without instance fields (no state to split).
 | **Is Lambda** | the method is the compiled body of a lambda (`lambda$...`), not a declared method |
 | **Kind** | what the method does, see [Method Kinds](#method-kinds) |
 | **ATFD** | fields of unrelated classes of the JAR that the method reads or writes, see [ATFD](#atfd) |
+| **ATFD Resolved** | ATFD plus data reached through abstract accessors, see [ATFD Resolved](#atfd-resolved) |
+| **Is Static** | the method is static (the descriptor doesn't show it) |
+| **Has Body** | false for abstract and native methods (`Instructions` = 0) |
+| **Is Generated** | the method is [generated](#generated-methods) |
+| **Enclosing Method** | for a lambda body: name and descriptor of the method of the same class that creates it (for nested lambdas, the outer lambda). For the methods of a Kotlin lambda compiled to a class, such as a suspend lambda: the method that creates the class. Sum a method's CC with its lambdas' through this column |
+| **First Line** | smallest line number of the method in the source file |
 
 #### Method Kinds
 
@@ -510,15 +590,43 @@ Not counted:
 - **Constants:** `static final` fields, enum constants, `const val`, and the `val`s of objects, companions and files.
 - **Related classes:** the class itself, its nested, anonymous and local classes, its lambdas, and all their supertypes. An inner class reading its outer class, or a subclass reading an inherited field, is not foreign.
 - **Outside the JAR:** JDK and library fields (`point.x`, `list.size()`).
-- **Methods that are not plain accessors:** a getter with logic, a lazy-init getter, a custom Kotlin getter, `by lazy`, and calls through an interface or an abstract method, because the implementation is not known statically.
+- **Methods that are not plain accessors:** a getter with logic, a lazy-init getter, a custom Kotlin getter, `by lazy`, and calls through an interface or an abstract method, because the implementation is not known statically (see [ATFD Resolved](#atfd-resolved)).
 
 Notes:
 - **ATFD Classes** counts the classes declaring those fields. With `--merge-nested`, a foreign nested class counts as its top-level class.
 - Classes removed with `--exclude` do not count, as for Ce.
 - Kotlin extension functions in a file facade (`*Kt`) read their receiver's properties, which counts as foreign data.
-- Lanza & Marinescu flag a God Class when `ATFD > 5`, `WMC ≥ 47` and `TCC < 1/3`. The JarLens God Class violation is still `WMC > 50`.
+- Lanza & Marinescu flag a God Class when `ATFD > 5`, `WMC ≥ 47` and `TCC < 1/3`. The rule can be applied with `ATFD` or with `ATFD Resolved`. The JarLens God Class violation is still `WMC > 50`.
+
+#### ATFD Resolved
+
+`ATFD Resolved` adds the data a class reaches through calls to interface or abstract methods whose implementations in the JAR are all plain getters or setters. On interface-heavy code this is most of the data access: Checkstyle's checks read the AST through the `DetailAST` interface, whose only implementation has plain getters. `ATFD` itself is unchanged, so its numbers stay comparable.
+
+- The implementations are the classes of the JAR (without excluded ones) that have the called type among their supertypes and declare the method with a body. If one has logic, or there is none, the call is not counted.
+- The fields behind the implementations follow the ATFD rules above (constants, related classes, exclusions).
+- **One implementation:** the call stands for its field, as a direct access would.
+- **Several implementations:** the call reads one datum at run time, so it counts once, for the type declaring the abstract method. The getter and setter of one abstract property count once, as for a field.
+- `ATFD Classes Resolved` counts the classes behind `ATFD Resolved`.
+
+| Java | Kotlin | ATFD Resolved |
+|------|--------|---------------|
+| `ast.getType()`, `DetailAST` has one implementation with a plain getter | interface property with one implementation | its field |
+| `shape.getName()`, two implementations with plain getters | `shape.name`, two implementations | 1 for `Shape` |
+| `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |
 
 ---
+
+## 🆕 Changes in 0.7.0
+
+0.7.0 adds class facts and new method columns. **All 0.6 values are unchanged** except the Accessor Ratio and Delegation Ratio of data classes, records and enums, and the `--merge-nested` fix below. New columns are appended at the end of every CSV file and sheet. See the [CHANGELOG](CHANGELOG.md) for details.
+
+- **[Framework Instantiated](#framework-instantiated):** how a framework creates a class (`services`, `spi-factory`, `bean`, `annotation:<Name>`), with a bundled annotation list and `--framework-annotations` for your own.
+- **[Kind](#class-kinds):** Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class, from `kotlin.Metadata` and the bytecode.
+- **[Generated Methods](#generated-methods):** counted per class and flagged per method, and no longer behavioural, so data classes and records reach Accessor Ratio 1.0.
+- **Method columns:** Is Static, Has Body, Is Generated, Enclosing Method (links a lambda to its method) and First Line.
+- **[ATFD Resolved](#atfd-resolved):** ATFD through interface and abstract accessors with plain implementations.
+- **Data Class Share** per package, to tell data packages in the Zone of Pain apart.
+- **Fix:** with `--merge-nested`, edges from classes without nested classes to merged nested classes were lost.
 
 ## 🆕 Changes in 0.6.1
 

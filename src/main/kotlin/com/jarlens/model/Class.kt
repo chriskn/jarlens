@@ -17,7 +17,12 @@ data class Class(
     val numberOfChildren: Int = 0, // NOC: Count of direct subclasses
     val visibility: Visibility = Visibility.PUBLIC, // Class visibility level (defaults to PUBLIC)
     val fields: List<Field> = emptyList(), // Fields declared in this class
-    val constructors: List<Constructor> = emptyList() // Constructors (Phase 10: from ASM)
+    val constructors: List<Constructor> = emptyList(), // Constructors (Phase 10: from ASM)
+    // How a framework creates the class: services, spi-factory, bean, annotation:<Name>; empty if not detected
+    val frameworkInstantiated: List<String> = emptyList(),
+    val kind: ClassKind = ClassKind.CLASS, // From flags, supertype and kotlin.Metadata; finer than the Type column
+    // Compiler-generated methods, including synthetic ones that are not in [methods] (Generated Methods)
+    val generatedMethodCount: Int = 0
 ) {
     /** Afferent coupling: number of classes that depend on this class */
     val afferentCoupling: Int
@@ -99,15 +104,29 @@ data class Class(
     val atfdClasses: Int
         get() = foreignData().mapTo(HashSet()) { it.owner }.size
 
+    /** [atfd] plus the fields reached through interface or abstract accessors whose JAR implementations are plain. */
+    val atfdResolved: Int
+        get() = foreignDataResolved().size
+
+    /** Distinct classes behind [atfdResolved]. */
+    val atfdClassesResolved: Int
+        get() = foreignDataResolved().mapTo(HashSet()) { it.owner }.size
+
     private fun foreignData(): Set<FieldRef> = methods.flatMapTo(HashSet()) { it.foreignDataAccesses }
+
+    private fun foreignDataResolved(): Set<FieldRef> =
+        methods.flatMapTo(HashSet()) { it.foreignDataAccesses + it.resolvedAccessorData }
 
     private fun countKind(kind: MethodKind): Int =
         methods.count { it.kind == kind && !it.isKotlinDataClassGenerated }
 
-    /** Methods with a body, excluding constructors, `<clinit>`, lambdas and data class methods. */
+    /**
+     * Methods with a body, excluding constructors, `<clinit>`, lambdas and generated methods. The 0.6.0 name rule
+     * for `componentN` and `copy` stays, so classes without generated methods keep their ratios.
+     */
     private fun behaviouralMethodCount(): Int = methods.count {
         it.instructionCount > 0 && !isConstructor(it.name) && it.name != "<clinit>" &&
-            !it.isLambda && !it.isKotlinDataClassGenerated
+            !it.isLambda && !it.isKotlinDataClassGenerated && !it.isGenerated
     }
 
     private fun ratioOfBehavioural(count: Int): Double {

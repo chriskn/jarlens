@@ -1,6 +1,7 @@
 package com.jarlens.cli
 
 import com.github.ajalt.clikt.testing.test
+import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -198,6 +199,50 @@ class AnalyzeCommandTest : FunSpec({
             val result = AnalyzeCommand().test("--input /path/to/unreadable.jar")
 
             result.statusCode shouldBe 1
+        }
+    }
+
+    context("--framework-annotations") {
+        fun annotationFile(text: String) = File.createTempFile("annotations", ".txt").apply {
+            deleteOnExit()
+            writeText(text)
+        }
+
+        test("--help shows the option") {
+            AnalyzeCommand().test("--help").output shouldContain "--framework-annotations"
+        }
+
+        test("adds the prefixes of the file to the bundled list") {
+            val jar = FixtureJar.build(
+                listOf("fixtures/framework"),
+                resources = mapOf("META-INF/services/fixtures.framework.Plugin" to "fixtures.framework.JsonPlugin")
+            ).absolutePath.replace('\\', '/')
+            val output = File.createTempFile("out", "").apply { delete() }
+            val annotations = annotationFile("# project wiring\nclass fixtures/framework/Marker\n")
+                .absolutePath.replace('\\', '/')
+
+            val result = AnalyzeCommand().test(
+                "--input $jar --output-dir ${output.absolutePath.replace('\\', '/')} --for app " +
+                    "--framework-annotations $annotations"
+            )
+
+            result.statusCode shouldBe 0
+            val appData = File(output, "app-data.json").readText()
+            appData shouldContain "\"annotation:Marker\""
+            appData shouldContain "\"services\""
+            output.deleteRecursively()
+        }
+
+        test("a bad line is an error naming the file and line") {
+            val annotations = annotationFile("class com/acme/Wired\nkind com/acme/Other\n")
+            val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
+
+            val result = AnalyzeCommand().test(
+                "--input $jarPath --framework-annotations ${annotations.absolutePath.replace('\\', '/')}"
+            )
+
+            result.statusCode shouldBe 1
+            result.stderr shouldContain "${annotations.name}:2"
         }
     }
 

@@ -52,4 +52,32 @@ class ClassAtfdTest : FunSpec({
             classOf(method("a")).atfdClasses shouldBe 0
         }
     }
+
+    context("ATFD Resolved") {
+        val implType = FieldRef("com.example.Impl", "type")
+
+        test("per method: ATFD plus the fields behind resolved accessors") {
+            val m = method("a", beanName).copy(resolvedAccessorData = setOf(implType))
+            m.atfd shouldBe 1
+            m.atfdResolved shouldBe 2
+        }
+
+        test("per class: the union over all methods, each field once") {
+            val cls = classOf(
+                method("a", beanName).copy(resolvedAccessorData = setOf(implType)),
+                method("b").copy(resolvedAccessorData = setOf(implType, beanName))
+            )
+
+            cls.atfd shouldBe 1
+            cls.atfdResolved shouldBe 2
+            cls.atfdClassesResolved shouldBe 2
+        }
+
+        test("equals ATFD without resolved accessors") {
+            val cls = classOf(method("a", beanName, otherCount))
+
+            cls.atfdResolved shouldBe cls.atfd
+            cls.atfdClassesResolved shouldBe cls.atfdClasses
+        }
+    }
 })

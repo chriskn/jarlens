@@ -41,6 +41,7 @@ class HtmlReportGenerator {
         private const val DIT_MIN_GOOD = 2 // Minimum DIT for good inheritance depth
         private const val DIT_MAX_GOOD = 5 // Maximum DIT for good inheritance depth
         private const val MAX_CYCLES_IN_TOOLTIP = 3 // Maximum number of cycles to show in tooltip before truncating
+        private const val FRAMEWORK_TOOLTIP_PREFIX = "Framework instantiated: "
     }
 
     /**
@@ -1995,6 +1996,14 @@ class HtmlReportGenerator {
                                     attributes["aria-hidden"] = "true"
                                 }
                             }
+                            th {
+                                attributes["data-sort"] = "text"
+                                title = MetricMetadata.CLASS_KIND.description
+                                +MetricMetadata.CLASS_KIND.displayName
+                                span(classes = "sort-indicator") {
+                                    attributes["aria-hidden"] = "true"
+                                }
+                            }
                         }
                     }
                     tbody {
@@ -2019,7 +2028,13 @@ class HtmlReportGenerator {
 
                                 tr {
                                     attributes["data-package"] = pkg.name
-                                    td { +cls.name }
+                                    td {
+                                        val framework = cls.frameworkInstantiated
+                                        if (framework.isNotEmpty()) {
+                                            title = FRAMEWORK_TOOLTIP_PREFIX + framework.joinToString("; ")
+                                        }
+                                        +cls.name
+                                    }
                                     td { +cls.methods.size.toString() }
                                     td { +cls.nonPrivateMethodCount.toString() }
                                     td { +cls.internalCoupling.toString() }
@@ -2096,6 +2111,7 @@ class HtmlReportGenerator {
                                             +cycleCount.toString()
                                         }
                                     }
+                                    td { +cls.kind.label }
                                 }
                             }
                         }

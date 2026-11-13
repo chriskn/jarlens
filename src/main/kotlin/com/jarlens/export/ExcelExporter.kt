@@ -143,6 +143,7 @@ class ExcelExporter {
             "Instability" -> MetricMetadata.INSTABILITY_PKG.description
             "Abstractness" -> MetricMetadata.ABSTRACTNESS.description
             "Distance" -> MetricMetadata.DISTANCE.description
+            "Data Class Share" -> MetricMetadata.DATA_CLASS_SHARE.description
 
             // Class-level metrics (note: "Instability" uses package-level description, same text)
             "Class" -> null
@@ -178,6 +179,11 @@ class ExcelExporter {
             "Delegation Ratio" -> MetricMetadata.DELEGATION_RATIO.description
             "ATFD" -> MetricMetadata.ATFD_CLASS.description
             "ATFD Classes" -> MetricMetadata.ATFD_CLASSES.description
+            "Framework Instantiated" -> MetricMetadata.FRAMEWORK_INSTANTIATED.description
+            "Kind" -> MetricMetadata.CLASS_KIND.description
+            "Generated Methods" -> MetricMetadata.GENERATED_METHOD_COUNT.description
+            "ATFD Resolved" -> MetricMetadata.ATFD_RESOLVED_CLASS.description
+            "ATFD Classes Resolved" -> MetricMetadata.ATFD_CLASSES_RESOLVED.description
 
             // Summary sheet metrics
             "JAR" -> "JAR file name"
@@ -415,7 +421,7 @@ class ExcelExporter {
             "Package-Private Classes", "Private Classes", "Internal", "Cohesion",
             "Avg WMC", "Max WMC", "Avg LCOM4", "Max Method CC",
             "Total Instructions", "Avg Instructions", "Max Instructions",
-            "Ca", "Ce", "Coupling", "Instability", "Abstractness", "Distance", "Cycles"
+            "Ca", "Ce", "Coupling", "Instability", "Abstractness", "Distance", "Cycles", "Data Class Share"
         )
 
         val headerRow = sheet.createRow(0)
@@ -464,7 +470,8 @@ class ExcelExporter {
                 formatMetric(metrics?.instability ?: Double.NaN),
                 formatMetric(metrics?.abstractness ?: Double.NaN),
                 formatMetric(metrics?.distance ?: Double.NaN),
-                cycleCounts.getOrDefault(pkg.name, 0).toString()
+                cycleCounts.getOrDefault(pkg.name, 0).toString(),
+                formatMetric(metrics?.dataClassShare ?: Double.NaN)
             )
 
             values.forEachIndexed { i, value ->
@@ -494,7 +501,8 @@ class ExcelExporter {
             "Instructions", "Max Stack", "Max Locals", "RFC", "CBO", "TCC",
             "Internal Coupling", "Visibility", "Type", "DIT", "NOC",
             "Constructors", "Getters", "Setters", "Factories", "Delegates", "Accessor Ratio", "Delegation Ratio",
-            "ATFD", "ATFD Classes", "Cycles"
+            "ATFD", "ATFD Classes", "Cycles", "Framework Instantiated", "Kind", "Generated Methods",
+            "ATFD Resolved", "ATFD Classes Resolved"
         )
 
         val headerRow = sheet.createRow(0)
@@ -557,7 +565,12 @@ class ExcelExporter {
                     formatMetric(cls.delegationRatio),
                     cls.atfd.toString(),
                     cls.atfdClasses.toString(),
-                    cycleCounts.getOrDefault(cls.name, 0).toString()
+                    cycleCounts.getOrDefault(cls.name, 0).toString(),
+                    cls.frameworkInstantiated.joinToString(";"),
+                    cls.kind.label,
+                    cls.generatedMethodCount.toString(),
+                    cls.atfdResolved.toString(),
+                    cls.atfdClassesResolved.toString()
                 )
 
                 values.forEachIndexed { i, value ->

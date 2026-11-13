@@ -61,6 +61,7 @@ fun Package.toDto(
         instability = if (instability.isNaN()) null else instability,
         abstractness = metrics?.abstractness?.takeUnless { it.isNaN() },
         distance = metrics?.distance?.takeUnless { it.isNaN() },
+        dataClassShare = metrics?.dataClassShare?.takeUnless { it.isNaN() },
         afferentCoupling = afferentCoupling,
         efferentCoupling = efferentCoupling,
         classCount = classes.size,
@@ -130,6 +131,8 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
         isAbstract = isAbstract,
         isInterface = isInterface,
         isEnum = isEnum,
+        kind = kind.label,
+        frameworkInstantiated = frameworkInstantiated,
         instability = if (instability.isNaN()) null else instability,
         afferentCoupling = afferentCoupling,
         efferentCoupling = efferentCoupling,
@@ -160,7 +163,10 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
         accessorRatio = accessorRatio.takeUnless { it.isNaN() },
         delegationRatio = delegationRatio.takeUnless { it.isNaN() },
         atfd = atfd,
-        atfdClasses = atfdClasses
+        atfdClasses = atfdClasses,
+        generatedMethodCount = generatedMethodCount,
+        atfdResolved = atfdResolved,
+        atfdClassesResolved = atfdClassesResolved
     )
 }
 
@@ -189,9 +195,15 @@ fun Method.toDto(declaringClass: String): MethodMetricsDto {
         switchCaseCount = switchCaseCount,
         distinctCalledClasses = distinctCalledClasses,
         atfd = atfd,
+        atfdResolved = atfdResolved,
         maxStack = maxStack,
         maxLocals = maxLocals,
-        parameterCount = parameterCount
+        parameterCount = parameterCount,
+        isStatic = isStatic,
+        hasBody = hasBody,
+        isGenerated = isGenerated,
+        enclosingMethod = enclosingMethod,
+        firstLine = firstLine
     )
 }
 

@@ -82,6 +82,38 @@ class JarReaderTest : FunSpec({
 
             result.shouldBeInstanceOf<JarReadResult.Success>()
             result.classes.size shouldBe 0
+            result.serviceEntries shouldBe emptySet()
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    test("readClasses collects the class names of all META-INF/services files") {
+        val tempFile = File.createTempFile("services", ".jar")
+        try {
+            ZipOutputStream(tempFile.outputStream()).use { zip ->
+                fun entry(name: String, text: String) {
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(text.toByteArray())
+                    zip.closeEntry()
+                }
+                entry("META-INF/services/", "")
+                entry(
+                    "META-INF/services/com.example.Plugin",
+                    "# Plugins\n  com.example.JsonPlugin  \n\ncom.example.Outer\$Inner # nested\n"
+                )
+                entry("META-INF/services/com.example.Codec", "com.example.JsonCodec")
+                entry("META-INF/other/com.example.Ignored", "com.example.NotAService")
+            }
+
+            val result = reader.readClasses(tempFile.absolutePath)
+
+            result.shouldBeInstanceOf<JarReadResult.Success>()
+            result.serviceEntries shouldBe setOf(
+                "com/example/JsonPlugin",
+                "com/example/Outer\$Inner",
+                "com/example/JsonCodec"
+            )
         } finally {
             tempFile.delete()
         }

@@ -4,6 +4,8 @@ import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
+import com.jarlens.parser.BytecodeParser
+import com.jarlens.parser.FrameworkAnnotations
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 import java.util.jar.JarEntry
@@ -21,13 +23,21 @@ object FixtureJar {
      * Packs the classes of each package (classpath path, e.g. "fixtures/cycles/zeta") into a temporary JAR.
      * Entries are written in argument order, so tests can control the JAR entry order.
      */
-    fun build(vararg packageDirs: String): File {
+    fun build(vararg packageDirs: String): File = build(packageDirs.toList())
+
+    /** As [build], plus text [resources] (entry name to content), e.g. `META-INF/services` files. */
+    fun build(packageDirs: List<String>, resources: Map<String, String> = emptyMap()): File {
         val jar = File.createTempFile("fixture", ".jar").apply { deleteOnExit() }
         val entries = packageDirs.flatMap { dir -> classFiles(dir).map { file -> "$dir/${file.name}" to file } }
         JarOutputStream(jar.outputStream()).use { out ->
             entries.forEach { (entryName, file) ->
                 out.putNextEntry(JarEntry(entryName))
                 file.inputStream().use { it.copyTo(out) }
+                out.closeEntry()
+            }
+            resources.forEach { (entryName, text) ->
+                out.putNextEntry(JarEntry(entryName))
+                out.write(text.toByteArray())
                 out.closeEntry()
             }
         }
@@ -38,10 +48,17 @@ object FixtureJar {
     fun analyze(
         vararg packageDirs: String,
         mergeNested: Boolean = false,
-        exclusionFilter: ExclusionFilter = ExclusionFilter.NONE
+        exclusionFilter: ExclusionFilter = ExclusionFilter.NONE,
+        resources: Map<String, String> = emptyMap(),
+        frameworkAnnotations: FrameworkAnnotations = FrameworkAnnotations.DEFAULT
     ): AnalysisResult.Success {
-        val jar = build(*packageDirs)
-        val result = PackageAnalyzer(mergeNested = mergeNested, exclusionFilter = exclusionFilter)
+        val jar = build(packageDirs.toList(), resources)
+        val parser = BytecodeParser(
+            mergeNested = mergeNested,
+            exclusionFilter = exclusionFilter,
+            frameworkAnnotations = frameworkAnnotations
+        )
+        val result = PackageAnalyzer(mergeNested = mergeNested, exclusionFilter = exclusionFilter, parser = parser)
             .analyze(jar.absolutePath)
         result.shouldBeInstanceOf<AnalysisResult.Success>()
         return result

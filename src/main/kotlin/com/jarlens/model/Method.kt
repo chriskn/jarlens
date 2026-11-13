@@ -21,7 +21,14 @@ data class Method(
     val switchCaseCount: Int = 0, // Cases of tableswitch/lookupswitch instructions (default branch excluded)
     val kind: MethodKind = MethodKind.OTHER, // What the method does, from its bytecode shape
     val accessedField: FieldRef? = null, // Field behind a getter or setter; internal, not exported
-    val foreignDataAccesses: Set<FieldRef> = emptySet() // Fields of unrelated JAR classes accessed (ATFD)
+    val foreignDataAccesses: Set<FieldRef> = emptySet(), // Fields of unrelated JAR classes accessed (ATFD)
+    // Further foreign fields reached through abstract accessors whose JAR implementations are all plain accessors
+    val resolvedAccessorData: Set<FieldRef> = emptySet(),
+    val isGenerated: Boolean = false, // Compiler-generated (data class, record and enum members); not behavioural
+    val isStatic: Boolean = false, // ACC_STATIC
+    val hasBody: Boolean = true, // False for abstract and native methods
+    val enclosingMethod: String? = null, // For a lambda body: name + descriptor of the method that creates it
+    val firstLine: Int? = null // Smallest line number of the method; null without debug info
 ) {
     /**
      * Parameter count: number of parameters this method accepts.
@@ -47,6 +54,10 @@ data class Method(
     /** Access To Foreign Data: fields of unrelated classes of the JAR this method reads or writes. */
     val atfd: Int
         get() = foreignDataAccesses.size
+
+    /** ATFD plus the fields reached through interface or abstract accessors with plain implementations. */
+    val atfdResolved: Int
+        get() = (foreignDataAccesses + resolvedAccessorData).size
 
     /** True if this method is the compiled body of a lambda rather than a declared method. */
     val isLambda: Boolean

@@ -10,6 +10,7 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
+@Suppress("TooManyFunctions") // Visitor callbacks plus the assembly of the result
 class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
 
     private var className: String = ""
@@ -22,9 +23,14 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     private var enclosingClass: String? = null
     private val methodVisitors = mutableListOf<MethodInfo>()
     private val parsedFields = mutableListOf<ParsedField>()
+    private val classAnnotations = mutableListOf<String>()
     private var isAbstract: Boolean = false
     private var isInterface: Boolean = false
     private var isEnum: Boolean = false
+    private var isAnnotation: Boolean = false
+    private var isSyntheticClass: Boolean = false
+    private var kotlinKind: Int? = null
+    private var outerMethod: String? = null // EnclosingMethod attribute: name + descriptor
     private var classVisibility: Visibility = Visibility.PUBLIC
 
     private data class MethodInfo(
@@ -32,7 +38,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
         val visitor: DependencyVisitor,
         val visibility: Visibility,
         val isSynthetic: Boolean,
-        val isStatic: Boolean
+        val isStatic: Boolean,
+        val hasBody: Boolean
     )
 
     override fun visit(
@@ -48,6 +55,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
         this.isAbstract = (access and Opcodes.ACC_ABSTRACT) != 0
         this.isInterface = (access and Opcodes.ACC_INTERFACE) != 0
         this.isEnum = (access and Opcodes.ACC_ENUM) != 0
+        this.isAnnotation = (access and Opcodes.ACC_ANNOTATION) != 0
+        this.isSyntheticClass = (access and Opcodes.ACC_SYNTHETIC) != 0
         this.classVisibility = extractVisibility(access)
 
         // Supertypes are inheritance; type arguments in the generic signature are plain dependencies
@@ -57,10 +66,19 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
         this.interfaces.addAll(interfaces ?: emptyArray())
     }
 
-    // Visible and invisible (CLASS retention) annotations are both compile-time dependencies
+    // Visible and invisible (CLASS retention) annotations are both compile-time dependencies.
+    // ASM visits the visible ones first, so the recorded order is visible, then invisible.
     override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
         addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
-        return null // Only need presence, not annotation values
+        classAnnotations.add(descriptor)
+        if (descriptor != KOTLIN_METADATA) return null // Only need presence, not annotation values
+
+        // The class kind `k` of kotlin.Metadata (file facade, synthetic class, ...)
+        return object : AnnotationVisitor(Opcodes.ASM9) {
+            override fun visit(name: String?, value: Any?) {
+                if (name == "k" && value is Int) kotlinKind = value
+            }
+        }
     }
 
     override fun visitMethod(
@@ -101,7 +119,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
                 visitor = methodVisitor,
                 visibility = visibility,
                 isSynthetic = isSynthetic || isBridge,
-                isStatic = isStatic
+                isStatic = isStatic,
+                hasBody = (access and (Opcodes.ACC_ABSTRACT or Opcodes.ACC_NATIVE)) == 0
             )
         )
 
@@ -134,18 +153,19 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
             SignatureTypes.referencedClasses(signature).forEach {
                 addClassDependency(it, DependencyType.COMPOSITION)
             }
-            return fieldAnnotationVisitor
+            // Records the field's annotations, and each as an ANNOTATION dependency
+            val index = parsedFields.lastIndex
+            return object : FieldVisitor(Opcodes.ASM9) {
+                override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+                    addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
+                    val field = parsedFields[index]
+                    parsedFields[index] = field.copy(annotations = field.annotations + descriptor)
+                    return null
+                }
+            }
         }
 
         return null
-    }
-
-    // Records field annotations as ANNOTATION dependencies
-    private val fieldAnnotationVisitor = object : FieldVisitor(Opcodes.ASM9) {
-        override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
-            addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
-            return null
-        }
     }
 
     /**
@@ -169,6 +189,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     // EnclosingMethod attribute: present for local and anonymous classes only
     override fun visitOuterClass(owner: String, name: String?, descriptor: String?) {
         enclosingClass = owner
+        if (name != null && descriptor != null) outerMethod = name + descriptor
     }
 
     override fun visitInnerClass(
@@ -196,24 +217,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     }
 
     fun toParseResult(): ParsedClass {
-        // Build methods list with their dependencies and visibility
-        val parsedMethods = methodVisitors.map { info ->
-            val methodName = info.signature.substringBefore('(')
-            val descriptor = info.signature.substring(methodName.length)
-            ParsedMethod(
-                name = methodName,
-                descriptor = descriptor,
-                dependencies = info.visitor.dependencies,
-                methodCalls = info.visitor.methodCalls,
-                selfFieldAccesses = info.visitor.selfFieldAccesses,
-                visibility = info.visibility,
-                isSynthetic = info.isSynthetic,
-                complexity = info.visitor.complexity,
-                isStatic = info.isStatic,
-                shape = info.visitor.shape,
-                fieldAccesses = info.visitor.fieldAccesses
-            )
-        }
+        val parsedMethods = parsedMethods()
 
         // Aggregate all dependencies (class-level + all methods)
         val allDependencies = classDependencies.toMutableSet()
@@ -244,8 +248,44 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
             isEnum = isEnum,
             visibility = classVisibility,
             fields = parsedFields,
-            enclosingClass = enclosingClass
+            enclosingClass = enclosingClass,
+            annotations = classAnnotations.toList(),
+            isAnnotation = isAnnotation,
+            isSynthetic = isSyntheticClass,
+            kotlinKind = kotlinKind
         )
+    }
+
+    /** The methods with their dependencies, metrics and the method that creates each lambda body. */
+    private fun parsedMethods(): List<ParsedMethod> {
+        // A lambda body is enclosed by the method whose invokedynamic creates it. All methods of a Kotlin
+        // lambda class (kotlin.Metadata k = 3) are enclosed by the method of its EnclosingMethod attribute.
+        val lambdaHosts = HashMap<String, String>()
+        methodVisitors.forEach { info ->
+            info.visitor.lambdaBodies.forEach { lambda -> lambdaHosts.putIfAbsent(lambda, info.signature) }
+        }
+        val classHost = outerMethod.takeIf { kotlinKind == KOTLIN_LAMBDA_CLASS }
+
+        return methodVisitors.map { info ->
+            val methodName = info.signature.substringBefore('(')
+            ParsedMethod(
+                name = methodName,
+                descriptor = info.signature.substring(methodName.length),
+                dependencies = info.visitor.dependencies,
+                methodCalls = info.visitor.methodCalls,
+                selfFieldAccesses = info.visitor.selfFieldAccesses,
+                visibility = info.visibility,
+                isSynthetic = info.isSynthetic,
+                complexity = info.visitor.complexity,
+                isStatic = info.isStatic,
+                shape = info.visitor.shape,
+                fieldAccesses = info.visitor.fieldAccesses,
+                annotations = info.visitor.annotations.toList(),
+                hasBody = info.hasBody,
+                enclosingMethod = lambdaHosts[info.signature] ?: classHost,
+                firstLine = info.visitor.firstLine
+            )
+        }
     }
 
     /**
@@ -276,6 +316,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     }
 
     private companion object {
+        const val KOTLIN_METADATA = "Lkotlin/Metadata;"
+        const val KOTLIN_LAMBDA_CLASS = 3 // kotlin.Metadata k of synthetic classes such as lambdas
         const val INHERITANCE_PRIORITY = 4
         const val COMPOSITION_PRIORITY = 3
         const val ANNOTATION_PRIORITY = 2

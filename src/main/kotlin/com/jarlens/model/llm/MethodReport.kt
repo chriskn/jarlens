@@ -12,6 +12,11 @@ data class MethodReport(
     val visibility: String,
     val isLambda: Boolean,
     val kind: String, // MethodKind name
+    val isStatic: Boolean,
+    val hasBody: Boolean, // False for abstract and native methods
+    val isGenerated: Boolean, // Compiler-generated data class, record or enum member
+    val enclosingMethod: String?, // For a lambda body: name + descriptor of the method that creates it
+    val firstLine: Int?, // Smallest line number; null without debug info
     val metrics: MethodMetrics,
     val violations: List<Violation>
 )
@@ -33,5 +38,6 @@ data class MethodMetrics(
     val fanOut: Int,
     val distinctCalledClasses: Int,
     val atfd: Int, // Foreign fields accessed
+    val atfdResolved: Int, // ATFD plus fields behind abstract accessors with plain implementations
     val couplingFactor: Double? // Null when no calls
 )

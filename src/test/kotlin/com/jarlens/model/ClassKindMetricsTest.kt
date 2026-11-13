@@ -126,5 +126,35 @@ class ClassKindMetricsTest : FunSpec({
             cls.delegationRatio.shouldBeNaN()
             cls.constructorCount shouldBe 1
         }
+
+        test("generated methods are not behavioural") {
+            // A data class: equals, hashCode and toString are generated, the getters are its declared members
+            val dataClass = classOf(
+                method("getX", MethodKind.GETTER),
+                method("getLabel", MethodKind.GETTER),
+                method("equals", MethodKind.OTHER).copy(isGenerated = true),
+                method("hashCode", MethodKind.OTHER).copy(isGenerated = true),
+                method("toString", MethodKind.OTHER).copy(isGenerated = true)
+            )
+
+            dataClass.accessorRatio shouldBe 1.0
+            dataClass.delegationRatio shouldBe 0.0
+        }
+
+        test("an enum with only values and valueOf has no ratios") {
+            val enum = classOf(
+                method("values", MethodKind.OTHER).copy(isGenerated = true),
+                method("valueOf", MethodKind.OTHER).copy(isGenerated = true)
+            )
+
+            enum.accessorRatio.shouldBeNaN()
+        }
+
+        test("the name rule for componentN and copy still applies to every class") {
+            // 0.6.0 behaviour, kept so that no ratio of a class without generated methods changes
+            val cls = classOf(method("copy", MethodKind.OTHER), method("getA", MethodKind.GETTER))
+
+            cls.accessorRatio shouldBe 1.0
+        }
     }
 })

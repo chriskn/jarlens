@@ -1,0 +1,61 @@
+package com.jarlens.regression
+
+import com.jarlens.FixtureJar
+import com.jarlens.classNamed
+import com.jarlens.export.CsvExporter
+import com.jarlens.export.JsonExporter
+import com.jarlens.export.LlmJsonExporter
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.doubles.plusOrMinus
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import org.apache.poi.xssf.usermodel.XSSFWorkbook
+import java.io.File
+import java.nio.file.Files
+
+private const val P = "fixtures.datashare"
+
+/**
+ * Data Class Share: classes with kind DataClass or Record, or with Accessor Ratio >= 0.5, each once, over all
+ * classes of the package. The model package has 4 data classes of 6: Point (record), Customer (bean),
+ * Half (Accessor Ratio 0.5) and KOrder (data class); Repository (interface) and Pricing (logic) are not data.
+ */
+class DataClassShareRegressionTest : FunSpec({
+
+    val result = FixtureJar.analyze("fixtures/datashare/model", "fixtures/datashare/service")
+
+    test("the fixture classes have the expected kinds and ratios") {
+        result.classNamed("$P.model.Half").accessorRatio shouldBe 0.5
+        result.classNamed("$P.model.KOrder").accessorRatio shouldBe 1.0 // also a data class: counted once
+        result.classNamed("$P.model.Repository").accessorRatio.isNaN() shouldBe true
+    }
+
+    test("share per package") {
+        result.packageMetrics.getValue("$P.model").dataClassShare shouldBe (4.0 / 6).plusOrMinus(1e-9)
+        result.packageMetrics.getValue("$P.service").dataClassShare shouldBe 0.0
+    }
+
+    test("packages.csv and the Packages sheet have Data Class Share after Cycles") {
+        val dir = Files.createTempDirectory("datashare").toFile().apply { deleteOnExit() }
+        CsvExporter().export(result, dir.path, "fixture.jar")
+        val lines = File(dir, "packages.csv").readLines()
+        val header = lines.first().split(',')
+
+        header.takeLast(2) shouldBe listOf("Cycles", "Data Class Share")
+        lines.single { it.startsWith("$P.model,") }.substringAfterLast(',') shouldBe "0.667"
+        lines.single { it.startsWith("$P.service,") }.substringAfterLast(',') shouldBe "0.000"
+        File(dir, CsvExporter.LEGEND_FILE).readText() shouldContain "packages.csv,Data Class Share,"
+
+        File(dir, "metrics.xlsx").inputStream().use(::XSSFWorkbook).use { workbook ->
+            val headerRow = workbook.getSheet("Packages").getRow(0)
+            val last = headerRow.getCell(headerRow.lastCellNum - 1)
+            last.stringCellValue shouldBe "Data Class Share"
+            last.cellComment.string.string shouldContain "Accessor Ratio"
+        }
+    }
+
+    test("app-data.json and analysis.json have dataClassShare per package") {
+        JsonExporter().exportToString(result) shouldContain "\"dataClassShare\": 0.0"
+        LlmJsonExporter().exportToString(result, "fixture.jar") shouldContain "\"dataClassShare\": 0.6666"
+    }
+})

@@ -1,0 +1,80 @@
+# Annotations that mark a class as created by a framework (classes.csv column "Framework Instantiated").
+#
+# Format: one "<level> <prefix>" per line; "#" starts a comment. The prefix is matched against the
+# annotation's internal name (its descriptor without the leading "L" and the trailing ";").
+#   class   an annotation on the class
+#   method  an annotation on one of its methods
+#   field   an annotation on one of its fields
+#   bean    a method annotation whose method returns a class the framework creates (@Bean, @Produces)
+# More prefixes can be added with --framework-annotations <file> in the same format.
+
+# Spring
+class org/springframework/stereotype/
+class org/springframework/web/bind/annotation/RestController
+class org/springframework/web/bind/annotation/ControllerAdvice
+class org/springframework/web/bind/annotation/RestControllerAdvice
+class org/springframework/context/annotation/Configuration
+class org/springframework/boot/context/properties/ConfigurationProperties
+class org/springframework/boot/autoconfigure/AutoConfiguration
+class org/springframework/kafka/annotation/KafkaListener
+method org/springframework/context/annotation/Bean
+method org/springframework/kafka/annotation/KafkaListener
+method org/springframework/scheduling/annotation/Scheduled
+method org/springframework/context/event/EventListener
+method org/springframework/transaction/event/TransactionalEventListener
+method org/springframework/web/bind/annotation/
+field org/springframework/beans/factory/annotation/Autowired
+field org/springframework/beans/factory/annotation/Value
+bean org/springframework/context/annotation/Bean
+
+# Jakarta and javax: dependency injection, CDI, EJB
+class jakarta/inject/Named
+class jakarta/inject/Singleton
+class javax/inject/Named
+class javax/inject/Singleton
+class jakarta/enterprise/context/
+class javax/enterprise/context/
+class jakarta/ejb/
+class javax/ejb/
+method jakarta/enterprise/inject/Produces
+method javax/enterprise/inject/Produces
+method jakarta/annotation/PostConstruct
+method javax/annotation/PostConstruct
+field jakarta/inject/Inject
+field javax/inject/Inject
+field jakarta/annotation/Resource
+field javax/annotation/Resource
+bean jakarta/enterprise/inject/Produces
+bean javax/enterprise/inject/Produces
+
+# JAX-RS and servlets
+class jakarta/ws/rs/Path
+class jakarta/ws/rs/ext/Provider
+class javax/ws/rs/Path
+class javax/ws/rs/ext/Provider
+class jakarta/servlet/annotation/
+class javax/servlet/annotation/
+method jakarta/ws/rs/
+method javax/ws/rs/
+
+# JPA
+class jakarta/persistence/Entity
+class javax/persistence/Entity
+class jakarta/persistence/Embeddable
+class jakarta/persistence/Converter
+field jakarta/persistence/Id
+field javax/persistence/Id
+
+# Serialisation
+class com/fasterxml/jackson/annotation/JsonTypeName
+class com/fasterxml/jackson/annotation/JsonTypeInfo
+class com/fasterxml/jackson/annotation/JsonAutoDetect
+class com/fasterxml/jackson/databind/annotation/JsonDeserialize
+method com/fasterxml/jackson/annotation/JsonCreator
+field com/fasterxml/jackson/annotation/JsonProperty
+class org/apache/avro/specific/AvroGenerated
+class kotlinx/serialization/Serializable
+class software/amazon/awssdk/enhanced/dynamodb/mapper/annotations/DynamoDbBean
+
+# Micronaut
+class io/micronaut/

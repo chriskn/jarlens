@@ -40,7 +40,8 @@ class MethodExportTest : FunSpec({
             "Package", "Class", "Method", "Descriptor", "Visibility", "Is Lambda", "Kind",
             "Cyclomatic Complexity", "Instructions", "Loops", "Max Loop Nesting", "Switch Cases",
             "Max Stack", "Max Locals", "Parameters", "Fan-In", "Fan-Out", "Coupling",
-            "Distinct Called Classes", "ATFD"
+            "Distinct Called Classes", "ATFD", "ATFD Resolved",
+            "Is Static", "Has Body", "Is Generated", "Enclosing Method", "First Line"
         )
 
         fun methodResult(): AnalysisResult.Success {
@@ -59,9 +60,17 @@ class MethodExportTest : FunSpec({
                 maxLocals = 6,
                 switchCaseCount = 3,
                 kind = MethodKind.DELEGATE,
-                foreignDataAccesses = setOf(FieldRef("com.example.Other", "a"), FieldRef("com.example.Other", "b"))
+                foreignDataAccesses = setOf(FieldRef("com.example.Other", "a"), FieldRef("com.example.Other", "b")),
+                resolvedAccessorData = setOf(FieldRef("com.example.Impl", "c")),
+                firstLine = 17
             )
-            val lambda = Method("lambda\$run\$0", "()V", visibility = Visibility.PRIVATE)
+            val lambda = Method(
+                "lambda\$run\$0",
+                "()V",
+                visibility = Visibility.PRIVATE,
+                isStatic = true,
+                enclosingMethod = "run(I)V"
+            )
             val cls = Class("com.example.Service", listOf(run, lambda), emptySet(), emptySet())
             return AnalysisResult.Success(
                 packages = listOf(Package("com.example", listOf(cls))),
@@ -105,6 +114,12 @@ class MethodExportTest : FunSpec({
             run["Coupling"] shouldBe "1.000"
             run["Distinct Called Classes"] shouldBe "1"
             run["ATFD"] shouldBe "2"
+            run["ATFD Resolved"] shouldBe "3"
+            run["Is Static"] shouldBe "false"
+            run["Has Body"] shouldBe "true"
+            run["Is Generated"] shouldBe "false"
+            run["Enclosing Method"] shouldBe ""
+            run["First Line"] shouldBe "17"
         }
 
         test("methods.csv marks lambda bodies and writes N/A for undefined coupling") {
@@ -115,6 +130,9 @@ class MethodExportTest : FunSpec({
             lambda["Is Lambda"] shouldBe "true"
             lambda["Kind"] shouldBe "OTHER"
             lambda["Coupling"] shouldBe "N/A"
+            lambda["Is Static"] shouldBe "true"
+            lambda["Enclosing Method"] shouldBe "run(I)V"
+            lambda["First Line"] shouldBe "" // no debug info
         }
 
         test("metrics-legend.csv describes every column of methods.csv") {
@@ -146,6 +164,9 @@ class MethodExportTest : FunSpec({
                     run.getCell(11).numericCellValue shouldBe 3.0
                     sheet.getRow(2).getCell(17).stringCellValue shouldBe "N/A"
                     run.getCell(header.indexOf("ATFD")).numericCellValue shouldBe 2.0
+                    run.getCell(header.indexOf("Has Body")).booleanCellValue shouldBe true
+                    run.getCell(header.indexOf("First Line")).numericCellValue shouldBe 17.0
+                    sheet.getRow(2).getCell(header.indexOf("Enclosing Method")).stringCellValue shouldBe "run(I)V"
                     sheet.paneInformation shouldNotBe null
                 }
             }

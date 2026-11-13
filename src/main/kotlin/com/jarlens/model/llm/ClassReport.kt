@@ -9,7 +9,9 @@ import kotlinx.serialization.Serializable
 data class ClassReport(
     val name: String,
     val type: ClassType,
+    val kind: String, // Class kind label: Class, Interface, Abstract, Enum, Record, DataClass, Object, ...
     val visibility: String,
+    val frameworkInstantiated: List<String>, // services, spi-factory, bean, annotation:<Name>; empty if none
     val metrics: ClassMetrics,
     val violations: List<Violation>,
     val methods: List<MethodReport>
@@ -55,5 +57,8 @@ data class ClassMetrics(
     val accessorRatio: Double?, // Null when the class has no behavioural methods
     val delegationRatio: Double?, // Null when the class has no behavioural methods
     val atfd: Int, // Access To Foreign Data: distinct foreign fields
-    val atfdClasses: Int // Distinct classes declaring those fields
+    val atfdClasses: Int, // Distinct classes declaring those fields
+    val generatedMethodCount: Int, // Compiler-generated methods, including synthetic ones not in methodCount
+    val atfdResolved: Int, // ATFD plus fields behind abstract accessors with plain implementations
+    val atfdClassesResolved: Int // Distinct classes declaring those fields
 )

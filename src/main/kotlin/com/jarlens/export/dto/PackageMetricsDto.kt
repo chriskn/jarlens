@@ -12,6 +12,7 @@ data class PackageMetricsDto(
     val instability: Double?, // null if no dependencies (Ca + Ce = 0)
     val abstractness: Double?, // A = (abstract classes + interfaces) / classes
     val distance: Double?, // D = |A + I - 1|, null if instability is undefined
+    val dataClassShare: Double?, // Data classes, records and Accessor Ratio >= 0.5 over classes; null if empty
     val afferentCoupling: Int,
     val efferentCoupling: Int,
     val classCount: Int,

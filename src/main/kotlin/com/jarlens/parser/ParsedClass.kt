@@ -1,5 +1,6 @@
 package com.jarlens.parser
 
+import com.jarlens.model.ClassKind
 import com.jarlens.model.DependencyType
 import com.jarlens.model.FieldRef
 import com.jarlens.model.MethodKind
@@ -18,7 +19,13 @@ data class ParsedClass(
     val isEnum: Boolean = false, // True if this is an enum
     val visibility: Visibility = Visibility.PUBLIC, // Class visibility (Phase 10: from ASM)
     val fields: List<ParsedField> = emptyList(), // Fields in class (Phase 10: from ASM)
-    val enclosingClass: String? = null // Internal name of the enclosing class for local/anonymous classes
+    val enclosingClass: String? = null, // Internal name of the enclosing class for local/anonymous classes
+    val annotations: List<String> = emptyList(), // Annotation descriptors until resolved, then dropped
+    val frameworkReasons: List<String> = emptyList(), // Set by FrameworkResolver (Framework Instantiated)
+    val isAnnotation: Boolean = false, // ACC_ANNOTATION
+    val isSynthetic: Boolean = false, // ACC_SYNTHETIC on the class
+    val kotlinKind: Int? = null, // `k` of kotlin.Metadata (1 class, 2 file facade, 3 synthetic, 4/5 multi-file)
+    val kind: ClassKind = ClassKind.CLASS // Set by ClassKindResolver
 )
 
 /**
@@ -48,7 +55,14 @@ data class ParsedMethod(
     val kind: MethodKind = MethodKind.OTHER, // Set by MethodKindResolver
     val accessedField: FieldRef? = null, // Field behind a getter or setter (internal names)
     val fieldAccesses: Set<FieldRef> = emptySet(), // Fields of other classes accessed, until resolved, then dropped
-    val foreignDataAccesses: Set<FieldRef> = emptySet() // Set by ForeignDataResolver (ATFD)
+    val foreignDataAccesses: Set<FieldRef> = emptySet(), // Set by ForeignDataResolver (ATFD)
+    // Further fields reached through abstract accessors with plain implementations (ATFD Resolved)
+    val resolvedAccessorData: Set<FieldRef> = emptySet(),
+    val annotations: List<String> = emptyList(), // Annotation descriptors until resolved, then dropped
+    val isGenerated: Boolean = false, // Compiler-generated, set by ClassKindResolver (Generated Methods)
+    val hasBody: Boolean = true, // False for abstract and native methods
+    val enclosingMethod: String? = null, // For a lambda body: name + descriptor of the method that creates it
+    val firstLine: Int? = null // Smallest line number; null without debug info
 )
 
 /**
@@ -72,7 +86,8 @@ data class ParsedField(
     val descriptor: String, // JVM type descriptor (e.g., "Ljava/lang/String;")
     val visibility: Visibility = Visibility.PUBLIC, // Field visibility (Phase 10: from ASM)
     val isStatic: Boolean = false, // True if field is static
-    val isFinal: Boolean = false // True if field is final
+    val isFinal: Boolean = false, // True if field is final
+    val annotations: List<String> = emptyList() // Annotation descriptors until resolved, then dropped
 )
 
 data class InnerClassInfo(
