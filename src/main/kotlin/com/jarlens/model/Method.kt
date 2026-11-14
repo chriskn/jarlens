@@ -28,7 +28,9 @@ data class Method(
     val isStatic: Boolean = false, // ACC_STATIC
     val hasBody: Boolean = true, // False for abstract and native methods
     val enclosingMethod: String? = null, // For a lambda body: name + descriptor of the method that creates it
-    val firstLine: Int? = null // Smallest line number of the method; null without debug info
+    val firstLine: Int? = null, // Smallest line number of the method; null without debug info
+    // Class the method was compiled into: the class itself, or a merged anonymous or nested class
+    val declaringClass: String? = null
 ) {
     /**
      * Parameter count: number of parameters this method accepts.

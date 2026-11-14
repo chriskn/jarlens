@@ -54,6 +54,8 @@ data class Location(
     val `package`: String,
     val `class`: String? = null,
     val method: String? = null,
+    val descriptor: String? = null, // JVM descriptor of the method (tells overloads apart); null for others
+    val declaringClass: String? = null, // Class the method was compiled into (tells merged methods apart)
     val classKind: String? = null // Kind of the class (FileFacade, DataClass, ...); null for package violations
 )
 

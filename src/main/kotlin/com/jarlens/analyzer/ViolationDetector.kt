@@ -234,6 +234,8 @@ class ViolationDetector(
                             `package` = findPackageName(result, clazz),
                             `class` = clazz.name,
                             method = method.name,
+                            descriptor = method.descriptor,
+                            declaringClass = clazz.declaringClassOf(method),
                             classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(

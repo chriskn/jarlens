@@ -59,6 +59,12 @@ data class Class(
         get() = methods.count { it.visibility != Visibility.PRIVATE }
 
     /**
+     * The class [method] was compiled into: this class, or the anonymous or nested class merged into
+     * it. A method without that information (built by hand, not parsed) belongs to this class.
+     */
+    fun declaringClassOf(method: Method): String = method.declaringClass ?: name
+
+    /**
      * Count of public methods.
      * Measures the class's exposed public API.
      */

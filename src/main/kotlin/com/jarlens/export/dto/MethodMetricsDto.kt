@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 data class MethodMetricsDto(
     val name: String,
     val descriptor: String,
-    val declaringClass: String,
+    val declaringClass: String, // Class the method was compiled into: its class, or a merged anonymous or nested class
     val isLambda: Boolean,
     val kind: MethodKind,
     val visibility: com.jarlens.model.Visibility,

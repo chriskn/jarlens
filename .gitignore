@@ -8,6 +8,12 @@ gradle-app.setting
 .gradletasknamecache
 
 ###############################################################################
+# PYTHON (tools/)
+###############################################################################
+__pycache__/
+*.pyc
+
+###############################################################################
 # KOTLIN COMPILER
 ###############################################################################
 .kotlin/
@@ -60,9 +66,10 @@ $RECYCLE.BIN/
 ###############################################################################
 # PACKAGE FILES
 ###############################################################################
-# JAR files (except gradle wrapper and static test fixture)
+# JAR files (except gradle wrapper and static test fixtures)
 *.jar
 !src/test/resources/jarlens.jar
+!tools/regression-data/not-a-jar.jar
 *.war
 *.nar
 *.ear

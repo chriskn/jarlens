@@ -227,6 +227,17 @@ enum class MetricMetadata(
         csvHeader = "First Line"
     ),
 
+    DECLARING_CLASS(
+        id = "declaringClass",
+        displayName = "Declaring Class",
+        description = "Class the method was compiled into: the class itself, or the anonymous class (always merged) " +
+            "or nested class (with --merge-nested) it comes from. Tells apart methods of one class with the same " +
+            "name and descriptor",
+        categories = setOf(MetricCategory.STRUCTURAL),
+        levels = setOf(MetricLevel.METHOD),
+        csvHeader = "Declaring Class"
+    ),
+
     METHOD_KIND(
         id = "methodKind",
         displayName = "Kind",

@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.7.1 – Fixes
+
+Four output errors found by the architecture review of phase 18 (`.planning/phases/18-architecture-refactoring/18-RESEARCH.md`, section 6). **No metric value changes.**
+
+Apart from the fixes below, every output is byte-identical to 0.7.0. This was checked with `tools/compare_reports.py` on the regression matrix of phase 18: 44 runs covering the fixture JARs with every option, the six Iteration 11 JARs (`--for-all`, `--server`, `--merge-nested`), ckjm_ext, jarlens itself, hibernate-core, the error cases and the CLI. All files, stdout, stderr and exit codes were compared. Every remaining difference is explained line by line or field by field by the fix that causes it (`tools/expected_diffs.py`).
+
+### Fixes
+- **HTML class Cycles column and server report class cycles.** `report.html` and the server report searched for class cycles themselves, with a depth-first search that finds only some of them. Both now use the class cycles of the analysis, like `classes.csv`, `class-cycles.txt`, the Excel sheets and both JSON exports.
+  - On ckjm_ext the HTML Cycles count was wrong for 893 of 3,435 classes, and the server's `cycles.json` listed 1,726 instead of 3,300 class cycles.
+  - The tooltips of the Cycles column change with the counts.
+- **TCC color in `report.html`.** TCC from 0.2 to below 0.5 was green (good); it is orange (medium) now. TCC below 0.2 stays red and from 0.5 up green. The server report was already right. On ckjm_ext 488 cells change, on hibernate-core 701.
+- **Method violations in `analysis.json` landed on the wrong methods.** A method report listed the violations of every method with the same name: other overloads, and methods of merged anonymous or nested classes (several `run()` in one class). Now a method violation names its method exactly, and a method report lists only its own violations:
+  - `location.descriptor`: the JVM descriptor of the method;
+  - `location.declaringClass`: the class the method was compiled into (see Output changes);
+  - both are `null` for package and class violations.
+
+  Method violations shown on a method with another complexity:
+
+  | JAR | 0.7.0 | 0.7.1 |
+  |---|---|---|
+  | checkstyle | 176 | 0 |
+  | checkstyle `--merge-nested` | 1,009 | 0 |
+  | ckjm_ext | 317 | 0 |
+  | hibernate-core | 218 | 0 |
+
+  The violation counts, the catalog and the health scores do not change.
+- **Excel Health sheet comments.** The header comments now name what the scores and sums add:
+  - Overall Health averages four scores; there is no utilization score;
+  - Design Quality evaluates package tangle and distance from the main sequence, not abstractness;
+  - Structural Violations counts package cycles;
+  - Coupling Violations adds unstable and highly coupled packages;
+  - Complexity Violations adds god classes and complex methods.
+
+  The descriptions of "Utilization Health" and the utilization metrics, which no sheet has, are gone.
+
+### Output changes
+- **`methods.csv` and the "Methods" sheet:** `Declaring Class` is appended after `First Line`: the class the method was compiled into, which is the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. `metrics-legend.csv` and the Excel header comments describe it; the description of the `Class` column says that merged classes are part of it.
+- **`app-data.json` and the server report:** the method field `declaringClass` now has that meaning too. Before, it repeated the class name; it changes only for methods of merged classes.
+- **`analysis.json`:** methods gain `declaringClass`; violations gain `location.descriptor` and `location.declaringClass` (see Fixes).
+- All other columns, fields and values are unchanged, apart from the fixes above.
+
+### Development
+- `tools/compare_reports.py` runs a jarlens build on the regression matrix and compares all outputs with a baseline; `--expect` lists the differences a fix may cause. The frozen inputs and baselines are described in `tools/REGRESSION_BASELINES.md`.
+- The JaCoCo gates are raised to the coverage of this release, floored to one decimal (instructions 95.2 %, branches 86.8 %, lines 97.6 %), and no package may drop below its coverage (`.jacoco-baseline.properties`).
+- `CrossFormatConsistencyTest` checks that every metric shown in several formats has the same value in all of them.
+
 ## 0.7.0 – Class Facts
 
 Facts about classes that metrics alone cannot show: how a framework creates a class, what kind of class it is, which methods the compiler generated, the data reached through interfaces, and the share of data classes per package (`JARLENS_NEXT_RELEASE_SPEC.md`; feature requests 3.1, 3.2, 4.1, 4.3 and 6.1).

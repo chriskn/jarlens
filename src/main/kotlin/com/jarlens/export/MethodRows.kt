@@ -16,7 +16,8 @@ internal object MethodRows {
     /** Column header to description, in output order. Descriptions feed metrics-legend.csv and Excel comments. */
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Package" to "Package of the declaring class",
-        "Class" to "Fully qualified name of the declaring class",
+        "Class" to "Fully qualified name of the class; anonymous classes, and with --merge-nested nested " +
+            "classes, are merged into it (see Declaring Class)",
         "Method" to "Method name (lambda bodies keep their compiler-generated name)",
         "Descriptor" to "JVM descriptor: parameter and return types, e.g. (II)I. Distinguishes overloads",
         MetricMetadata.METHOD_VISIBILITY.column(),
@@ -40,7 +41,8 @@ internal object MethodRows {
         MetricMetadata.HAS_BODY.column(),
         MetricMetadata.IS_GENERATED.column(),
         MetricMetadata.ENCLOSING_METHOD.column(),
-        MetricMetadata.FIRST_LINE.column()
+        MetricMetadata.FIRST_LINE.column(),
+        MetricMetadata.DECLARING_CLASS.column()
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -81,7 +83,8 @@ internal object MethodRows {
         method.hasBody,
         method.isGenerated,
         method.enclosingMethod.orEmpty(),
-        method.firstLine ?: ""
+        method.firstLine ?: "",
+        cls.declaringClassOf(method)
     )
 
     private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description

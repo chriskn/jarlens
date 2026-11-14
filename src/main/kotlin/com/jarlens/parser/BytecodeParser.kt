@@ -264,7 +264,8 @@ class BytecodeParser(
                     isStatic = m.isStatic,
                     hasBody = m.hasBody,
                     enclosingMethod = m.enclosingMethod,
-                    firstLine = m.firstLine
+                    firstLine = m.firstLine,
+                    declaringClass = m.declaringClass?.let(TypeConverter::internalToClassName)
                 )
             }
 

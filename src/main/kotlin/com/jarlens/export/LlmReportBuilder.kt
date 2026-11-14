@@ -253,7 +253,7 @@ class LlmReportBuilder {
             ),
             violations = classViolations,
             methods = clazz.methods.map { method ->
-                buildMethodReport(packageName, clazz.name, method, classViolations)
+                buildMethodReport(packageName, clazz, method, classViolations)
             }
         )
     }
@@ -264,11 +264,18 @@ class LlmReportBuilder {
     @Suppress("UnusedParameter")
     private fun buildMethodReport(
         packageName: String,
-        className: String,
+        clazz: Class,
         method: Method,
         classViolations: List<Violation>
     ): MethodReport {
-        val methodViolations = classViolations.filter { it.location.method == method.name }
+        val declaringClass = clazz.declaringClassOf(method)
+        // Name, descriptor and declaring class: the name alone gave every overload the violations of all
+        // of them, and merged anonymous or nested classes can add methods with the same signature (bug 4).
+        val methodViolations = classViolations.filter {
+            it.location.method == method.name &&
+                it.location.descriptor == method.descriptor &&
+                it.location.declaringClass == declaringClass
+        }
 
         return MethodReport(
             name = method.name,
@@ -281,6 +288,7 @@ class LlmReportBuilder {
             isGenerated = method.isGenerated,
             enclosingMethod = method.enclosingMethod,
             firstLine = method.firstLine,
+            declaringClass = declaringClass,
             metrics = MethodMetrics(
                 cyclomaticComplexity = method.cyclomaticComplexity,
                 instructionCount = method.instructionCount,

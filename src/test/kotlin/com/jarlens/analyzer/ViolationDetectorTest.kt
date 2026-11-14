@@ -181,6 +181,67 @@ class ViolationDetectorTest : FunSpec({
             violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.classKind shouldBe null
         }
 
+        test("method violations carry the method descriptor; class and package violations have none (bug 4)") {
+            val overloads = listOf(
+                Method(name = "m", descriptor = "(I)V", cyclomaticComplexity = 30),
+                Method(name = "m", descriptor = "(Ljava/lang/String;)V", cyclomaticComplexity = 30),
+                Method(name = "m", descriptor = "()V", cyclomaticComplexity = 1)
+            )
+            val clazz = Class(
+                name = "com.example.Overloads",
+                methods = overloads,
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet()
+            )
+            val result = createAnalysisResult(
+                packages = listOf(Package("com.example", listOf(clazz))),
+                cycles = listOf(listOf("com.a", "com.b", "com.a"))
+            )
+
+            val violations = detector.detectAll(result, createSimpleJarSummary()).byCategory.values.flatten()
+
+            violations.filter { it.type == ViolationType.HIGH_COMPLEXITY_METHOD }
+                .map { it.location.method to it.location.descriptor } shouldBe
+                listOf("m" to "(I)V", "m" to "(Ljava/lang/String;)V")
+            violations.single { it.type == ViolationType.GOD_CLASS }.location.descriptor shouldBe null
+            violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.descriptor shouldBe null
+        }
+
+        test("method violations name the declaring class of a merged method; others have none (bug 4)") {
+            val runs = listOf(
+                Method(
+                    name = "run",
+                    descriptor = "()V",
+                    cyclomaticComplexity = 30,
+                    declaringClass = "com.example.Host$1"
+                ),
+                Method(
+                    name = "run",
+                    descriptor = "()V",
+                    cyclomaticComplexity = 30,
+                    declaringClass = "com.example.Host$2"
+                )
+            )
+            val clazz = Class(
+                name = "com.example.Host",
+                methods = runs,
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet()
+            )
+            val result = createAnalysisResult(
+                packages = listOf(Package("com.example", listOf(clazz))),
+                cycles = listOf(listOf("com.a", "com.b", "com.a"))
+            )
+
+            val violations = detector.detectAll(result, createSimpleJarSummary()).byCategory.values.flatten()
+
+            violations.filter { it.type == ViolationType.HIGH_COMPLEXITY_METHOD }
+                .map { it.location.declaringClass } shouldBe
+                listOf("com.example.Host$1", "com.example.Host$2")
+            violations.single { it.type == ViolationType.GOD_CLASS }.location.declaringClass shouldBe null
+            violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.declaringClass shouldBe null
+        }
+
         test("high complexity method creates violation") {
             val method = Method(
                 name = "complexMethod",

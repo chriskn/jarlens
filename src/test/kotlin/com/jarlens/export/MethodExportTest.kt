@@ -41,7 +41,7 @@ class MethodExportTest : FunSpec({
             "Cyclomatic Complexity", "Instructions", "Loops", "Max Loop Nesting", "Switch Cases",
             "Max Stack", "Max Locals", "Parameters", "Fan-In", "Fan-Out", "Coupling",
             "Distinct Called Classes", "ATFD", "ATFD Resolved",
-            "Is Static", "Has Body", "Is Generated", "Enclosing Method", "First Line"
+            "Is Static", "Has Body", "Is Generated", "Enclosing Method", "First Line", "Declaring Class"
         )
 
         fun methodResult(): AnalysisResult.Success {
@@ -62,7 +62,8 @@ class MethodExportTest : FunSpec({
                 kind = MethodKind.DELEGATE,
                 foreignDataAccesses = setOf(FieldRef("com.example.Other", "a"), FieldRef("com.example.Other", "b")),
                 resolvedAccessorData = setOf(FieldRef("com.example.Impl", "c")),
-                firstLine = 17
+                firstLine = 17,
+                declaringClass = "com.example.Service$1"
             )
             val lambda = Method(
                 "lambda\$run\$0",
@@ -120,6 +121,7 @@ class MethodExportTest : FunSpec({
             run["Is Generated"] shouldBe "false"
             run["Enclosing Method"] shouldBe ""
             run["First Line"] shouldBe "17"
+            run["Declaring Class"] shouldBe "com.example.Service$1"
         }
 
         test("methods.csv marks lambda bodies and writes N/A for undefined coupling") {
@@ -133,6 +135,7 @@ class MethodExportTest : FunSpec({
             lambda["Is Static"] shouldBe "true"
             lambda["Enclosing Method"] shouldBe "run(I)V"
             lambda["First Line"] shouldBe "" // no debug info
+            lambda["Declaring Class"] shouldBe "com.example.Service" // not parsed: its own class
         }
 
         test("metrics-legend.csv describes every column of methods.csv") {

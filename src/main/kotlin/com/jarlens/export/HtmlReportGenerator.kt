@@ -45,57 +45,6 @@ class HtmlReportGenerator {
     }
 
     /**
-     * Detect class-level dependency cycles using DFS.
-     * Returns list of cycles where each cycle is a list of class names.
-     */
-    private fun detectClassCycles(packages: List<Package>): List<List<String>> {
-        // Build adjacency list for all classes
-        val allClasses = packages.flatMap { it.classes }
-        val graph = mutableMapOf<String, List<String>>()
-
-        allClasses.forEach { cls ->
-            graph[cls.name] = cls.outgoingDependencies.map { it.to }
-        }
-
-        // DFS cycle detection
-        val color = mutableMapOf<String, String>() // WHITE, GRAY, BLACK
-        graph.keys.forEach { color[it] = "WHITE" }
-
-        val cycles = mutableListOf<List<String>>()
-        val path = mutableListOf<String>()
-
-        fun dfs(node: String) {
-            color[node] = "GRAY"
-            path.add(node)
-
-            graph[node]?.forEach { neighbor ->
-                when (color[neighbor]) {
-                    "GRAY" -> {
-                        // Found cycle
-                        val cycleStart = path.indexOf(neighbor)
-                        if (cycleStart >= 0) {
-                            val cycle = path.subList(cycleStart, path.size) + neighbor
-                            cycles.add(cycle)
-                        }
-                    }
-                    "WHITE" -> dfs(neighbor)
-                }
-            }
-
-            path.removeAt(path.size - 1)
-            color[node] = "BLACK"
-        }
-
-        graph.keys.forEach { node ->
-            if (color[node] == "WHITE") {
-                dfs(node)
-            }
-        }
-
-        return cycles.distinct()
-    }
-
-    /**
      * Generate HTML report and write to directory using streaming output.
      * This method writes HTML directly to the file without building the entire
      * document in memory, allowing it to handle very large codebases (e.g., Hibernate
@@ -158,7 +107,7 @@ class HtmlReportGenerator {
                     }
                     renderGraphSection(result)
                     renderPackageTable(result.packages, result.packageMetrics, result.cycles)
-                    renderClassMetricsSection(result.packages)
+                    renderClassMetricsSection(result.packages, result.classCycles)
                 }
                 renderDsmModal()
                 renderTreemapModal()
@@ -212,7 +161,7 @@ class HtmlReportGenerator {
                     }
                     renderGraphSection(result)
                     renderPackageTable(result.packages, result.packageMetrics, result.cycles)
-                    renderClassMetricsSection(result.packages)
+                    renderClassMetricsSection(result.packages, result.classCycles)
                 }
                 renderDsmModal()
                 renderTreemapModal()
@@ -1772,10 +1721,7 @@ class HtmlReportGenerator {
     }
 
     @Suppress("LongMethod") // HTML DSL naturally verbose
-    private fun FlowContent.renderClassMetricsSection(packages: List<Package>) {
-        // Detect class-level cycles
-        val classCycles = detectClassCycles(packages)
-
+    private fun FlowContent.renderClassMetricsSection(packages: List<Package>, classCycles: List<List<String>>) {
         div(classes = "section") {
             div(classes = "section-header") {
                 h2 { +"Class Metrics" }
@@ -6377,11 +6323,13 @@ class HtmlReportGenerator {
         }
 
         val cssClass = if (thresholds.invertedScale) {
-            // Higher is better (e.g., TCC)
+            // Higher is better (e.g., TCC). thresholds.high (0.2) is the lower cutoff and
+            // thresholds.medium (0.5) the upper one, so checking from the bottom up with `<`
+            // is what keeps the medium band reachable (bug 2, 18-RESEARCH.md section 6).
             when {
-                value >= thresholds.high -> "metric-low"
-                value >= thresholds.medium -> "metric-medium"
-                else -> "metric-high"
+                value < thresholds.high -> "metric-high"
+                value < thresholds.medium -> "metric-medium"
+                else -> "metric-low"
             }
         } else {
             // Lower is better (most metrics)

@@ -62,7 +62,8 @@ data class ParsedMethod(
     val isGenerated: Boolean = false, // Compiler-generated, set by ClassKindResolver (Generated Methods)
     val hasBody: Boolean = true, // False for abstract and native methods
     val enclosingMethod: String? = null, // For a lambda body: name + descriptor of the method that creates it
-    val firstLine: Int? = null // Smallest line number; null without debug info
+    val firstLine: Int? = null, // Smallest line number; null without debug info
+    val declaringClass: String? = null // Internal name of the class compiled with this method; kept by merges
 )
 
 /**

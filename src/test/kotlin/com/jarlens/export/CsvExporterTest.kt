@@ -505,6 +505,41 @@ class CsvExporterTest : FunSpec({
         }
     }
 
+    // Bug 3 (18-RESEARCH.md section 6, 18-01 step 4): the comments named a utilization score that
+    // does not exist, abstractness instead of tangle, and violation parts the sums do not add.
+    context("Excel Health sheet comments") {
+        fun healthComments(): Map<String, String> {
+            val exportResult = exporter.export(createSampleAnalysisResult(), File(tempDir, "health").path, "test.jar")
+            return XSSFWorkbook(FileInputStream(exportResult.excelPath)).use { workbook ->
+                workbook.getSheet("Health").getRow(0)
+                    .filter { it.cellComment != null }
+                    .associate { it.stringCellValue to it.cellComment.string.string }
+            }
+        }
+
+        test("name exactly the parts HealthScoreCalculator adds") {
+            val comments = healthComments()
+
+            comments.getValue("Overall Health") shouldContain
+                "Average of the coupling, complexity, cohesion and design quality scores"
+            comments.getValue("Design Quality Health") shouldBe "Design quality score (0-100). " +
+                "Evaluates: package tangle and average distance from the main sequence. Higher = better design"
+            comments.getValue("Structural Violations") shouldBe "Count of structural violations: package cycles"
+            comments.getValue("Coupling Violations") shouldBe
+                "Count of coupling violations: unstable packages + highly coupled packages"
+            comments.getValue("Complexity Violations") shouldBe
+                "Count of complexity violations: god classes + complex methods"
+        }
+
+        test("do not describe scores the workbook does not have") {
+            val comments = healthComments()
+
+            ("Utilization Health" in comments) shouldBe false
+            comments.values.filter { it.contains("utilization", ignoreCase = true) } shouldBe emptyList()
+            comments.values.filter { it.contains("abstractness", ignoreCase = true) } shouldBe emptyList()
+        }
+    }
+
     context("empty results") {
         test("empty result produces headers only") {
             val result = AnalysisResult.Success(

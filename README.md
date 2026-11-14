@@ -39,7 +39,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.7.0-all.jar
+# JAR will be at: build/libs/jarlens-0.7.1-all.jar
 ```
 
 ### Basic Usage
@@ -207,7 +207,7 @@ bean com/acme/wiring/Produces
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.7.0
+# Output: 0.7.1
 ```
 
 ### View Help
@@ -334,7 +334,7 @@ Analysis results plus a violation catalogue with impact and suggestions. Top-lev
 
 `packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
 
-`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
+`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
 
 ### Excel Output (--for human → metrics.xlsx)
 
@@ -436,7 +436,7 @@ The **Main Sequence** is the ideal balance between abstractness and stability:
 | `Abstract` | `ACC_ABSTRACT` | abstract and sealed classes |
 | `Class` | everything else | |
 
-The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `analysis.json`, violations of a class or method carry the kind as `location.classKind`, so file facades, companions and data classes can be told apart in the violation lists.
+The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `analysis.json`, violations of a class or method carry the kind as `location.classKind`, so file facades, companions and data classes can be told apart in the violation lists. Method violations also carry the method's JVM descriptor as `location.descriptor` and its declaring class as `location.declaringClass` (since 0.7.1), which tell overloads and methods of merged classes apart.
 
 #### Generated Methods
 
@@ -555,6 +555,7 @@ LCOM4 is 1 for classes without instance fields (no state to split).
 | **Is Generated** | the method is [generated](#generated-methods) |
 | **Enclosing Method** | for a lambda body: name and descriptor of the method of the same class that creates it (for nested lambdas, the outer lambda). For the methods of a Kotlin lambda compiled to a class, such as a suspend lambda: the method that creates the class. Sum a method's CC with its lambdas' through this column |
 | **First Line** | smallest line number of the method in the source file |
+| **Declaring Class** | the class the method was compiled into: the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. One class can hold several methods with the same name and descriptor, such as the `run()` of two anonymous `Runnable`s; the declaring class tells them apart. `declaringClass` in `app-data.json`, the server report and `analysis.json` (methods and `location` of method violations) |
 
 #### Method Kinds
 
@@ -615,6 +616,16 @@ Notes:
 | `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |
 
 ---
+
+## 🆕 Changes in 0.7.1
+
+0.7.1 fixes four output errors. **No metric value changes.** Apart from the fixes below, every output is byte-identical to 0.7.0, checked on all outputs of 44 runs (fixture JARs with every option, the six Iteration 11 JARs, ckjm_ext, jarlens itself and hibernate-core). See the [CHANGELOG](CHANGELOG.md) for details.
+
+- **HTML class Cycles column and server report:** they show the class cycles of the analysis, the same as `classes.csv` and `class-cycles.txt`. Before, they used their own search, which missed cycles.
+- **TCC color:** TCC from 0.2 to below 0.5 is orange (medium) in `report.html`; it was green.
+- **Methods of merged classes:** every method output names the class the method was compiled into: a new `Declaring Class` column in `methods.csv` and the Methods sheet; `declaringClass` in `app-data.json`, the server report and `analysis.json`.
+- **`analysis.json`:** a method report lists only its own violations, also for overloads and for methods of merged anonymous or nested classes with the same signature; violations gain `location.descriptor` and `location.declaringClass`.
+- **Excel Health sheet:** the header comments name what each score and violation count adds.
 
 ## 🆕 Changes in 0.7.0
 

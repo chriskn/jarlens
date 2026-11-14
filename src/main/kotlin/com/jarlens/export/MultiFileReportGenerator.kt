@@ -3,7 +3,6 @@ package com.jarlens.export
 import com.jarlens.export.dsm.buildDsmAnalysis
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
-import com.jarlens.model.Package
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -117,7 +116,7 @@ class MultiFileReportGenerator {
     private fun writeCyclesJson(result: AnalysisResult.Success, dataDir: File) {
         val cyclesData = CyclesData(
             packageCycles = result.cycles,
-            classCycles = detectClassCycles(result.packages)
+            classCycles = result.classCycles
         )
 
         val jsonString = json.encodeToString(cyclesData)
@@ -161,8 +160,7 @@ class MultiFileReportGenerator {
      */
     private fun writeClassesJson(result: AnalysisResult.Success, dataDir: File) {
         // Pre-compute class cycle counts
-        val classCycles = detectClassCycles(result.packages)
-        val classCycleCounts = buildClassCycleCounts(classCycles)
+        val classCycleCounts = buildClassCycleCounts(result.classCycles)
 
         val classesData = result.packages.flatMap { pkg ->
             pkg.classes.map { cls -> cls.toDto(classCycleCounts[cls.name] ?: 0) }
@@ -181,58 +179,6 @@ class MultiFileReportGenerator {
 
         val jsonString = json.encodeToString(dsmData)
         writeJsonWithCompression(jsonString, dataDir, "dsm")
-    }
-
-    /**
-     * Detect class-level dependency cycles using DFS.
-     * Returns list of cycles where each cycle is a list of class names.
-     */
-    private fun detectClassCycles(packages: List<Package>): List<List<String>> {
-        // Build adjacency list for all classes
-        val allClasses = packages.flatMap { it.classes }
-        val graph = mutableMapOf<String, List<String>>()
-
-        allClasses.forEach { cls ->
-            graph[cls.name] = cls.outgoingDependencies.map { it.to }
-        }
-
-        // DFS cycle detection
-        val color = mutableMapOf<String, String>() // WHITE, GRAY, BLACK
-        graph.keys.forEach { color[it] = "WHITE" }
-
-        val cycles = mutableListOf<List<String>>()
-        val path = mutableListOf<String>()
-
-        fun dfs(node: String) {
-            if (color[node] == "GRAY") {
-                // Found a cycle - extract it from path
-                val cycleStart = path.indexOf(node)
-                if (cycleStart >= 0) {
-                    cycles.add(path.subList(cycleStart, path.size).toList())
-                }
-                return
-            }
-            if (color[node] == "BLACK") return
-
-            color[node] = "GRAY"
-            path.add(node)
-
-            graph[node]?.forEach { neighbor ->
-                dfs(neighbor)
-            }
-
-            path.removeAt(path.size - 1)
-            color[node] = "BLACK"
-        }
-
-        // Start DFS from each white node
-        graph.keys.forEach { node ->
-            if (color[node] == "WHITE") {
-                dfs(node)
-            }
-        }
-
-        return cycles
     }
 
     /**

@@ -4,6 +4,7 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
+import com.jarlens.model.Field
 import com.jarlens.model.Method
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
@@ -465,6 +466,62 @@ class HtmlReportGeneratorTest : FunSpec({
             val html = generator.generateHtml(result)
 
             html shouldContain "metric-medium"
+        }
+
+        // Bug 2 (18-RESEARCH.md section 6, 18-01 step 2): TCC's inverted scale compared
+        // `>= thresholds.high` (0.2) before `>= thresholds.medium` (0.5). Since 0.2 < 0.5, every
+        // TCC >= 0.2 matched the first branch, so "metric-medium" was unreachable: a class with
+        // TCC in [0.2, 0.5) showed green ("metric-low") instead of orange.
+        test("TCC below 0.2 uses metric-high (low cohesion is bad)") {
+            // 4 methods, each touching its own field: 0 of 6 pairs share a field, TCC = 0.0
+            val result = analysisResultOf(classWithTcc(connectedPairs = 0))
+
+            val html = generator.generateHtml(result)
+
+            tccCssClass(html) shouldBe "metric-high"
+        }
+
+        test("TCC between 0.2 and 0.5 uses metric-medium") {
+            // 4 methods, two disjoint pairs each sharing one field: 2 of 6 pairs, TCC = 0.333
+            val result = analysisResultOf(classWithTcc(connectedPairs = 2))
+
+            val html = generator.generateHtml(result)
+
+            tccCssClass(html) shouldBe "metric-medium"
+        }
+
+        test("TCC at or above 0.5 uses metric-low (high cohesion is good)") {
+            // 4 methods, one field shared by three of them plus one more connected pair:
+            // 4 of 6 pairs, TCC = 0.667
+            val result = analysisResultOf(classWithTcc(connectedPairs = 4))
+
+            val html = generator.generateHtml(result)
+
+            tccCssClass(html) shouldBe "metric-low"
+        }
+
+        test("undefined TCC (no instance fields) uses metric-na") {
+            val noInstanceState = classWithTcc(connectedPairs = 0).copy(fields = emptyList())
+            noInstanceState.tightClassCohesion.isNaN() shouldBe true
+
+            val html = generator.generateHtml(analysisResultOf(noInstanceState))
+
+            tccCssClass(html) shouldBe "metric-na"
+        }
+
+        test("server report's TCC formatter already checks the >= 0.5 band before >= 0.2") {
+            // MultiFileReportGenerator's JavaScript formatTCC never had this bug (18-RESEARCH.md
+            // section 6); this guards it against the same regression as the Kotlin formatter.
+            val tempDir = createTempDirectory().toFile()
+            try {
+                MultiFileReportGenerator().generate(createSimpleAnalysisResult(), tempDir.path)
+                val indexHtml = File(tempDir, "index.html").readText()
+
+                indexHtml shouldContain "if (value >= 0.5) return { text: formatted, className: 'metric-low' };"
+                indexHtml shouldContain "if (value >= 0.2) return { text: formatted, className: 'metric-medium' };"
+            } finally {
+                tempDir.deleteRecursively()
+            }
         }
     }
 
@@ -1189,4 +1246,68 @@ private fun createClassWithDependencies(
         incomingDependencies = incomingDeps,
         outgoingDependencies = outgoingDeps
     )
+}
+
+/**
+ * A class with 4 methods and instance fields arranged so that exactly [connectedPairs] of the
+ * 6 possible method pairs share a field (TCC's definition), giving TCC = connectedPairs / 6.0.
+ * Supports 0 (TCC 0.0, below 0.2), 2 (TCC 0.333, in [0.2, 0.5)) and 4 (TCC 0.667, at or above 0.5),
+ * covering the three color bands exactly (18-01 step 2).
+ */
+private fun classWithTcc(connectedPairs: Int): Class {
+    val fieldAccessesByMethod: List<Set<String>> = when (connectedPairs) {
+        // No two methods share a field: each of the 4 fields is read by exactly one method.
+        0 -> listOf(setOf("f1"), setOf("f2"), setOf("f3"), setOf("f4"))
+        // (m1,m2) share fA; (m3,m4) share fB: exactly 2 connected pairs.
+        2 -> listOf(setOf("fA"), setOf("fA"), setOf("fB"), setOf("fB"))
+        // m1,m2,m3 share fX (3 pairs: 1-2, 1-3, 2-3); m3,m4 also share fY (1 more pair): 4 total.
+        4 -> listOf(setOf("fX"), setOf("fX"), setOf("fX", "fY"), setOf("fY"))
+        else -> error("unsupported connectedPairs for this fixture: $connectedPairs")
+    }
+    val fieldNames = fieldAccessesByMethod.flatten().toSet()
+    val fields = fieldNames.map { Field(name = it, descriptor = "I", visibility = Visibility.PRIVATE) }
+    val methods = fieldAccessesByMethod.mapIndexed { i, accesses ->
+        Method(
+            name = "method${i + 1}",
+            descriptor = "()V",
+            incomingCalls = emptySet(),
+            outgoingCalls = emptySet(),
+            selfFieldAccesses = accesses
+        )
+    }
+    return Class(
+        name = "com.example.TccFixture",
+        methods = methods,
+        incomingDependencies = emptySet(),
+        outgoingDependencies = emptySet(),
+        fields = fields
+    )
+}
+
+private fun analysisResultOf(cls: Class): AnalysisResult.Success {
+    return AnalysisResult.Success(
+        packages = listOf(createPackage("com.example", listOf(cls))),
+        packageDependencies = emptyList(),
+        cycles = emptyList(),
+        classCycles = emptyList(),
+        packageMetrics = emptyMap()
+    )
+}
+
+/**
+ * Extracts the CSS class of the TCC cell in the first row of the class table, locating the
+ * column by its "TCC" header, so it also finds an "N/A" cell (undefined TCC).
+ */
+private fun tccCssClass(html: String): String {
+    val classesSection = html.substring(html.indexOf("id=\"classes-content\""))
+    val cell = Regex("""<t([hd])[^>]*>(.*?)</t\1>""", RegexOption.DOT_MATCHES_ALL)
+    val headers = cell.findAll(classesSection.substringAfter("<thead").substringBefore("</thead>"))
+        .map { it.groupValues[2].replace(Regex("<[^>]+>"), "").trim() }
+        .toList()
+    val tccColumn = headers.indexOf("TCC")
+    check(tccColumn >= 0) { "no TCC header in the class table, headers: $headers" }
+    val firstRow = classesSection.substringAfter("<tbody").substringAfter("<tr").substringBefore("</tr>")
+    val cells = cell.findAll(firstRow).map { it.groupValues[2] }.toList()
+    return Regex("""class="(metric-[\w-]+)"""").find(cells[tccColumn])?.groupValues?.get(1)
+        ?: error("TCC cell has no metric CSS class: ${cells[tccColumn]}")
 }

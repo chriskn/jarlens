@@ -175,13 +175,14 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
  * Materializes computed properties: fanIn, fanOut, couplingFactor, complexity metrics.
  * Includes visibility for API surface analysis.
  * Converts NaN couplingFactor to null for JSON compatibility.
- * @param declaringClass Fully qualified name of the class the method belongs to
+ * @param hostClass Fully qualified name of the class the method is reported in, the declaring class of a
+ *   method without one (see [com.jarlens.model.Class.declaringClassOf])
  */
-fun Method.toDto(declaringClass: String): MethodMetricsDto {
+fun Method.toDto(hostClass: String): MethodMetricsDto {
     return MethodMetricsDto(
         name = name,
         descriptor = descriptor,
-        declaringClass = declaringClass,
+        declaringClass = declaringClass ?: hostClass,
         isLambda = isLambda,
         kind = kind,
         visibility = visibility,

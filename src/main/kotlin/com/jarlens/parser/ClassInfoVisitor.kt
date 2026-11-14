@@ -283,7 +283,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
                 annotations = info.visitor.annotations.toList(),
                 hasBody = info.hasBody,
                 enclosingMethod = lambdaHosts[info.signature] ?: classHost,
-                firstLine = info.visitor.firstLine
+                firstLine = info.visitor.firstLine,
+                declaringClass = className
             )
         }
     }

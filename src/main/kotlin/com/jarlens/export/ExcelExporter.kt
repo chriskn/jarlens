@@ -209,16 +209,15 @@ class ExcelExporter {
             "Public Classes %" -> "Percentage of classes with public visibility (API surface area)"
 
             // Health sheet metrics
-            "Overall Health" -> "Composite architecture health score (0-100). 90-100=Excellent, 70-89=Good, 50-69=Acceptable, <50=Poor. Average of coupling, complexity, cohesion, design quality, and utilization scores"
+            "Overall Health" -> "Composite architecture health score (0-100). 90-100=Excellent, 70-89=Good, 50-69=Acceptable, <50=Poor. Average of the coupling, complexity, cohesion and design quality scores"
             "Coupling Health" -> "Coupling health score (0-100). Evaluates: average instability, CBO, cycles. Higher = less coupled"
             "Complexity Health" -> "Complexity health score (0-100). Evaluates: WMC, cyclomatic complexity. Higher = less complex"
             "Cohesion Health" -> "Cohesion health score (0-100). Evaluates: LCOM4, package cohesion H. Higher = more cohesive"
-            "Design Quality Health" -> "Design quality score (0-100). Evaluates: abstractness, distance from main sequence. Higher = better design"
-            "Utilization Health" -> "Utilization health score (0-100). Based on method reachability from entry points. Higher = less dead code"
+            "Design Quality Health" -> "Design quality score (0-100). Evaluates: package tangle and average distance from the main sequence. Higher = better design"
             "Total Violations" -> "Sum of all threshold violations (Structural + Coupling + Complexity + Cohesion)"
-            "Structural Violations" -> "Count of structural issues: cycles + packages in cycles"
-            "Coupling Violations" -> "Count of coupling violations: unstable packages + highly coupled packages + classes"
-            "Complexity Violations" -> "Count of complexity violations: god classes + high complexity classes + complex methods"
+            "Structural Violations" -> "Count of structural violations: package cycles"
+            "Coupling Violations" -> "Count of coupling violations: unstable packages + highly coupled packages"
+            "Complexity Violations" -> "Count of complexity violations: god classes + complex methods"
             "Cohesion Violations" -> "Count of cohesion violations: low cohesion classes"
             "Cycles Count" -> "Number of circular dependency cycles (target: 0)"
             "Unstable Packages" -> "Number of packages with Instability > threshold (too unstable)"
@@ -234,16 +233,6 @@ class ExcelExporter {
             "Threshold LCOM4" -> "LCOM4 threshold used for violations (default: 2)"
             "Threshold H Min" -> "Minimum package cohesion H threshold (default: 1.5)"
             "Threshold H Max" -> "Maximum package cohesion H threshold (default: 4.0)"
-
-            // Utilization metrics
-            "Reachable Methods" -> "Number of methods reachable from entry points via BFS traversal"
-            "Unreachable Methods" -> "Number of methods NOT reachable from entry points (potentially dead code)"
-            "Utilization Rate %" -> "Percentage of methods reachable from entry points. Target: >80%"
-            "Dead Code %" -> "Percentage of methods unreachable (inverse of utilization rate)"
-            "Unreachable Private Methods" -> "Count of private methods never called (HIGH confidence dead code)"
-            "Unreachable Package-Private Methods" -> "Count of package-private methods never called (HIGH confidence)"
-            "Unreachable Public Methods" -> "Count of public methods never called (may be external API)"
-            "Called Internally Methods" -> "Count of public methods reachable internally but NOT entry points (internal-only API)"
 
             else -> null
         }
