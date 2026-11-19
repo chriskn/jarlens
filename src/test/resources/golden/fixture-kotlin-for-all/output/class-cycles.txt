@@ -1,0 +1,4 @@
+Class-Level Circular Dependencies
+============================================================
+
+No class-level circular dependencies detected.

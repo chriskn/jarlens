@@ -2,14 +2,15 @@ package com.jarlens.export
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
 import com.jarlens.model.DependencyType
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
-import com.jarlens.model.MethodCall
 import com.jarlens.model.MethodKind
-import com.jarlens.model.Package
 import com.jarlens.model.Visibility
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aFieldRef
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aMethodCall
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -46,8 +47,8 @@ class MethodExportTest : FunSpec({
 
         fun methodResult(): AnalysisResult.Success {
             val call =
-                MethodCall("com.example.Service", "run(I)V", "com.example.Other", "go()V", DependencyType.DEPENDENCY)
-            val run = Method(
+                aMethodCall("com.example.Service", "run(I)V", "com.example.Other", "go()V", DependencyType.DEPENDENCY)
+            val run = aMethod(
                 "run",
                 "(I)V",
                 outgoingCalls = setOf(call),
@@ -60,21 +61,21 @@ class MethodExportTest : FunSpec({
                 maxLocals = 6,
                 switchCaseCount = 3,
                 kind = MethodKind.DELEGATE,
-                foreignDataAccesses = setOf(FieldRef("com.example.Other", "a"), FieldRef("com.example.Other", "b")),
-                resolvedAccessorData = setOf(FieldRef("com.example.Impl", "c")),
+                foreignDataAccesses = setOf(aFieldRef("com.example.Other", "a"), aFieldRef("com.example.Other", "b")),
+                resolvedAccessorData = setOf(aFieldRef("com.example.Impl", "c")),
                 firstLine = 17,
                 declaringClass = "com.example.Service$1"
             )
-            val lambda = Method(
+            val lambda = aMethod(
                 "lambda\$run\$0",
                 "()V",
                 visibility = Visibility.PRIVATE,
                 isStatic = true,
                 enclosingMethod = "run(I)V"
             )
-            val cls = Class("com.example.Service", listOf(run, lambda), emptySet(), emptySet())
-            return AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(cls))),
+            val cls = aClass("com.example.Service", listOf(run, lambda), emptySet(), emptySet())
+            return anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(cls))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -189,10 +190,10 @@ class MethodExportTest : FunSpec({
 
         test("Methods sheet columns fit their content, capped at 60 characters") {
             val longDescriptor = "(" + "Lcom/example/VeryLongParameterTypeName;".repeat(4) + ")V"
-            val method = Method("go", longDescriptor)
-            val cls = Class("com.example.Service", listOf(method), emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(cls))),
+            val method = aMethod("go", longDescriptor)
+            val cls = aClass("com.example.Service", listOf(method), emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(cls))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),

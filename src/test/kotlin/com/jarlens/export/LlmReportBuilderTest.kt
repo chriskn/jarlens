@@ -1,27 +1,28 @@
 package com.jarlens.export
 
-import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
-import com.jarlens.model.MethodCall
 import com.jarlens.model.MethodKind
 import com.jarlens.model.Package
 import com.jarlens.model.Visibility
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aDependency
+import com.jarlens.testdata.aFieldRef
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aMethodCall
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
 class LlmReportBuilderTest : FunSpec({
 
-    fun dependency(from: String, to: String) = Dependency(from, to, DependencyType.DEPENDENCY)
+    fun dependency(from: String, to: String) = aDependency(from, to, DependencyType.DEPENDENCY)
     fun methodCall(fromClass: String, fromMethod: String, toClass: String, toMethod: String) =
-        MethodCall(fromClass, fromMethod, toClass, toMethod, DependencyType.DEPENDENCY)
+        aMethodCall(fromClass, fromMethod, toClass, toMethod, DependencyType.DEPENDENCY)
 
     fun buildReport(vararg packages: Package): com.jarlens.model.llm.LlmAnalysisReport {
-        val result = AnalysisResult.Success(
+        val result = anAnalysisResult(
             packages = packages.toList(),
             packageDependencies = emptyList(),
             cycles = emptyList(),
@@ -33,7 +34,7 @@ class LlmReportBuilderTest : FunSpec({
 
     context("cycle severity (B18)") {
         test("class cycle severity uses the number of distinct classes, not the closed path size") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -55,8 +56,8 @@ class LlmReportBuilderTest : FunSpec({
 
     context("ClassMetrics completeness") {
         test("includes wmc, lcom4, cbo, rfc, methodCount, Ca, Ce, instability, tcc") {
-            val cls = Class("com.A", emptyList(), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", emptyList(), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.wmc shouldBe 0
@@ -71,8 +72,8 @@ class LlmReportBuilderTest : FunSpec({
         }
 
         test("includes averageMethodComplexity and maxMethodComplexity") {
-            val cls = Class("com.A", emptyList(), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", emptyList(), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.averageMethodComplexity shouldBe 0.0
@@ -80,8 +81,8 @@ class LlmReportBuilderTest : FunSpec({
         }
 
         test("includes averageMethodParameterCount and maxMethodParameterCount") {
-            val cls = Class("com.A", emptyList(), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", emptyList(), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.averageMethodParameterCount shouldBe 0.0
@@ -89,8 +90,8 @@ class LlmReportBuilderTest : FunSpec({
         }
 
         test("includes totalInstructionCount") {
-            val cls = Class("com.A", emptyList(), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", emptyList(), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.totalInstructionCount shouldBe 0
@@ -98,11 +99,11 @@ class LlmReportBuilderTest : FunSpec({
 
         test("includes maxMethodStack and maxMethodLocals") {
             val methods = listOf(
-                Method("a", "()V", maxStack = 5, maxLocals = 2),
-                Method("b", "()V", maxStack = 3, maxLocals = 4)
+                aMethod("a", "()V", maxStack = 5, maxLocals = 2),
+                aMethod("b", "()V", maxStack = 3, maxLocals = 4)
             )
-            val cls = Class("com.A", methods, emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", methods, emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.maxMethodStack shouldBe 5
@@ -111,11 +112,11 @@ class LlmReportBuilderTest : FunSpec({
 
         test("includes publicMethodCount") {
             val methods = listOf(
-                Method("pub", "()V", visibility = Visibility.PUBLIC),
-                Method("priv", "()V", visibility = Visibility.PRIVATE)
+                aMethod("pub", "()V", visibility = Visibility.PUBLIC),
+                aMethod("priv", "()V", visibility = Visibility.PRIVATE)
             )
-            val cls = Class("com.A", methods, emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", methods, emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.publicMethodCount shouldBe 1
@@ -123,16 +124,16 @@ class LlmReportBuilderTest : FunSpec({
 
         test("includes internalCoupling") {
             val call = methodCall("com.A", "caller()V", "com.A", "callee()V")
-            val method = Method("caller", "()V", outgoingCalls = setOf(call))
-            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val method = aMethod("caller", "()V", outgoingCalls = setOf(call))
+            val cls = aClass("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.internalCoupling shouldBe 1
         }
 
         test("includes dit and noc") {
-            val cls = Class(
+            val cls = aClass(
                 "com.Child",
                 emptyList(),
                 emptySet(),
@@ -140,7 +141,7 @@ class LlmReportBuilderTest : FunSpec({
                 depthOfInheritance = 3,
                 numberOfChildren = 2
             )
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             metrics.dit shouldBe 3
@@ -150,10 +151,10 @@ class LlmReportBuilderTest : FunSpec({
         test("rfc counts methods plus distinct external method calls") {
             val call1 = methodCall("com.A", "m1()V", "com.Other", "doWork()V")
             val call2 = methodCall("com.A", "m2()V", "com.Other", "doWork()V") // same external method
-            val method1 = Method("m1", "()V", outgoingCalls = setOf(call1))
-            val method2 = Method("m2", "()V", outgoingCalls = setOf(call2))
-            val cls = Class("com.A", listOf(method1, method2), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val method1 = aMethod("m1", "()V", outgoingCalls = setOf(call1))
+            val method2 = aMethod("m2", "()V", outgoingCalls = setOf(call2))
+            val cls = aClass("com.A", listOf(method1, method2), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val metrics = report.packages[0].classes[0].metrics
 
             // RFC = 2 methods + 1 distinct external call (doWork deduplicated)
@@ -161,25 +162,25 @@ class LlmReportBuilderTest : FunSpec({
         }
 
         test("cbo counts distinct coupled classes from both directions") {
-            val cls = Class(
+            val cls = aClass(
                 "com.B",
                 methods = emptyList(),
                 incomingDependencies = setOf(dependency("com.A", "com.B")),
                 outgoingDependencies = setOf(dependency("com.B", "com.C"))
             )
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
 
             report.packages[0].classes[0].metrics.cbo shouldBe 2 // com.A + com.C
         }
 
         test("cbo counts shared partner once when in both incoming and outgoing") {
-            val cls = Class(
+            val cls = aClass(
                 "com.B",
                 methods = emptyList(),
                 incomingDependencies = setOf(dependency("com.A", "com.B")),
                 outgoingDependencies = setOf(dependency("com.B", "com.A"))
             )
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
 
             // com.A appears in both directions → counted once
             report.packages[0].classes[0].metrics.cbo shouldBe 1
@@ -188,7 +189,7 @@ class LlmReportBuilderTest : FunSpec({
 
     context("MethodMetrics completeness") {
         test("includes switchCaseCount, distinctCalledClasses and isLambda") {
-            val method = Method(
+            val method = aMethod(
                 "lambda\$run\$0",
                 "()V",
                 outgoingCalls = setOf(
@@ -198,8 +199,8 @@ class LlmReportBuilderTest : FunSpec({
                 ),
                 switchCaseCount = 5
             )
-            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val methodReport = report.packages[0].classes[0].methods.single()
 
             methodReport.metrics.switchCaseCount shouldBe 5
@@ -210,23 +211,23 @@ class LlmReportBuilderTest : FunSpec({
 
     context("method kinds") {
         test("method report carries the kind") {
-            val method = Method("getA", "()I", kind = MethodKind.GETTER)
-            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val method = aMethod("getA", "()I", kind = MethodKind.GETTER)
+            val cls = aClass("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
 
             report.packages[0].classes[0].methods.single().kind shouldBe "GETTER"
         }
 
         test("class metrics carry kind counts and ratios, null when undefined") {
             val methods = listOf(
-                Method("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
-                Method("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE),
-                Method("compute", "()V", instructionCount = 9, kind = MethodKind.OTHER),
-                Method("other", "()V", instructionCount = 9, kind = MethodKind.OTHER)
+                aMethod("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
+                aMethod("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE),
+                aMethod("compute", "()V", instructionCount = 9, kind = MethodKind.OTHER),
+                aMethod("other", "()V", instructionCount = 9, kind = MethodKind.OTHER)
             )
-            val cls = Class("com.A", methods, emptySet(), emptySet())
-            val empty = Class("com.B", emptyList(), emptySet(), emptySet())
-            val classes = buildReport(Package("com.pkg", listOf(cls, empty))).packages[0].classes
+            val cls = aClass("com.A", methods, emptySet(), emptySet())
+            val empty = aClass("com.B", emptyList(), emptySet(), emptySet())
+            val classes = buildReport(aPackage("com.pkg", listOf(cls, empty))).packages[0].classes
 
             val metrics = classes.single { it.name == "com.A" }.metrics
             metrics.getterCount shouldBe 1
@@ -242,13 +243,13 @@ class LlmReportBuilderTest : FunSpec({
 
     context("ATFD") {
         test("method and class metrics carry ATFD") {
-            val bean = FieldRef("com.Bean", "x")
-            val other = FieldRef("com.Other", "y")
+            val bean = aFieldRef("com.Bean", "x")
+            val other = aFieldRef("com.Other", "y")
             val methods = listOf(
-                Method("a", "()V", foreignDataAccesses = setOf(bean, other)),
-                Method("b", "()V", foreignDataAccesses = setOf(bean))
+                aMethod("a", "()V", foreignDataAccesses = setOf(bean, other)),
+                aMethod("b", "()V", foreignDataAccesses = setOf(bean))
             )
-            val classReport = buildReport(Package("com.pkg", listOf(Class("com.A", methods, emptySet(), emptySet()))))
+            val classReport = buildReport(aPackage("com.pkg", listOf(aClass("com.A", methods, emptySet(), emptySet()))))
                 .packages[0].classes[0]
 
             classReport.methods.single { it.name == "a" }.metrics.atfd shouldBe 2
@@ -259,14 +260,14 @@ class LlmReportBuilderTest : FunSpec({
 
     context("PackageMetrics completeness") {
         test("includes internalDependencies") {
-            val report = buildReport(Package("com.pkg", emptyList()))
+            val report = buildReport(aPackage("com.pkg", emptyList()))
             val metrics = report.packages[0].metrics
 
             metrics.internalDependencies shouldBe 0
         }
 
         test("includes averageClassWMC and maxClassWMC") {
-            val report = buildReport(Package("com.pkg", emptyList()))
+            val report = buildReport(aPackage("com.pkg", emptyList()))
             val metrics = report.packages[0].metrics
 
             metrics.averageClassWMC shouldBe 0.0
@@ -274,21 +275,21 @@ class LlmReportBuilderTest : FunSpec({
         }
 
         test("includes averageClassLCOM4") {
-            val report = buildReport(Package("com.pkg", emptyList()))
+            val report = buildReport(aPackage("com.pkg", emptyList()))
             val metrics = report.packages[0].metrics
 
             metrics.averageClassLCOM4 shouldBe 0.0
         }
 
         test("includes maxMethodComplexity") {
-            val report = buildReport(Package("com.pkg", emptyList()))
+            val report = buildReport(aPackage("com.pkg", emptyList()))
             val metrics = report.packages[0].metrics
 
             metrics.maxMethodComplexity shouldBe 0
         }
 
         test("includes totalInstructionCount, averageInstructionCount, maxInstructionCount") {
-            val report = buildReport(Package("com.pkg", emptyList()))
+            val report = buildReport(aPackage("com.pkg", emptyList()))
             val metrics = report.packages[0].metrics
 
             metrics.totalInstructionCount shouldBe 0
@@ -297,11 +298,11 @@ class LlmReportBuilderTest : FunSpec({
         }
 
         test("includes publicClassCount") {
-            val pkg = Package(
+            val pkg = aPackage(
                 "com.pkg",
                 listOf(
-                    Class("com.pkg.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
-                    Class("com.pkg.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
+                    aClass("com.pkg.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
+                    aClass("com.pkg.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
                 )
             )
             val report = buildReport(pkg)
@@ -314,9 +315,9 @@ class LlmReportBuilderTest : FunSpec({
     context("MethodMetrics completeness") {
         test("includes fanIn and fanOut") {
             val call = methodCall("com.Other", "caller()V", "com.A", "target()V")
-            val method = Method("target", "()V", incomingCalls = setOf(call))
-            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val method = aMethod("target", "()V", incomingCalls = setOf(call))
+            val cls = aClass("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val methodMetrics = report.packages[0].classes[0].methods[0].metrics
 
             methodMetrics.fanIn shouldBe 1
@@ -324,9 +325,9 @@ class LlmReportBuilderTest : FunSpec({
         }
 
         test("includes couplingFactor as null when no calls") {
-            val method = Method("isolated", "()V")
-            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val method = aMethod("isolated", "()V")
+            val cls = aClass("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val methodMetrics = report.packages[0].classes[0].methods[0].metrics
 
             methodMetrics.couplingFactor shouldBe null
@@ -335,23 +336,23 @@ class LlmReportBuilderTest : FunSpec({
         test("includes couplingFactor as non-null when calls exist") {
             val inCall = methodCall("com.Other", "caller()V", "com.A", "target()V")
             val outCall = methodCall("com.A", "target()V", "com.Third", "helper()V")
-            val method = Method(
+            val method = aMethod(
                 "target",
                 "()V",
                 incomingCalls = setOf(inCall),
                 outgoingCalls = setOf(outCall)
             )
-            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val cls = aClass("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val methodMetrics = report.packages[0].classes[0].methods[0].metrics
 
             methodMetrics.couplingFactor shouldNotBe null
         }
 
         test("includes maxStack and maxLocals in method metrics") {
-            val method = Method("compute", "()V", maxStack = 6, maxLocals = 3)
-            val cls = Class("com.A", listOf(method), emptySet(), emptySet())
-            val report = buildReport(Package("com.pkg", listOf(cls)))
+            val method = aMethod("compute", "()V", maxStack = 6, maxLocals = 3)
+            val cls = aClass("com.A", listOf(method), emptySet(), emptySet())
+            val report = buildReport(aPackage("com.pkg", listOf(cls)))
             val methodMetrics = report.packages[0].classes[0].methods[0].metrics
 
             methodMetrics.maxStack shouldBe 6

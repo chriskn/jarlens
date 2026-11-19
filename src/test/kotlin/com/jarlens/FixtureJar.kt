@@ -4,7 +4,6 @@ import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
-import com.jarlens.parser.BytecodeParser
 import com.jarlens.parser.FrameworkAnnotations
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
@@ -53,13 +52,11 @@ object FixtureJar {
         frameworkAnnotations: FrameworkAnnotations = FrameworkAnnotations.DEFAULT
     ): AnalysisResult.Success {
         val jar = build(packageDirs.toList(), resources)
-        val parser = BytecodeParser(
+        val result = PackageAnalyzer(
             mergeNested = mergeNested,
             exclusionFilter = exclusionFilter,
             frameworkAnnotations = frameworkAnnotations
-        )
-        val result = PackageAnalyzer(mergeNested = mergeNested, exclusionFilter = exclusionFilter, parser = parser)
-            .analyze(jar.absolutePath)
+        ).analyze(jar.absolutePath)
         result.shouldBeInstanceOf<AnalysisResult.Success>()
         return result
     }

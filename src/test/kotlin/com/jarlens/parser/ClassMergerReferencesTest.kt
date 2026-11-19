@@ -17,8 +17,8 @@ private fun cls(name: String, references: String? = null) = ParsedClass(
                 name = "use",
                 descriptor = "()V",
                 dependencies = setOf(P + target),
-                methodCalls = listOf(
-                    MethodCallRecord(P + name, "use()V", P + target, "go()V", DependencyType.DEPENDENCY)
+                invokes = listOf(
+                    Invocation(P + name, "use()V", P + target, "go()V", DependencyType.DEPENDENCY)
                 ),
                 foreignDataAccesses = setOf(FieldRef(P + target, "x"))
             )
@@ -41,8 +41,8 @@ class ClassMergerReferencesTest : FunSpec({
 
         reader.dependencies shouldBe setOf(P + "Other")
         reader.typedDependencies shouldBe mapOf(P + "Other" to DependencyType.DEPENDENCY)
-        use.methodCalls.single().toClass shouldBe P + "Other"
-        use.methodCalls.single().fromClass shouldBe P + "Reader"
+        use.invokes.single().toClass shouldBe P + "Other"
+        use.invokes.single().fromClass shouldBe P + "Reader"
         use.foreignDataAccesses shouldBe setOf(FieldRef(P + "Other", "x"))
     }
 

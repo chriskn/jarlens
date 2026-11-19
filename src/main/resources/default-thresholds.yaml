@@ -1,0 +1,175 @@
+# JarLens default thresholds: every judgment of the reports, as data.
+#
+# One entry per metric, keyed by its id. Every part is optional:
+#   colors:         the magnitude color of a value (NONE, LOW, MEDIUM, HIGH). The names describe how large a value
+#                   is, not whether that is good.
+#   acceptable:     the range of acceptable values; a value outside it is a violation.
+#   severity:       how serious a violation is (LOW, MEDIUM, HIGH, CRITICAL), asked only outside the acceptable range.
+#   healthPoints:   the points a value adds to a health score.
+#   classification: a label for a value (a grade, DATA_HOLDER).
+#
+# A rule is a list of steps, checked in order; the first step that holds wins:
+#   "> 50: HIGH"   ">= 50"   "< 1.5"   "<= 1.5"   "between 1.5 and 4.0" (both ends included)   "equals 3"   "else"
+#   "missing: NONE" is the outcome for a value that is N/A.
+# `acceptable` is one condition, for example "<= 50".
+#
+# This file holds the values of JarLens 0.7.1, except that the colors of LCOM4, CBO and the instability are
+# aligned with the violation limits (0.8.0): red above 2, above 10 and above 0.8. They were red above 3, from 10 and
+# above 0.7.
+
+# ---------------------------------------------------------------- method level
+
+parameterCount:
+  colors: ["> 5: HIGH", "> 3: MEDIUM", "else: LOW", "missing: NONE"]
+
+cyclomaticComplexity:
+  colors: ["> 10: HIGH", "> 5: MEDIUM", "else: LOW", "missing: NONE"]
+  acceptable: "<= 10"                      # above: complex method (violation and health count)
+  severity: [">= 20: HIGH", ">= 15: MEDIUM", "else: LOW"]
+
+# ----------------------------------------------------------------- class level
+
+weightedMethodsPerClass:
+  colors: ["> 50: HIGH", "> 20: MEDIUM", "else: LOW", "missing: NONE"]
+  acceptable: "<= 50"                      # above: god class
+  severity: [">= 100: HIGH", ">= 75: MEDIUM", "else: LOW"]
+
+avgMethodComplexity:
+  colors: ["> 10: HIGH", "> 5: MEDIUM", "else: LOW", "missing: NONE"]
+
+maxMethodComplexity:
+  colors: ["> 10: HIGH", "> 5: MEDIUM", "else: LOW", "missing: NONE"]
+
+maxMethodParameterCount:
+  colors: ["> 5: HIGH", "> 3: MEDIUM", "else: LOW", "missing: NONE"]
+
+responseForClass:
+  colors: ["> 100: HIGH", "> 20: MEDIUM", "else: LOW", "missing: NONE"]
+
+couplingBetweenObjects:
+  colors: ["> 10: HIGH", "> 4: MEDIUM", "else: LOW", "missing: NONE"]   # red above 10, as the violation
+  acceptable: "<= 10"
+  severity: [">= 20: HIGH", ">= 15: MEDIUM", "else: LOW"]
+
+lcom4:
+  colors: ["> 2: HIGH", "> 1: MEDIUM", "else: LOW", "missing: NONE"]   # red above 2, as the violation
+  acceptable: "<= 2"                       # above: low cohesion
+  severity: [">= 6: HIGH", ">= 3: MEDIUM", "else: LOW"]
+
+tightClassCohesion:                        # higher is better: the bands run from the bottom
+  colors: ["< 0.2: HIGH", "< 0.5: MEDIUM", "else: LOW", "missing: NONE"]
+
+depthOfInheritance:                        # sweet spot 2 to 5; too deep is fragile, too shallow duplicates
+  colors: ["equals 0: LOW", "between 2 and 5: MEDIUM", "> 5: HIGH", "else: LOW"]
+
+accessorRatio:
+  classification: [">= 0.5: DATA_HOLDER"]  # a class with at least half plain accessors holds data
+
+totalCouplingClass:
+  colors: [">= 20: HIGH", "<= 5: LOW", "else: MEDIUM"]
+
+instabilityClass:
+  colors: ["> 0.8: HIGH", "< 0.3: LOW", "else: MEDIUM", "missing: NONE"]   # red above 0.8
+
+classCycleLength:                          # distinct classes in the cycle
+  acceptable: "<= 0"
+  severity: [">= 5: HIGH", ">= 3: MEDIUM", "else: LOW"]
+
+# --------------------------------------------------------------- package level
+
+avgClassWmc:
+  colors: ["> 50: HIGH", "> 20: MEDIUM", "else: LOW", "missing: NONE"]
+
+maxClassWmc:
+  colors: ["> 50: HIGH", "> 20: MEDIUM", "else: LOW", "missing: NONE"]
+
+avgLcom4:
+  colors: ["> 3: HIGH", "> 1: MEDIUM", "else: LOW", "missing: NONE"]
+
+maxMethodCcPkg:
+  colors: ["> 10: HIGH", "> 5: MEDIUM", "else: LOW", "missing: NONE"]
+
+avgCboPkg:
+  acceptable: "<= 10"                      # above: highly coupled package
+  severity: ["else: MEDIUM"]
+
+instabilityPkg:
+  colors: ["> 0.8: HIGH", "< 0.3: LOW", "else: MEDIUM", "missing: NONE"]   # red above 0.8, as the violation
+  acceptable: "<= 0.8"                     # above: unstable package
+  severity: ["else: MEDIUM"]
+
+abstractness:                              # the report colors it like the instability
+  colors: ["> 0.7: HIGH", "< 0.3: LOW", "else: MEDIUM", "missing: NONE"]
+
+relationalCohesion:
+  colors: ["< 1.5: LOW", "> 4.0: HIGH", "else: MEDIUM"]
+
+distance:
+  colors: ["missing: NONE", ">= 0.3: HIGH", "else: LOW"]
+
+totalCouplingPkg:
+  colors: [">= 20: HIGH", "<= 5: LOW", "else: MEDIUM"]
+
+packageCycleLength:                        # a package cycle is always critical
+  acceptable: "<= 0"
+  severity: ["else: CRITICAL"]
+
+# ------------------------------------------------- colors the JavaScript of the HTML reports decides
+
+instabilityNode:                           # node and cell colors of the DSM and the graph; a missing instability counts as 0.5
+  colors: ["< 0.3: LOW", "< 0.8: MEDIUM", "else: HIGH"]   # stable green, balanced yellow, unstable red from 0.8
+
+jarLayerQuality:                           # layer quality of the layered DSM
+  colors: ["> 0.8: LOW", "> 0.6: MEDIUM", "else: HIGH"]
+
+jarModularity:                             # modularity of the clustered DSM
+  colors: ["> 0.7: LOW", "> 0.5: MEDIUM", "else: HIGH"]
+
+# ------------------------------------------------------- JAR level: health points
+
+jarAvgInstability:
+  healthPoints: ["missing: 50", "< 0.3: 50", "< 0.5: 45", "< 0.7: 40", "< 0.8: 30", "< 0.9: 20", "else: 10"]
+
+jarAvgCbo:
+  healthPoints: ["< 5: 30", "< 10: 25", "< 15: 15", "else: 5"]
+
+jarCycles:
+  healthPoints: ["equals 0: 20", "< 3: 10", "else: 0"]
+
+jarAvgWmc:
+  healthPoints: ["< 15: 40", "< 30: 30", "< 50: 20", "else: 10"]
+
+jarAvgMethodCc:
+  healthPoints: ["< 3: 40", "< 5: 35", "< 10: 25", "else: 10"]
+
+jarMaxWmc:
+  healthPoints: ["< 50: 20", "< 100: 10", "else: 0"]
+
+jarAvgLcom4:
+  healthPoints: ["< 2: 60", "< 5: 40", "< 10: 20", "else: 10"]
+
+jarAvgPackageCohesion:
+  healthPoints: ["between 1.5 and 4.0: 40", "< 1.0: 10", "< 1.5: 25", "else: 20"]
+
+jarPackageTanglePercent:
+  healthPoints: ["equals 0: 40", "< 10: 30", "< 20: 15", "else: 0"]
+
+jarAvgDistance:
+  healthPoints: ["missing: 30", "< 0.2: 60", "< 0.4: 40", "< 0.6: 20", "else: 10"]
+
+# ------------------------------------------------------- JAR level: health scores
+
+overallHealth:
+  classification: [">= 90: Excellent", ">= 70: Good", ">= 50: Acceptable", "else: Poor"]
+
+couplingHealth:
+  classification: [">= 90: Excellent", ">= 70: Good", ">= 50: Acceptable", "else: Poor"]
+
+complexityHealth:
+  classification: [">= 90: Excellent", ">= 70: Good", ">= 50: Acceptable", "else: Poor"]
+
+cohesionHealth:
+  classification: [">= 90: Excellent", ">= 70: Good", ">= 50: Acceptable", "else: Poor"]
+
+designQualityHealth:
+  classification: [">= 90: Excellent", ">= 70: Good", ">= 50: Acceptable", "else: Poor"]

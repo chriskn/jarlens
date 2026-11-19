@@ -1,6 +1,11 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.PackageDependency
+import com.jarlens.model.graph.ClassNode
+import com.jarlens.model.graph.CodeEdge
+import com.jarlens.model.graph.CodeNode
+import com.jarlens.model.graph.PackageNode
+import org.jgrapht.Graph
 
 class CycleDetector {
     /**
@@ -15,8 +20,20 @@ class CycleDetector {
      * @return Distinct cycles as closed paths starting at their lexicographically smallest node
      *         (e.g. `[A, B, A]`), shortest first
      */
-    fun detectCycles(dependencies: List<PackageDependency>): List<List<String>> {
-        val graph = buildAdjacencyList(dependencies)
+    fun detectCycles(dependencies: List<PackageDependency>): List<List<String>> =
+        cyclesOf(dependencies.map { it.from to it.to })
+
+    /** The cycles of a view of the code graph ([com.jarlens.model.graph.CodeGraph.packageGraph] or the class view). */
+    fun detectCycles(view: Graph<CodeNode, CodeEdge>): List<List<String>> =
+        cyclesOf(view.edgeSet().map { nameOf(view.getEdgeSource(it)) to nameOf(view.getEdgeTarget(it)) })
+
+    private fun nameOf(node: CodeNode): String = when (node) {
+        is PackageNode -> node.name
+        is ClassNode -> node.name
+    }
+
+    private fun cyclesOf(edges: List<Pair<String, String>>): List<List<String>> {
+        val graph = buildAdjacencyList(edges)
         val cycles = mutableSetOf<List<String>>()
 
         graph.forEach { (node, targets) ->
@@ -30,11 +47,11 @@ class CycleDetector {
     }
 
     /** Adjacency list with sorted, distinct successors so that traversal order is deterministic. */
-    private fun buildAdjacencyList(dependencies: List<PackageDependency>): Map<String, List<String>> {
+    private fun buildAdjacencyList(edges: List<Pair<String, String>>): Map<String, List<String>> {
         val graph = sortedMapOf<String, MutableSet<String>>()
-        dependencies.forEach { dep ->
-            graph.getOrPut(dep.from) { sortedSetOf() }.add(dep.to)
-            graph.getOrPut(dep.to) { sortedSetOf() }
+        edges.forEach { (from, to) ->
+            graph.getOrPut(from) { sortedSetOf() }.add(to)
+            graph.getOrPut(to) { sortedSetOf() }
         }
         return graph.mapValues { (_, targets) -> targets.toList() }
     }
@@ -165,7 +182,8 @@ class CycleDetector {
 }
 
 /**
- * Number of distinct nodes in a cycle. Cycles are closed paths (`[A, B, A]` has length 2);
- * open paths are counted the same way.
+ * Number of cycles each node belongs to. Cycles are closed paths (`[A, B, A]`),
+ * so each cycle counts once per distinct node.
  */
-fun List<String>.cycleLength(): Int = toSet().size
+fun cycleMembershipCounts(cycles: List<List<String>>): Map<String, Int> =
+    cycles.flatMap { it.toSet() }.groupingBy { it }.eachCount()

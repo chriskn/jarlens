@@ -2,14 +2,18 @@ package com.jarlens.export
 
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
-import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
-import com.jarlens.model.Field
-import com.jarlens.model.Method
 import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
-import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aDependency
+import com.jarlens.testdata.aField
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageDependency
+import com.jarlens.testdata.aPackageLevelMetrics
+import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.tightClassCohesion
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -26,7 +30,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains DOCTYPE and html tags") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "<!DOCTYPE html>"
             html shouldContain "<html>"
@@ -35,14 +39,14 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("meta charset UTF-8 present") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "<meta charset=\"UTF-8\">"
         }
 
         test("contains embedded CSS styles") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "<style>"
             html shouldContain "font-family:"
@@ -53,7 +57,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains inline JavaScript") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "<script"
             html shouldContain "unifiedGraphData"
@@ -63,7 +67,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("no external resource references") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Should not link to external CSS, but JS libraries loaded from CDN
             html shouldNotContain "<link"
@@ -78,7 +82,7 @@ class HtmlReportGeneratorTest : FunSpec({
         test("show correct package count") {
             val pkg1 = createPackage("com.example.a", emptyList())
             val pkg2 = createPackage("com.example.b", emptyList())
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -86,7 +90,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain ">2<" // Package count in summary card
             html shouldContain "Packages"
@@ -97,7 +101,7 @@ class HtmlReportGeneratorTest : FunSpec({
             val cls2 = createClass("com.example.ClassB")
             val cls3 = createClass("com.example.ClassC")
             val pkg = createPackage("com.example", listOf(cls1, cls2, cls3))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -105,14 +109,14 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain ">3<" // Class count in summary card
             html shouldContain "Classes"
         }
 
         test("show correct cycle count") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(createPackage("com.example", emptyList())),
                 packageDependencies = emptyList(),
                 cycles = listOf(
@@ -123,7 +127,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain ">2<" // Cycle count in summary card
             html shouldContain "Cycles Detected"
@@ -136,7 +140,7 @@ class HtmlReportGeneratorTest : FunSpec({
             val pkg1 = createPackage("com.example.service", emptyList())
             val pkg2 = createPackage("com.example.repository", emptyList())
             val pkg3 = createPackage("com.example.controller", emptyList())
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2, pkg3),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -144,7 +148,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "com.example.service"
             html shouldContain "com.example.repository"
@@ -163,7 +167,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 outgoing = 4
             )
             val pkg = createPackage("com.example", listOf(cls1, cls2))
-            val metrics = PackageLevelMetrics(
+            val metrics = aPackageLevelMetrics(
                 afferentCoupling = 4, // Ca at package level
                 efferentCoupling = 6, // Ce at package level
                 instability = 0.6,
@@ -172,7 +176,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 abstractness = 0.0,
                 distance = 0.4
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -180,7 +184,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = mapOf("com.example" to metrics)
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Ca = 4 (from packageMetrics)
             // Ce = 6 (from packageMetrics)
@@ -193,7 +197,7 @@ class HtmlReportGeneratorTest : FunSpec({
         test("NaN instability displays as N/A") {
             val cls = createClass("com.example.Isolated") // No dependencies
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -201,7 +205,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "N/A"
             html shouldContain "metric-na"
@@ -214,7 +218,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 outgoing = 7 // Instability = 7/(3+7) = 0.7
             )
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -222,14 +226,14 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "0.700"
         }
 
         test("package rows have clickable class and data-package attribute") {
             val pkg = createPackage("com.example.service", emptyList())
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -237,7 +241,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "package-row clickable"
             html shouldContain "data-package=\"com.example.service\""
@@ -247,7 +251,7 @@ class HtmlReportGeneratorTest : FunSpec({
     context("cycle warnings") {
 
         test("cycle warning section appears when cycles exist") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(createPackage("com.example", emptyList())),
                 packageDependencies = emptyList(),
                 cycles = listOf(
@@ -257,23 +261,36 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "warning"
             html shouldContain "Dependency Cycles Detected"
             html shouldContain "com.a → com.b → com.a"
         }
 
+        test("a package and a class in more than three cycles show how many more the tooltip leaves out") {
+            val packages = listOf(createPackage("com.a", listOf(createClass("com.a.A"))))
+            val result = anAnalysisResult(
+                packages = packages,
+                cycles = (1..5).map { listOf("com.a", "com.p$it", "com.a") },
+                classCycles = (1..5).map { listOf("com.a.A", "com.a.B$it", "com.a.A") }
+            )
+
+            val html = generator.reportHtml(result)
+
+            html shouldContain "; ... and 2 more cycles"
+        }
+
         test("no cycle section when no cycles") {
             val result = createSimpleAnalysisResult()
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldNotContain "Dependency Cycles Detected"
         }
 
         test("multiple cycles displayed") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(createPackage("com.example", emptyList())),
                 packageDependencies = emptyList(),
                 cycles = listOf(
@@ -284,7 +301,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "com.a → com.b → com.a"
             html shouldContain "com.x → com.y → com.z → com.x"
@@ -301,7 +318,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 methodCount = 5
             )
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -309,7 +326,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Verify unified graph JSON includes class nodes
             html shouldContain "\"id\":\"com.example.ClassA\""
@@ -320,7 +337,7 @@ class HtmlReportGeneratorTest : FunSpec({
         test("isolated class has zero coupling") {
             val cls = createClass("com.example.Isolated") // No dependencies -> 0 coupling
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -328,7 +345,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Isolated class should have coupling:0
             html shouldContain "\"id\":\"com.example.Isolated\""
@@ -342,7 +359,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 outgoing = 6 // Total coupling = 9
             )
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -350,7 +367,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Should contain total coupling
             html shouldContain "\"id\":\"com.example.ClassA\""
@@ -359,6 +376,23 @@ class HtmlReportGeneratorTest : FunSpec({
     }
 
     context("file I/O") {
+
+        // The tests read the report generate() writes, as production does. generateHtml() builds it in memory and
+        // differs only by a footer that production never writes; phase 19 deletes it.
+        test("generateHtml equals the written report apart from the footer, with and without package cycles") {
+            val generated = Regex("Generated: [0-9T:.-]+")
+            val withCycle = anAnalysisResult(
+                packages = listOf(createPackage("com.a", emptyList()), createPackage("com.b", emptyList())),
+                cycles = listOf(listOf("com.a", "com.b", "com.a"))
+            )
+
+            for (result in listOf(createSimpleAnalysisResult(), withCycle)) {
+                generator.generateHtml(result)
+                    .replace("\n    <footer>Generated by jarlens</footer>", "")
+                    .replace(generated, "Generated: <timestamp>") shouldBe
+                    generator.reportHtml(result).replace(generated, "Generated: <timestamp>")
+            }
+        }
 
         test("file written with correct UTF-8 encoding") {
             val tempDir = createTempDirectory("html-test").toFile()
@@ -384,7 +418,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
             try {
                 val pkg = createPackage("com.example.service", listOf(createClass("com.example.Service")))
-                val result = AnalysisResult.Success(
+                val result = anAnalysisResult(
                     packages = listOf(pkg),
                     packageDependencies = emptyList(),
                     cycles = emptyList(),
@@ -415,7 +449,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 outgoing = 8 // Instability = 0.8
             )
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -423,7 +457,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "metric-high"
         }
@@ -435,7 +469,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 outgoing = 2 // Instability = 0.2
             )
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -443,7 +477,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "metric-low"
         }
@@ -455,7 +489,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 outgoing = 5 // Instability = 0.5
             )
             val pkg = createPackage("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -463,7 +497,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "metric-medium"
         }
@@ -476,7 +510,7 @@ class HtmlReportGeneratorTest : FunSpec({
             // 4 methods, each touching its own field: 0 of 6 pairs share a field, TCC = 0.0
             val result = analysisResultOf(classWithTcc(connectedPairs = 0))
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             tccCssClass(html) shouldBe "metric-high"
         }
@@ -485,7 +519,7 @@ class HtmlReportGeneratorTest : FunSpec({
             // 4 methods, two disjoint pairs each sharing one field: 2 of 6 pairs, TCC = 0.333
             val result = analysisResultOf(classWithTcc(connectedPairs = 2))
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             tccCssClass(html) shouldBe "metric-medium"
         }
@@ -495,7 +529,7 @@ class HtmlReportGeneratorTest : FunSpec({
             // 4 of 6 pairs, TCC = 0.667
             val result = analysisResultOf(classWithTcc(connectedPairs = 4))
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             tccCssClass(html) shouldBe "metric-low"
         }
@@ -504,7 +538,7 @@ class HtmlReportGeneratorTest : FunSpec({
             val noInstanceState = classWithTcc(connectedPairs = 0).copy(fields = emptyList())
             noInstanceState.tightClassCohesion.isNaN() shouldBe true
 
-            val html = generator.generateHtml(analysisResultOf(noInstanceState))
+            val html = generator.reportHtml(analysisResultOf(noInstanceState))
 
             tccCssClass(html) shouldBe "metric-na"
         }
@@ -535,17 +569,17 @@ class HtmlReportGeneratorTest : FunSpec({
             val pkg1 = createPackage("com.example.service", listOf(cls1, cls2))
             val pkg2 = createPackage("com.example.repo", listOf(cls3))
 
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.service", "com.example.repo", 2)
+                    aPackageDependency("com.example.service", "com.example.repo", 2)
                 ),
                 cycles = listOf(listOf("com.example.service", "com.example.repo", "com.example.service")),
                 classCycles = emptyList(),
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Verify all packages
             html shouldContain "com.example.service"
@@ -570,21 +604,21 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains dependency-graph container") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "id=\"dependency-graph\""
         }
 
         test("contains Cytoscape library") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "cytoscape"
         }
 
         test("contains graph legend") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "graph-legend"
             html shouldContain "legend-item"
@@ -592,7 +626,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("graph legend shows top coupled indicator") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "Top 5 Coupled"
             html shouldContain "high-coupling"
@@ -600,7 +634,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("graph contains cycle edges styling") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "isCycle"
             html shouldContain "#9b59b6"
@@ -608,7 +642,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("embeds unifiedGraphData variable") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "const unifiedGraphData ="
         }
@@ -616,7 +650,7 @@ class HtmlReportGeneratorTest : FunSpec({
         test("package graph nodes include all packages") {
             val pkg1 = createPackage("com.example.a", emptyList())
             val pkg2 = createPackage("com.example.b", emptyList())
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -624,7 +658,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Check that package names appear in graph data
             html shouldContain "\"id\":\"com.example.a\""
@@ -634,17 +668,17 @@ class HtmlReportGeneratorTest : FunSpec({
         test("package graph edges include dependencies") {
             val pkg1 = createPackage("com.example.a", emptyList())
             val pkg2 = createPackage("com.example.b", emptyList())
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.a", "com.example.b", 1)
+                    aPackageDependency("com.example.a", "com.example.b", 1)
                 ),
                 cycles = emptyList(),
                 classCycles = emptyList(),
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Check that edge from a to b exists in graph data
             html shouldContain "\"from\":\"com.example.a\""
@@ -653,14 +687,14 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("initializes Cytoscape") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "cytoscape("
         }
 
         test("uses fcose layout") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "layout:"
             html shouldContain "fcose"
@@ -673,7 +707,7 @@ class HtmlReportGeneratorTest : FunSpec({
             val packages = (1..6).map { i ->
                 createPackage("com.example.pkg$i", emptyList())
             }
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = packages,
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -681,7 +715,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Top coupled packages highlighted with #ff6b6b
             html shouldContain "#ff6b6b"
@@ -690,11 +724,11 @@ class HtmlReportGeneratorTest : FunSpec({
         test("cycle edges have red color") {
             val pkg1 = createPackage("com.example.a", emptyList())
             val pkg2 = createPackage("com.example.b", emptyList())
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.a", "com.example.b", 1),
-                    PackageDependency("com.example.b", "com.example.a", 1)
+                    aPackageDependency("com.example.a", "com.example.b", 1),
+                    aPackageDependency("com.example.b", "com.example.a", 1)
                 ),
                 cycles = listOf(
                     listOf("com.example.a", "com.example.b", "com.example.a")
@@ -703,7 +737,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Cycle edges marked with #e74c3c red
             html shouldContain "#e74c3c"
@@ -711,7 +745,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("graph uses Cytoscape from CDN") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Cytoscape loaded from CDN
             html shouldContain "cdnjs.cloudflare.com/ajax/libs/cytoscape"
@@ -721,7 +755,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("Cytoscape initialization present") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Cytoscape initialization code
             html shouldContain "cytoscape({"
@@ -733,14 +767,14 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("package table has id attribute") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "id=\"package-metrics-table\""
         }
 
         test("package table headers have data-sort attributes") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "data-sort=\"text\"" // Package Name
             html shouldContain "data-sort=\"number\"" // Classes, Ca, Ce, I
@@ -748,7 +782,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("package table headers have sort indicator spans") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "<span class=\"sort-indicator\""
             html shouldContain "aria-hidden=\"true\""
@@ -757,7 +791,7 @@ class HtmlReportGeneratorTest : FunSpec({
         test("package table columns in correct order") {
             val cls = createClassWithDependencies("com.example.ClassA", incoming = 2, outgoing = 3)
             val pkg = createPackage("com.example.test", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -765,7 +799,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Extract package table section (before class detail section)
             val packageTableStart = html.indexOf("id=\"package-metrics-table\"")
@@ -813,14 +847,14 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("class table has id attribute in JavaScript") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "id=\"class-metrics-table\""
         }
 
         test("class table headers have sortable columns in JavaScript") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Check class table structure in showClassDetails function
             html shouldContain "Class Name"
@@ -830,10 +864,10 @@ class HtmlReportGeneratorTest : FunSpec({
         }
 
         test("class table contains Max Stack and Max Locals column headers") {
-            val method = Method("compute", "()V", maxStack = 7, maxLocals = 3)
-            val cls = Class("com.example.Service", listOf(method), emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val method = aMethod("compute", "()V", maxStack = 7, maxLocals = 3)
+            val cls = aClass("com.example.Service", listOf(method), emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -841,7 +875,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "Max Stack"
             html shouldContain "Max Locals"
@@ -851,35 +885,35 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains initializeTableSorting function") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "function initializeTableSorting(tableId, paginationUpdateFn)"
         }
 
         test("contains sortTableByColumn function") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "function sortTableByColumn(table, columnIndex, paginationUpdateFn)"
         }
 
         test("contains compareNumeric function") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "function compareNumeric(a, b, ascending)"
         }
 
         test("contains compareText function") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "function compareText(a, b, ascending)"
         }
 
         test("compareNumeric handles N/A values") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Check that compareNumeric checks for 'N/A'
             html shouldContain "a === 'N/A'"
@@ -888,7 +922,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("package table sorting initialized on DOMContentLoaded") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "document.addEventListener('DOMContentLoaded'"
             html shouldContain "initializeTableSorting('package-metrics-table', packagePaginationUpdate)"
@@ -896,7 +930,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("class table sorting initialized after rendering") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Check that initializeTableSorting is called for class table
             html shouldContain "initializeTableSorting('class-metrics-table', classPaginationUpdate)"
@@ -904,7 +938,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("sort direction toggles with aria-sort attribute") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "aria-sort"
             html shouldContain "ascending"
@@ -913,7 +947,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("sort indicator shows triangle symbols") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "\\u25B2" // Up triangle
             html shouldContain "\\u25BC" // Down triangle
@@ -921,7 +955,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("N/A values sort to end in both directions") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // compareNumeric should return 1 for aIsNA (puts it at end)
             // and -1 for bIsNA (keeps other at beginning)
@@ -935,28 +969,28 @@ class HtmlReportGeneratorTest : FunSpec({
         // Drill-Down Tests (VIZ-05, VIZ-06)
         test("contains double-click handler for expand/collapse") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "cy.on('dblclick'"
         }
 
         test("contains updateEdgeVisibility function") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "function updateEdgeVisibility("
         }
 
         test("contains expand-collapse extension initialization") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "cy.expandCollapse("
         }
 
         test("contains highlight top coupled packages checkbox") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "id=\"highlight-top5-packages\""
             html shouldContain "Highlight Top 5 Coupled Packages"
@@ -964,7 +998,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("unified graph includes both packages and classes") {
             val pkg = createPackage("com.example.test", emptyList())
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -972,7 +1006,7 @@ class HtmlReportGeneratorTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Unified graph should include level property
             html shouldContain "\"level\""
@@ -982,7 +1016,7 @@ class HtmlReportGeneratorTest : FunSpec({
         // Filtering Tests (VIZ-07)
         test("contains coupling filter control") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "id=\"coupling-filter\""
             html shouldContain "type=\"range\""
@@ -990,21 +1024,21 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains coupling filter value display") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "id=\"coupling-filter-value\""
         }
 
         test("contains applyFocusMode function") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "function applyFocusMode("
         }
 
         test("threshold slider has range 0-100") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "min=\"0\""
             html shouldContain "max=\"100\""
@@ -1012,7 +1046,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("coupling filter listens to input events") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "coupling-filter"
             html shouldContain "addEventListener('change'"
@@ -1021,14 +1055,14 @@ class HtmlReportGeneratorTest : FunSpec({
         // Hover Highlighting Tests (VIZ-08)
         test("contains mouseover event handler") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "cy.on('mouseover'"
         }
 
         test("contains mouseout event handler") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "cy.on('mouseout'"
         }
@@ -1039,14 +1073,14 @@ class HtmlReportGeneratorTest : FunSpec({
         // State Management Tests
         test("tracks Cytoscape instance") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "let cy = null"
         }
 
         test("has Cytoscape expand-collapse API") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "expandCollapse"
             html shouldContain "api.collapse"
@@ -1054,7 +1088,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("initializes elements from unifiedGraphData") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "buildCytoscapeElements()"
             html shouldContain "unifiedGraphData.nodes.forEach"
@@ -1063,7 +1097,7 @@ class HtmlReportGeneratorTest : FunSpec({
         // UI Controls Tests
         test("contains view indicator") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "id=\"current-view\""
             html shouldContain "Hierarchical View"
@@ -1071,14 +1105,14 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains graph controls container") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "class=\"graph-controls\""
         }
 
         test("controls include filters and checkbox") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "filter-control"
             html shouldContain "id=\"highlight-top5-packages\""
@@ -1086,7 +1120,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains expand-collapse api initialization") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "api.collapse("
             html shouldContain "node.isParent()"
@@ -1094,21 +1128,21 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("contains collapsed node check") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "hasClass('cy-expand-collapse-collapsed-node')"
         }
 
         test("contains expand api call") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "api.expand("
         }
 
         test("filter updates edge visibility") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Check that edge visibility is updated after filtering
             html shouldContain "updateEdgeVisibility()"
@@ -1118,17 +1152,17 @@ class HtmlReportGeneratorTest : FunSpec({
         test("complete interactive workflow in generated HTML") {
             val pkg1 = createPackage("com.example.service", listOf(createClass("ServiceA")))
             val pkg2 = createPackage("com.example.repo", listOf(createClass("RepoB")))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.service", "com.example.repo", 1)
+                    aPackageDependency("com.example.service", "com.example.repo", 1)
                 ),
                 cycles = emptyList(),
                 classCycles = emptyList(),
                 packageMetrics = emptyMap()
             )
 
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // All interactive features present
             html shouldContain "cy.on('dblclick'"
@@ -1145,7 +1179,7 @@ class HtmlReportGeneratorTest : FunSpec({
     context("visibility columns") {
         test("package table includes Non-Private column header") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             html shouldContain "Non-Private"
             html shouldContain "public + protected + package-private" // tooltip text
@@ -1153,21 +1187,21 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("package table shows correct nonPrivateClassCount") {
             // Create package with mixed visibility classes
-            val pkg = Package(
+            val pkg = aPackage(
                 name = "com.example",
                 classes = listOf(
-                    Class("Public", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
-                    Class("Private", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
+                    aClass("Public", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
+                    aClass("Private", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
                 packageMetrics = emptyMap()
             )
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Should show 1 non-private class (PUBLIC only, PRIVATE excluded)
             // The table row should contain the package name and the count
@@ -1176,7 +1210,7 @@ class HtmlReportGeneratorTest : FunSpec({
 
         test("class table includes Non-Private column header") {
             val result = createSimpleAnalysisResult()
-            val html = generator.generateHtml(result)
+            val html = generator.reportHtml(result)
 
             // Class table should also have Non-Private column
             html shouldContain "Non-Private Methods" // or check for tooltip text
@@ -1187,7 +1221,7 @@ class HtmlReportGeneratorTest : FunSpec({
 // Test helper functions
 
 private fun createSimpleAnalysisResult(): AnalysisResult.Success {
-    return AnalysisResult.Success(
+    return anAnalysisResult(
         packages = listOf(createPackage("com.example", emptyList())),
         packageDependencies = emptyList(),
         cycles = emptyList(),
@@ -1197,11 +1231,11 @@ private fun createSimpleAnalysisResult(): AnalysisResult.Success {
 }
 
 private fun createPackage(name: String, classes: List<Class>): Package {
-    return Package(name = name, classes = classes)
+    return aPackage(name = name, classes = classes)
 }
 
 private fun createClass(name: String): Class {
-    return Class(
+    return aClass(
         name = name,
         methods = emptyList(),
         incomingDependencies = emptySet(),
@@ -1216,7 +1250,7 @@ private fun createClassWithDependencies(
     methodCount: Int = 0
 ): Class {
     val incomingDeps = (1..incoming).map { i ->
-        Dependency(
+        aDependency(
             from = "com.other.Class$i",
             to = name,
             type = DependencyType.DEPENDENCY
@@ -1224,7 +1258,7 @@ private fun createClassWithDependencies(
     }.toSet()
 
     val outgoingDeps = (1..outgoing).map { i ->
-        Dependency(
+        aDependency(
             from = name,
             to = "com.other.Dep$i",
             type = DependencyType.DEPENDENCY
@@ -1232,7 +1266,7 @@ private fun createClassWithDependencies(
     }.toSet()
 
     val methods = (1..methodCount).map { i ->
-        Method(
+        aMethod(
             name = "method$i",
             descriptor = "()V",
             incomingCalls = emptySet(),
@@ -1240,7 +1274,7 @@ private fun createClassWithDependencies(
         )
     }
 
-    return Class(
+    return aClass(
         name = name,
         methods = methods,
         incomingDependencies = incomingDeps,
@@ -1265,9 +1299,9 @@ private fun classWithTcc(connectedPairs: Int): Class {
         else -> error("unsupported connectedPairs for this fixture: $connectedPairs")
     }
     val fieldNames = fieldAccessesByMethod.flatten().toSet()
-    val fields = fieldNames.map { Field(name = it, descriptor = "I", visibility = Visibility.PRIVATE) }
+    val fields = fieldNames.map { aField(name = it, descriptor = "I", visibility = Visibility.PRIVATE) }
     val methods = fieldAccessesByMethod.mapIndexed { i, accesses ->
-        Method(
+        aMethod(
             name = "method${i + 1}",
             descriptor = "()V",
             incomingCalls = emptySet(),
@@ -1275,7 +1309,7 @@ private fun classWithTcc(connectedPairs: Int): Class {
             selfFieldAccesses = accesses
         )
     }
-    return Class(
+    return aClass(
         name = "com.example.TccFixture",
         methods = methods,
         incomingDependencies = emptySet(),
@@ -1285,7 +1319,7 @@ private fun classWithTcc(connectedPairs: Int): Class {
 }
 
 private fun analysisResultOf(cls: Class): AnalysisResult.Success {
-    return AnalysisResult.Success(
+    return anAnalysisResult(
         packages = listOf(createPackage("com.example", listOf(cls))),
         packageDependencies = emptyList(),
         cycles = emptyList(),

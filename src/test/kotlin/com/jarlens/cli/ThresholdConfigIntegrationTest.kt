@@ -1,0 +1,203 @@
+package com.jarlens.cli
+
+import com.github.ajalt.clikt.testing.test
+import com.jarlens.FixtureJar
+import com.jarlens.regression.OutputComparison
+import com.jarlens.tools.FRAMEWORK_SERVICES
+import com.jarlens.tools.JAVA_FIXTURE_PACKAGES
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.apache.poi.xssf.usermodel.XSSFWorkbook
+import java.io.File
+import java.io.FileInputStream
+import kotlin.io.path.createTempDirectory
+
+/**
+ * `--thresholds` end to end (18-05 step 5): the CLI on the Java fixture JAR with every kind of config, and the effect
+ * in every format. Each case compares with the run without a file: only what the config changes may change.
+ */
+class ThresholdConfigIntegrationTest : FunSpec({
+
+    val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
+    val work = createTempDirectory("thresholds-it").toFile()
+    var counter = 0
+
+    /** One CLI run with all audiences; [yaml] is written to a file and passed as --thresholds. */
+    fun run(yaml: String?): Pair<Int, File> {
+        val out = File(work, "run-${counter++}")
+        val args = mutableListOf("--input", jar.path, "--output-dir", out.path, "--for-all")
+        if (yaml != null) {
+            val file = File(work, "thresholds-$counter.yaml").apply { writeText(yaml) }
+            args += listOf("--thresholds", file.path)
+        }
+        val result = AnalyzeCommand().test(args)
+        if (result.statusCode != 0) {
+            out.mkdirs()
+            File(out, "stderr.txt").writeText(result.output)
+        }
+        return result.statusCode to out
+    }
+
+    fun ok(yaml: String?): File = run(yaml).also { it.first shouldBe 0 }.second
+
+    fun json(dir: File): JsonObject = Json.parseToJsonElement(File(dir, "analysis.json").readText()).jsonObject
+
+    fun differing(a: File, b: File): List<String> = OutputComparison.compareTrees(a, b)
+
+    fun violations(dir: File): JsonArray =
+        json(dir).getValue("violations").jsonObject.getValue("byCategory").jsonObject.values
+            .flatMap { it.jsonArray }.let { JsonArray(it) }
+
+    fun healthScore(dir: File, part: String): Int =
+        json(dir).getValue("health").jsonObject.getValue(part).jsonObject
+            .getValue("score").jsonPrimitive.content.toInt()
+
+    val defaultsRun by lazy { ok(null) }
+
+    test("no file and a copy of the defaults give the same reports") {
+        val copy = checkNotNull(
+            FixtureJar::class.java.classLoader.getResource("default-thresholds.yaml")
+        ).readText()
+
+        differing(defaultsRun, ok(copy)).shouldBeEmpty()
+    }
+
+    test("one metric: a stricter WMC limit makes more god classes in the LLM report and on the Health sheet") {
+        val strict = ok("weightedMethodsPerClass:\n  acceptable: \"<= 1\"\n")
+
+        violations(strict).size shouldNotBe violations(defaultsRun).size
+        XSSFWorkbook(FileInputStream(File(strict, "metrics.xlsx"))).use { workbook ->
+            val health = workbook.getSheet("Health")
+            val header = health.getRow(0).map { it.stringCellValue }
+            health.getRow(1).getCell(header.indexOf("Threshold WMC")).stringCellValue shouldBe "1"
+        }
+        // the CSV files do not judge, so they stay
+        listOf("packages.csv", "classes.csv", "methods.csv").forEach {
+            OutputComparison.compareFile(it, File(defaultsRun, it), File(strict, it)) shouldBe null
+        }
+    }
+
+    test("several metrics in one file") {
+        val both = ok("weightedMethodsPerClass:\n  acceptable: \"<= 1\"\nlcom4:\n  acceptable: \"<= 0\"\n")
+        val wmcOnly = ok("weightedMethodsPerClass:\n  acceptable: \"<= 1\"\n")
+
+        violations(both).size shouldNotBe violations(wmcOnly).size
+        violations(both).size shouldNotBe violations(defaultsRun).size
+    }
+
+    test("one part only: the colors of the metric stay") {
+        val stricter = ok("lcom4:\n  acceptable: \"<= 0\"\n")
+
+        violations(stricter).size shouldNotBe violations(defaultsRun).size
+        OutputComparison.compareFile(
+            "report.html",
+            File(defaultsRun, "report.html"),
+            File(stricter, "report.html")
+        ) shouldBe null
+    }
+
+    test("colors: the HTML changes, the judgment does not") {
+        val red = ok("lcom4:\n  colors: [\"else: HIGH\"]\n")
+
+        OutputComparison.compareFile(
+            "report.html",
+            File(defaultsRun, "report.html"),
+            File(red, "report.html")
+        ) shouldNotBe null
+        OutputComparison.compareFile(
+            "analysis.json",
+            File(defaultsRun, "analysis.json"),
+            File(red, "analysis.json")
+        ) shouldBe null
+    }
+
+    test("fixed severities: every god class violation gets the one severity") {
+        val high = ok("weightedMethodsPerClass:\n  acceptable: \"<= 1\"\n  severity: [\"else: HIGH\"]\n")
+
+        val godClasses = violations(high).map { it.jsonObject }
+            .filter { it.getValue("type").jsonPrimitive.content == "GOD_CLASS" }
+        godClasses.isNotEmpty() shouldBe true
+        godClasses.map { it.getValue("severity").jsonPrimitive.content }.distinct() shouldBe listOf("HIGH")
+    }
+
+    test("the data holder classification: every class holds data") {
+        val all = ok("accessorRatio:\n  classification: [\">= 0.0: DATA_HOLDER\"]\n")
+
+        fun shares(dir: File): List<Double> {
+            val lines = File(dir, "packages.csv").readLines()
+            val column = lines.first().split(',').indexOf("Data Class Share")
+            return lines.drop(1).map { it.split(',')[column].toDoubleOrNull() ?: 0.0 }
+        }
+
+        // classes without behaviour have no accessor ratio, so they stay out; every other class now holds data
+        val before = shares(defaultsRun)
+        val after = shares(all)
+        after.zip(before).all { (now, then) -> now >= then || now.isNaN() } shouldBe true
+        after.zip(before).any { (now, then) -> now > then } shouldBe true
+    }
+
+    test("health points: the points of a metric change the health score") {
+        val none = ok("jarAvgCbo:\n  healthPoints: [\"else: 0\"]\n")
+
+        healthScore(none, "coupling") shouldBe healthScore(defaultsRun, "coupling") - defaultCboPoints(defaultsRun)
+    }
+
+    context("every error stops the run before a report is written, with a message naming the file") {
+        mapOf(
+            "an unknown metric" to ("nonsense:\n  acceptable: \"<= 1\"\n" to "unknown metric 'nonsense'"),
+            "an unknown part" to ("lcom4:\n  limit: \"<= 1\"\n" to "thresholds"),
+            "a malformed rule" to ("lcom4:\n  colors: [\"> many: HIGH\"]\n" to "metric 'lcom4', part 'colors'"),
+            "an unknown color" to ("lcom4:\n  colors: [\"else: RED\"]\n" to "NONE, LOW, MEDIUM, HIGH"),
+            "an unknown severity" to ("lcom4:\n  severity: [\"else: BAD\"]\n" to "CRITICAL"),
+            "broken YAML" to ("lcom4: [unclosed" to "thresholds")
+        ).forEach { (name, case) ->
+            test(name) {
+                val (status, dir) = run(case.first)
+
+                status shouldNotBe 0
+                File(dir, "stderr.txt").readText() shouldContain case.second
+                (dir.walkTopDown().filter { it.isFile && it.name != "stderr.txt" }.toList()).shouldBeEmpty()
+            }
+        }
+
+        test("a missing file") {
+            val out = File(work, "missing")
+            val result = AnalyzeCommand().test(
+                listOf("--input", jar.path, "--output-dir", out.path, "--thresholds", File(work, "none.yaml").path)
+            )
+
+            result.statusCode shouldNotBe 0
+            result.output shouldContain "none.yaml"
+            out.exists().let { it && out.walkTopDown().any { f -> f.isFile } } shouldBe false
+        }
+    }
+
+    test("--help names the option") {
+        AnalyzeCommand().test("--help").output shouldContain "--thresholds"
+    }
+
+    test("the severities of the defaults are still the ones of 0.7.1") {
+        val severities = violations(defaultsRun)
+            .map { it.jsonObject.getValue("severity").jsonPrimitive.content }.distinct()
+        severities shouldContain "CRITICAL"
+    }
+})
+
+/** The points the default config gives the average CBO of a run: the coupling score minus the other two parts. */
+private fun defaultCboPoints(dir: File): Int {
+    val config = com.jarlens.analyzer.ThresholdLoader.defaults()
+    val summary = Json.parseToJsonElement(File(dir, "analysis.json").readText())
+        .jsonObject.getValue("summary").jsonObject
+    val avgCbo = summary.getValue("avgCBO").jsonPrimitive.content.toDouble()
+    return checkNotNull(config.evaluate("jarAvgCbo", avgCbo).healthPoints)
+}

@@ -2,6 +2,11 @@ package com.jarlens.analyzer
 
 import com.jarlens.JarFixture
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.MetricMetadata
+import com.jarlens.testdata.couplingFactor
+import com.jarlens.testdata.fanIn
+import com.jarlens.testdata.fanOut
+import com.jarlens.testdata.outgoingOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
@@ -52,13 +57,13 @@ class ClassAnalyzerTest : FunSpec({
 
             allClasses.forEach { cls ->
                 // Metrics should be non-negative
-                cls.afferentCoupling.shouldBeGreaterThanOrEqual(0)
-                cls.efferentCoupling.shouldBeGreaterThanOrEqual(0)
+                success.valuesOf(cls).int(MetricMetadata.AFFERENT_COUPLING_CLASS).shouldBeGreaterThanOrEqual(0)
+                success.valuesOf(cls).int(MetricMetadata.EFFERENT_COUPLING_CLASS).shouldBeGreaterThanOrEqual(0)
 
                 // Instability in range [0, 1] or NaN
-                if (!cls.instability.isNaN()) {
-                    cls.instability.shouldBeGreaterThanOrEqual(0.0)
-                    (cls.instability <= 1.0) shouldBe true
+                if (!success.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS].isNaN()) {
+                    success.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS].shouldBeGreaterThanOrEqual(0.0)
+                    (success.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS] <= 1.0) shouldBe true
                 }
             }
         }
@@ -71,12 +76,13 @@ class ClassAnalyzerTest : FunSpec({
 
             // Find a class with dependencies
             val classWithDeps = success.packages.flatMap { it.classes }
-                .find { it.efferentCoupling > 0 }
+                .find { success.valuesOf(it).int(MetricMetadata.EFFERENT_COUPLING_CLASS) > 0 }
 
             if (classWithDeps != null) {
                 // Ce should be less than or equal to total dependency edges
-                val dependencyCount = classWithDeps.outgoingDependencies.size
-                (classWithDeps.efferentCoupling <= dependencyCount) shouldBe true
+                val dependencyCount = success.outgoingOf(classWithDeps).size
+                val ce = success.valuesOf(classWithDeps).int(MetricMetadata.EFFERENT_COUPLING_CLASS)
+                (ce <= dependencyCount) shouldBe true
             }
         }
     }
@@ -91,7 +97,7 @@ class ClassAnalyzerTest : FunSpec({
             val allClasses = success.packages.flatMap { it.classes }
 
             // At least some classes should have dependencies
-            val classesWithOutgoing = allClasses.filter { it.outgoingDependencies.isNotEmpty() }
+            val classesWithOutgoing = allClasses.filter { success.outgoingOf(it).isNotEmpty() }
             classesWithOutgoing.shouldNotBeEmpty()
         }
 
@@ -102,7 +108,7 @@ class ClassAnalyzerTest : FunSpec({
             val success = result
 
             success.packages.flatMap { it.classes }.forEach { cls ->
-                cls.outgoingDependencies.forEach { dep ->
+                success.outgoingOf(cls).forEach { dep ->
                     dep.from.shouldNotBeBlank()
                     dep.to.shouldNotBeBlank()
                     dep.from shouldBe cls.name // from should match the class
@@ -212,7 +218,7 @@ class ClassAnalyzerTest : FunSpec({
 
             // Look for classes with inheritance dependencies
             val allDeps = success.packages.flatMap { it.classes }
-                .flatMap { it.outgoingDependencies }
+                .flatMap { success.outgoingOf(it) }
 
             // At least some dependencies should exist (inheritance or otherwise)
             allDeps.shouldNotBeEmpty()
@@ -271,8 +277,66 @@ class ClassAnalyzerTest : FunSpec({
             allMethods.shouldNotBeEmpty()
 
             // All levels have coupling data
-            allClasses.all { it.afferentCoupling >= 0 } shouldBe true
+            allClasses.all { success.valuesOf(it).int(MetricMetadata.AFFERENT_COUPLING_CLASS) >= 0 } shouldBe true
             allMethods.all { it.fanIn >= 0 } shouldBe true
+        }
+    }
+
+    context("Method call enrichment") {
+        test("at least some methods have call relationships") {
+            val result = analyzer.analyze(projectJarPath)
+
+            if (result is AnalysisResult.Success) {
+                val allMethods = result.packages
+                    .flatMap { it.classes }
+                    .flatMap { it.methods }
+
+                // At least some methods should have outgoing or incoming calls
+                val methodsWithCalls = allMethods.filter {
+                    it.outgoingCalls.isNotEmpty() || it.incomingCalls.isNotEmpty()
+                }
+                // Not all methods have calls (e.g., simple getters, setters, data class methods)
+                // but there should be many that do
+                methodsWithCalls.isNotEmpty() shouldBe true
+                // At least 30% of methods should have some call relationships
+                val percentage = methodsWithCalls.size.toDouble() / allMethods.size
+                (percentage > 0.3) shouldBe true
+            }
+        }
+
+        test("method calls are bidirectional") {
+            val result = analyzer.analyze(projectJarPath)
+
+            if (result is AnalysisResult.Success) {
+                // Build a map of all methods
+                val methodMap = mutableMapOf<String, com.jarlens.model.Method>()
+                result.packages.forEach { pkg ->
+                    pkg.classes.forEach { cls ->
+                        cls.methods.forEach { method ->
+                            val key = "${cls.name}#${method.signature}"
+                            methodMap[key] = method
+                        }
+                    }
+                }
+
+                // Verify bidirectional consistency
+                methodMap.forEach { (key, method) ->
+                    method.outgoingCalls.forEach { call ->
+                        val targetKey = "${call.toClass}#${call.toMethod}"
+                        val targetMethod = methodMap[targetKey]
+                        if (targetMethod != null) {
+                            // Target should have this call in incoming
+                            val hasIncoming = targetMethod.incomingCalls.any {
+                                it.fromClass == call.fromClass &&
+                                    it.fromMethod == call.fromMethod &&
+                                    it.toClass == call.toClass &&
+                                    it.toMethod == call.toMethod
+                            }
+                            hasIncoming shouldBe true
+                        }
+                    }
+                }
+            }
         }
     }
 })

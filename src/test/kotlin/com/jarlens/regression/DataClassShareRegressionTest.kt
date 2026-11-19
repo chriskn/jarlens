@@ -5,6 +5,8 @@ import com.jarlens.classNamed
 import com.jarlens.export.CsvExporter
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
+import com.jarlens.testdata.accessorRatio
+import com.jarlens.testdata.packageMetrics
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe

@@ -7,11 +7,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.detekt)
     id("com.gradleup.shadow") version "8.3.5"
+    id("info.solidsoft.pitest") version "1.19.0"
     application
     jacoco
 }
 
-version = "0.7.1"
+version = "0.8.0"
 
 repositories {
     mavenCentral()
@@ -22,6 +23,10 @@ dependencies {
     implementation(libs.asm)
     implementation(libs.asm.commons)
     implementation(libs.asm.util)
+
+    // Code graph (packages and classes)
+    implementation(libs.jgrapht.core)
+    implementation(libs.kaml)
 
     // CLI framework
     implementation(libs.clikt)
@@ -43,9 +48,32 @@ dependencies {
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.mockk)
+    testImplementation(libs.archunit)
 
     // Detekt formatting
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.7")
+
+    // Mutation testing: runs the Kotest specs under PIT
+    pitest("io.kotest:kotest-extensions-pitest:${libs.versions.kotest.get()}")
+}
+
+/**
+ * Mutation testing (PIT), a measurement and not a gate (18-REGRESSION.md section 5): `./gradlew pitest` writes
+ * build/reports/pitest/. The normal build never runs it. GoldenOutputTest and ArchitectureTest are left out: they
+ * read the unmutated class files (the CLI in its own JVM, ArchUnit from disk), so they cannot kill a mutant.
+ */
+pitest {
+    targetClasses.set(listOf("com.jarlens.model.*", "com.jarlens.analyzer.*", "com.jarlens.parser.*"))
+    // kotlinx.serialization generates these; JarLens never deserializes its reports
+    excludedClasses.set(listOf("com.jarlens.*\$\$serializer"))
+    targetTests.set(listOf("com.jarlens.*"))
+    // Kotest runs a whole spec, with its setup, for each mutant; the default 4 s would count slow specs as kills
+    timeoutConstInMillis.set(20_000)
+    excludedTestClasses.set(listOf("com.jarlens.regression.GoldenOutputTest", "com.jarlens.architecture.ArchitectureTest"))
+    avoidCallsTo.set(listOf("kotlin.jvm.internal"))
+    threads.set(Runtime.getRuntime().availableProcessors())
+    outputFormats.set(listOf("XML", "HTML"))
+    timestampedReports.set(false)
 }
 
 java {
@@ -65,6 +93,12 @@ application {
 tasks.test {
     useJUnitPlatform()
     finalizedBy(tasks.jacocoTestReport)
+    // regression/GoldenOutputTest runs the CLI in its own JVM on the main runtime classpath and compares every
+    // output with src/test/resources/golden. `-PupdateGolden` writes the golden files that differ.
+    systemProperty("jarlens.golden.dir", layout.projectDirectory.dir("src/test/resources/golden").asFile.path)
+    systemProperty("jarlens.golden.workDir", layout.buildDirectory.dir("golden").get().asFile.path)
+    systemProperty("jarlens.golden.classpath", sourceSets.main.get().runtimeClasspath.asPath)
+    systemProperty("jarlens.golden.update", project.hasProperty("updateGolden"))
 }
 
 tasks.jacocoTestReport {
@@ -222,6 +256,23 @@ tasks.register<JavaExec>("fixtureJars") {
     mainClass.set("com.jarlens.tools.FixtureJarExporterKt")
     val out = (project.findProperty("fixtureJarsOut") as String?) ?: "build/fixtures"
     args(out)
+}
+
+/**
+ * Prints the duration of every step of the analysis pipeline (18-02 step 6, 18-06): `-PstepTimingsJar=<jar>` (default
+ * hibernate-core in the project directory) and `-PstepTimingsRuns=<n>` (default 3), with the heap of the matrix.
+ */
+tasks.register<JavaExec>("stepTimings") {
+    group = "verification"
+    description = "Prints the duration of every step of the analysis pipeline."
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.jarlens.tools.StepTimingsKt")
+    maxHeapSize = "1200m"
+    args(
+        (project.findProperty("stepTimingsJar") as String?) ?: "hibernate-core-7.3.0.CR2.jar",
+        (project.findProperty("stepTimingsRuns") as String?) ?: "3"
+    )
 }
 
 tasks.shadowJar {

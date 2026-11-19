@@ -3,6 +3,13 @@ package com.jarlens.regression
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.MetricMetadata
+import com.jarlens.testdata.afferentCoupling
+import com.jarlens.testdata.atfdClasses
+import com.jarlens.testdata.efferentCoupling
+import com.jarlens.testdata.incomingOf
+import com.jarlens.testdata.outgoingOf
+import com.jarlens.testdata.packageMetrics
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -16,10 +23,10 @@ private fun analyze(mergeNested: Boolean): AnalysisResult.Success = FixtureJar.a
 )
 
 private fun AnalysisResult.Success.efferent(cls: String) =
-    classNamed("$P.$cls").outgoingDependencies.mapTo(sortedSetOf()) { it.to.removePrefix("$P.") }
+    outgoingOf(classNamed("$P.$cls")).mapTo(sortedSetOf()) { it.to.removePrefix("$P.") }
 
 private fun AnalysisResult.Success.afferent(cls: String) =
-    classNamed("$P.$cls").incomingDependencies.mapTo(sortedSetOf()) { it.from.removePrefix("$P.") }
+    incomingOf(classNamed("$P.$cls")).mapTo(sortedSetOf()) { it.from.removePrefix("$P.") }
 
 /**
  * `--merge-nested` folds a nested class into its top-level class together with its metrics, including the edges
@@ -54,7 +61,7 @@ class MergeNestedRegressionTest : FunSpec({
 
         test("the top-level class has both readers as afferent classes") {
             result.afferent("model.Owner") shouldBe sortedSetOf("app.Reader", "other.Host")
-            result.classNamed("$P.model.Owner").afferentCoupling shouldBe 2
+            result.valuesOf(result.classNamed("$P.model.Owner")).int(MetricMetadata.AFFERENT_COUPLING_CLASS) shouldBe 2
         }
 
         test("package coupling follows: app and other each depend on model") {

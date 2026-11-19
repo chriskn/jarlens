@@ -48,7 +48,7 @@ class DependencyVisitorTest : FunSpec({
             visitor.visitFieldInsn(Opcodes.GETFIELD, "com/example/Other", "count", "I")
 
             visitor.dependencies shouldBe setOf("com/example/Other")
-            visitor.methodCalls shouldBe emptyList()
+            visitor.invokes shouldBe emptyList()
         }
     }
 

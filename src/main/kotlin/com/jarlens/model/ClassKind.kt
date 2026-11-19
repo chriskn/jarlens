@@ -20,3 +20,14 @@ enum class ClassKind(val label: String) {
     ABSTRACT("Abstract"),
     CLASS("Class")
 }
+
+/**
+ * The Type column of the class outputs: a coarse view of what a class is, from its access flags in this order. An
+ * abstract enum is therefore Abstract, and an annotation is an Interface; [ClassKind] is the finer classification.
+ */
+enum class CoarseType(val label: String) {
+    INTERFACE("Interface"),
+    ABSTRACT("Abstract"),
+    ENUM("Enum"),
+    CLASS("Class")
+}

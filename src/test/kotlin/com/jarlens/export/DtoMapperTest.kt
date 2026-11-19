@@ -1,17 +1,18 @@
 package com.jarlens.export
 
-import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
-import com.jarlens.model.MethodCall
 import com.jarlens.model.MethodKind
-import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
-import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aDependency
+import com.jarlens.testdata.aFieldRef
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aMethodCall
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageDependency
+import com.jarlens.testdata.aPackageLevelMetrics
+import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.toDto
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -19,7 +20,7 @@ import io.kotest.matchers.shouldBe
 class DtoMapperTest : FunSpec({
 
     // Helper to create Dependency for testing
-    fun dependency(from: String, to: String) = Dependency(from, to, DependencyType.DEPENDENCY)
+    fun dependency(from: String, to: String) = aDependency(from, to, DependencyType.DEPENDENCY)
 
     // Helper to create MethodCall for testing
     fun methodCall(
@@ -27,25 +28,25 @@ class DtoMapperTest : FunSpec({
         fromMethod: String,
         toClass: String,
         toMethod: String
-    ) = MethodCall(fromClass, fromMethod, toClass, toMethod, DependencyType.DEPENDENCY)
+    ) = aMethodCall(fromClass, fromMethod, toClass, toMethod, DependencyType.DEPENDENCY)
 
     context("Method.toDto()") {
         test("maps parameterCount from descriptor") {
-            val method = Method("add", "(II)I") // 2 int params
+            val method = aMethod("add", "(II)I") // 2 int params
             val dto = method.toDto("com.Example")
 
             dto.parameterCount shouldBe 2
         }
 
         test("parameterCount is 0 for no-arg methods") {
-            val method = Method("run", "()V")
+            val method = aMethod("run", "()V")
             val dto = method.toDto("com.Example")
 
             dto.parameterCount shouldBe 0
         }
 
         test("preserves name and descriptor") {
-            val method = Method("calculate", "(II)I")
+            val method = aMethod("calculate", "(II)I")
             val dto = method.toDto("com.Example")
 
             dto.name shouldBe "calculate"
@@ -53,7 +54,7 @@ class DtoMapperTest : FunSpec({
         }
 
         test("maps switchCaseCount, distinctCalledClasses, isLambda and declaringClass") {
-            val method = Method(
+            val method = aMethod(
                 "lambda\$run\$0",
                 "()V",
                 outgoingCalls = setOf(
@@ -71,7 +72,7 @@ class DtoMapperTest : FunSpec({
         }
 
         test("materializes fanIn and fanOut") {
-            val method = Method(
+            val method = aMethod(
                 "target",
                 "()V",
                 incomingCalls = setOf(
@@ -89,14 +90,14 @@ class DtoMapperTest : FunSpec({
         }
 
         test("converts NaN couplingFactor to null") {
-            val method = Method("isolated", "()V")
+            val method = aMethod("isolated", "()V")
             val dto = method.toDto("com.Example")
 
             dto.couplingFactor shouldBe null
         }
 
         test("preserves non-NaN couplingFactor") {
-            val method = Method(
+            val method = aMethod(
                 "balanced",
                 "()V",
                 incomingCalls = setOf(
@@ -112,14 +113,14 @@ class DtoMapperTest : FunSpec({
         }
 
         test("maps maxStack from method") {
-            val method = Method("compute", "()V", maxStack = 7)
+            val method = aMethod("compute", "()V", maxStack = 7)
             val dto = method.toDto("com.Example")
 
             dto.maxStack shouldBe 7
         }
 
         test("maps maxLocals from method") {
-            val method = Method("compute", "()V", maxLocals = 4)
+            val method = aMethod("compute", "()V", maxLocals = 4)
             val dto = method.toDto("com.Example")
 
             dto.maxLocals shouldBe 4
@@ -128,7 +129,7 @@ class DtoMapperTest : FunSpec({
 
     context("Class.toDto()") {
         test("maps visibility") {
-            val clazz = Class(
+            val clazz = aClass(
                 "com.example.Service",
                 emptyList(),
                 emptySet(),
@@ -141,10 +142,10 @@ class DtoMapperTest : FunSpec({
         }
 
         test("maps isAbstract, isInterface, isEnum flags") {
-            val abstractClass = Class("com.A", emptyList(), emptySet(), emptySet(), isAbstract = true)
-            val interfaceClass = Class("com.I", emptyList(), emptySet(), emptySet(), isInterface = true)
-            val enumClass = Class("com.E", emptyList(), emptySet(), emptySet(), isEnum = true)
-            val plainClass = Class("com.P", emptyList(), emptySet(), emptySet())
+            val abstractClass = aClass("com.A", emptyList(), emptySet(), emptySet(), isAbstract = true)
+            val interfaceClass = aClass("com.I", emptyList(), emptySet(), emptySet(), isInterface = true)
+            val enumClass = aClass("com.E", emptyList(), emptySet(), emptySet(), isEnum = true)
+            val plainClass = aClass("com.P", emptyList(), emptySet(), emptySet())
 
             abstractClass.toDto().isAbstract shouldBe true
             abstractClass.toDto().isInterface shouldBe false
@@ -161,27 +162,27 @@ class DtoMapperTest : FunSpec({
 
         test("materializes publicMethodCount") {
             val methods = listOf(
-                Method("pub1", "()V", visibility = Visibility.PUBLIC),
-                Method("pub2", "()V", visibility = Visibility.PUBLIC),
-                Method("priv", "()V", visibility = Visibility.PRIVATE)
+                aMethod("pub1", "()V", visibility = Visibility.PUBLIC),
+                aMethod("pub2", "()V", visibility = Visibility.PUBLIC),
+                aMethod("priv", "()V", visibility = Visibility.PRIVATE)
             )
-            val clazz = Class("com.example.Service", methods, emptySet(), emptySet())
+            val clazz = aClass("com.example.Service", methods, emptySet(), emptySet())
             val dto = clazz.toDto()
 
             dto.publicMethodCount shouldBe 2
         }
 
         test("materializes internalCoupling") {
-            val call = MethodCall("com.B", "caller()V", "com.B", "callee()V", DependencyType.DEPENDENCY)
-            val method = Method("caller", "()V", outgoingCalls = setOf(call))
-            val clazz = Class("com.B", listOf(method), emptySet(), emptySet())
+            val call = aMethodCall("com.B", "caller()V", "com.B", "callee()V", DependencyType.DEPENDENCY)
+            val method = aMethod("caller", "()V", outgoingCalls = setOf(call))
+            val clazz = aClass("com.B", listOf(method), emptySet(), emptySet())
             val dto = clazz.toDto()
 
             dto.internalCoupling shouldBe 1
         }
 
         test("maps depthOfInheritance and numberOfChildren") {
-            val clazz = Class(
+            val clazz = aClass(
                 "com.Child",
                 emptyList(),
                 emptySet(),
@@ -196,14 +197,14 @@ class DtoMapperTest : FunSpec({
         }
 
         test("preserves class name") {
-            val clazz = Class("com.example.Service", emptyList(), emptySet(), emptySet())
+            val clazz = aClass("com.example.Service", emptyList(), emptySet(), emptySet())
             val dto = clazz.toDto()
 
             dto.name shouldBe "com.example.Service"
         }
 
         test("materializes afferentCoupling and efferentCoupling") {
-            val clazz = Class(
+            val clazz = aClass(
                 "com.B",
                 methods = emptyList(),
                 incomingDependencies = setOf(
@@ -221,14 +222,14 @@ class DtoMapperTest : FunSpec({
         }
 
         test("converts NaN instability to null") {
-            val clazz = Class("com.Isolated", emptyList(), emptySet(), emptySet())
+            val clazz = aClass("com.Isolated", emptyList(), emptySet(), emptySet())
             val dto = clazz.toDto()
 
             dto.instability.shouldBeNull()
         }
 
         test("calculates instability correctly") {
-            val clazz = Class(
+            val clazz = aClass(
                 "com.B",
                 methods = emptyList(),
                 incomingDependencies = setOf(dependency("com.A", "com.B")),
@@ -240,9 +241,9 @@ class DtoMapperTest : FunSpec({
         }
 
         test("maps methods to DTOs") {
-            val method1 = Method("m1", "()V")
-            val method2 = Method("m2", "(I)V")
-            val clazz = Class(
+            val method1 = aMethod("m1", "()V")
+            val method2 = aMethod("m2", "(I)V")
+            val clazz = aClass(
                 "com.Example",
                 methods = listOf(method1, method2),
                 incomingDependencies = emptySet(),
@@ -259,12 +260,12 @@ class DtoMapperTest : FunSpec({
 
     context("Package.toDto()") {
         test("includes publicClassCount") {
-            val pkg = Package(
+            val pkg = aPackage(
                 "com.example",
                 listOf(
-                    Class("com.example.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
-                    Class("com.example.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
-                    Class("com.example.C", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
+                    aClass("com.example.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
+                    aClass("com.example.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
+                    aClass("com.example.C", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
                 )
             )
             val dto = pkg.toDto(emptyMap())
@@ -273,19 +274,19 @@ class DtoMapperTest : FunSpec({
         }
 
         test("includes class visibility breakdown counts") {
-            val pkg = Package(
+            val pkg = aPackage(
                 "com.example",
                 listOf(
-                    Class("com.example.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
-                    Class("com.example.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PROTECTED),
-                    Class(
+                    aClass("com.example.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
+                    aClass("com.example.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PROTECTED),
+                    aClass(
                         "com.example.C",
                         emptyList(),
                         emptySet(),
                         emptySet(),
                         visibility = Visibility.PACKAGE_PRIVATE
                     ),
-                    Class("com.example.D", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
+                    aClass("com.example.D", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
                 )
             )
             val dto = pkg.toDto(emptyMap())
@@ -297,26 +298,26 @@ class DtoMapperTest : FunSpec({
         }
 
         test("preserves package name") {
-            val pkg = Package("com.example", emptyList())
+            val pkg = aPackage("com.example", emptyList())
             val dto = pkg.toDto(emptyMap())
 
             dto.name shouldBe "com.example"
         }
 
         test("materializes package-level afferent and efferent coupling") {
-            val class1 = Class(
+            val class1 = aClass(
                 "com.pkg.A",
                 methods = emptyList(),
                 incomingDependencies = setOf(dependency("com.other.X", "com.pkg.A")),
                 outgoingDependencies = setOf(dependency("com.pkg.A", "com.other.Y"))
             )
-            val class2 = Class(
+            val class2 = aClass(
                 "com.pkg.B",
                 methods = emptyList(),
                 incomingDependencies = setOf(dependency("com.other.Z", "com.pkg.B")),
                 outgoingDependencies = emptySet()
             )
-            val pkg = Package("com.pkg", listOf(class1, class2))
+            val pkg = aPackage("com.pkg", listOf(class1, class2))
             val dto = pkg.toDto(emptyMap())
 
             dto.afferentCoupling shouldBe 2 // X->A, Z->B
@@ -324,7 +325,7 @@ class DtoMapperTest : FunSpec({
         }
 
         test("converts NaN instability to null for package with no external dependencies") {
-            val pkg = Package("com.isolated", emptyList())
+            val pkg = aPackage("com.isolated", emptyList())
             val dto = pkg.toDto(emptyMap())
 
             dto.instability.shouldBeNull()
@@ -332,12 +333,12 @@ class DtoMapperTest : FunSpec({
 
         test("includes abstractness and distance from the package metrics, NaN distance as null") {
             val metrics = mapOf(
-                "com.a" to PackageLevelMetrics(1, 3, 0.75, 0, 1.0, 0.5, 0.25),
-                "com.b" to PackageLevelMetrics(0, 0, Double.NaN, 0, 1.0, 1.0, Double.NaN)
+                "com.a" to aPackageLevelMetrics(1, 3, 0.75, 0, 1.0, 0.5, 0.25),
+                "com.b" to aPackageLevelMetrics(0, 0, Double.NaN, 0, 1.0, 1.0, Double.NaN)
             )
 
-            val a = Package("com.a", emptyList()).toDto(metrics)
-            val b = Package("com.b", emptyList()).toDto(metrics)
+            val a = aPackage("com.a", emptyList()).toDto(metrics)
+            val b = aPackage("com.b", emptyList()).toDto(metrics)
 
             a.abstractness shouldBe 0.5
             a.distance shouldBe 0.25
@@ -346,9 +347,9 @@ class DtoMapperTest : FunSpec({
         }
 
         test("maps classes to DTOs") {
-            val class1 = Class("com.pkg.A", emptyList(), emptySet(), emptySet())
-            val class2 = Class("com.pkg.B", emptyList(), emptySet(), emptySet())
-            val pkg = Package("com.pkg", listOf(class1, class2))
+            val class1 = aClass("com.pkg.A", emptyList(), emptySet(), emptySet())
+            val class2 = aClass("com.pkg.B", emptyList(), emptySet(), emptySet())
+            val pkg = aPackage("com.pkg", listOf(class1, class2))
             val dto = pkg.toDto(emptyMap())
 
             dto.classCount shouldBe 2
@@ -360,7 +361,7 @@ class DtoMapperTest : FunSpec({
 
     context("PackageDependency.toDto()") {
         test("copies all fields") {
-            val dep = PackageDependency("com.a", "com.b", 3)
+            val dep = aPackageDependency("com.a", "com.b", 3)
             val dto = dep.toDto()
 
             dto.from shouldBe "com.a"
@@ -371,20 +372,20 @@ class DtoMapperTest : FunSpec({
 
     context("AnalysisResult.Success.toReportDto()") {
         test("calculates summary metrics") {
-            val pkg1 = Package(
+            val pkg1 = aPackage(
                 "com.a",
                 listOf(
-                    Class("com.a.A1", emptyList(), emptySet(), emptySet()),
-                    Class("com.a.A2", emptyList(), emptySet(), emptySet())
+                    aClass("com.a.A1", emptyList(), emptySet(), emptySet()),
+                    aClass("com.a.A2", emptyList(), emptySet(), emptySet())
                 )
             )
-            val pkg2 = Package(
+            val pkg2 = aPackage(
                 "com.b",
                 listOf(
-                    Class("com.b.B1", emptyList(), emptySet(), emptySet())
+                    aClass("com.b.B1", emptyList(), emptySet(), emptySet())
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = listOf(listOf("com.a", "com.b", "com.a")),
@@ -400,7 +401,7 @@ class DtoMapperTest : FunSpec({
 
         test("preserves cycles") {
             val cycle = listOf("com.a", "com.b", "com.c", "com.a")
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = listOf(cycle),
@@ -413,9 +414,9 @@ class DtoMapperTest : FunSpec({
         }
 
         test("maps packages and dependencies") {
-            val pkg = Package("com.a", emptyList())
-            val dep = PackageDependency("com.a", "com.b", 1)
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.a", emptyList())
+            val dep = aPackageDependency("com.a", "com.b", 1)
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = listOf(dep),
                 cycles = emptyList(),
@@ -431,7 +432,7 @@ class DtoMapperTest : FunSpec({
         }
 
         test("includes timestamp in ISO format") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -448,19 +449,19 @@ class DtoMapperTest : FunSpec({
 
     context("method kinds") {
         test("maps the method kind") {
-            Method("getA", "()I", kind = MethodKind.GETTER).toDto("com.A").kind shouldBe MethodKind.GETTER
-            Method("x", "()V").toDto("com.A").kind shouldBe MethodKind.OTHER
+            aMethod("getA", "()I", kind = MethodKind.GETTER).toDto("com.A").kind shouldBe MethodKind.GETTER
+            aMethod("x", "()V").toDto("com.A").kind shouldBe MethodKind.OTHER
         }
 
         test("maps class kind counts and ratios") {
-            val clazz = Class(
+            val clazz = aClass(
                 "com.A",
                 listOf(
-                    Method("<init>", "()V", instructionCount = 4, kind = MethodKind.CONSTRUCTOR),
-                    Method("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
-                    Method("setA", "(I)V", instructionCount = 3, kind = MethodKind.SETTER),
-                    Method("make", "()Lcom/B;", instructionCount = 4, kind = MethodKind.FACTORY),
-                    Method("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE)
+                    aMethod("<init>", "()V", instructionCount = 4, kind = MethodKind.CONSTRUCTOR),
+                    aMethod("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
+                    aMethod("setA", "(I)V", instructionCount = 3, kind = MethodKind.SETTER),
+                    aMethod("make", "()Lcom/B;", instructionCount = 4, kind = MethodKind.FACTORY),
+                    aMethod("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE)
                 ),
                 emptySet(),
                 emptySet()
@@ -477,7 +478,7 @@ class DtoMapperTest : FunSpec({
         }
 
         test("undefined ratios are null") {
-            val dto = Class("com.Empty", emptyList(), emptySet(), emptySet()).toDto()
+            val dto = aClass("com.Empty", emptyList(), emptySet(), emptySet()).toDto()
 
             dto.accessorRatio.shouldBeNull()
             dto.delegationRatio.shouldBeNull()
@@ -485,19 +486,19 @@ class DtoMapperTest : FunSpec({
     }
 
     context("ATFD") {
-        val bean = FieldRef("com.Bean", "x")
-        val other = FieldRef("com.Other", "y")
+        val bean = aFieldRef("com.Bean", "x")
+        val other = aFieldRef("com.Other", "y")
 
         test("maps the method's ATFD") {
-            Method("a", "()V", foreignDataAccesses = setOf(bean, other)).toDto("com.A").atfd shouldBe 2
+            aMethod("a", "()V", foreignDataAccesses = setOf(bean, other)).toDto("com.A").atfd shouldBe 2
         }
 
         test("maps the class's ATFD and ATFD classes") {
-            val clazz = Class(
+            val clazz = aClass(
                 "com.A",
                 listOf(
-                    Method("a", "()V", foreignDataAccesses = setOf(bean, other)),
-                    Method("b", "()V", foreignDataAccesses = setOf(bean))
+                    aMethod("a", "()V", foreignDataAccesses = setOf(bean, other)),
+                    aMethod("b", "()V", foreignDataAccesses = setOf(bean))
                 ),
                 emptySet(),
                 emptySet()
@@ -511,7 +512,7 @@ class DtoMapperTest : FunSpec({
 
     context("empty collections") {
         test("handles package with no classes") {
-            val pkg = Package("com.empty", emptyList())
+            val pkg = aPackage("com.empty", emptyList())
             val dto = pkg.toDto(emptyMap())
 
             dto.classCount shouldBe 0
@@ -519,7 +520,7 @@ class DtoMapperTest : FunSpec({
         }
 
         test("handles class with no methods") {
-            val clazz = Class("com.Empty", emptyList(), emptySet(), emptySet())
+            val clazz = aClass("com.Empty", emptyList(), emptySet(), emptySet())
             val dto = clazz.toDto()
 
             dto.methodCount shouldBe 0

@@ -1,5 +1,17 @@
 package com.jarlens.model
 
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.afferentCoupling
+import com.jarlens.testdata.couplingBetweenObjects
+import com.jarlens.testdata.efferentCoupling
+import com.jarlens.testdata.instability
+import com.jarlens.testdata.lackOfCohesionOfMethods4
+import com.jarlens.testdata.nonPrivateMethodCount
+import com.jarlens.testdata.publicMethodCount
+import com.jarlens.testdata.responseForClass
+import com.jarlens.testdata.tightClassCohesion
+import com.jarlens.testdata.totalInstructionCount
+import com.jarlens.testdata.weightedMethodsPerClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeNaN
 import io.kotest.matchers.shouldBe
@@ -159,7 +171,7 @@ class ClassTest : FunSpec({
 
     context("visibility") {
         test("class defaults to PUBLIC visibility when not specified") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.DefaultClass",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -170,7 +182,7 @@ class ClassTest : FunSpec({
         }
 
         test("class can be created with specific visibility") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.PackageClass",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -184,7 +196,7 @@ class ClassTest : FunSpec({
 
     context("fields") {
         test("class defaults to empty fields list when not specified") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.NoFields",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -196,7 +208,7 @@ class ClassTest : FunSpec({
 
         test("class can be created with fields") {
             val field = Field("userId", "Ljava/lang/String;", Visibility.PRIVATE)
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.WithFields",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -210,7 +222,7 @@ class ClassTest : FunSpec({
 
     context("nonPrivateMethodCount") {
         test("counts methods that are not private") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.MixedVisibility",
                 methods = listOf(
                     Method("publicMethod", "()V", visibility = Visibility.PUBLIC),
@@ -227,7 +239,7 @@ class ClassTest : FunSpec({
         }
 
         test("returns 0 when all methods are private") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.AllPrivate",
                 methods = listOf(
                     Method("private1", "()V", visibility = Visibility.PRIVATE),
@@ -241,7 +253,7 @@ class ClassTest : FunSpec({
         }
 
         test("returns count when no methods are private") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.AllPublic",
                 methods = listOf(
                     Method("public1", "()V", visibility = Visibility.PUBLIC),
@@ -258,7 +270,7 @@ class ClassTest : FunSpec({
 
     context("publicMethodCount") {
         test("counts only public methods") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.MixedVisibility",
                 methods = listOf(
                     Method("publicMethod1", "()V", visibility = Visibility.PUBLIC),
@@ -275,7 +287,7 @@ class ClassTest : FunSpec({
         }
 
         test("returns 0 when no public methods") {
-            val cls = Class(
+            val cls = aClass(
                 name = "com.example.NoPublic",
                 methods = listOf(
                     Method("private1", "()V", visibility = Visibility.PRIVATE),
@@ -286,49 +298,6 @@ class ClassTest : FunSpec({
             )
 
             cls.publicMethodCount shouldBe 0
-        }
-    }
-
-    context("constructors") {
-        test("class defaults to empty constructors list when not specified") {
-            val cls = Class(
-                name = "com.example.NoConstructors",
-                methods = emptyList(),
-                incomingDependencies = emptySet(),
-                outgoingDependencies = emptySet()
-            )
-
-            cls.constructors shouldBe emptyList()
-        }
-
-        test("class can be created with constructors") {
-            val constructor = Constructor("(Ljava/lang/String;)V", Visibility.PUBLIC)
-            val cls = Class(
-                name = "com.example.WithConstructor",
-                methods = emptyList(),
-                incomingDependencies = emptySet(),
-                outgoingDependencies = emptySet(),
-                constructors = listOf(constructor)
-            )
-
-            cls.constructors shouldBe listOf(constructor)
-        }
-
-        test("class can store constructors with different visibilities") {
-            val publicCtor = Constructor("()V", Visibility.PUBLIC)
-            val privateCtor = Constructor("(I)V", Visibility.PRIVATE)
-            val protectedCtor = Constructor("(Ljava/lang/String;)V", Visibility.PROTECTED)
-
-            val cls = Class(
-                name = "com.example.MultipleConstructors",
-                methods = emptyList(),
-                incomingDependencies = emptySet(),
-                outgoingDependencies = emptySet(),
-                constructors = listOf(publicCtor, privateCtor, protectedCtor)
-            )
-
-            cls.constructors.size shouldBe 3
-            cls.constructors shouldBe listOf(publicCtor, privateCtor, protectedCtor)
         }
     }
 
@@ -738,13 +707,13 @@ private fun classWithDeps(
     name: String,
     incoming: Set<Dependency> = emptySet(),
     outgoing: Set<Dependency> = emptySet()
-) = Class(name, emptyList(), incoming, outgoing)
+) = aClass(name, emptyList(), incoming, outgoing)
 
 private fun classWithMethods(
     name: String,
     fields: List<Field>,
     methods: List<Method>
-) = Class(
+) = aClass(
     name = name,
     methods = methods,
     incomingDependencies = emptySet(),

@@ -2,15 +2,16 @@ package com.jarlens.export
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
 import com.jarlens.model.MethodKind
-import com.jarlens.model.Package
-import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aDependency
+import com.jarlens.testdata.aFieldRef
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageLevelMetrics
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -88,8 +89,8 @@ class CsvExporterTest : FunSpec({
 
     context("package metrics") {
         test("includes package name") {
-            val pkg = Package("com.example.test", emptyList())
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.example.test", emptyList())
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -104,14 +105,14 @@ class CsvExporterTest : FunSpec({
         }
 
         test("includes class count") {
-            val pkg = Package(
+            val pkg = aPackage(
                 "com.example",
                 listOf(
-                    Class("Class1", emptyList(), emptySet(), emptySet()),
-                    Class("Class2", emptyList(), emptySet(), emptySet())
+                    aClass("Class1", emptyList(), emptySet(), emptySet()),
+                    aClass("Class2", emptyList(), emptySet(), emptySet())
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -129,8 +130,8 @@ class CsvExporterTest : FunSpec({
 
         test("formats NaN as N/A") {
             // Package with no dependencies produces NaN instability
-            val pkg = Package("com.isolated", emptyList())
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.isolated", emptyList())
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -147,11 +148,11 @@ class CsvExporterTest : FunSpec({
 
         test("formats numeric values with 3 decimal places") {
             // Create package with dependencies to get non-NaN instability
-            val dep1 = Dependency("TestClass", "OtherClass1", DependencyType.DEPENDENCY)
-            val dep2 = Dependency("TestClass", "OtherClass2", DependencyType.DEPENDENCY)
-            val cls = Class("TestClass", emptyList(), emptySet(), setOf(dep1, dep2))
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val dep1 = aDependency("TestClass", "OtherClass1", DependencyType.DEPENDENCY)
+            val dep2 = aDependency("TestClass", "OtherClass2", DependencyType.DEPENDENCY)
+            val cls = aClass("TestClass", emptyList(), emptySet(), setOf(dep1, dep2))
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -169,9 +170,9 @@ class CsvExporterTest : FunSpec({
 
     context("class metrics") {
         test("includes class name and package") {
-            val cls = Class("TestClass", emptyList(), emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val cls = aClass("TestClass", emptyList(), emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -187,11 +188,11 @@ class CsvExporterTest : FunSpec({
         }
 
         test("includes method count") {
-            val method1 = Method("method1", "()V")
-            val method2 = Method("method2", "(I)V")
-            val cls = Class("TestClass", listOf(method1, method2), emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val method1 = aMethod("method1", "()V")
+            val method2 = aMethod("method2", "(I)V")
+            val cls = aClass("TestClass", listOf(method1, method2), emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -208,11 +209,11 @@ class CsvExporterTest : FunSpec({
         }
 
         test("handles multiple classes from different packages") {
-            val cls1 = Class("Class1", emptyList(), emptySet(), emptySet())
-            val cls2 = Class("Class2", emptyList(), emptySet(), emptySet())
-            val pkg1 = Package("com.example.a", listOf(cls1))
-            val pkg2 = Package("com.example.b", listOf(cls2))
-            val result = AnalysisResult.Success(
+            val cls1 = aClass("Class1", emptyList(), emptySet(), emptySet())
+            val cls2 = aClass("Class2", emptyList(), emptySet(), emptySet())
+            val pkg1 = aPackage("com.example.a", listOf(cls1))
+            val pkg2 = aPackage("com.example.b", listOf(cls2))
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -230,10 +231,10 @@ class CsvExporterTest : FunSpec({
         }
 
         test("writes maxStack and maxLocals values in class CSV") {
-            val method = Method("compute", "()V", maxStack = 8, maxLocals = 5)
-            val cls = Class("com.example.Service", listOf(method), emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val method = aMethod("compute", "()V", maxStack = 8, maxLocals = 5)
+            val cls = aClass("com.example.Service", listOf(method), emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -253,7 +254,7 @@ class CsvExporterTest : FunSpec({
 
     context("inheritance and type metrics") {
         test("class CSV includes DIT and NOC values") {
-            val cls = Class(
+            val cls = aClass(
                 "com.example.Child",
                 emptyList(),
                 emptySet(),
@@ -261,8 +262,8 @@ class CsvExporterTest : FunSpec({
                 depthOfInheritance = 3,
                 numberOfChildren = 1
             )
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -280,7 +281,7 @@ class CsvExporterTest : FunSpec({
         }
 
         test("class CSV includes visibility and type columns") {
-            val iface = Class(
+            val iface = aClass(
                 "com.example.IFoo",
                 emptyList(),
                 emptySet(),
@@ -288,8 +289,8 @@ class CsvExporterTest : FunSpec({
                 isInterface = true,
                 visibility = Visibility.PUBLIC
             )
-            val pkg = Package("com.example", listOf(iface))
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.example", listOf(iface))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -309,7 +310,7 @@ class CsvExporterTest : FunSpec({
 
     context("cycles file") {
         test("includes cycle ID and package list") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = listOf(
@@ -328,7 +329,7 @@ class CsvExporterTest : FunSpec({
         }
 
         test("handles multiple cycles") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = listOf(
@@ -349,7 +350,7 @@ class CsvExporterTest : FunSpec({
         }
 
         test("handles no cycles") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -390,16 +391,22 @@ class CsvExporterTest : FunSpec({
         }
 
         test("package visibility counts match class visibility distribution") {
-            val pkg = Package(
+            val pkg = aPackage(
                 "com.example",
                 listOf(
-                    Class("PublicClass", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
-                    Class("ProtectedClass", emptyList(), emptySet(), emptySet(), visibility = Visibility.PROTECTED),
-                    Class("PackageClass", emptyList(), emptySet(), emptySet(), visibility = Visibility.PACKAGE_PRIVATE),
-                    Class("PrivateClass", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
+                    aClass("PublicClass", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
+                    aClass("ProtectedClass", emptyList(), emptySet(), emptySet(), visibility = Visibility.PROTECTED),
+                    aClass(
+                        "PackageClass",
+                        emptyList(),
+                        emptySet(),
+                        emptySet(),
+                        visibility = Visibility.PACKAGE_PRIVATE
+                    ),
+                    aClass("PrivateClass", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -421,12 +428,12 @@ class CsvExporterTest : FunSpec({
 
         test("class method visibility counts are exported") {
             val methods = listOf(
-                Method("publicMethod", "()V", visibility = Visibility.PUBLIC),
-                Method("privateMethod", "()V", visibility = Visibility.PRIVATE)
+                aMethod("publicMethod", "()V", visibility = Visibility.PUBLIC),
+                aMethod("privateMethod", "()V", visibility = Visibility.PRIVATE)
             )
-            val cls = Class("TestClass", methods, emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val cls = aClass("TestClass", methods, emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -444,11 +451,11 @@ class CsvExporterTest : FunSpec({
     }
 
     context("machine-readable CSV files (B20)") {
-        val singleClassResult = AnalysisResult.Success(
+        val singleClassResult = anAnalysisResult(
             packages = listOf(
-                Package(
+                aPackage(
                     "com.example",
-                    listOf(Class("com.example.Service", listOf(Method("run", "()V")), emptySet(), emptySet()))
+                    listOf(aClass("com.example.Service", listOf(aMethod("run", "()V")), emptySet(), emptySet()))
                 )
             ),
             packageDependencies = emptyList(),
@@ -542,7 +549,7 @@ class CsvExporterTest : FunSpec({
 
     context("empty results") {
         test("empty result produces headers only") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -633,8 +640,8 @@ class CsvExporterTest : FunSpec({
         test("writes with UTF-8 encoding") {
             val basePath = File(tempDir, "utf8-test").absolutePath
             // Create package with Unicode characters
-            val pkg = Package("com.example.tëst", emptyList())
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.example.tëst", emptyList())
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -683,11 +690,11 @@ class CsvExporterTest : FunSpec({
     context("Excel sheet content") {
         test("Packages sheet class count column reflects actual class count") {
             val outputDir = File(tempDir, "excel-packages-test")
-            val method1 = Method("m1", "()V", cyclomaticComplexity = 3)
-            val method2 = Method("m2", "()V", cyclomaticComplexity = 5)
-            val cls = Class("com.example.Service", listOf(method1, method2), emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val method1 = aMethod("m1", "()V", cyclomaticComplexity = 3)
+            val method2 = aMethod("m2", "()V", cyclomaticComplexity = 5)
+            val cls = aClass("com.example.Service", listOf(method1, method2), emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -709,11 +716,11 @@ class CsvExporterTest : FunSpec({
 
         test("Classes sheet WMC column reflects sum of method cyclomatic complexities") {
             val outputDir = File(tempDir, "excel-classes-test")
-            val method1 = Method("m1", "()V", cyclomaticComplexity = 3)
-            val method2 = Method("m2", "()V", cyclomaticComplexity = 5)
-            val cls = Class("com.example.Service", listOf(method1, method2), emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val method1 = aMethod("m1", "()V", cyclomaticComplexity = 3)
+            val method2 = aMethod("m2", "()V", cyclomaticComplexity = 5)
+            val cls = aClass("com.example.Service", listOf(method1, method2), emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -736,16 +743,16 @@ class CsvExporterTest : FunSpec({
         test("classes.csv and the Classes sheet write method kind counts and ratios") {
             val outputDir = File(tempDir, "kind-test")
             val methods = listOf(
-                Method("<init>", "()V", instructionCount = 5, kind = MethodKind.CONSTRUCTOR),
-                Method("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
-                Method("setA", "(I)V", instructionCount = 3, kind = MethodKind.SETTER),
-                Method("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE),
-                Method("compute", "()V", instructionCount = 9, kind = MethodKind.OTHER)
+                aMethod("<init>", "()V", instructionCount = 5, kind = MethodKind.CONSTRUCTOR),
+                aMethod("getA", "()I", instructionCount = 3, kind = MethodKind.GETTER),
+                aMethod("setA", "(I)V", instructionCount = 3, kind = MethodKind.SETTER),
+                aMethod("run", "()V", instructionCount = 4, kind = MethodKind.DELEGATE),
+                aMethod("compute", "()V", instructionCount = 9, kind = MethodKind.OTHER)
             )
-            val foo = Class("com.example.Foo", methods, emptySet(), emptySet())
-            val api = Class("com.example.Api", listOf(Method("go", "()V")), emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(foo, api))),
+            val foo = aClass("com.example.Foo", methods, emptySet(), emptySet())
+            val api = aClass("com.example.Api", listOf(aMethod("go", "()V")), emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(foo, api))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -788,16 +795,16 @@ class CsvExporterTest : FunSpec({
         test("classes.csv and the Classes sheet write ATFD and ATFD Classes") {
             val outputDir = File(tempDir, "atfd-test")
             val methods = listOf(
-                Method(
+                aMethod(
                     "a",
                     "()V",
-                    foreignDataAccesses = setOf(FieldRef("com.example.Bean", "x"), FieldRef("com.example.Bean", "y"))
+                    foreignDataAccesses = setOf(aFieldRef("com.example.Bean", "x"), aFieldRef("com.example.Bean", "y"))
                 ),
-                Method("b", "()V", foreignDataAccesses = setOf(FieldRef("com.example.Other", "z")))
+                aMethod("b", "()V", foreignDataAccesses = setOf(aFieldRef("com.example.Other", "z")))
             )
-            val foo = Class("com.example.Foo", methods, emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(foo))),
+            val foo = aClass("com.example.Foo", methods, emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(foo))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -826,9 +833,9 @@ class CsvExporterTest : FunSpec({
         test("packages.csv and the Packages sheet write Abstractness, Distance and Cycles") {
             val outputDir = File(tempDir, "main-sequence-test")
             fun metrics(abstractness: Double, distance: Double) =
-                PackageLevelMetrics(1, 1, 0.5, 0, 1.0, abstractness, distance)
-            val result = AnalysisResult.Success(
-                packages = listOf("com.a", "com.b", "com.c").map { Package(it, emptyList()) },
+                aPackageLevelMetrics(1, 1, 0.5, 0, 1.0, abstractness, distance)
+            val result = anAnalysisResult(
+                packages = listOf("com.a", "com.b", "com.c").map { aPackage(it, emptyList()) },
                 packageDependencies = emptyList(),
                 cycles = listOf(listOf("com.a", "com.b", "com.a")),
                 classCycles = emptyList(),
@@ -876,9 +883,9 @@ class CsvExporterTest : FunSpec({
 
         test("classes.csv and the Classes sheet write the number of class cycles per class") {
             val outputDir = File(tempDir, "class-cycles-test")
-            val classes = listOf("A", "B", "C", "D").map { Class("com.a.$it", emptyList(), emptySet(), emptySet()) }
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.a", classes)),
+            val classes = listOf("A", "B", "C", "D").map { aClass("com.a.$it", emptyList(), emptySet(), emptySet()) }
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.a", classes)),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = listOf(
@@ -917,10 +924,10 @@ class CsvExporterTest : FunSpec({
 
         test("Classes sheet maxStack and maxLocals columns reflect method values") {
             val outputDir = File(tempDir, "excel-stack-test")
-            val method = Method("compute", "()V", maxStack = 9, maxLocals = 6)
-            val cls = Class("com.example.Service", listOf(method), emptySet(), emptySet())
-            val pkg = Package("com.example", listOf(cls))
-            val result = AnalysisResult.Success(
+            val method = aMethod("compute", "()V", maxStack = 9, maxLocals = 6)
+            val cls = aClass("com.example.Service", listOf(method), emptySet(), emptySet())
+            val pkg = aPackage("com.example", listOf(cls))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -946,10 +953,10 @@ class CsvExporterTest : FunSpec({
  * Helper function to create a sample analysis result for testing.
  */
 private fun createSampleAnalysisResult(): AnalysisResult.Success {
-    val method1 = Method("testMethod", "()V", emptySet(), emptySet())
-    val class1 = Class("TestClass", listOf(method1), emptySet(), emptySet())
-    val pkg = Package("com.example.test", listOf(class1))
-    return AnalysisResult.Success(
+    val method1 = aMethod("testMethod", "()V", emptySet(), emptySet())
+    val class1 = aClass("TestClass", listOf(method1), emptySet(), emptySet())
+    val pkg = aPackage("com.example.test", listOf(class1))
+    return anAnalysisResult(
         packages = listOf(pkg),
         packageDependencies = emptyList(),
         cycles = emptyList(),

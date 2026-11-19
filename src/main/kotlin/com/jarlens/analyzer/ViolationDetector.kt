@@ -2,7 +2,8 @@ package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
-import com.jarlens.model.JarSummary
+import com.jarlens.model.MetricMetadata
+import com.jarlens.model.cycleLength
 import com.jarlens.model.llm.Location
 import com.jarlens.model.llm.MetricViolation
 import com.jarlens.model.llm.Severity
@@ -11,29 +12,41 @@ import com.jarlens.model.llm.ViolationCatalog
 import com.jarlens.model.llm.ViolationCategory
 import com.jarlens.model.llm.ViolationSummary
 import com.jarlens.model.llm.ViolationType
+import com.jarlens.model.thresholds.Condition
+import com.jarlens.model.thresholds.ThresholdConfig
 
 /**
  * Detects code quality violations based on metric thresholds.
  */
-@Suppress("MagicNumber", "MaxLineLength")
+@Suppress("MagicNumber", "MaxLineLength", "TooManyFunctions") // one function per violation family
 class ViolationDetector(
-    private val thresholds: ViolationThresholds = ViolationThresholds()
+    private val thresholds: ThresholdConfig = ThresholdLoader.defaults()
 ) {
     private var violationCounter = 0
+
+    private fun isAcceptable(id: String, value: Double) = thresholds.evaluate(id, value).acceptable
+
+    /** The severity the threshold of [id] gives a value outside its acceptable range. */
+    private fun severityOf(id: String, value: Double): Severity =
+        thresholds.evaluate(id, value).severity?.let { Severity.valueOf(it.name) } ?: Severity.LOW
+
+    /** The upper end of the acceptable range of [id]: the limit the violation texts name. */
+    private fun limitOf(id: String): Double =
+        (thresholds[id]?.acceptable as Condition.LessOrEqual).limit
+
+    private fun limitText(id: String): String =
+        limitOf(id).let { if (it == it.toInt().toDouble()) it.toInt().toString() else it.toString() }
 
     /**
      * Detect all violations in the analysis result.
      */
-    fun detectAll(
-        result: AnalysisResult.Success,
-        summary: JarSummary
-    ): ViolationCatalog {
+    fun detectAll(result: AnalysisResult.Success): ViolationCatalog {
         violationCounter = 0
         val violations = mutableListOf<Violation>()
 
         // Detect by category
         violations.addAll(detectStructuralViolations(result))
-        violations.addAll(detectCouplingViolations(result, summary))
+        violations.addAll(detectCouplingViolations(result))
         violations.addAll(detectComplexityViolations(result))
         violations.addAll(detectCohesionViolations(result))
 
@@ -52,7 +65,7 @@ class ViolationDetector(
                 Violation(
                     id = "CYCLE_PKG_${String.format(java.util.Locale.US, "%03d", index + 1)}",
                     type = ViolationType.CIRCULAR_DEPENDENCY,
-                    severity = Severity.CRITICAL,
+                    severity = severityOf("packageCycleLength", cycle.cycleLength().toDouble()),
                     category = ViolationCategory.STRUCTURAL,
                     title = "Circular dependency between packages",
                     description = "Packages ${cycle.joinToString(" → ")} form a circular dependency",
@@ -60,7 +73,7 @@ class ViolationDetector(
                     metric = MetricViolation(
                         name = "Cycle Length",
                         value = cycle.cycleLength().toDouble(),
-                        threshold = 0.0,
+                        threshold = limitOf("packageCycleLength"),
                         unit = "packages"
                     ),
                     impact = "Makes packages hard to test independently, prevents modularization, increases coupling",
@@ -71,8 +84,10 @@ class ViolationDetector(
         }
 
         // Unstable packages
-        result.packageMetrics.forEach { (packageName, metrics) ->
-            if (metrics.instability > thresholds.instability) {
+        result.packages.forEach { pkg ->
+            val packageName = pkg.name
+            val instability = result.valuesOf(pkg)[MetricMetadata.INSTABILITY_PKG]
+            if (!isAcceptable("instabilityPkg", (instability).toDouble())) {
                 violations.add(
                     Violation(
                         id = nextId("UNSTABLE_PKG"),
@@ -81,13 +96,13 @@ class ViolationDetector(
                         category = ViolationCategory.COUPLING,
                         title = "Unstable package: $packageName",
                         description = "Package has instability of ${
-                            String.format(java.util.Locale.US, "%.2f", metrics.instability)
-                        }, exceeding threshold of ${thresholds.instability}",
+                            String.format(java.util.Locale.US, "%.2f", instability)
+                        }, exceeding threshold of ${limitText("instabilityPkg")}",
                         location = Location(`package` = packageName),
                         metric = MetricViolation(
                             name = "Instability",
-                            value = metrics.instability,
-                            threshold = thresholds.instability
+                            value = instability,
+                            threshold = limitOf("instabilityPkg")
                         ),
                         impact = "High instability makes packages fragile and prone to breaking changes",
                         suggestion = "Reduce efferent coupling or increase afferent coupling to stabilize the package"
@@ -102,29 +117,33 @@ class ViolationDetector(
     /**
      * Detect coupling violations (high CBO, high coupling packages).
      */
-    @Suppress("LongMethod", "UnusedParameter")
-    private fun detectCouplingViolations(
-        result: AnalysisResult.Success,
-        summary: JarSummary
-    ): List<Violation> {
+    @Suppress("LongMethod")
+    private fun detectCouplingViolations(result: AnalysisResult.Success): List<Violation> {
         val violations = mutableListOf<Violation>()
         val allClasses = result.packages.flatMap { it.classes }
 
         // High coupling classes
         allClasses.forEach { clazz ->
-            if (clazz.couplingBetweenObjects > thresholds.cbo) {
+            if (!isAcceptable(
+                    "couplingBetweenObjects",
+                    (result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS)).toDouble()
+                )
+            ) {
                 violations.add(
                     Violation(
                         id = nextId("HIGH_CBO"),
                         type = ViolationType.HIGH_COUPLING_CLASS,
-                        severity = determineSeverity(
-                            clazz.couplingBetweenObjects.toDouble(),
-                            thresholds.cbo.toDouble(),
-                            thresholds.cbo * 2.0
+                        severity = severityOf(
+                            "couplingBetweenObjects",
+                            result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS).toDouble()
                         ),
                         category = ViolationCategory.COUPLING,
                         title = "High coupling class: ${clazz.name}",
-                        description = "Class has CBO of ${clazz.couplingBetweenObjects}, exceeding threshold of ${thresholds.cbo}",
+                        description = "Class has CBO of ${result.valuesOf(
+                            clazz
+                        ).int(
+                            MetricMetadata.COUPLING_BETWEEN_OBJECTS
+                        )}, exceeding threshold of ${limitText("couplingBetweenObjects")}",
                         location = Location(
                             `package` = findPackageName(result, clazz),
                             `class` = clazz.name,
@@ -132,8 +151,8 @@ class ViolationDetector(
                         ),
                         metric = MetricViolation(
                             name = "CBO",
-                            value = clazz.couplingBetweenObjects.toDouble(),
-                            threshold = thresholds.cbo.toDouble()
+                            value = result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS).toDouble(),
+                            threshold = limitOf("couplingBetweenObjects")
                         ),
                         impact = "High coupling makes classes hard to change and test in isolation",
                         suggestion = "Apply dependency inversion, introduce interfaces, or split responsibilities"
@@ -145,8 +164,12 @@ class ViolationDetector(
         // Highly coupled packages
         result.packages.forEach { pkg ->
             if (pkg.classes.isNotEmpty()) {
-                val avgCBO = pkg.classes.map { it.couplingBetweenObjects }.average()
-                if (avgCBO > thresholds.cbo) {
+                val avgCBO = pkg.classes.map {
+                    result.valuesOf(
+                        it
+                    ).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS)
+                }.average()
+                if (!isAcceptable("avgCboPkg", avgCBO)) {
                     violations.add(
                         Violation(
                             id = nextId("HIGH_PKG_COUPLING"),
@@ -156,12 +179,12 @@ class ViolationDetector(
                             title = "Highly coupled package: ${pkg.name}",
                             description = "Package has average CBO of ${
                                 String.format(java.util.Locale.US, "%.1f", avgCBO)
-                            }, exceeding threshold of ${thresholds.cbo}",
+                            }, exceeding threshold of ${limitText("avgCboPkg")}",
                             location = Location(`package` = pkg.name),
                             metric = MetricViolation(
                                 name = "Average CBO",
                                 value = avgCBO,
-                                threshold = thresholds.cbo.toDouble()
+                                threshold = limitOf("avgCboPkg")
                             ),
                             impact = "Package-level coupling makes the package hard to reuse and maintain",
                             suggestion = "Refactor to reduce inter-class dependencies within the package"
@@ -185,19 +208,26 @@ class ViolationDetector(
 
         // God classes
         allClasses.forEach { clazz ->
-            if (clazz.weightedMethodsPerClass > thresholds.wmc) {
+            if (!isAcceptable(
+                    "weightedMethodsPerClass",
+                    (result.valuesOf(clazz).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)).toDouble()
+                )
+            ) {
                 violations.add(
                     Violation(
                         id = nextId("GOD_CLASS"),
                         type = ViolationType.GOD_CLASS,
-                        severity = determineSeverity(
-                            clazz.weightedMethodsPerClass.toDouble(),
-                            thresholds.wmc.toDouble(),
-                            thresholds.wmc * 2.0
+                        severity = severityOf(
+                            "weightedMethodsPerClass",
+                            result.valuesOf(clazz).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble()
                         ),
                         category = ViolationCategory.COMPLEXITY,
                         title = "God class detected: ${clazz.name}",
-                        description = "Class has WMC of ${clazz.weightedMethodsPerClass}, far exceeding threshold of ${thresholds.wmc}",
+                        description = "Class has WMC of ${result.valuesOf(
+                            clazz
+                        ).int(
+                            MetricMetadata.WEIGHTED_METHODS_PER_CLASS
+                        )}, far exceeding threshold of ${limitText("weightedMethodsPerClass")}",
                         location = Location(
                             `package` = findPackageName(result, clazz),
                             `class` = clazz.name,
@@ -205,8 +235,8 @@ class ViolationDetector(
                         ),
                         metric = MetricViolation(
                             name = "WMC",
-                            value = clazz.weightedMethodsPerClass.toDouble(),
-                            threshold = thresholds.wmc.toDouble()
+                            value = result.valuesOf(clazz).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble(),
+                            threshold = limitOf("weightedMethodsPerClass")
                         ),
                         impact = "God classes are hard to test, maintain, and understand. They violate Single Responsibility Principle.",
                         suggestion = "Consider splitting into multiple cohesive classes based on responsibility groups"
@@ -217,19 +247,17 @@ class ViolationDetector(
 
         // High complexity methods
         allMethods.forEach { (clazz, method) ->
-            if (method.cyclomaticComplexity > thresholds.cc) {
+            if (!isAcceptable("cyclomaticComplexity", (method.cyclomaticComplexity).toDouble())) {
                 violations.add(
                     Violation(
                         id = nextId("HIGH_CC"),
                         type = ViolationType.HIGH_COMPLEXITY_METHOD,
-                        severity = determineSeverity(
-                            method.cyclomaticComplexity.toDouble(),
-                            thresholds.cc.toDouble(),
-                            thresholds.cc * 2.0
-                        ),
+                        severity = severityOf("cyclomaticComplexity", method.cyclomaticComplexity.toDouble()),
                         category = ViolationCategory.COMPLEXITY,
                         title = "High complexity method: ${method.name}",
-                        description = "Method has cyclomatic complexity of ${method.cyclomaticComplexity}, exceeding threshold of ${thresholds.cc}",
+                        description = "Method has cyclomatic complexity of ${method.cyclomaticComplexity}, exceeding threshold of ${limitText(
+                            "cyclomaticComplexity"
+                        )}",
                         location = Location(
                             `package` = findPackageName(result, clazz),
                             `class` = clazz.name,
@@ -241,7 +269,7 @@ class ViolationDetector(
                         metric = MetricViolation(
                             name = "Cyclomatic Complexity",
                             value = method.cyclomaticComplexity.toDouble(),
-                            threshold = thresholds.cc.toDouble()
+                            threshold = limitOf("cyclomaticComplexity")
                         ),
                         impact = "High complexity methods are hard to test and understand, increasing bug risk",
                         suggestion = "Extract logic into smaller methods or use polymorphism to reduce branches"
@@ -262,19 +290,17 @@ class ViolationDetector(
 
         // Low cohesion classes
         allClasses.forEach { clazz ->
-            if (clazz.lackOfCohesionOfMethods4 > thresholds.lcom4) {
+            if (!isAcceptable("lcom4", (result.valuesOf(clazz).int(MetricMetadata.LCOM4)).toDouble())) {
                 violations.add(
                     Violation(
                         id = nextId("LOW_COHESION"),
                         type = ViolationType.LOW_COHESION_CLASS,
-                        severity = determineSeverity(
-                            clazz.lackOfCohesionOfMethods4.toDouble(),
-                            thresholds.lcom4.toDouble(),
-                            thresholds.lcom4 * 3.0
-                        ),
+                        severity = severityOf("lcom4", result.valuesOf(clazz).int(MetricMetadata.LCOM4).toDouble()),
                         category = ViolationCategory.COHESION,
                         title = "Low cohesion class: ${clazz.name}",
-                        description = "Class has LCOM4 of ${clazz.lackOfCohesionOfMethods4}, exceeding threshold of ${thresholds.lcom4}",
+                        description = "Class has LCOM4 of ${result.valuesOf(
+                            clazz
+                        ).int(MetricMetadata.LCOM4)}, exceeding threshold of ${limitText("lcom4")}",
                         location = Location(
                             `package` = findPackageName(result, clazz),
                             `class` = clazz.name,
@@ -282,8 +308,8 @@ class ViolationDetector(
                         ),
                         metric = MetricViolation(
                             name = "LCOM4",
-                            value = clazz.lackOfCohesionOfMethods4.toDouble(),
-                            threshold = thresholds.lcom4.toDouble()
+                            value = result.valuesOf(clazz).int(MetricMetadata.LCOM4).toDouble(),
+                            threshold = limitOf("lcom4")
                         ),
                         impact = "Low cohesion indicates the class has unrelated responsibilities that should be separated",
                         suggestion = "Split the class into multiple cohesive classes, each with a single responsibility"
@@ -328,14 +354,6 @@ class ViolationDetector(
         return result.packages.find { it.classes.contains(clazz) }?.name ?: "unknown"
     }
 
-    private fun determineSeverity(value: Double, threshold: Double, criticalThreshold: Double): Severity {
-        return when {
-            value >= criticalThreshold -> Severity.HIGH
-            value >= threshold * 1.5 -> Severity.MEDIUM
-            else -> Severity.LOW
-        }
-    }
-
     private fun severityOrder(severity: Severity): Int = when (severity) {
         Severity.CRITICAL -> 0
         Severity.HIGH -> 1
@@ -352,16 +370,3 @@ class ViolationDetector(
         private const val TOP_CRITICAL_COUNT = 10
     }
 }
-
-/**
- * Violation detection thresholds.
- */
-data class ViolationThresholds(
-    val wmc: Int = 50,
-    val cc: Int = 10,
-    val instability: Double = 0.8,
-    val cbo: Int = 10,
-    val lcom4: Int = 2,
-    val cohesionMin: Double = 1.5,
-    val cohesionMax: Double = 4.0
-)

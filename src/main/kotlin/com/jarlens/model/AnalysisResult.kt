@@ -1,26 +1,36 @@
 package com.jarlens.model
 
+import com.jarlens.model.dsm.DsmClusters
+import com.jarlens.model.dsm.DsmLayers
+import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.llm.ViolationCatalog
+import com.jarlens.model.thresholds.ThresholdConfig
+
 sealed class AnalysisResult {
     data class Success(
         val packages: List<Package>,
-        val packageDependencies: List<PackageDependency>,
         val cycles: List<List<String>>, // Each cycle is list of package names (package-level cycles)
         val classCycles: List<List<String>>, // Each cycle is list of class names (class-level cycles)
-        val packageMetrics: Map<String, PackageLevelMetrics>, // Package name -> corrected metrics
+        val graph: CodeGraph, // The code graph: every class and package relation the reports show
+        val dsmLayers: DsmLayers, // The packages in layers and tangles (layered DSM)
+        val dsmClusters: DsmClusters, // The packages in modules by common prefix (clustered DSM)
+        val packageCycleCounts: Map<String, Int>, // Package name -> number of package cycles it belongs to
+        val classCycleCounts: Map<String, Int>, // Class name -> number of class cycles it belongs to
+        // Class name -> the values of its methods, in the order of Class.methods
+        val methodValues: Map<String, List<MetricValues>>,
+        val classValues: Map<String, MetricValues>, // Class name -> the values of its class metrics
+        val packageValues: Map<String, MetricValues>, // Package name -> the values of its package metrics
+        val jarValues: MetricValues, // The values of the JAR metrics
+        val thresholds: ThresholdConfig, // The thresholds the reports judge the values with
+        val violations: ViolationCatalog, // What the thresholds find wrong: the findings of the Judgment
         val warnings: List<String> = emptyList()
-    ) : AnalysisResult()
+    ) : AnalysisResult() {
+        /** The class metrics of [cls], from the Metrics stage. */
+        fun valuesOf(cls: Class): MetricValues = classValues.getValue(cls.name)
+
+        /** The package metrics of [pkg], from the Metrics stage. */
+        fun valuesOf(pkg: Package): MetricValues = packageValues.getValue(pkg.name)
+    }
 
     data class Failure(val error: String) : AnalysisResult()
 }
-
-data class PackageLevelMetrics(
-    val afferentCoupling: Int, // Number of inter-package class dependencies coming into this package
-    val efferentCoupling: Int, // Number of inter-package class dependencies going out of this package
-    val instability: Double, // I = Ce / (Ca + Ce)
-    val internalDependencies: Int, // Number of dependency relationships within the package (intra-package)
-    val relationalCohesion: Double, // H = (R + 1) / N where R = internal dependencies, N = number of classes
-    val abstractness: Double, // A = (Abstract Classes + Interfaces) / Total Classes
-    val distance: Double, // D = |A + I - 1| - Distance from Main Sequence
-    // Share of data classes (data class, record or Accessor Ratio >= 0.5); NaN for an empty package
-    val dataClassShare: Double = Double.NaN
-)

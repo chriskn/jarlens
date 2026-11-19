@@ -47,10 +47,10 @@ private fun use(owner: String, fields: List<FieldRef> = emptyList(), calls: List
         name = "use",
         descriptor = "()V",
         dependencies = emptySet(),
-        fieldAccesses = fields.toSet(),
-        methodCalls = calls.map { (callee, signature) ->
+        accesses = fields.toSet(),
+        invokes = calls.map { (callee, signature) ->
             val calleeClass = if (callee.contains('/')) callee else P + callee
-            MethodCallRecord(P + owner, "use()V", calleeClass, signature, DependencyType.DEPENDENCY)
+            Invocation(P + owner, "use()V", calleeClass, signature, DependencyType.DEPENDENCY)
         }
     )
 

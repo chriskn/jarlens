@@ -1,12 +1,17 @@
 package com.jarlens.model
 
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.atfd
+import com.jarlens.testdata.atfdClasses
+import com.jarlens.testdata.atfdClassesResolved
+import com.jarlens.testdata.atfdResolved
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 private fun method(name: String, vararg fields: FieldRef) =
     Method(name = name, descriptor = "()V", foreignDataAccesses = fields.toSet())
 
-private fun classOf(vararg methods: Method) = Class(
+private fun classOf(vararg methods: Method) = aClass(
     name = "com.example.Foo",
     methods = methods.toList(),
     incomingDependencies = emptySet(),

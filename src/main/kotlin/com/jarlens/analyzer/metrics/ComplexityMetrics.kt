@@ -1,0 +1,59 @@
+package com.jarlens.analyzer.metrics
+
+import com.jarlens.model.Method
+import com.jarlens.model.MetricMetadata.AVG_CLASS_WMC
+import com.jarlens.model.MetricMetadata.AVG_METHOD_COMPLEXITY
+import com.jarlens.model.MetricMetadata.CYCLOMATIC_COMPLEXITY
+import com.jarlens.model.MetricMetadata.JAR_AVG_METHOD_CC
+import com.jarlens.model.MetricMetadata.JAR_AVG_WMC
+import com.jarlens.model.MetricMetadata.JAR_MAX_METHOD_CC
+import com.jarlens.model.MetricMetadata.JAR_MAX_WMC
+import com.jarlens.model.MetricMetadata.LOOP_COUNT
+import com.jarlens.model.MetricMetadata.MAX_CLASS_WMC
+import com.jarlens.model.MetricMetadata.MAX_LOCALS
+import com.jarlens.model.MetricMetadata.MAX_LOCALS_CLASS
+import com.jarlens.model.MetricMetadata.MAX_LOOP_NESTING_DEPTH
+import com.jarlens.model.MetricMetadata.MAX_METHOD_CC_PKG
+import com.jarlens.model.MetricMetadata.MAX_METHOD_COMPLEXITY
+import com.jarlens.model.MetricMetadata.MAX_STACK
+import com.jarlens.model.MetricMetadata.MAX_STACK_CLASS
+import com.jarlens.model.MetricMetadata.SWITCH_CASE_COUNT
+import com.jarlens.model.MetricMetadata.WEIGHTED_METHODS_PER_CLASS
+import com.jarlens.model.MetricValues
+
+/** COMPLEXITY: cyclomatic complexity, loops, stack and locals, and their class, package and JAR aggregates. */
+internal object ComplexityMetrics {
+    fun method(method: Method, out: MetricValues.Builder) {
+        out[CYCLOMATIC_COMPLEXITY] = method.cyclomaticComplexity
+        out[LOOP_COUNT] = method.loopCount
+        out[MAX_LOOP_NESTING_DEPTH] = method.maxLoopNestingDepth
+        out[MAX_STACK] = method.maxStack
+        out[MAX_LOCALS] = method.maxLocals
+        out[SWITCH_CASE_COUNT] = method.switchCaseCount
+    }
+
+    fun cls(input: ClassInput, out: MetricValues.Builder) {
+        val complexities = input.methods.map { it.int(CYCLOMATIC_COMPLEXITY) }
+        out[WEIGHTED_METHODS_PER_CLASS] = complexities.sum()
+        out[AVG_METHOD_COMPLEXITY] = average(complexities)
+        out[MAX_METHOD_COMPLEXITY] = complexities.maxOrNull() ?: 0
+        out[MAX_STACK_CLASS] = input.methods.maxOfOrNull { it.int(MAX_STACK) } ?: 0
+        out[MAX_LOCALS_CLASS] = input.methods.maxOfOrNull { it.int(MAX_LOCALS) } ?: 0
+    }
+
+    fun pkg(input: PackageInput, out: MetricValues.Builder) {
+        val wmcs = input.classes.map { it.int(WEIGHTED_METHODS_PER_CLASS) }
+        out[AVG_CLASS_WMC] = average(wmcs)
+        out[MAX_CLASS_WMC] = wmcs.maxOrNull() ?: 0
+        out[MAX_METHOD_CC_PKG] = input.methods.maxOfOrNull { it.int(CYCLOMATIC_COMPLEXITY) } ?: 0
+    }
+
+    fun jar(input: JarInput, out: MetricValues.Builder) {
+        val wmcs = input.classes.map { it.int(WEIGHTED_METHODS_PER_CLASS) }
+        val complexities = input.methods.map { it.int(CYCLOMATIC_COMPLEXITY) }
+        out[JAR_AVG_WMC] = average(wmcs)
+        out[JAR_MAX_WMC] = wmcs.maxOrNull() ?: 0
+        out[JAR_AVG_METHOD_CC] = average(complexities)
+        out[JAR_MAX_METHOD_CC] = complexities.maxOrNull() ?: 0
+    }
+}

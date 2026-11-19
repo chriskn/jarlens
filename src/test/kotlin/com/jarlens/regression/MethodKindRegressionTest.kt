@@ -8,6 +8,13 @@ import com.jarlens.model.MethodKind.FACTORY
 import com.jarlens.model.MethodKind.GETTER
 import com.jarlens.model.MethodKind.OTHER
 import com.jarlens.model.MethodKind.SETTER
+import com.jarlens.testdata.accessorRatio
+import com.jarlens.testdata.constructorCount
+import com.jarlens.testdata.delegateCount
+import com.jarlens.testdata.delegationRatio
+import com.jarlens.testdata.factoryCount
+import com.jarlens.testdata.getterCount
+import com.jarlens.testdata.setterCount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

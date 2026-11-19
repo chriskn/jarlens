@@ -7,7 +7,9 @@ import com.jarlens.export.HtmlReportGenerator
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
+import com.jarlens.export.reportHtml
 import com.jarlens.model.AnalysisResult
+import com.jarlens.testdata.accessorRatio
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -151,7 +153,7 @@ class ClassKindRegressionTest : FunSpec({
         }
 
         test("both HTML reports show the kind in the class table") {
-            HtmlReportGenerator().generateHtml(result) shouldContain ">FileFacade</td>"
+            HtmlReportGenerator().reportHtml(result) shouldContain ">FileFacade</td>"
 
             val dir = Files.createTempDirectory("kinds-server").toFile().apply { deleteOnExit() }
             MultiFileReportGenerator().generate(result, dir.path)

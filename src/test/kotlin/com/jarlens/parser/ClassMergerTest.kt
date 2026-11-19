@@ -280,8 +280,8 @@ class ClassMergerTest : FunSpec({
                     name = "method1",
                     descriptor = "()V",
                     dependencies = emptySet(),
-                    methodCalls = listOf(
-                        MethodCallRecord(
+                    invokes = listOf(
+                        Invocation(
                             fromClass = "com/example/A\$B",
                             fromMethod = "method1()V",
                             toClass = "com/example/X\$Y",
@@ -319,7 +319,7 @@ class ClassMergerTest : FunSpec({
         val result = ClassMerger.mergeNestedClasses(listOf(parentA, nestedB, classX, nestedY))
 
         val merged = result.first { it.name == "com/example/A" }
-        val methodCall = merged.methods.first().methodCalls.first()
+        val methodCall = merged.methods.first().invokes.first()
 
         // fromClass: A$B -> A, toClass: X$Y -> X
         methodCall.fromClass shouldBe "com/example/A"

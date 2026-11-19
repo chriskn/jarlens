@@ -1,18 +1,23 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
 import com.jarlens.model.ClassKind
-import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
-import com.jarlens.model.Field
 import com.jarlens.model.JarSummary
-import com.jarlens.model.Method
 import com.jarlens.model.Package
 import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
 import com.jarlens.model.llm.Severity
 import com.jarlens.model.llm.ViolationType
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aDependency
+import com.jarlens.testdata.aField
+import com.jarlens.testdata.aJarSummary
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageLevelMetrics
+import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.detectAll
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -25,7 +30,7 @@ class ViolationDetectorTest : FunSpec({
 
     // Helper function to create simple test data
     fun createSimpleJarSummary(): JarSummary =
-        JarSummary(
+        aJarSummary(
             jarName = "test.jar",
             analysisDate = LocalDateTime.now(),
             packages = 0, classes = 0, abstractClasses = 0, interfaces = 0, enums = 0,
@@ -44,7 +49,7 @@ class ViolationDetectorTest : FunSpec({
         cycles: List<List<String>> = emptyList(),
         packageMetrics: Map<String, PackageLevelMetrics> = emptyMap()
     ): AnalysisResult.Success =
-        AnalysisResult.Success(
+        anAnalysisResult(
             packages = packages,
             cycles = cycles,
             classCycles = emptyList(),
@@ -87,8 +92,8 @@ class ViolationDetectorTest : FunSpec({
         }
 
         test("unstable package over threshold creates MEDIUM violation") {
-            val pkg = Package("com.example", emptyList())
-            val metrics = PackageLevelMetrics(
+            val pkg = aPackage("com.example", emptyList())
+            val metrics = aPackageLevelMetrics(
                 afferentCoupling = 1,
                 efferentCoupling = 9,
                 instability = 0.9, // > 0.8 threshold
@@ -114,16 +119,16 @@ class ViolationDetectorTest : FunSpec({
         test("high CBO class creates violation") {
             // Create class with high coupling (CBO > 10)
             val deps = (1..15).map { i ->
-                Dependency("com.example.Class", "com.example.Dep$i", DependencyType.DEPENDENCY)
+                aDependency("com.example.Class", "com.example.Dep$i", DependencyType.DEPENDENCY)
             }.toSet()
 
-            val clazz = Class(
+            val clazz = aClass(
                 name = "com.example.Class",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
                 outgoingDependencies = deps
             )
-            val pkg = Package("com.example", listOf(clazz))
+            val pkg = aPackage("com.example", listOf(clazz))
             val result = createAnalysisResult(packages = listOf(pkg))
             val summary = createSimpleJarSummary()
 
@@ -137,20 +142,20 @@ class ViolationDetectorTest : FunSpec({
         test("god class with high WMC creates violation") {
             // Create class with methods that sum to high WMC
             val methods = (1..5).map { i ->
-                Method(
+                aMethod(
                     name = "method$i",
                     descriptor = "()V",
                     cyclomaticComplexity = 15 // Total WMC = 75 > 50 threshold
                 )
             }
 
-            val clazz = Class(
+            val clazz = aClass(
                 name = "com.example.GodClass",
                 methods = methods,
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
-            val pkg = Package("com.example", listOf(clazz))
+            val pkg = aPackage("com.example", listOf(clazz))
             val result = createAnalysisResult(packages = listOf(pkg))
             val summary = createSimpleJarSummary()
 
@@ -160,8 +165,8 @@ class ViolationDetectorTest : FunSpec({
         }
 
         test("class and method violations show the class kind; package violations have none") {
-            val methods = (1..5).map { i -> Method(name = "method$i", descriptor = "()V", cyclomaticComplexity = 15) }
-            val facade = Class(
+            val methods = (1..5).map { i -> aMethod(name = "method$i", descriptor = "()V", cyclomaticComplexity = 15) }
+            val facade = aClass(
                 name = "com.example.RoutingKt",
                 methods = methods,
                 incomingDependencies = emptySet(),
@@ -169,7 +174,7 @@ class ViolationDetectorTest : FunSpec({
                 kind = ClassKind.FILE_FACADE
             )
             val result = createAnalysisResult(
-                packages = listOf(Package("com.example", listOf(facade))),
+                packages = listOf(aPackage("com.example", listOf(facade))),
                 cycles = listOf(listOf("com.a", "com.b", "com.a"))
             )
 
@@ -183,18 +188,18 @@ class ViolationDetectorTest : FunSpec({
 
         test("method violations carry the method descriptor; class and package violations have none (bug 4)") {
             val overloads = listOf(
-                Method(name = "m", descriptor = "(I)V", cyclomaticComplexity = 30),
-                Method(name = "m", descriptor = "(Ljava/lang/String;)V", cyclomaticComplexity = 30),
-                Method(name = "m", descriptor = "()V", cyclomaticComplexity = 1)
+                aMethod(name = "m", descriptor = "(I)V", cyclomaticComplexity = 30),
+                aMethod(name = "m", descriptor = "(Ljava/lang/String;)V", cyclomaticComplexity = 30),
+                aMethod(name = "m", descriptor = "()V", cyclomaticComplexity = 1)
             )
-            val clazz = Class(
+            val clazz = aClass(
                 name = "com.example.Overloads",
                 methods = overloads,
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
             val result = createAnalysisResult(
-                packages = listOf(Package("com.example", listOf(clazz))),
+                packages = listOf(aPackage("com.example", listOf(clazz))),
                 cycles = listOf(listOf("com.a", "com.b", "com.a"))
             )
 
@@ -209,27 +214,27 @@ class ViolationDetectorTest : FunSpec({
 
         test("method violations name the declaring class of a merged method; others have none (bug 4)") {
             val runs = listOf(
-                Method(
+                aMethod(
                     name = "run",
                     descriptor = "()V",
                     cyclomaticComplexity = 30,
                     declaringClass = "com.example.Host$1"
                 ),
-                Method(
+                aMethod(
                     name = "run",
                     descriptor = "()V",
                     cyclomaticComplexity = 30,
                     declaringClass = "com.example.Host$2"
                 )
             )
-            val clazz = Class(
+            val clazz = aClass(
                 name = "com.example.Host",
                 methods = runs,
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
             val result = createAnalysisResult(
-                packages = listOf(Package("com.example", listOf(clazz))),
+                packages = listOf(aPackage("com.example", listOf(clazz))),
                 cycles = listOf(listOf("com.a", "com.b", "com.a"))
             )
 
@@ -243,19 +248,19 @@ class ViolationDetectorTest : FunSpec({
         }
 
         test("high complexity method creates violation") {
-            val method = Method(
+            val method = aMethod(
                 name = "complexMethod",
                 descriptor = "()V",
                 cyclomaticComplexity = 15 // > 10 threshold
             )
 
-            val clazz = Class(
+            val clazz = aClass(
                 name = "com.example.Class",
                 methods = listOf(method),
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
-            val pkg = Package("com.example", listOf(clazz))
+            val pkg = aPackage("com.example", listOf(clazz))
             val result = createAnalysisResult(packages = listOf(pkg))
             val summary = createSimpleJarSummary()
 
@@ -269,21 +274,21 @@ class ViolationDetectorTest : FunSpec({
         test("low cohesion class with high LCOM4 creates violation") {
             // Create class with fields but disconnected methods (high LCOM4)
             val fields = (1..4).map { i ->
-                Field(
+                aField(
                     name = "field$i",
                     descriptor = "Ljava/lang/String;",
                     visibility = Visibility.PRIVATE
                 )
             }
 
-            val clazz = Class(
+            val clazz = aClass(
                 name = "com.example.UncohesiveClass",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet(),
                 fields = fields
             )
-            val pkg = Package("com.example", listOf(clazz))
+            val pkg = aPackage("com.example", listOf(clazz))
             val result = createAnalysisResult(packages = listOf(pkg))
             val summary = createSimpleJarSummary()
 
@@ -313,15 +318,15 @@ class ViolationDetectorTest : FunSpec({
         test("multiple violations sorted correctly") {
             val cycle = listOf("com.example.a", "com.example.b")
             val methods = (1..10).map { i ->
-                Method("method$i", "()V", cyclomaticComplexity = 10)
+                aMethod("method$i", "()V", cyclomaticComplexity = 10)
             }
-            val godClass = Class(
+            val godClass = aClass(
                 name = "com.example.GodClass",
                 methods = methods,
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
-            val pkg = Package("com.example", listOf(godClass))
+            val pkg = aPackage("com.example", listOf(godClass))
 
             val result = createAnalysisResult(
                 packages = listOf(pkg),
@@ -338,13 +343,13 @@ class ViolationDetectorTest : FunSpec({
 
         test("violations grouped by category") {
             val cycle = listOf("com.example.a", "com.example.b")
-            val godClass = Class(
+            val godClass = aClass(
                 name = "com.example.God",
-                methods = (1..10).map { Method("m$it", "()V", cyclomaticComplexity = 10) },
+                methods = (1..10).map { aMethod("m$it", "()V", cyclomaticComplexity = 10) },
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
-            val pkg = Package("com.example", listOf(godClass))
+            val pkg = aPackage("com.example", listOf(godClass))
             val result = createAnalysisResult(packages = listOf(pkg), cycles = listOf(cycle))
             val summary = createSimpleJarSummary()
 

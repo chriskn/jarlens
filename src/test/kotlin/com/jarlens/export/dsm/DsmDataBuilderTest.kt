@@ -6,6 +6,11 @@ import com.jarlens.model.DependencyType
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
 import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aCodeGraph
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.overriddenBy
+import com.jarlens.testdata.packageMetricsOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -18,7 +23,7 @@ class DsmDataBuilderTest : FunSpec({
     // Test helper functions
     fun createPackage(name: String, classCount: Int): Package {
         val classes = (1..classCount).map { i ->
-            Class(
+            aClass(
                 name = "$name.Class$i",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -39,7 +44,7 @@ class DsmDataBuilderTest : FunSpec({
         name: String,
         outgoingDeps: Set<Dependency> = emptySet()
     ): Class {
-        return Class(
+        return aClass(
             name = name,
             methods = emptyList(),
             incomingDependencies = emptySet(),
@@ -80,6 +85,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB),
                 packageDeps = deps,
+                graph = aCodeGraph(listOf(pkgA, pkgB), deps),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.example.a", "com.example.b")
             )
@@ -118,6 +124,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB, pkgC),
                 packageDeps = deps,
+                graph = aCodeGraph(listOf(pkgA, pkgB, pkgC), deps),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.a", "com.b", "com.c")
             )
@@ -145,6 +152,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = emptyList(),
                 packageDeps = emptyList(),
+                graph = aCodeGraph(emptyList(), emptyList()),
                 packageMetrics = emptyMap(),
                 ordering = emptyList()
             )
@@ -159,6 +167,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkg),
                 packageDeps = emptyList(),
+                graph = aCodeGraph(listOf(pkg), emptyList()),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.single")
             )
@@ -187,6 +196,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB),
                 packageDeps = deps,
+                graph = aCodeGraph(listOf(pkgA, pkgB), deps),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.a", "com.b"),
                 cycleDeps = cycleDeps
@@ -221,6 +231,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB, pkgC),
                 packageDeps = deps,
+                graph = aCodeGraph(listOf(pkgA, pkgB, pkgC), deps),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.a", "com.b", "com.c"),
                 cycleDeps = cycleDeps
@@ -245,6 +256,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB),
                 packageDeps = deps,
+                graph = aCodeGraph(listOf(pkgA, pkgB), deps),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.a", "com.b"),
                 cycleDeps = emptySet() // No cycles
@@ -276,6 +288,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB),
                 packageDeps = deps,
+                graph = aCodeGraph(listOf(pkgA, pkgB), deps),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.a", "com.b")
             )
@@ -299,6 +312,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB),
                 packageDeps = emptyList(),
+                graph = aCodeGraph(listOf(pkgA, pkgB), emptyList()),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.a", "com.b")
             )
@@ -320,6 +334,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkgA, pkgB, pkgC),
                 packageDeps = emptyList(),
+                graph = aCodeGraph(listOf(pkgA, pkgB, pkgC), emptyList()),
                 packageMetrics = emptyMap(),
                 ordering = customOrdering
             )
@@ -346,7 +361,8 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkg),
                 packageDeps = emptyList(),
-                packageMetrics = metrics,
+                graph = aCodeGraph(listOf(pkg), emptyList()),
+                packageMetrics = metrics.mapValues { (name, m) -> packageMetricsOf(aPackage(name)).overriddenBy(m) },
                 ordering = listOf("com.test")
             )
 
@@ -365,6 +381,7 @@ class DsmDataBuilderTest : FunSpec({
             val dsm = builder.buildPackageDsm(
                 packages = listOf(pkg),
                 packageDeps = emptyList(),
+                graph = aCodeGraph(listOf(pkg), emptyList()),
                 packageMetrics = emptyMap(),
                 ordering = listOf("com.test")
             )

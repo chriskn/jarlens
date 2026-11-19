@@ -1,10 +1,10 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.Class
 import com.jarlens.model.DependencyType
 import com.jarlens.model.Method
 import com.jarlens.model.Package
-import com.jarlens.parser.MethodCallRecord
+import com.jarlens.parser.Invocation
+import com.jarlens.testdata.aClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -16,7 +16,7 @@ class ClassAnalyzerUnitTest : FunSpec({
             val method1 = Method("method1", "()V", emptySet(), emptySet())
             val method2 = Method("method2", "()V", emptySet(), emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = listOf(method1, method2),
                 incomingDependencies = emptySet(),
@@ -25,8 +25,8 @@ class ClassAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1))
 
-            val methodCalls = listOf(
-                MethodCallRecord(
+            val invokes = listOf(
+                Invocation(
                     fromClass = "com/example/ClassA",
                     fromMethod = "method1()V",
                     toClass = "com/example/ClassA",
@@ -35,7 +35,7 @@ class ClassAnalyzerUnitTest : FunSpec({
                 )
             )
 
-            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), methodCalls)
+            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), invokes)
 
             val enrichedClass = enriched.first().classes.first()
             val enrichedMethod1 = enrichedClass.methods.find { it.name == "method1" }!!
@@ -53,7 +53,7 @@ class ClassAnalyzerUnitTest : FunSpec({
         test("filters out calls to external methods not in JAR") {
             val method1 = Method("method1", "()V", emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = listOf(method1),
                 incomingDependencies = emptySet(),
@@ -62,9 +62,9 @@ class ClassAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1))
 
-            val methodCalls = listOf(
+            val invokes = listOf(
                 // Call to external method (not in the package list)
-                MethodCallRecord(
+                Invocation(
                     fromClass = "com/example/ClassA",
                     fromMethod = "method1()V",
                     toClass = "java/lang/String",
@@ -73,7 +73,7 @@ class ClassAnalyzerUnitTest : FunSpec({
                 )
             )
 
-            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), methodCalls)
+            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), invokes)
 
             val enrichedClass = enriched.first().classes.first()
             val enrichedMethod1 = enrichedClass.methods.first()
@@ -85,7 +85,7 @@ class ClassAnalyzerUnitTest : FunSpec({
         test("filters out self-calls (method calling itself)") {
             val method1 = Method("recursive", "()V", emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = listOf(method1),
                 incomingDependencies = emptySet(),
@@ -94,9 +94,9 @@ class ClassAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1))
 
-            val methodCalls = listOf(
+            val invokes = listOf(
                 // Self-call (recursive)
-                MethodCallRecord(
+                Invocation(
                     fromClass = "com/example/ClassA",
                     fromMethod = "recursive()V",
                     toClass = "com/example/ClassA",
@@ -105,7 +105,7 @@ class ClassAnalyzerUnitTest : FunSpec({
                 )
             )
 
-            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), methodCalls)
+            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), invokes)
 
             val enrichedClass = enriched.first().classes.first()
             val enrichedMethod1 = enrichedClass.methods.first()
@@ -118,7 +118,7 @@ class ClassAnalyzerUnitTest : FunSpec({
         test("handles methods with no calls") {
             val method1 = Method("isolated", "()V", emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = listOf(method1),
                 incomingDependencies = emptySet(),
@@ -140,14 +140,14 @@ class ClassAnalyzerUnitTest : FunSpec({
             val method1 = Method("caller", "()V", emptySet())
             val method2 = Method("callee", "()V", emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = listOf(method1),
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
 
-            val class2 = Class(
+            val class2 = aClass(
                 name = "com.example.ClassB",
                 methods = listOf(method2),
                 incomingDependencies = emptySet(),
@@ -156,8 +156,8 @@ class ClassAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1, class2))
 
-            val methodCalls = listOf(
-                MethodCallRecord(
+            val invokes = listOf(
+                Invocation(
                     fromClass = "com/example/ClassA",
                     fromMethod = "caller()V",
                     toClass = "com/example/ClassB",
@@ -166,7 +166,7 @@ class ClassAnalyzerUnitTest : FunSpec({
                 )
             )
 
-            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), methodCalls)
+            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), invokes)
 
             val enrichedClassA = enriched.first().classes.find { it.name == "com.example.ClassA" }!!
             val enrichedClassB = enriched.first().classes.find { it.name == "com.example.ClassB" }!!
@@ -186,14 +186,14 @@ class ClassAnalyzerUnitTest : FunSpec({
             val method1 = Method("method1", "()V", emptySet())
             val method2 = Method("method2", "()V", emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.pkg1.ClassA",
                 methods = listOf(method1),
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
 
-            val class2 = Class(
+            val class2 = aClass(
                 name = "com.pkg2.ClassB",
                 methods = listOf(method2),
                 incomingDependencies = emptySet(),
@@ -203,8 +203,8 @@ class ClassAnalyzerUnitTest : FunSpec({
             val pkg1 = Package("com.pkg1", listOf(class1))
             val pkg2 = Package("com.pkg2", listOf(class2))
 
-            val methodCalls = listOf(
-                MethodCallRecord(
+            val invokes = listOf(
+                Invocation(
                     fromClass = "com/pkg1/ClassA",
                     fromMethod = "method1()V",
                     toClass = "com/pkg2/ClassB",
@@ -213,7 +213,7 @@ class ClassAnalyzerUnitTest : FunSpec({
                 )
             )
 
-            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg1, pkg2), methodCalls)
+            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg1, pkg2), invokes)
 
             enriched.size shouldBe 2
             val enrichedPkg1 = enriched.find { it.name == "com.pkg1" }!!
@@ -229,7 +229,7 @@ class ClassAnalyzerUnitTest : FunSpec({
         test("preserves method descriptor format") {
             val method1 = Method("complexMethod", "(Ljava/lang/String;I)Z", emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = listOf(method1),
                 incomingDependencies = emptySet(),
@@ -248,14 +248,14 @@ class ClassAnalyzerUnitTest : FunSpec({
             val method1 = Method("caller", "()V", emptySet())
             val method2 = Method("callee", "()V", emptySet())
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = listOf(method1),
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
 
-            val class2 = Class(
+            val class2 = aClass(
                 name = "com.example.ClassB",
                 methods = listOf(method2),
                 incomingDependencies = emptySet(),
@@ -264,8 +264,8 @@ class ClassAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1, class2))
 
-            val methodCalls = listOf(
-                MethodCallRecord(
+            val invokes = listOf(
+                Invocation(
                     fromClass = "com/example/ClassA",
                     fromMethod = "caller()V",
                     toClass = "com/example/ClassB",
@@ -274,7 +274,7 @@ class ClassAnalyzerUnitTest : FunSpec({
                 )
             )
 
-            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), methodCalls)
+            val enriched = analyzer.enrichWithMethodCalls(listOf(pkg), invokes)
 
             val enrichedClass = enriched.first().classes.find { it.name == "com.example.ClassA" }!!
             val callerMethod = enrichedClass.methods.find { it.name == "caller" }!!

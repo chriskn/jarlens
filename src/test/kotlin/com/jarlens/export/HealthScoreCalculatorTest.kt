@@ -1,11 +1,14 @@
 package com.jarlens.export
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
 import com.jarlens.model.JarSummary
-import com.jarlens.model.Method
-import com.jarlens.model.Package
-import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aJarSummary
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageLevelMetrics
+import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.withPackageMetrics
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
@@ -19,7 +22,7 @@ class HealthScoreCalculatorTest : FunSpec({
         avgInstability: Double = 0.5,
         avgCBO: Double = 5.0,
         cycles: Int = 0
-    ): JarSummary = JarSummary(
+    ): JarSummary = aJarSummary(
         jarName = "test.jar",
         analysisDate = LocalDateTime.now(),
         packages = 1,
@@ -62,7 +65,7 @@ class HealthScoreCalculatorTest : FunSpec({
         avgWMC: Double = 20.0,
         avgMethodCC: Double = 3.0,
         maxWMC: Int = 30
-    ): JarSummary = JarSummary(
+    ): JarSummary = aJarSummary(
         jarName = "test.jar",
         analysisDate = LocalDateTime.now(),
         packages = 1,
@@ -104,7 +107,7 @@ class HealthScoreCalculatorTest : FunSpec({
     fun createJarSummaryWithCohesion(
         avgLCOM4: Double = 1.5,
         avgPackageCohesion: Double = 2.5
-    ): JarSummary = JarSummary(
+    ): JarSummary = aJarSummary(
         jarName = "test.jar",
         analysisDate = LocalDateTime.now(),
         packages = 1,
@@ -145,7 +148,7 @@ class HealthScoreCalculatorTest : FunSpec({
     // Helper to create JarSummary with specific design quality metrics
     fun createJarSummaryWithDesign(
         packageTanglePercent: Double = 0.0
-    ): JarSummary = JarSummary(
+    ): JarSummary = aJarSummary(
         jarName = "test.jar",
         analysisDate = LocalDateTime.now(),
         packages = 1,
@@ -195,7 +198,7 @@ class HealthScoreCalculatorTest : FunSpec({
         avgLCOM4: Double,
         avgPackageCohesion: Double,
         packageTanglePercent: Double
-    ): JarSummary = JarSummary(
+    ): JarSummary = aJarSummary(
         jarName = "test.jar",
         analysisDate = LocalDateTime.now(),
         packages = 1,
@@ -233,8 +236,8 @@ class HealthScoreCalculatorTest : FunSpec({
         publicClassesPercent = 100.0
     )
 
-    fun createSimpleAnalysisResult(): AnalysisResult.Success = AnalysisResult.Success(
-        packages = listOf(Package("com.example", emptyList())),
+    fun createSimpleAnalysisResult(): AnalysisResult.Success = anAnalysisResult(
+        packages = listOf(aPackage("com.example", emptyList())),
         cycles = emptyList(),
         classCycles = emptyList(),
         packageDependencies = emptyList(),
@@ -604,9 +607,9 @@ class HealthScoreCalculatorTest : FunSpec({
                 packageTanglePercent = 0.0
             )
             // Packages on the main sequence (D = 0)
-            val result = createSimpleAnalysisResult().copy(
-                packageMetrics = mapOf(
-                    "com.example" to PackageLevelMetrics(
+            val result = createSimpleAnalysisResult().withPackageMetrics(
+                mapOf(
+                    "com.example" to aPackageLevelMetrics(
                         afferentCoupling = 1,
                         efferentCoupling = 1,
                         instability = 0.5,
@@ -647,8 +650,8 @@ class HealthScoreCalculatorTest : FunSpec({
 
     context("Violation counting") {
         test("counts unstable packages correctly") {
-            val pkg = Package("com.example", emptyList())
-            val metrics = PackageLevelMetrics(
+            val pkg = aPackage("com.example", emptyList())
+            val metrics = aPackageLevelMetrics(
                 afferentCoupling = 1,
                 efferentCoupling = 9,
                 instability = 0.9, // > 0.8
@@ -657,7 +660,7 @@ class HealthScoreCalculatorTest : FunSpec({
                 abstractness = 0.0,
                 distance = 0.0
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -673,16 +676,16 @@ class HealthScoreCalculatorTest : FunSpec({
 
         test("counts god classes correctly") {
             val methods = (1..6).map { i ->
-                Method("method$i", "()V", cyclomaticComplexity = 10)
+                aMethod("method$i", "()V", cyclomaticComplexity = 10)
             }
-            val godClass = Class(
+            val godClass = aClass(
                 name = "com.example.GodClass",
                 methods = methods, // WMC = 60 > 50
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )
-            val pkg = Package("com.example", listOf(godClass))
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.example", listOf(godClass))
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -701,10 +704,10 @@ class HealthScoreCalculatorTest : FunSpec({
     context("violation totals (B17)") {
         test("each finding is counted once") {
             // One god class (WMC 60) whose six methods have CC 11 (> 10): 1 god class + 6 complex methods
-            val methods = (1..6).map { i -> Method("method$i", "()V", cyclomaticComplexity = 11) }
-            val godClass = Class("com.example.GodClass", methods, emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(godClass))),
+            val methods = (1..6).map { i -> aMethod("method$i", "()V", cyclomaticComplexity = 11) }
+            val godClass = aClass("com.example.GodClass", methods, emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(godClass))),
                 cycles = emptyList(),
                 classCycles = emptyList(),
                 packageDependencies = emptyList(),
@@ -724,13 +727,13 @@ class HealthScoreCalculatorTest : FunSpec({
     }
 
     context("health score uses real data (B16)") {
-        fun resultWithDistance(distance: Double) = AnalysisResult.Success(
+        fun resultWithDistance(distance: Double) = anAnalysisResult(
             packages = emptyList(),
             cycles = emptyList(),
             classCycles = emptyList(),
             packageDependencies = emptyList(),
             packageMetrics = mapOf(
-                "com.example" to PackageLevelMetrics(
+                "com.example" to aPackageLevelMetrics(
                     afferentCoupling = 1,
                     efferentCoupling = 1,
                     instability = 0.5,

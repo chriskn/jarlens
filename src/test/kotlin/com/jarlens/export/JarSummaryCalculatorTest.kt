@@ -6,6 +6,11 @@ import com.jarlens.model.Method
 import com.jarlens.model.Package
 import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageLevelMetrics
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeExactly
 import io.kotest.matchers.ints.shouldBeExactly
@@ -19,7 +24,7 @@ class JarSummaryCalculatorTest : FunSpec({
         cc: Int = 1,
         instructions: Int = 10,
         visibility: Visibility = Visibility.PUBLIC
-    ): Method = Method(
+    ): Method = aMethod(
         name = name,
         descriptor = "()V",
         cyclomaticComplexity = cc,
@@ -35,7 +40,7 @@ class JarSummaryCalculatorTest : FunSpec({
         isAbstract: Boolean = false,
         isInterface: Boolean = false,
         isEnum: Boolean = false
-    ): Class = Class(
+    ): Class = aClass(
         name = name,
         methods = methods,
         visibility = visibility,
@@ -49,7 +54,7 @@ class JarSummaryCalculatorTest : FunSpec({
     fun createPackage(
         name: String = "com.example",
         classes: List<Class> = emptyList()
-    ): Package = Package(
+    ): Package = aPackage(
         name = name,
         classes = classes
     )
@@ -58,7 +63,7 @@ class JarSummaryCalculatorTest : FunSpec({
         packages: List<Package> = emptyList(),
         cycles: List<List<String>> = emptyList(),
         packageMetrics: Map<String, PackageLevelMetrics> = emptyMap()
-    ): AnalysisResult.Success = AnalysisResult.Success(
+    ): AnalysisResult.Success = anAnalysisResult(
         packages = packages,
         cycles = cycles,
         classCycles = emptyList(),
@@ -113,8 +118,8 @@ class JarSummaryCalculatorTest : FunSpec({
         }
 
         test("empty packageMetrics - all package-level metrics zero") {
-            val pkg = createPackage()
-            val result = createAnalysisResult(packages = listOf(pkg), packageMetrics = emptyMap())
+            // Every package has package values since 18-04 step 4c, so "no package metrics" is a JAR without packages
+            val result = createAnalysisResult(packages = emptyList(), packageMetrics = emptyMap())
 
             val summary = JarSummaryCalculator.calculate(result, "test.jar")
 
@@ -131,7 +136,7 @@ class JarSummaryCalculatorTest : FunSpec({
 
     context("NaN instability filtering") {
         test("all NaN instability - avgInstability is 0.0") {
-            val metrics1 = PackageLevelMetrics(
+            val metrics1 = aPackageLevelMetrics(
                 afferentCoupling = 0,
                 efferentCoupling = 0,
                 instability = Double.NaN,
@@ -140,7 +145,7 @@ class JarSummaryCalculatorTest : FunSpec({
                 abstractness = 0.0,
                 distance = 0.0
             )
-            val metrics2 = PackageLevelMetrics(
+            val metrics2 = aPackageLevelMetrics(
                 afferentCoupling = 0,
                 efferentCoupling = 0,
                 instability = Double.NaN,
@@ -166,7 +171,7 @@ class JarSummaryCalculatorTest : FunSpec({
         }
 
         test("mixed NaN and valid - avgInstability excludes NaN") {
-            val metrics1 = PackageLevelMetrics(
+            val metrics1 = aPackageLevelMetrics(
                 afferentCoupling = 1,
                 efferentCoupling = 1,
                 instability = 0.5,
@@ -175,7 +180,7 @@ class JarSummaryCalculatorTest : FunSpec({
                 abstractness = 0.0,
                 distance = 0.0
             )
-            val metrics2 = PackageLevelMetrics(
+            val metrics2 = aPackageLevelMetrics(
                 afferentCoupling = 0,
                 efferentCoupling = 0,
                 instability = Double.NaN,
@@ -184,7 +189,7 @@ class JarSummaryCalculatorTest : FunSpec({
                 abstractness = 0.0,
                 distance = 0.0
             )
-            val metrics3 = PackageLevelMetrics(
+            val metrics3 = aPackageLevelMetrics(
                 afferentCoupling = 1,
                 efferentCoupling = 3,
                 instability = 0.75,
@@ -212,7 +217,7 @@ class JarSummaryCalculatorTest : FunSpec({
         }
 
         test("min/max instability excludes NaN") {
-            val metrics1 = PackageLevelMetrics(
+            val metrics1 = aPackageLevelMetrics(
                 afferentCoupling = 1,
                 efferentCoupling = 1,
                 instability = 0.3,
@@ -221,7 +226,7 @@ class JarSummaryCalculatorTest : FunSpec({
                 abstractness = 0.0,
                 distance = 0.0
             )
-            val metrics2 = PackageLevelMetrics(
+            val metrics2 = aPackageLevelMetrics(
                 afferentCoupling = 0,
                 efferentCoupling = 0,
                 instability = Double.NaN,
@@ -230,7 +235,7 @@ class JarSummaryCalculatorTest : FunSpec({
                 abstractness = 0.0,
                 distance = 0.0
             )
-            val metrics3 = PackageLevelMetrics(
+            val metrics3 = aPackageLevelMetrics(
                 afferentCoupling = 1,
                 efferentCoupling = 9,
                 instability = 0.9,

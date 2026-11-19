@@ -1,5 +1,11 @@
 package com.jarlens.model
 
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.afferentCoupling
+import com.jarlens.testdata.efferentCoupling
+import com.jarlens.testdata.instability
+import com.jarlens.testdata.nonPrivateClassCount
+import com.jarlens.testdata.publicClassCount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeNaN
 import io.kotest.matchers.shouldBe
@@ -21,7 +27,7 @@ class PackageTest : FunSpec({
         val pkg = Package(
             name = "com.example.isolated",
             classes = listOf(
-                Class(
+                aClass(
                     name = "com.example.isolated.Utility",
                     methods = emptyList(),
                     incomingDependencies = emptySet(),
@@ -37,7 +43,7 @@ class PackageTest : FunSpec({
         val pkg = Package(
             name = "com.example.unstable",
             classes = listOf(
-                Class(
+                aClass(
                     name = "com.example.unstable.Consumer",
                     methods = emptyList(),
                     incomingDependencies = emptySet(),
@@ -57,7 +63,7 @@ class PackageTest : FunSpec({
         val pkg = Package(
             name = "com.example.stable",
             classes = listOf(
-                Class(
+                aClass(
                     name = "com.example.stable.Foundation",
                     methods = emptyList(),
                     incomingDependencies = setOf(
@@ -77,7 +83,7 @@ class PackageTest : FunSpec({
         val pkg = Package(
             name = "com.example.balanced",
             classes = listOf(
-                Class(
+                aClass(
                     name = "com.example.balanced.Service",
                     methods = emptyList(),
                     incomingDependencies = setOf(
@@ -101,7 +107,7 @@ class PackageTest : FunSpec({
         val multiClassPkg = Package(
             name = "com.example.multi",
             classes = listOf(
-                Class(
+                aClass(
                     name = "com.example.multi.ClassA",
                     methods = listOf(Method("doWork", "()V")),
                     incomingDependencies = setOf(
@@ -109,7 +115,7 @@ class PackageTest : FunSpec({
                     ),
                     outgoingDependencies = emptySet()
                 ),
-                Class(
+                aClass(
                     name = "com.example.multi.ClassB",
                     methods = listOf(Method("process", "(I)I")),
                     incomingDependencies = emptySet(),
@@ -141,35 +147,35 @@ class PackageTest : FunSpec({
             val pkg = Package(
                 name = "com.example.mixed",
                 classes = listOf(
-                    Class(
+                    aClass(
                         name = "com.example.mixed.PublicClass",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PUBLIC
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.ProtectedClass",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PROTECTED
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.PackageClass",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PACKAGE_PRIVATE
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.PrivateClass",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PRIVATE
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.AnotherPrivate",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
@@ -186,14 +192,14 @@ class PackageTest : FunSpec({
             val pkg = Package(
                 name = "com.example.allprivate",
                 classes = listOf(
-                    Class(
+                    aClass(
                         name = "com.example.allprivate.Private1",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PRIVATE
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.allprivate.Private2",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
@@ -210,21 +216,21 @@ class PackageTest : FunSpec({
             val pkg = Package(
                 name = "com.example.allpublic",
                 classes = listOf(
-                    Class(
+                    aClass(
                         name = "com.example.allpublic.Public1",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PUBLIC
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.allpublic.Public2",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PUBLIC
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.allpublic.Protected1",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
@@ -252,35 +258,35 @@ class PackageTest : FunSpec({
             val pkg = Package(
                 name = "com.example.mixed",
                 classes = listOf(
-                    Class(
+                    aClass(
                         name = "com.example.mixed.PublicClass1",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PUBLIC
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.ProtectedClass",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PROTECTED
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.PackageClass",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PACKAGE_PRIVATE
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.PublicClass2",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PUBLIC
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.mixed.PrivateClass",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
@@ -297,14 +303,14 @@ class PackageTest : FunSpec({
             val pkg = Package(
                 name = "com.example.nopublic",
                 classes = listOf(
-                    Class(
+                    aClass(
                         name = "com.example.nopublic.Private1",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),
                         outgoingDependencies = emptySet(),
                         visibility = Visibility.PRIVATE
                     ),
-                    Class(
+                    aClass(
                         name = "com.example.nopublic.Protected1",
                         methods = emptyList(),
                         incomingDependencies = emptySet(),

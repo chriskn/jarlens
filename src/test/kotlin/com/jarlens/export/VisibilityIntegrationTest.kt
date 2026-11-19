@@ -1,9 +1,12 @@
 package com.jarlens.export
 
 import com.jarlens.JarFixture
+import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.model.AnalysisResult
+import com.jarlens.model.MethodKind
 import com.jarlens.model.Visibility
-import com.jarlens.parser.BytecodeParser
-import com.jarlens.parser.ParseResult
+import com.jarlens.testdata.nonPrivateMethodCount
+import com.jarlens.testdata.publicMethodCount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -17,13 +20,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  */
 class VisibilityIntegrationTest : FunSpec({
 
-    val parser = BytecodeParser()
+    val analyzer = PackageAnalyzer()
     val projectJarPath = JarFixture.JAR_PATH
 
     context("visibility totals validation (VIS-36)") {
         test("class visibility counts sum to total class count per package") {
-            val result = parser.parseJar(projectJarPath)
-            result.shouldBeInstanceOf<ParseResult.Success>()
+            val result = analyzer.analyze(projectJarPath)
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
 
             result.packages.forEach { pkg ->
                 val publicCount = pkg.classes.count { it.visibility == Visibility.PUBLIC }
@@ -37,8 +40,8 @@ class VisibilityIntegrationTest : FunSpec({
         }
 
         test("method visibility counts sum to total method count per class") {
-            val result = parser.parseJar(projectJarPath)
-            result.shouldBeInstanceOf<ParseResult.Success>()
+            val result = analyzer.analyze(projectJarPath)
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
 
             result.packages.flatMap { it.classes }.forEach { cls ->
                 val publicCount = cls.methods.count { it.visibility == Visibility.PUBLIC }
@@ -54,8 +57,8 @@ class VisibilityIntegrationTest : FunSpec({
 
     context("known class visibility (VIS-35)") {
         test("BytecodeParser class is PUBLIC") {
-            val result = parser.parseJar(projectJarPath)
-            result.shouldBeInstanceOf<ParseResult.Success>()
+            val result = analyzer.analyze(projectJarPath)
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
 
             val bytecodeParser = result.packages
                 .flatMap { it.classes }
@@ -66,8 +69,8 @@ class VisibilityIntegrationTest : FunSpec({
         }
 
         test("Visibility enum is PUBLIC") {
-            val result = parser.parseJar(projectJarPath)
-            result.shouldBeInstanceOf<ParseResult.Success>()
+            val result = analyzer.analyze(projectJarPath)
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
 
             val visibilityEnum = result.packages
                 .flatMap { it.classes }
@@ -79,16 +82,17 @@ class VisibilityIntegrationTest : FunSpec({
         }
 
         test("enum constructors are PRIVATE (VIS-33)") {
-            val result = parser.parseJar(projectJarPath)
-            result.shouldBeInstanceOf<ParseResult.Success>()
+            val result = analyzer.analyze(projectJarPath)
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
 
             val visibilityEnum = result.packages
                 .flatMap { it.classes }
                 .find { it.name == "com.jarlens.model.Visibility" && it.isEnum }
 
             visibilityEnum.shouldNotBeNull()
-            visibilityEnum.constructors.shouldNotBeEmpty()
-            visibilityEnum.constructors.forEach { constructor ->
+            val constructors = visibilityEnum.methods.filter { it.kind == MethodKind.CONSTRUCTOR }
+            constructors.shouldNotBeEmpty()
+            constructors.forEach { constructor ->
                 constructor.visibility shouldBe Visibility.PRIVATE
             }
         }
@@ -96,8 +100,8 @@ class VisibilityIntegrationTest : FunSpec({
 
     context("interface visibility (VIS-33)") {
         test("interfaces have correct method visibility") {
-            val result = parser.parseJar(projectJarPath)
-            result.shouldBeInstanceOf<ParseResult.Success>()
+            val result = analyzer.analyze(projectJarPath)
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
 
             // Find all interfaces
             val interfaces = result.packages
@@ -117,8 +121,8 @@ class VisibilityIntegrationTest : FunSpec({
 
     context("synthetic method filtering (VIS-34)") {
         test("synthetic and bridge methods are filtered from visibility counts") {
-            val result = parser.parseJar(projectJarPath)
-            result.shouldBeInstanceOf<ParseResult.Success>()
+            val result = analyzer.analyze(projectJarPath)
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
 
             // Verify that the methods list doesn't contain obvious synthetic indicators
             // (Note: actual filtering happens at parsing layer, this validates the result)

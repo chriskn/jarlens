@@ -1,5 +1,7 @@
 package com.jarlens.parser
 
+import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -11,7 +13,7 @@ import java.io.File
  */
 class VisibilityParsingTest : FunSpec({
 
-    val parser = BytecodeParser()
+    val analyzer = PackageAnalyzer()
     val projectJarPath = "build/libs/jarlens.jar"
 
     beforeSpec {
@@ -37,8 +39,8 @@ class VisibilityParsingTest : FunSpec({
     }
 
     test("ClassAnalyzer should have 2 public methods and 4 private methods") {
-        val result = parser.parseJar(projectJarPath)
-        result.shouldBeInstanceOf<ParseResult.Success>()
+        val result = analyzer.analyze(projectJarPath)
+        result.shouldBeInstanceOf<AnalysisResult.Success>()
 
         val classAnalyzer = result.packages
             .flatMap { it.classes }

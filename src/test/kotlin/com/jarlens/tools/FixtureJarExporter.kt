@@ -9,8 +9,9 @@ import java.io.File
  * they do in the individual regression tests. Packages are shared between Java and Kotlin sources where
  * both exist (e.g. `fixtures/atfd` has `Account.java` and `KAccount.kt`); `FixtureJar.build` merges both
  * compiler outputs for the same package path, as every existing regression test already relies on.
+ * `regression/GoldenOutputTest` builds its Java fixture JAR from the same list.
  */
-private val JAVA_FIXTURE_PACKAGES = listOf(
+internal val JAVA_FIXTURE_PACKAGES = listOf(
     "fixtures/anon",
     "fixtures/atfd",
     "fixtures/atfdresolved",
@@ -42,11 +43,11 @@ private val JAVA_FIXTURE_PACKAGES = listOf(
 )
 
 /** The only fixture package with no Java counterpart (Kotlin default-argument constructors). */
-private val KOTLIN_ONLY_FIXTURE_PACKAGES = listOf("fixtures/kotlindefaults")
+internal val KOTLIN_ONLY_FIXTURE_PACKAGES = listOf("fixtures/kotlindefaults")
 
 /** Service file of the framework fixture, identical to `regression/FrameworkRegressionTest.kt`. */
 private const val FRAMEWORK_PACKAGE = "fixtures.framework"
-private val FRAMEWORK_SERVICES = mapOf(
+internal val FRAMEWORK_SERVICES = mapOf(
     "META-INF/services/$FRAMEWORK_PACKAGE.Plugin" to
         "# Plugins of the fixture\n$FRAMEWORK_PACKAGE.JsonPlugin\n" +
         "$FRAMEWORK_PACKAGE.Outer\$Registered   # nested\n\n$FRAMEWORK_PACKAGE.Missing\n"

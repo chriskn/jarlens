@@ -1,5 +1,8 @@
 package com.jarlens.model
 
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.incomingDependencies
+import com.jarlens.testdata.outgoingDependencies
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -54,7 +57,7 @@ class DependencyTest : StringSpec({
     }
 
     "class contains methods and dependencies" {
-        val clazz = Class(
+        val clazz = aClass(
             name = "com.example.Calculator",
             methods = listOf(
                 Method("add", "(II)I"),

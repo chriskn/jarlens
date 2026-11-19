@@ -2,9 +2,9 @@ package com.jarlens.export
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Package
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -84,8 +84,8 @@ class LlmJsonExporterTest : FunSpec({
     }
 })
 
-private fun minimalResult() = AnalysisResult.Success(
-    packages = listOf(Package("com.example", listOf(Class("com.example.Foo", emptyList(), emptySet(), emptySet())))),
+private fun minimalResult() = anAnalysisResult(
+    packages = listOf(aPackage("com.example", listOf(aClass("com.example.Foo", emptyList(), emptySet(), emptySet())))),
     packageDependencies = emptyList(),
     cycles = emptyList(),
     classCycles = emptyList(),

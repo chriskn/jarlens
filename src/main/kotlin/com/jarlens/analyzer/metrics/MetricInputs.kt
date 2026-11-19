@@ -1,0 +1,45 @@
+package com.jarlens.analyzer.metrics
+
+import com.jarlens.model.Class
+import com.jarlens.model.MetricValues
+import com.jarlens.model.Package
+import com.jarlens.model.dsm.DsmClusters
+import com.jarlens.model.dsm.DsmLayers
+import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.thresholds.ThresholdConfig
+
+/** What the class calculators read: the class, the values of its methods (in the order of `cls.methods`), the graph. */
+internal class ClassInput(
+    val cls: Class,
+    val methods: List<MetricValues>,
+    val graph: CodeGraph,
+    val cycleCount: Int
+)
+
+/**
+ * What the package calculators read: the package, the values of its classes (in the order of `pkg.classes`) and of all
+ * their methods, and the inter-package class dependencies (Ca, Ce) from the package edges of the graph.
+ */
+@Suppress("LongParameterList") // one value per input the package calculators read
+internal class PackageInput(
+    val pkg: Package,
+    val classes: List<MetricValues>,
+    val methods: List<MetricValues>,
+    val graph: CodeGraph,
+    val afferent: Int,
+    val efferent: Int,
+    val cycleCount: Int,
+    val thresholds: ThresholdConfig
+)
+
+/** What the JAR calculators read: every package with its values, and the Structure results of the JAR. */
+@Suppress("LongParameterList") // one value per input the JAR calculators read
+internal class JarInput(
+    val packages: List<Package>,
+    val classes: List<MetricValues>,
+    val methods: List<MetricValues>,
+    val packageValues: List<MetricValues>,
+    val packageCycles: List<List<String>>,
+    val layers: DsmLayers,
+    val clusters: DsmClusters
+)

@@ -1,6 +1,7 @@
 package com.jarlens.export.dsm
 
-import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.model.MetricMetadata
+import com.jarlens.model.MetricValues
 import kotlinx.serialization.Serializable
 
 /**
@@ -73,13 +74,13 @@ enum class CellType {
 }
 
 /**
- * Extension to convert PackageLevelMetrics to DsmElementMetrics.
+ * Extension to convert the package values to DsmElementMetrics.
  * Converts NaN to null for JSON compatibility (NaN is not valid JSON).
  */
-fun PackageLevelMetrics.toDsmMetrics() = DsmElementMetrics(
-    ca = afferentCoupling,
-    ce = efferentCoupling,
-    instability = if (instability.isNaN()) null else instability,
-    abstractness = if (abstractness.isNaN()) null else abstractness,
-    distance = if (distance.isNaN()) null else distance
+fun MetricValues.toDsmMetrics() = DsmElementMetrics(
+    ca = int(MetricMetadata.AFFERENT_COUPLING_PKG),
+    ce = int(MetricMetadata.EFFERENT_COUPLING_PKG),
+    instability = this[MetricMetadata.INSTABILITY_PKG].takeUnless { it.isNaN() },
+    abstractness = this[MetricMetadata.ABSTRACTNESS].takeUnless { it.isNaN() },
+    distance = this[MetricMetadata.DISTANCE].takeUnless { it.isNaN() }
 )

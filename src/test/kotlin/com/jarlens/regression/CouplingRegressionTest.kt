@@ -8,6 +8,14 @@ import com.jarlens.export.toReportDto
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.DependencyType
+import com.jarlens.model.MetricMetadata
+import com.jarlens.testdata.afferentCoupling
+import com.jarlens.testdata.efferentCoupling
+import com.jarlens.testdata.fanOut
+import com.jarlens.testdata.incomingOf
+import com.jarlens.testdata.instability
+import com.jarlens.testdata.outgoingOf
+import com.jarlens.testdata.responseForClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -25,12 +33,12 @@ class CouplingRegressionTest : FunSpec({
         val pkgB = result.packages.single { it.name == "fixtures.coupling.pkgb" }
 
         test("package getters ignore intra-package dependencies") {
-            pkgA.afferentCoupling shouldBe 0
-            pkgA.efferentCoupling shouldBe 1
-            pkgA.instability shouldBe 1.0
-            pkgB.afferentCoupling shouldBe 1
-            pkgB.efferentCoupling shouldBe 0
-            pkgB.instability shouldBe 0.0
+            result.valuesOf(pkgA).int(MetricMetadata.AFFERENT_COUPLING_PKG) shouldBe 0
+            result.valuesOf(pkgA).int(MetricMetadata.EFFERENT_COUPLING_PKG) shouldBe 1
+            result.valuesOf(pkgA)[MetricMetadata.INSTABILITY_PKG] shouldBe 1.0
+            result.valuesOf(pkgB).int(MetricMetadata.AFFERENT_COUPLING_PKG) shouldBe 1
+            result.valuesOf(pkgB).int(MetricMetadata.EFFERENT_COUPLING_PKG) shouldBe 0
+            result.valuesOf(pkgB)[MetricMetadata.INSTABILITY_PKG] shouldBe 0.0
         }
 
         test("app-data.json package values match the package metrics") {
@@ -46,7 +54,7 @@ class CouplingRegressionTest : FunSpec({
         val pkg = "fixtures.deps"
 
         fun targetsOf(simpleName: String): Map<String, DependencyType> =
-            result.classNamed("$pkg.$simpleName").outgoingDependencies
+            result.outgoingOf(result.classNamed("$pkg.$simpleName"))
                 .associate { it.to.removePrefix("$pkg.") to it.type }
 
         test("parameter, return and throws types of an abstract method") {
@@ -96,12 +104,12 @@ class CouplingRegressionTest : FunSpec({
         val noAnon = result.classNamed("fixtures.anon.NoAnon")
 
         test("a class with an anonymous class still depends on Outer\$Builder") {
-            withAnon.outgoingDependencies.map { it.to }.toSet() shouldBe
-                noAnon.outgoingDependencies.map { it.to }.toSet()
+            result.outgoingOf(withAnon).map { it.to }.toSet() shouldBe
+                result.outgoingOf(noAnon).map { it.to }.toSet()
         }
 
         test("Outer\$Builder is used by both WithAnon and NoAnon") {
-            builder.incomingDependencies.map { it.from }.toSet() shouldBe
+            result.incomingOf(builder).map { it.from }.toSet() shouldBe
                 setOf("fixtures.anon.WithAnon", "fixtures.anon.NoAnon")
         }
 
@@ -136,21 +144,30 @@ class CouplingRegressionTest : FunSpec({
         val result = FixtureJar.analyze("kotlinx/jarlensfixture")
         val a = result.classNamed("kotlinx.jarlensfixture.A")
 
-        a.efferentCoupling shouldBe 1
-        a.afferentCoupling shouldBe 1
+        result.valuesOf(a).int(MetricMetadata.EFFERENT_COUPLING_CLASS) shouldBe 1
+        result.valuesOf(a).int(MetricMetadata.AFFERENT_COUPLING_CLASS) shouldBe 1
         result.classCycles shouldBe listOf(
             listOf("kotlinx.jarlensfixture.A", "kotlinx.jarlensfixture.B", "kotlinx.jarlensfixture.A")
         )
     }
 
-    test("B4: package getters agree with PackageLevelMetrics for every package of the jarlens jar") {
+    test("B4: Ca and Ce of every package of the jarlens jar are the class dependencies of its package edges") {
         val result = PackageAnalyzer().analyze(JarFixture.JAR_PATH)
         result.shouldBeInstanceOf<AnalysisResult.Success>()
+        val edges = result.graph.packageDependencies()
 
         result.packages.forEach { pkg ->
-            val metrics = result.packageMetrics.getValue(pkg.name)
-            Triple(pkg.name, pkg.afferentCoupling, pkg.efferentCoupling) shouldBe
-                Triple(pkg.name, metrics.afferentCoupling, metrics.efferentCoupling)
+            val values = result.valuesOf(pkg)
+            val ca = values.int(MetricMetadata.AFFERENT_COUPLING_PKG)
+            val ce = values.int(MetricMetadata.EFFERENT_COUPLING_PKG)
+            Triple(pkg.name, ca, ce) shouldBe
+                Triple(
+                    pkg.name,
+                    edges.filter {
+                        it.to == pkg.name
+                    }.sumOf { it.classCount },
+                    edges.filter { it.from == pkg.name }.sumOf { it.classCount }
+                )
         }
     }
 })

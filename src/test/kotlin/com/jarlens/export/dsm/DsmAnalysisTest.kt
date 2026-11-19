@@ -1,10 +1,14 @@
 package com.jarlens.export.dsm
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
 import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageDependency
+import com.jarlens.testdata.aPackageLevelMetrics
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
@@ -16,10 +20,10 @@ class DsmAnalysisTest : FunSpec({
 
     // Helper to create minimal package
     fun createPackage(name: String): Package {
-        return Package(
+        return aPackage(
             name = name,
             classes = listOf(
-                Class(
+                aClass(
                     name = "$name.DummyClass",
                     methods = emptyList(),
                     incomingDependencies = emptySet(),
@@ -30,7 +34,7 @@ class DsmAnalysisTest : FunSpec({
     }
 
     fun createDep(from: String, to: String): PackageDependency {
-        return PackageDependency(from = from, to = to, classCount = 1)
+        return aPackageDependency(from = from, to = to, classCount = 1)
     }
 
     fun createMetrics(
@@ -40,7 +44,7 @@ class DsmAnalysisTest : FunSpec({
         val total = ca + ce
         val internalDeps = 0
         val numClasses = 1
-        return PackageLevelMetrics(
+        return aPackageLevelMetrics(
             afferentCoupling = ca,
             efferentCoupling = ce,
             instability = if (total > 0) ce.toDouble() / total else 0.0,
@@ -56,7 +60,7 @@ class DsmAnalysisTest : FunSpec({
         dependencies: List<PackageDependency>,
         metrics: Map<String, PackageLevelMetrics> = emptyMap()
     ): AnalysisResult.Success {
-        return AnalysisResult.Success(
+        return anAnalysisResult(
             packages = packages,
             packageDependencies = dependencies,
             cycles = emptyList(),

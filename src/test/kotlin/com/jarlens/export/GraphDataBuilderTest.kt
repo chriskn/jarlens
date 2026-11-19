@@ -1,11 +1,16 @@
 package com.jarlens.export
 
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
 import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aCodeGraph
+import com.jarlens.testdata.aDependency
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageDependency
+import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.buildClassLevelGraph
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -18,7 +23,7 @@ class GraphDataBuilderTest : FunSpec({
         name: String,
         classes: List<Class>
     ): Package {
-        return Package(name, classes)
+        return aPackage(name, classes)
     }
 
     fun createTestClass(
@@ -26,7 +31,7 @@ class GraphDataBuilderTest : FunSpec({
         incomingDeps: Set<Dependency> = emptySet(),
         outgoingDeps: Set<Dependency> = emptySet()
     ): Class {
-        return Class(
+        return aClass(
             name = name,
             methods = emptyList(),
             incomingDependencies = incomingDeps,
@@ -48,7 +53,7 @@ class GraphDataBuilderTest : FunSpec({
                     createTestClass("com.example.b.ClassB")
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -69,7 +74,7 @@ class GraphDataBuilderTest : FunSpec({
                     createTestClass("com.example.service.ClassA")
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -86,14 +91,14 @@ class GraphDataBuilderTest : FunSpec({
             val cls1 = createTestClass(
                 "com.example.a.ClassA",
                 incomingDeps = setOf(
-                    Dependency("com.example.b.ClassB", "com.example.a.ClassA", DependencyType.DEPENDENCY)
+                    aDependency("com.example.b.ClassB", "com.example.a.ClassA", DependencyType.DEPENDENCY)
                 ),
                 outgoingDeps = setOf(
-                    Dependency("com.example.a.ClassA", "com.example.c.ClassC", DependencyType.DEPENDENCY)
+                    aDependency("com.example.a.ClassA", "com.example.c.ClassC", DependencyType.DEPENDENCY)
                 )
             )
             val pkg = createTestPackage("com.example.a", listOf(cls1))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -112,7 +117,7 @@ class GraphDataBuilderTest : FunSpec({
                 val cls = createTestClass(
                     "com.example.pkg$i.Class$i",
                     incomingDeps = (1..i).map { j ->
-                        Dependency(
+                        aDependency(
                             "com.example.other$j.Class$j",
                             "com.example.pkg$i.Class$i",
                             DependencyType.DEPENDENCY
@@ -121,7 +126,7 @@ class GraphDataBuilderTest : FunSpec({
                 )
                 createTestPackage("com.example.pkg$i", listOf(cls))
             }
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = packages,
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -142,7 +147,7 @@ class GraphDataBuilderTest : FunSpec({
                 val cls = createTestClass(
                     "com.example.pkg$i.Class$i",
                     incomingDeps = (1..i).map { j ->
-                        Dependency(
+                        aDependency(
                             "com.example.other$j.Class$j",
                             "com.example.pkg$i.Class$i",
                             DependencyType.DEPENDENCY
@@ -151,7 +156,7 @@ class GraphDataBuilderTest : FunSpec({
                 )
                 createTestPackage("com.example.pkg$i", listOf(cls))
             }
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = packages,
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -170,7 +175,7 @@ class GraphDataBuilderTest : FunSpec({
                 val cls = createTestClass(
                     "com.example.pkg$i.Class$i",
                     incomingDeps = (1..i).map { j ->
-                        Dependency(
+                        aDependency(
                             "com.example.other$j.Class$j",
                             "com.example.pkg$i.Class$i",
                             DependencyType.DEPENDENCY
@@ -179,7 +184,7 @@ class GraphDataBuilderTest : FunSpec({
                 )
                 createTestPackage("com.example.pkg$i", listOf(cls))
             }
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = packages,
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -198,11 +203,11 @@ class GraphDataBuilderTest : FunSpec({
             val cls = createTestClass(
                 "com.example.a.ClassA",
                 incomingDeps = setOf(
-                    Dependency("com.example.b.ClassB", "com.example.a.ClassA", DependencyType.DEPENDENCY)
+                    aDependency("com.example.b.ClassB", "com.example.a.ClassA", DependencyType.DEPENDENCY)
                 )
             )
             val pkg = createTestPackage("com.example.a", listOf(cls))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -224,10 +229,10 @@ class GraphDataBuilderTest : FunSpec({
         test("edges created from package dependencies") {
             val pkg1 = createTestPackage("com.example.a", listOf(createTestClass("com.example.a.ClassA")))
             val pkg2 = createTestPackage("com.example.b", listOf(createTestClass("com.example.b.ClassB")))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.a", "com.example.b", 1)
+                    aPackageDependency("com.example.a", "com.example.b", 1)
                 ),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -244,11 +249,11 @@ class GraphDataBuilderTest : FunSpec({
         test("cycle edges have red color") {
             val pkg1 = createTestPackage("com.example.a", listOf(createTestClass("com.example.a.ClassA")))
             val pkg2 = createTestPackage("com.example.b", listOf(createTestClass("com.example.b.ClassB")))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.a", "com.example.b", 1),
-                    PackageDependency("com.example.b", "com.example.a", 1)
+                    aPackageDependency("com.example.a", "com.example.b", 1),
+                    aPackageDependency("com.example.b", "com.example.a", 1)
                 ),
                 cycles = listOf(
                     listOf("com.example.a", "com.example.b", "com.example.a")
@@ -265,11 +270,11 @@ class GraphDataBuilderTest : FunSpec({
         test("cycle edges have thicker width") {
             val pkg1 = createTestPackage("com.example.a", listOf(createTestClass("com.example.a.ClassA")))
             val pkg2 = createTestPackage("com.example.b", listOf(createTestClass("com.example.b.ClassB")))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.a", "com.example.b", 1),
-                    PackageDependency("com.example.b", "com.example.a", 1)
+                    aPackageDependency("com.example.a", "com.example.b", 1),
+                    aPackageDependency("com.example.b", "com.example.a", 1)
                 ),
                 cycles = listOf(
                     listOf("com.example.a", "com.example.b", "com.example.a")
@@ -286,10 +291,10 @@ class GraphDataBuilderTest : FunSpec({
         test("non-cycle edges have default color") {
             val pkg1 = createTestPackage("com.example.a", listOf(createTestClass("com.example.a.ClassA")))
             val pkg2 = createTestPackage("com.example.b", listOf(createTestClass("com.example.b.ClassB")))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = listOf(
-                    PackageDependency("com.example.a", "com.example.b", 1)
+                    aPackageDependency("com.example.a", "com.example.b", 1)
                 ),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -305,7 +310,7 @@ class GraphDataBuilderTest : FunSpec({
         test("isolated packages (no deps) still appear as nodes") {
             val pkg1 = createTestPackage("com.example.a", listOf(createTestClass("com.example.a.ClassA")))
             val pkg2 = createTestPackage("com.example.b", listOf(createTestClass("com.example.b.ClassB")))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -326,7 +331,7 @@ class GraphDataBuilderTest : FunSpec({
             val cls2 = createTestClass("com.example.a.ClassB")
             val pkg = createTestPackage("com.example.a", listOf(cls1, cls2))
 
-            val graph = buildClassLevelGraph(pkg)
+            val graph = buildClassLevelGraph(pkg, aCodeGraph(listOf(pkg)))
 
             graph.nodes.size shouldBe 2
             graph.nodes.map { it.id }.toSet() shouldBe setOf("com.example.a.ClassA", "com.example.a.ClassB")
@@ -336,7 +341,7 @@ class GraphDataBuilderTest : FunSpec({
             val cls = createTestClass("com.example.service.UserService")
             val pkg = createTestPackage("com.example.service", listOf(cls))
 
-            val graph = buildClassLevelGraph(pkg)
+            val graph = buildClassLevelGraph(pkg, aCodeGraph(listOf(pkg)))
 
             graph.nodes.first().label shouldBe "UserService"
         }
@@ -345,15 +350,15 @@ class GraphDataBuilderTest : FunSpec({
             val cls = createTestClass(
                 "com.example.a.ClassA",
                 incomingDeps = setOf(
-                    Dependency("com.example.a.ClassB", "com.example.a.ClassA", DependencyType.DEPENDENCY)
+                    aDependency("com.example.a.ClassB", "com.example.a.ClassA", DependencyType.DEPENDENCY)
                 ),
                 outgoingDeps = setOf(
-                    Dependency("com.example.a.ClassA", "com.example.a.ClassC", DependencyType.DEPENDENCY)
+                    aDependency("com.example.a.ClassA", "com.example.a.ClassC", DependencyType.DEPENDENCY)
                 )
             )
             val pkg = createTestPackage("com.example.a", listOf(cls))
 
-            val graph = buildClassLevelGraph(pkg)
+            val graph = buildClassLevelGraph(pkg, aCodeGraph(listOf(pkg)))
 
             // Ca=1, Ce=1
             graph.nodes.first().coupling shouldBe 2
@@ -363,14 +368,14 @@ class GraphDataBuilderTest : FunSpec({
             val cls1 = createTestClass(
                 "com.example.a.ClassA",
                 outgoingDeps = setOf(
-                    Dependency("com.example.a.ClassA", "com.example.a.ClassB", DependencyType.DEPENDENCY),
-                    Dependency("com.example.a.ClassA", "com.example.b.ClassC", DependencyType.DEPENDENCY) // External
+                    aDependency("com.example.a.ClassA", "com.example.a.ClassB", DependencyType.DEPENDENCY),
+                    aDependency("com.example.a.ClassA", "com.example.b.ClassC", DependencyType.DEPENDENCY) // External
                 )
             )
             val cls2 = createTestClass("com.example.a.ClassB")
             val pkg = createTestPackage("com.example.a", listOf(cls1, cls2))
 
-            val graph = buildClassLevelGraph(pkg)
+            val graph = buildClassLevelGraph(pkg, aCodeGraph(listOf(pkg)))
 
             graph.edges.size shouldBe 1
             graph.edges.first().from shouldBe "com.example.a.ClassA"
@@ -380,7 +385,7 @@ class GraphDataBuilderTest : FunSpec({
         test("empty package produces empty graph") {
             val pkg = createTestPackage("com.example.empty", emptyList())
 
-            val graph = buildClassLevelGraph(pkg)
+            val graph = buildClassLevelGraph(pkg, aCodeGraph(listOf(pkg)))
 
             graph.nodes.size shouldBe 0
             graph.edges.size shouldBe 0
@@ -390,13 +395,13 @@ class GraphDataBuilderTest : FunSpec({
             val cls1 = createTestClass(
                 "com.example.a.ClassA",
                 outgoingDeps = setOf(
-                    Dependency("com.example.a.ClassA", "com.example.b.ClassB", DependencyType.DEPENDENCY)
+                    aDependency("com.example.a.ClassA", "com.example.b.ClassB", DependencyType.DEPENDENCY)
                 )
             )
             val cls2 = createTestClass("com.example.a.ClassB")
             val pkg = createTestPackage("com.example.a", listOf(cls1, cls2))
 
-            val graph = buildClassLevelGraph(pkg)
+            val graph = buildClassLevelGraph(pkg, aCodeGraph(listOf(pkg)))
 
             graph.nodes.size shouldBe 2
             graph.edges.size shouldBe 0
@@ -406,7 +411,7 @@ class GraphDataBuilderTest : FunSpec({
             val cls = createTestClass("com.example.a.ClassA") // No dependencies = NaN instability
             val pkg = createTestPackage("com.example.a", listOf(cls))
 
-            val graph = buildClassLevelGraph(pkg)
+            val graph = buildClassLevelGraph(pkg, aCodeGraph(listOf(pkg)))
 
             val node = graph.nodes.first()
             node.title shouldContain "N/A"
@@ -417,7 +422,7 @@ class GraphDataBuilderTest : FunSpec({
         test("buildClassLevelGraphsMap returns graph for each package") {
             val pkg1 = createTestPackage("com.example.a", listOf(createTestClass("com.example.a.ClassA")))
             val pkg2 = createTestPackage("com.example.b", listOf(createTestClass("com.example.b.ClassB")))
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),

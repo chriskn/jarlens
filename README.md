@@ -203,6 +203,39 @@ bean com/acme/wiring/Produces
 
 `class`, `method` and `field` say where the annotation must be; `bean` marks factory-method annotations (like `@Bean`) whose return type the framework creates. The lines are added to the bundled list. A line with an unknown level is an error naming the file and line.
 
+### Thresholds
+
+Every judgment in the reports (colors, violations and their severity, health points, grades, the data holder rule) comes from a threshold of a metric. The defaults are the values of JarLens 0.7.1; `src/main/resources/default-thresholds.yaml` lists them with comments. Override some of them with `--thresholds`:
+
+```bash
+java -jar jarlens.jar -i myapp.jar --thresholds my-thresholds.yaml -o reports/
+```
+
+```yaml
+# my-thresholds.yaml: a metric id, and the parts to change
+weightedMethodsPerClass:
+  acceptable: "<= 80"                       # above 80: god class (default 50)
+  severity: [">= 160: HIGH", ">= 120: MEDIUM", "else: LOW"]
+accessorRatio:
+  classification: [">= 0.6: DATA_HOLDER"]
+lcom4:
+  colors: ["> 4: HIGH", "> 2: MEDIUM", "else: LOW", "missing: NONE"]
+```
+
+A threshold has up to five parts, all optional:
+
+| Part | Meaning |
+|---|---|
+| `colors` | the color of a value: `NONE`, `LOW`, `MEDIUM`, `HIGH` (the names say how large a value is, not whether that is good) |
+| `acceptable` | one condition; a value outside it is a violation |
+| `severity` | `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`, asked only for a violation |
+| `healthPoints` | the points a value adds to a health score |
+| `classification` | a label: a grade, or `DATA_HOLDER` |
+
+A rule is a list of steps checked in order; the first step that holds wins. A step is `"<condition>: <outcome>"` with the condition `> n`, `>= n`, `< n`, `<= n`, `between a and b` (both ends included), `equals n` or `else`; `"missing: <outcome>"` covers a value that is N/A. `acceptable` is one condition without an outcome.
+
+Merge rules: a metric the file does not name keeps its defaults; of a metric the file names, the parts it gives replace the default parts as a whole and the other parts stay. An unknown metric id, an unknown part, a malformed rule, an unknown color or severity, broken YAML or a missing file stops the run with a message that names the file, before any report is written.
+
 ### View Version
 
 ```bash
@@ -616,6 +649,14 @@ Notes:
 | `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |
 
 ---
+
+## 🆕 Changes in 0.8.0
+
+0.8.0 adds `--thresholds` and rebuilds the analysis internally. Apart from the aligned colors below, every output is the same as in 0.7.1 (checked on all outputs of 44 runs).
+
+- **`--thresholds <file>`:** your own limits for colors, violations, severities, health points and grades; see [Thresholds](#thresholds). The defaults are in `default-thresholds.yaml`.
+- **Aligned colors:** the default colors now match the violation limits: LCOM4 red above 2 (was 3), CBO red above 10 (was 9), instability red above 0.8 (was 0.7). Only color classes and the JavaScript limits of `report.html` and the server report change; no value changes.
+- **Internal:** an analysis pipeline, one metric registry with values calculated once, a code graph. See the [CHANGELOG](CHANGELOG.md).
 
 ## 🆕 Changes in 0.7.1
 

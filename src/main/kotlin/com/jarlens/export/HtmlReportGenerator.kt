@@ -5,8 +5,11 @@ package com.jarlens.export
 import com.jarlens.export.dsm.buildDsmAnalysis
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
+import com.jarlens.model.MetricValues
 import com.jarlens.model.Package
-import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.model.ValueDescriptor
+import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.thresholds.ThresholdConfig
 import kotlinx.html.*
 import kotlinx.html.stream.appendHTML
 import kotlinx.html.stream.createHTML
@@ -24,6 +27,8 @@ import java.util.Locale
  */
 @Suppress("LargeClass", "TooManyFunctions") // View/rendering class - complexity is inherent
 class HtmlReportGenerator {
+    // The thresholds of the result being reported; set at the start of each report
+    private var thresholds = ThresholdConfig(emptyMap())
 
     private val json = Json {
         allowSpecialFloatingPointValues = true
@@ -31,15 +36,6 @@ class HtmlReportGenerator {
     }
 
     companion object {
-        private const val HIGH_INSTABILITY_THRESHOLD = 0.7
-        private const val LOW_INSTABILITY_THRESHOLD = 0.3
-        private const val HIGH_COUPLING_THRESHOLD = 20
-        private const val LOW_COUPLING_THRESHOLD = 5
-        private const val LOW_COHESION_THRESHOLD = 1.5
-        private const val HIGH_COHESION_THRESHOLD = 4.0
-        private const val HIGH_DISTANCE_THRESHOLD = 0.3 // Distance from main sequence > 0.3 indicates problems
-        private const val DIT_MIN_GOOD = 2 // Minimum DIT for good inheritance depth
-        private const val DIT_MAX_GOOD = 5 // Maximum DIT for good inheritance depth
         private const val MAX_CYCLES_IN_TOOLTIP = 3 // Maximum number of cycles to show in tooltip before truncating
         private const val FRAMEWORK_TOOLTIP_PREFIX = "Framework instantiated: "
     }
@@ -70,6 +66,7 @@ class HtmlReportGenerator {
      * @param output Appendable to write HTML to (typically a BufferedWriter)
      */
     private fun generateHtmlStreaming(result: AnalysisResult.Success, output: Appendable) {
+        thresholds = result.thresholds
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
 
         // Build DSM analysis (all orderings precomputed)
@@ -106,8 +103,8 @@ class HtmlReportGenerator {
                         renderCycleWarnings(result.cycles)
                     }
                     renderGraphSection(result)
-                    renderPackageTable(result.packages, result.packageMetrics, result.cycles)
-                    renderClassMetricsSection(result.packages, result.classCycles)
+                    renderPackageTable(result.packages, result.packageValues, result.cycles, result.classValues)
+                    renderClassMetricsSection(result.packages, result.classCycles, result.classValues)
                 }
                 renderDsmModal()
                 renderTreemapModal()
@@ -127,6 +124,7 @@ class HtmlReportGenerator {
      * @return Complete HTML document
      */
     fun generateHtml(result: AnalysisResult.Success): String {
+        thresholds = result.thresholds
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
 
         // Build DSM analysis (all orderings precomputed)
@@ -160,8 +158,8 @@ class HtmlReportGenerator {
                         renderCycleWarnings(result.cycles)
                     }
                     renderGraphSection(result)
-                    renderPackageTable(result.packages, result.packageMetrics, result.cycles)
-                    renderClassMetricsSection(result.packages, result.classCycles)
+                    renderPackageTable(result.packages, result.packageValues, result.cycles, result.classValues)
+                    renderClassMetricsSection(result.packages, result.classCycles, result.classValues)
                 }
                 renderDsmModal()
                 renderTreemapModal()
@@ -1345,8 +1343,9 @@ class HtmlReportGenerator {
     @Suppress("LongMethod", "CyclomaticComplexMethod") // HTML DSL naturally verbose
     private fun FlowContent.renderPackageTable(
         packages: List<Package>,
-        packageMetrics: Map<String, PackageLevelMetrics>,
-        cycles: List<List<String>>
+        packageValues: Map<String, MetricValues>,
+        cycles: List<List<String>>,
+        classValues: Map<String, MetricValues>
     ) {
         div(classes = "section") {
             div(classes = "section-header") {
@@ -1562,7 +1561,7 @@ class HtmlReportGenerator {
                     tbody {
                         val cyclesByPackage = indexCyclesByNode(cycles)
                         packages.forEach { pkg ->
-                            val metrics = packageMetrics[pkg.name]
+                            val values = packageValues.getValue(pkg.name)
                             val relevantCycles = cyclesByPackage[pkg.name].orEmpty()
                             val cycleCount = relevantCycles.size
                             val cycleTooltip = if (cycleCount > 0) {
@@ -1581,25 +1580,37 @@ class HtmlReportGenerator {
                                 attributes["data-package"] = pkg.name
                                 td { +pkg.name }
                                 td { +pkg.classes.size.toString() }
-                                td { +pkg.nonPrivateClassCount.toString() }
-                                td { +(metrics?.internalDependencies?.toString() ?: "0") }
+                                td { +values.int(MetricMetadata.NON_PRIVATE_CLASS_COUNT).toString() }
+                                td { +values.int(MetricMetadata.INTERNAL_DEPENDENCIES).toString() }
                                 td {
-                                    val (value, cssClass) = formatRelationalCohesion(metrics?.relationalCohesion ?: 0.0)
+                                    val (value, cssClass) = formatRelationalCohesion(
+                                        values[MetricMetadata.RELATIONAL_COHESION]
+                                    )
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val classWMCs = pkg.classes.map { it.weightedMethodsPerClass }
+                                    val classWMCs = pkg.classes.map {
+                                        classValues.getValue(
+                                            it.name
+                                        ).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
+                                    }
                                     val avgWMC = if (classWMCs.isEmpty()) 0.0 else classWMCs.average()
                                     val (value, cssClass) = formatComplexity(avgWMC)
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val maxWMC = pkg.classes.maxOfOrNull { it.weightedMethodsPerClass } ?: 0
+                                    val maxWMC = pkg.classes.maxOfOrNull {
+                                        classValues.getValue(it.name).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
+                                    } ?: 0
                                     val (value, cssClass) = formatComplexity(maxWMC.toDouble())
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val classLCOM4s = pkg.classes.map { it.lackOfCohesionOfMethods4 }
+                                    val classLCOM4s = pkg.classes.map {
+                                        classValues.getValue(
+                                            it.name
+                                        ).int(MetricMetadata.LCOM4)
+                                    }
                                     val avgLCOM4 = if (classLCOM4s.isEmpty()) 0.0 else classLCOM4s.average()
                                     val (value, cssClass) = formatLCOM4(avgLCOM4)
                                     span(classes = cssClass) { +value }
@@ -1611,37 +1622,54 @@ class HtmlReportGenerator {
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val instructionCounts = pkg.classes.map { it.totalInstructionCount }
+                                    val instructionCounts = pkg.classes.map {
+                                        classValues.getValue(
+                                            it.name
+                                        ).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS)
+                                    }
                                     val totalInst = instructionCounts.sum()
                                     +totalInst.toString()
                                 }
                                 td {
-                                    val instructionCounts = pkg.classes.map { it.totalInstructionCount }
+                                    val instructionCounts = pkg.classes.map {
+                                        classValues.getValue(
+                                            it.name
+                                        ).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS)
+                                    }
                                     val avgInst = if (instructionCounts.isEmpty()) 0.0 else instructionCounts.average()
                                     +"%.0f".format(Locale.US, avgInst)
                                 }
                                 td {
-                                    val maxInst = pkg.classes.maxOfOrNull { it.totalInstructionCount } ?: 0
+                                    val maxInst = pkg.classes.maxOfOrNull {
+                                        classValues.getValue(it.name).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS)
+                                    } ?: 0
                                     +maxInst.toString()
                                 }
-                                td { +(metrics?.afferentCoupling?.toString() ?: "0") }
-                                td { +(metrics?.efferentCoupling?.toString() ?: "0") }
+                                td { +values.int(MetricMetadata.AFFERENT_COUPLING_PKG).toString() }
+                                td { +values.int(MetricMetadata.EFFERENT_COUPLING_PKG).toString() }
                                 td {
-                                    val ca = metrics?.afferentCoupling ?: 0
-                                    val ce = metrics?.efferentCoupling ?: 0
-                                    val (value, cssClass) = formatCoupling(ca + ce)
+                                    val (value, cssClass) = formatCoupling(
+                                        "totalCouplingPkg",
+                                        values.int(MetricMetadata.TOTAL_COUPLING_PKG)
+                                    )
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val (value, cssClass) = formatMetric(metrics?.instability ?: Double.NaN)
+                                    val (value, cssClass) = formatMetric(
+                                        "instabilityPkg",
+                                        values[MetricMetadata.INSTABILITY_PKG]
+                                    )
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val (value, cssClass) = formatMetric(metrics?.abstractness ?: 0.0)
+                                    val (value, cssClass) = formatMetric(
+                                        "abstractness",
+                                        values[MetricMetadata.ABSTRACTNESS]
+                                    )
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val (value, cssClass) = formatDistance(metrics?.distance ?: Double.NaN)
+                                    val (value, cssClass) = formatDistance(values[MetricMetadata.DISTANCE])
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
@@ -1721,7 +1749,11 @@ class HtmlReportGenerator {
     }
 
     @Suppress("LongMethod") // HTML DSL naturally verbose
-    private fun FlowContent.renderClassMetricsSection(packages: List<Package>, classCycles: List<List<String>>) {
+    private fun FlowContent.renderClassMetricsSection(
+        packages: List<Package>,
+        classCycles: List<List<String>>,
+        classValues: Map<String, MetricValues>
+    ) {
         div(classes = "section") {
             div(classes = "section-header") {
                 h2 { +"Class Metrics" }
@@ -1944,8 +1976,8 @@ class HtmlReportGenerator {
                             }
                             th {
                                 attributes["data-sort"] = "text"
-                                title = MetricMetadata.CLASS_KIND.description
-                                +MetricMetadata.CLASS_KIND.displayName
+                                title = ValueDescriptor.CLASS_KIND.description
+                                +ValueDescriptor.CLASS_KIND.displayName
                                 span(classes = "sort-indicator") {
                                     attributes["aria-hidden"] = "true"
                                 }
@@ -1982,66 +2014,113 @@ class HtmlReportGenerator {
                                         +cls.name
                                     }
                                     td { +cls.methods.size.toString() }
-                                    td { +cls.nonPrivateMethodCount.toString() }
-                                    td { +cls.internalCoupling.toString() }
                                     td {
-                                        val (value, cssClass) = formatComplexity(cls.weightedMethodsPerClass.toDouble())
+                                        +classValues.getValue(
+                                            cls.name
+                                        ).int(MetricMetadata.NON_PRIVATE_METHOD_COUNT).toString()
+                                    }
+                                    td {
+                                        +classValues.getValue(
+                                            cls.name
+                                        ).int(MetricMetadata.INTERNAL_COUPLING).toString()
+                                    }
+                                    td {
+                                        val (value, cssClass) = formatComplexity(
+                                            classValues.getValue(
+                                                cls.name
+                                            ).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble()
+                                        )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
-                                        val (value, cssClass) = formatComplexity(cls.averageMethodComplexity)
+                                        val (value, cssClass) = formatComplexity(
+                                            classValues.getValue(cls.name)[MetricMetadata.AVG_METHOD_COMPLEXITY]
+                                        )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
                                         val (value, cssClass) = formatCyclomaticComplexity(
-                                            cls.maxMethodComplexity.toDouble()
+                                            classValues.getValue(
+                                                cls.name
+                                            ).int(MetricMetadata.MAX_METHOD_COMPLEXITY).toDouble()
                                         )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
-                                        val (value, cssClass) = formatLCOM4(cls.lackOfCohesionOfMethods4.toDouble())
-                                        span(classes = cssClass) { +value }
-                                    }
-                                    td {
-                                        val (value, cssClass) = formatParameterCount(cls.averageMethodParameterCount)
+                                        val (value, cssClass) = formatLCOM4(
+                                            classValues.getValue(cls.name).int(MetricMetadata.LCOM4).toDouble()
+                                        )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
                                         val (value, cssClass) = formatParameterCount(
-                                            cls.maxMethodParameterCount.toDouble()
+                                            classValues.getValue(cls.name)[MetricMetadata.AVG_METHOD_PARAMETER_COUNT]
                                         )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
-                                        +cls.totalInstructionCount.toString()
-                                    }
-                                    td {
-                                        +cls.maxMethodStack.toString()
-                                    }
-                                    td {
-                                        +cls.maxMethodLocals.toString()
-                                    }
-                                    td {
-                                        val (value, cssClass) = formatRFC(cls.responseForClass.toDouble())
+                                        val (value, cssClass) = formatParameterCount(
+                                            classValues.getValue(
+                                                cls.name
+                                            ).int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT).toDouble()
+                                        )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
-                                        val (value, cssClass) = formatCBO(cls.couplingBetweenObjects.toDouble())
+                                        +classValues.getValue(
+                                            cls.name
+                                        ).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS).toString()
+                                    }
+                                    td {
+                                        +classValues.getValue(cls.name).int(MetricMetadata.MAX_STACK_CLASS).toString()
+                                    }
+                                    td {
+                                        +classValues.getValue(cls.name).int(MetricMetadata.MAX_LOCALS_CLASS).toString()
+                                    }
+                                    td {
+                                        val (value, cssClass) = formatRFC(
+                                            classValues.getValue(
+                                                cls.name
+                                            ).int(MetricMetadata.RESPONSE_FOR_CLASS).toDouble()
+                                        )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
-                                        val (value, cssClass) = formatTCC(cls.tightClassCohesion)
-                                        span(classes = cssClass) { +value }
-                                    }
-                                    td { +cls.afferentCoupling.toString() }
-                                    td { +cls.efferentCoupling.toString() }
-                                    td {
-                                        val coupling = cls.afferentCoupling + cls.efferentCoupling
-                                        val (value, cssClass) = formatCoupling(coupling)
+                                        val (value, cssClass) = formatCBO(
+                                            classValues.getValue(
+                                                cls.name
+                                            ).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS).toDouble()
+                                        )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
-                                        val (value, cssClass) = formatMetric(cls.instability)
+                                        val (value, cssClass) = formatTCC(
+                                            classValues.getValue(cls.name)[MetricMetadata.TIGHT_CLASS_COHESION]
+                                        )
+                                        span(classes = cssClass) { +value }
+                                    }
+                                    td {
+                                        +classValues.getValue(
+                                            cls.name
+                                        ).int(MetricMetadata.AFFERENT_COUPLING_CLASS).toString()
+                                    }
+                                    td {
+                                        +classValues.getValue(
+                                            cls.name
+                                        ).int(MetricMetadata.EFFERENT_COUPLING_CLASS).toString()
+                                    }
+                                    td {
+                                        val coupling = classValues.getValue(
+                                            cls.name
+                                        ).int(MetricMetadata.TOTAL_COUPLING_CLASS)
+                                        val (value, cssClass) = formatCoupling("totalCouplingClass", coupling)
+                                        span(classes = cssClass) { +value }
+                                    }
+                                    td {
+                                        val (value, cssClass) = formatMetric(
+                                            "instabilityClass",
+                                            classValues.getValue(cls.name)[MetricMetadata.INSTABILITY_CLASS]
+                                        )
                                         span(classes = cssClass) { +value }
                                     }
                                     td {
@@ -2151,7 +2230,12 @@ class HtmlReportGenerator {
 
                     // Package data for drill-down (store globally)
                     window.analysisResult = {
-                        packages: ${serializePackagesWithMetrics(result.packages, result.packageMetrics)},
+                        packages: ${serializePackagesWithMetrics(
+                        result.packages,
+                        result.packageValues,
+                        result.graph,
+                        result.classValues
+                    )},
                         cycles: ${serializeCycles(result.cycles)}
                     };
 
@@ -4129,8 +4213,11 @@ class HtmlReportGenerator {
                                 const elem = this.data.elements[row];
                                 const inst = elem.metrics?.instability || 0.5;
 
-                                if (inst < 0.3) return '#c8e6c9'; // Stable - green
-                                if (inst < 0.7) return '#fff9c4'; // Balanced - yellow
+                                if (inst < ${thresholds.js("instabilityNode", 0)}) return '#c8e6c9'; // Stable - green
+                                if (inst < ${thresholds.js(
+                        "instabilityNode",
+                        1
+                    )}) return '#fff9c4'; // Balanced - yellow
                                 return '#ffcdd2'; // Unstable - red
                             } else {
                                 // Type-based (default)
@@ -5167,9 +5254,9 @@ class HtmlReportGenerator {
                                         const element = window.currentDsmData.elements[row];
                                         const instability = element.metrics?.instability || 0.5;
 
-                                        if (instability < 0.3) {
+                                        if (instability < ${thresholds.js("instabilityNode", 0)}) {
                                             cell.classList.add('dsm-inst-stable');
-                                        } else if (instability < 0.7) {
+                                        } else if (instability < ${thresholds.js("instabilityNode", 1)}) {
                                             cell.classList.add('dsm-inst-balanced');
                                         } else {
                                             cell.classList.add('dsm-inst-unstable');
@@ -5421,8 +5508,14 @@ class HtmlReportGenerator {
 
                     function renderLayerAnalysis(panel, result) {
                         const qualityPercent = (result.layerQuality * 100).toFixed(1);
-                        const qualityClass = result.layerQuality > 0.8 ? 'metric-low' :
-                                             result.layerQuality > 0.6 ? 'metric-medium' : 'metric-high';
+                        const qualityClass = result.layerQuality > ${thresholds.js(
+                        "jarLayerQuality",
+                        0
+                    )} ? 'metric-low' :
+                                             result.layerQuality > ${thresholds.js(
+                        "jarLayerQuality",
+                        1
+                    )} ? 'metric-medium' : 'metric-high';
 
                         let html = '';
 
@@ -5479,8 +5572,14 @@ class HtmlReportGenerator {
 
                     function renderClusterAnalysis(panel, result) {
                         const modularityPercent = (result.modularity * 100).toFixed(1);
-                        const modularityClass = result.modularity > 0.7 ? 'metric-low' :
-                                                result.modularity > 0.5 ? 'metric-medium' : 'metric-high';
+                        const modularityClass = result.modularity > ${thresholds.js(
+                        "jarModularity",
+                        0
+                    )} ? 'metric-low' :
+                                                result.modularity > ${thresholds.js(
+                        "jarModularity",
+                        1
+                    )} ? 'metric-medium' : 'metric-high';
 
                         let html = '';
 
@@ -6163,29 +6262,32 @@ class HtmlReportGenerator {
 
     private fun serializePackagesWithMetrics(
         packages: List<Package>,
-        packageMetrics: Map<String, PackageLevelMetrics>
+        packageValues: Map<String, MetricValues>,
+        graph: CodeGraph,
+        classValues: Map<String, MetricValues>
     ): String {
         val packagesJson = packages.joinToString(",\n") { pkg ->
-            val metrics = packageMetrics[pkg.name]
+            val values = packageValues.getValue(pkg.name)
             val classesJson = pkg.classes.joinToString(",\n") { cls ->
-                val depsJson = cls.outgoingDependencies.joinToString(",") { dep ->
-                    """{"from":"${dep.from}","to":"${dep.to}","type":"${dep.type}"}"""
+                val depsJson = graph.dependenciesOf(cls.name).entries.joinToString(",") { (to, type) ->
+                    """{"from":"${cls.name}","to":"$to","type":"$type"}"""
                 }
                 val methodsCount = cls.methods.size
-                val intCoupling = cls.internalCoupling
+                val intCoupling = classValues.getValue(cls.name).int(MetricMetadata.INTERNAL_COUPLING)
                 """{"name":"${cls.name}","outgoingDependencies":[$depsJson],""" +
                     """"methods":{"length":$methodsCount},"internalCoupling":$intCoupling}"""
             }
 
             // Compute metrics from package data
-            val totalInstructions = pkg.classes.sumOf { it.totalInstructionCount }
+            val classMetrics = pkg.classes.map { classValues.getValue(it.name) }
+            val totalInstructions = classMetrics.sumOf { it.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS) }
             val classCount = pkg.classes.size
-            val afferentCoupling = metrics?.afferentCoupling ?: 0
-            val efferentCoupling = metrics?.efferentCoupling ?: 0
-            val instability = metrics?.instability ?: 0.0
-            val avgWMC = if (pkg.classes.isEmpty()) 0.0 else pkg.classes.map { it.weightedMethodsPerClass }.average()
+            val afferentCoupling = values.int(MetricMetadata.AFFERENT_COUPLING_PKG)
+            val efferentCoupling = values.int(MetricMetadata.EFFERENT_COUPLING_PKG)
+            val instability = values[MetricMetadata.INSTABILITY_PKG]
+            val avgWMC = classMetrics.map { it.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS) }.averageOrZero()
             val maxCC = pkg.classes.flatMap { it.methods }.maxOfOrNull { it.cyclomaticComplexity } ?: 0
-            val avgLCOM4 = if (pkg.classes.isEmpty()) 0.0 else pkg.classes.map { it.lackOfCohesionOfMethods4 }.average()
+            val avgLCOM4 = classMetrics.map { it.int(MetricMetadata.LCOM4) }.averageOrZero()
 
             """{"name":"${pkg.name}","packageName":"${pkg.name}","classes":[$classesJson],""" +
                 """"totalInstructionCount":$totalInstructions,""" +
@@ -6199,6 +6301,8 @@ class HtmlReportGenerator {
         }
         return "[$packagesJson]"
     }
+
+    private fun List<Int>.averageOrZero(): Double = if (isEmpty()) 0.0 else average()
 
     private fun serializeCycles(cycles: List<List<String>>): String {
         // Serialize package cycles as array of arrays
@@ -6215,12 +6319,11 @@ class HtmlReportGenerator {
      * @param value Metric value (may be NaN)
      * @return Pair of (display string, CSS class)
      */
-    private fun formatMetric(value: Double): Pair<String, String> {
-        return when {
-            value.isNaN() -> "N/A" to "metric-na"
-            value > HIGH_INSTABILITY_THRESHOLD -> "%.3f".format(Locale.US, value) to "metric-high"
-            value < LOW_INSTABILITY_THRESHOLD -> "%.3f".format(Locale.US, value) to "metric-low"
-            else -> "%.3f".format(Locale.US, value) to "metric-medium"
+    private fun formatMetric(metricId: String, value: Double): Pair<String, String> {
+        return if (value.isNaN()) {
+            "N/A" to "metric-na"
+        } else {
+            "%.3f".format(Locale.US, value) to thresholds.cssClass(metricId, value)
         }
     }
 
@@ -6230,13 +6333,8 @@ class HtmlReportGenerator {
      * @param coupling Coupling value (Ca + Ce)
      * @return Pair of (display string, CSS class)
      */
-    private fun formatCoupling(coupling: Int): Pair<String, String> {
-        return when {
-            coupling >= HIGH_COUPLING_THRESHOLD -> coupling.toString() to "metric-high"
-            coupling <= LOW_COUPLING_THRESHOLD -> coupling.toString() to "metric-low"
-            else -> coupling.toString() to "metric-medium"
-        }
-    }
+    private fun formatCoupling(metricId: String, coupling: Int): Pair<String, String> =
+        coupling.toString() to thresholds.cssClass(metricId, coupling.toDouble())
 
     /**
      * Format relational cohesion value for display with appropriate CSS class.
@@ -6261,13 +6359,8 @@ class HtmlReportGenerator {
         return index
     }
 
-    private fun formatRelationalCohesion(value: Double): Pair<String, String> {
-        return when {
-            value < LOW_COHESION_THRESHOLD -> "%.2f".format(Locale.US, value) to "metric-low"
-            value > HIGH_COHESION_THRESHOLD -> "%.2f".format(Locale.US, value) to "metric-high"
-            else -> "%.2f".format(Locale.US, value) to "metric-medium"
-        }
-    }
+    private fun formatRelationalCohesion(value: Double): Pair<String, String> =
+        "%.2f".format(Locale.US, value) to thresholds.cssClass("relationalCohesion", value)
 
     /**
      * Format distance from main sequence for display with appropriate CSS class.
@@ -6277,10 +6370,10 @@ class HtmlReportGenerator {
      * @return Pair of (display string, CSS class)
      */
     private fun formatDistance(value: Double): Pair<String, String> {
-        return when {
-            value.isNaN() -> "N/A" to "metric-na"
-            value >= HIGH_DISTANCE_THRESHOLD -> "%.3f".format(Locale.US, value) to "metric-high"
-            else -> "%.3f".format(Locale.US, value) to "metric-low"
+        return if (value.isNaN()) {
+            "N/A" to "metric-na"
+        } else {
+            "%.3f".format(Locale.US, value) to thresholds.cssClass("distance", value)
         }
     }
 
@@ -6291,14 +6384,8 @@ class HtmlReportGenerator {
      * @param depth DIT value
      * @return Pair of (display string, CSS class)
      */
-    private fun formatDIT(depth: Int): Pair<String, String> {
-        return when {
-            depth == 0 -> depth.toString() to "metric-low"
-            depth in DIT_MIN_GOOD..DIT_MAX_GOOD -> depth.toString() to "metric-medium"
-            depth > DIT_MAX_GOOD -> depth.toString() to "metric-high"
-            else -> depth.toString() to "metric-low"
-        }
-    }
+    private fun formatDIT(depth: Int): Pair<String, String> =
+        depth.toString() to thresholds.cssClass("depthOfInheritance", depth.toDouble())
 
     /**
      * Format a metric value with color coding based on MetricMetadata thresholds.
@@ -6313,34 +6400,13 @@ class HtmlReportGenerator {
     ): Pair<String, String> {
         if (value.isNaN()) return "N/A" to "metric-na"
 
-        val thresholds = metadata.thresholds
-            ?: return "%.${decimalPlaces}f".format(Locale.US, value) to "metric-na"
-
         val formatted = if (forceInteger && value == value.toInt().toDouble()) {
             value.toInt().toString()
         } else {
             "%.${decimalPlaces}f".format(Locale.US, value)
         }
 
-        val cssClass = if (thresholds.invertedScale) {
-            // Higher is better (e.g., TCC). thresholds.high (0.2) is the lower cutoff and
-            // thresholds.medium (0.5) the upper one, so checking from the bottom up with `<`
-            // is what keeps the medium band reachable (bug 2, 18-RESEARCH.md section 6).
-            when {
-                value < thresholds.high -> "metric-high"
-                value < thresholds.medium -> "metric-medium"
-                else -> "metric-low"
-            }
-        } else {
-            // Lower is better (most metrics)
-            when {
-                value > thresholds.high -> "metric-high"
-                value > thresholds.medium -> "metric-medium"
-                else -> "metric-low"
-            }
-        }
-
-        return formatted to cssClass
+        return formatted to thresholds.cssClass(metadata.id, value)
     }
 
     /**

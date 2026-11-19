@@ -3,6 +3,8 @@ package com.jarlens.export
 import com.jarlens.export.dsm.buildDsmAnalysis
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
+import com.jarlens.model.ValueDescriptor
+import com.jarlens.model.thresholds.ThresholdConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -24,6 +26,8 @@ import java.util.zip.GZIPOutputStream
  */
 @Suppress("LargeClass", "TooManyFunctions") // Contains complete HTML template with embedded JavaScript
 class MultiFileReportGenerator {
+    // The thresholds of the result being reported; set at the start of each report
+    private var thresholds = ThresholdConfig(emptyMap())
 
     companion object {
         private const val COMPRESSION_THRESHOLD_BYTES = 5120 // 5KB
@@ -57,6 +61,7 @@ class MultiFileReportGenerator {
      * @param outputPath Path to output directory (will be created if doesn't exist)
      */
     fun generate(result: AnalysisResult.Success, outputPath: String) {
+        thresholds = result.thresholds
         val outputDir = File(outputPath)
         val dataDir = File(outputDir, "data")
 
@@ -138,11 +143,11 @@ class MultiFileReportGenerator {
      */
     private fun writePackagesJson(result: AnalysisResult.Success, dataDir: File) {
         // Pre-compute package cycle counts
-        val packageCycleCounts = buildPackageCycleCounts(result.cycles)
+        val packageCycleCounts = result.packageCycleCounts
 
         val packagesData = PackagesData(
             packages = result.packages.map { pkg ->
-                pkg.toSummaryDto(result.packageMetrics, packageCycleCounts[pkg.name] ?: 0)
+                pkg.toSummaryDto(result.valuesOf(pkg), packageCycleCounts[pkg.name] ?: 0)
             },
             summary = SummaryMetrics(
                 packageCount = result.packages.size,
@@ -160,10 +165,16 @@ class MultiFileReportGenerator {
      */
     private fun writeClassesJson(result: AnalysisResult.Success, dataDir: File) {
         // Pre-compute class cycle counts
-        val classCycleCounts = buildClassCycleCounts(result.classCycles)
+        val classCycleCounts = result.classCycleCounts
 
         val classesData = result.packages.flatMap { pkg ->
-            pkg.classes.map { cls -> cls.toDto(classCycleCounts[cls.name] ?: 0) }
+            pkg.classes.map { cls ->
+                cls.toDto(
+                    classCycleCounts[cls.name] ?: 0,
+                    result.valuesOf(cls),
+                    result.methodValues.getValue(cls.name)
+                )
+            }
         }
 
         val jsonString = json.encodeToString(classesData)
@@ -180,20 +191,6 @@ class MultiFileReportGenerator {
         val jsonString = json.encodeToString(dsmData)
         writeJsonWithCompression(jsonString, dataDir, "dsm")
     }
-
-    /**
-     * Build map of package names to their cycle participation counts.
-     * Pre-computed on backend to avoid frontend computation.
-     */
-    private fun buildPackageCycleCounts(packageCycles: List<List<String>>): Map<String, Int> =
-        cycleMembershipCounts(packageCycles)
-
-    /**
-     * Build map of class names to their cycle participation counts.
-     * Pre-computed on backend to avoid frontend computation.
-     */
-    private fun buildClassCycleCounts(classCycles: List<List<String>>): Map<String, Int> =
-        cycleMembershipCounts(classCycles)
 
     /**
      * Generate minimal HTML template with placeholder for JavaScript data loading.
@@ -631,7 +628,7 @@ class MultiFileReportGenerator {
                             ${metricTh(MetricMetadata.EFFERENT_COUPLING_CLASS)}
                             ${metricTh(MetricMetadata.TOTAL_COUPLING_CLASS)}
                             <th data-sort="text">In Cycle<span class="sort-indicator" aria-hidden="true"></span></th>
-                            <th data-sort="text" title="${MetricMetadata.CLASS_KIND.description}">${MetricMetadata.CLASS_KIND.displayName}<span class="sort-indicator" aria-hidden="true"></span></th>
+                            <th data-sort="text" title="${ValueDescriptor.CLASS_KIND.description}">${ValueDescriptor.CLASS_KIND.displayName}<span class="sort-indicator" aria-hidden="true"></span></th>
                         </tr>
                     </thead>
                     <tbody id="class-metrics-tbody">
@@ -2455,8 +2452,16 @@ class MultiFileReportGenerator {
                             return { text: 'N/A', className: 'metric-na' };
                         }
                         const formatted = value.toFixed(2);
-                        if (value < 1.5) return { text: formatted, className: 'metric-low' };
-                        if (value > 4.0) return { text: formatted, className: 'metric-high' };
+                        if (value < ${thresholds.js(
+            "relationalCohesion",
+            0,
+            1
+        )}) return { text: formatted, className: 'metric-low' };
+                        if (value > ${thresholds.js(
+            "relationalCohesion",
+            1,
+            1
+        )}) return { text: formatted, className: 'metric-high' };
                         return { text: formatted, className: 'metric-medium' };
                     }
 
@@ -2464,8 +2469,14 @@ class MultiFileReportGenerator {
                         if (value === null || value === undefined || isNaN(value)) {
                             return { text: 'N/A', className: 'metric-na' };
                         }
-                        if (value <= 5) return { text: value.toString(), className: 'metric-low' };
-                        if (value >= 20) return { text: value.toString(), className: 'metric-high' };
+                        if (value <= ${thresholds.js(
+            "totalCouplingPkg",
+            1
+        )}) return { text: value.toString(), className: 'metric-low' };
+                        if (value >= ${thresholds.js(
+            "totalCouplingPkg",
+            0
+        )}) return { text: value.toString(), className: 'metric-high' };
                         return { text: value.toString(), className: 'metric-medium' };
                     }
 
@@ -2491,7 +2502,10 @@ class MultiFileReportGenerator {
                             return { text: 'N/A', className: 'metric-na' };
                         }
                         const formatted = value.toFixed(3);
-                        if (value >= 0.3) return { text: formatted, className: 'metric-high' };
+                        if (value >= ${thresholds.js(
+            "distance",
+            0
+        )}) return { text: formatted, className: 'metric-high' };
                         return { text: formatted, className: 'metric-low' };
                     }
 
@@ -2501,8 +2515,14 @@ class MultiFileReportGenerator {
                         }
                         const rounded = Math.round(value * 10) / 10;
                         const formatted = rounded.toFixed(1);
-                        if (rounded > 10) return { text: formatted, className: 'metric-high' }; // Red - refactor needed
-                        if (rounded > 5) return { text: formatted, className: 'metric-medium' }; // Orange - moderate complexity
+                        if (rounded > ${thresholds.js(
+            "cyclomaticComplexity",
+            0
+        )}) return { text: formatted, className: 'metric-high' }; // Red - refactor needed
+                        if (rounded > ${thresholds.js(
+            "cyclomaticComplexity",
+            1
+        )}) return { text: formatted, className: 'metric-medium' }; // Orange - moderate complexity
                         return { text: formatted, className: 'metric-low' }; // Green - simple
                     }
 
@@ -2513,8 +2533,14 @@ class MultiFileReportGenerator {
                         }
                         const rounded = Math.round(value * 10) / 10;
                         const formatted = rounded.toFixed(1);
-                        if (rounded > 50) return { text: formatted, className: 'metric-high' };
-                        if (rounded > 20) return { text: formatted, className: 'metric-medium' };
+                        if (rounded > ${thresholds.js(
+            "weightedMethodsPerClass",
+            0
+        )}) return { text: formatted, className: 'metric-high' };
+                        if (rounded > ${thresholds.js(
+            "weightedMethodsPerClass",
+            1
+        )}) return { text: formatted, className: 'metric-medium' };
                         return { text: formatted, className: 'metric-low' };
                     }
 
@@ -2524,8 +2550,14 @@ class MultiFileReportGenerator {
                         }
                         const rounded = Math.round(value * 10) / 10;
                         const formatted = rounded.toFixed(1);
-                        if (rounded > 3) return { text: formatted, className: 'metric-high' }; // Red - should be split
-                        if (rounded > 1) return { text: formatted, className: 'metric-medium' }; // Orange - multiple responsibilities
+                        if (rounded > ${thresholds.js(
+            "lcom4",
+            0
+        )}) return { text: formatted, className: 'metric-high' }; // Red - should be split
+                        if (rounded > ${thresholds.js(
+            "lcom4",
+            1
+        )}) return { text: formatted, className: 'metric-medium' }; // Orange - multiple responsibilities
                         return { text: formatted, className: 'metric-low' }; // Green - cohesive (LCOM4 = 1)
                     }
 
@@ -2534,8 +2566,14 @@ class MultiFileReportGenerator {
                             return { text: 'N/A', className: 'metric-na' };
                         }
                         const formatted = Number.isInteger(value) ? value.toString() : value.toFixed(2);
-                        if (value > 5) return { text: formatted, className: 'metric-high' };
-                        if (value > 3) return { text: formatted, className: 'metric-medium' };
+                        if (value > ${thresholds.js(
+            "maxMethodParameterCount",
+            0
+        )}) return { text: formatted, className: 'metric-high' };
+                        if (value > ${thresholds.js(
+            "maxMethodParameterCount",
+            1
+        )}) return { text: formatted, className: 'metric-medium' };
                         return { text: formatted, className: 'metric-low' };
                     }
 
@@ -2544,8 +2582,14 @@ class MultiFileReportGenerator {
                             return { text: 'N/A', className: 'metric-na' };
                         }
                         const formatted = Math.floor(value).toString();
-                        if (value > 100) return { text: formatted, className: 'metric-high' };
-                        if (value > 20) return { text: formatted, className: 'metric-medium' };
+                        if (value > ${thresholds.js(
+            "responseForClass",
+            0
+        )}) return { text: formatted, className: 'metric-high' };
+                        if (value > ${thresholds.js(
+            "responseForClass",
+            1
+        )}) return { text: formatted, className: 'metric-medium' };
                         return { text: formatted, className: 'metric-low' };
                     }
 
@@ -2554,8 +2598,14 @@ class MultiFileReportGenerator {
                             return { text: 'N/A', className: 'metric-na' };
                         }
                         const formatted = Math.floor(value).toString();
-                        if (value > 9) return { text: formatted, className: 'metric-high' };
-                        if (value > 4) return { text: formatted, className: 'metric-medium' };
+                        if (value > ${thresholds.js(
+            "couplingBetweenObjects",
+            0
+        )}) return { text: formatted, className: 'metric-high' };
+                        if (value > ${thresholds.js(
+            "couplingBetweenObjects",
+            1
+        )}) return { text: formatted, className: 'metric-medium' };
                         return { text: formatted, className: 'metric-low' };
                     }
 
@@ -2565,8 +2615,14 @@ class MultiFileReportGenerator {
                         }
                         const formatted = value.toFixed(3);
                         // Inverted: high TCC is good (green), low TCC is bad (red)
-                        if (value >= 0.5) return { text: formatted, className: 'metric-low' };
-                        if (value >= 0.2) return { text: formatted, className: 'metric-medium' };
+                        if (value >= ${thresholds.js(
+            "tightClassCohesion",
+            1
+        )}) return { text: formatted, className: 'metric-low' };
+                        if (value >= ${thresholds.js(
+            "tightClassCohesion",
+            0
+        )}) return { text: formatted, className: 'metric-medium' };
                         return { text: formatted, className: 'metric-high' };
                     }
 
@@ -3198,8 +3254,11 @@ class MultiFileReportGenerator {
                                 const elem = this.data.elements[row];
                                 const inst = elem.metrics?.instability || 0.5;
 
-                                if (inst < 0.3) return '#c8e6c9'; // Stable - green
-                                if (inst < 0.7) return '#fff9c4'; // Balanced - yellow
+                                if (inst < ${thresholds.js("instabilityNode", 0)}) return '#c8e6c9'; // Stable - green
+                                if (inst < ${thresholds.js(
+            "instabilityNode",
+            1
+        )}) return '#fff9c4'; // Balanced - yellow
                                 return '#ffcdd2'; // Unstable - red
                             } else {
                                 // Type-based (default)
@@ -4236,9 +4295,9 @@ class MultiFileReportGenerator {
                                         const element = window.currentDsmData.elements[row];
                                         const instability = element.metrics?.instability || 0.5;
 
-                                        if (instability < 0.3) {
+                                        if (instability < ${thresholds.js("instabilityNode", 0)}) {
                                             cell.classList.add('dsm-inst-stable');
-                                        } else if (instability < 0.7) {
+                                        } else if (instability < ${thresholds.js("instabilityNode", 1)}) {
                                             cell.classList.add('dsm-inst-balanced');
                                         } else {
                                             cell.classList.add('dsm-inst-unstable');
@@ -4490,8 +4549,14 @@ class MultiFileReportGenerator {
 
                     function renderLayerAnalysis(panel, result) {
                         const qualityPercent = (result.layerQuality * 100).toFixed(1);
-                        const qualityClass = result.layerQuality > 0.8 ? 'metric-low' :
-                                             result.layerQuality > 0.6 ? 'metric-medium' : 'metric-high';
+                        const qualityClass = result.layerQuality > ${thresholds.js(
+            "jarLayerQuality",
+            0
+        )} ? 'metric-low' :
+                                             result.layerQuality > ${thresholds.js(
+            "jarLayerQuality",
+            1
+        )} ? 'metric-medium' : 'metric-high';
 
                         let html = '';
 
@@ -4548,8 +4613,14 @@ class MultiFileReportGenerator {
 
                     function renderClusterAnalysis(panel, result) {
                         const modularityPercent = (result.modularity * 100).toFixed(1);
-                        const modularityClass = result.modularity > 0.7 ? 'metric-low' :
-                                                result.modularity > 0.5 ? 'metric-medium' : 'metric-high';
+                        const modularityClass = result.modularity > ${thresholds.js(
+            "jarModularity",
+            0
+        )} ? 'metric-low' :
+                                                result.modularity > ${thresholds.js(
+            "jarModularity",
+            1
+        )} ? 'metric-medium' : 'metric-high';
 
                         let html = '';
 

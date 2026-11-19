@@ -1,5 +1,13 @@
 package com.jarlens.model
 
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.accessorRatio
+import com.jarlens.testdata.constructorCount
+import com.jarlens.testdata.delegateCount
+import com.jarlens.testdata.delegationRatio
+import com.jarlens.testdata.factoryCount
+import com.jarlens.testdata.getterCount
+import com.jarlens.testdata.setterCount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeNaN
 import io.kotest.matchers.shouldBe
@@ -7,7 +15,7 @@ import io.kotest.matchers.shouldBe
 private fun method(name: String, kind: MethodKind, instructions: Int = 3) =
     Method(name = name, descriptor = "()V", instructionCount = instructions, kind = kind)
 
-private fun classOf(vararg methods: Method) = Class(
+private fun classOf(vararg methods: Method) = aClass(
     name = "com.example.Foo",
     methods = methods.toList(),
     incomingDependencies = emptySet(),

@@ -3,7 +3,7 @@ package com.jarlens.export
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
-import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.model.ValueDescriptor
 import com.jarlens.model.Visibility
 import java.io.File
 import java.io.IOException
@@ -18,9 +18,6 @@ class CsvExporter {
     companion object {
         private const val SEPARATOR_LENGTH = 60
         const val LEGEND_FILE = "metrics-legend.csv"
-
-        // Written for a package without computed metrics (only in hand-built results)
-        private val NO_PACKAGE_METRICS = PackageLevelMetrics(0, 0, Double.NaN, 0, 0.0, Double.NaN, Double.NaN)
 
         // Column header -> description. Descriptions go to metrics-legend.csv, not into the data files,
         // so packages.csv and classes.csv stay machine-readable (header row + data rows only).
@@ -76,8 +73,8 @@ class CsvExporter {
             MetricMetadata.COUPLING_BETWEEN_OBJECTS.column(),
             MetricMetadata.TIGHT_CLASS_COHESION.column(),
             MetricMetadata.INTERNAL_COUPLING.column(),
-            "Visibility" to "Class visibility level (PUBLIC, PROTECTED, PACKAGE_PRIVATE, PRIVATE)",
-            "Type" to "Class type (Class, Interface, Abstract, Enum)",
+            ValueDescriptor.CLASS_VISIBILITY.column(),
+            ValueDescriptor.CLASS_TYPE.column(),
             MetricMetadata.DEPTH_OF_INHERITANCE.column(),
             MetricMetadata.NUMBER_OF_CHILDREN.column(),
             MetricMetadata.CONSTRUCTOR_COUNT.column(),
@@ -92,8 +89,8 @@ class CsvExporter {
             MetricMetadata.CLASS_CYCLE_COUNT.csvHeader to
                 "Number of class-level dependency cycles this class participates in " +
                 "(listed in class-cycles.txt). Zero is ideal.",
-            MetricMetadata.FRAMEWORK_INSTANTIATED.column(),
-            MetricMetadata.CLASS_KIND.column(),
+            ValueDescriptor.FRAMEWORK_INSTANTIATED.column(),
+            ValueDescriptor.CLASS_KIND.column(),
             MetricMetadata.GENERATED_METHOD_COUNT.column(),
             MetricMetadata.ATFD_RESOLVED_CLASS.column(),
             MetricMetadata.ATFD_CLASSES_RESOLVED.column()
@@ -202,38 +199,32 @@ class CsvExporter {
         result: AnalysisResult.Success
     ) = writer.run {
         writeRow(PACKAGE_COLUMNS.map { it.first })
-        val cycleCounts = cycleMembershipCounts(result.cycles)
         result.packages.forEach { pkg ->
-            val metrics = result.packageMetrics.getOrDefault(pkg.name, NO_PACKAGE_METRICS)
-            val ca = metrics.afferentCoupling
-            val ce = metrics.efferentCoupling
-            val classWMCs = pkg.classes.map { it.weightedMethodsPerClass }
-            val classLCOM4s = pkg.classes.map { it.lackOfCohesionOfMethods4 }
-            val instructionCounts = pkg.classes.map { it.totalInstructionCount }
+            val values = result.valuesOf(pkg)
             writeRow(
                 pkg.name,
-                pkg.classes.size,
-                pkg.publicClassCount,
-                pkg.classes.count { it.visibility == Visibility.PROTECTED },
-                pkg.classes.count { it.visibility == Visibility.PACKAGE_PRIVATE },
-                pkg.classes.count { it.visibility == Visibility.PRIVATE },
-                metrics.internalDependencies,
-                formatMetric(metrics.relationalCohesion),
-                formatMetric(if (classWMCs.isEmpty()) 0.0 else classWMCs.average()),
-                classWMCs.maxOrNull() ?: 0,
-                formatMetric(if (classLCOM4s.isEmpty()) 0.0 else classLCOM4s.average()),
-                pkg.classes.flatMap { it.methods }.maxOfOrNull { it.cyclomaticComplexity } ?: 0,
-                instructionCounts.sum(),
-                formatMetric(if (instructionCounts.isEmpty()) 0.0 else instructionCounts.average()),
-                instructionCounts.maxOrNull() ?: 0,
-                ca,
-                ce,
-                ca + ce,
-                formatMetric(metrics.instability),
-                formatMetric(metrics.abstractness),
-                formatMetric(metrics.distance),
-                cycleCounts.getOrDefault(pkg.name, 0),
-                formatMetric(metrics.dataClassShare)
+                values.int(MetricMetadata.CLASS_COUNT),
+                values.int(MetricMetadata.PUBLIC_CLASS_COUNT),
+                values.int(MetricMetadata.PROTECTED_CLASS_COUNT),
+                values.int(MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT),
+                values.int(MetricMetadata.PRIVATE_CLASS_COUNT),
+                values.int(MetricMetadata.INTERNAL_DEPENDENCIES),
+                formatMetric(values[MetricMetadata.RELATIONAL_COHESION]),
+                formatMetric(values[MetricMetadata.AVG_CLASS_WMC]),
+                values.int(MetricMetadata.MAX_CLASS_WMC),
+                formatMetric(values[MetricMetadata.AVG_LCOM4]),
+                values.int(MetricMetadata.MAX_METHOD_CC_PKG),
+                values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG),
+                formatMetric(values[MetricMetadata.AVG_INSTRUCTION_COUNT_PKG]),
+                values.int(MetricMetadata.MAX_INSTRUCTION_COUNT_PKG),
+                values.int(MetricMetadata.AFFERENT_COUPLING_PKG),
+                values.int(MetricMetadata.EFFERENT_COUPLING_PKG),
+                values.int(MetricMetadata.TOTAL_COUPLING_PKG),
+                formatMetric(values[MetricMetadata.INSTABILITY_PKG]),
+                formatMetric(values[MetricMetadata.ABSTRACTNESS]),
+                formatMetric(values[MetricMetadata.DISTANCE]),
+                values.int(MetricMetadata.PKG_CYCLE_COUNT),
+                formatMetric(values[MetricMetadata.DATA_CLASS_SHARE])
             )
         }
     }
@@ -244,57 +235,52 @@ class CsvExporter {
         result: AnalysisResult.Success
     ) = writer.run {
         writeRow(CLASS_COLUMNS.map { it.first })
-        val cycleCounts = cycleMembershipCounts(result.classCycles)
+        val cycleCounts = result.classCycleCounts
         result.packages.forEach { pkg ->
             pkg.classes.forEach { cls ->
                 writeRow(
                     cls.name,
                     pkg.name,
-                    formatMetric(cls.instability),
-                    cls.afferentCoupling,
-                    cls.efferentCoupling,
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS]),
+                    result.valuesOf(cls).int(MetricMetadata.AFFERENT_COUPLING_CLASS),
+                    result.valuesOf(cls).int(MetricMetadata.EFFERENT_COUPLING_CLASS),
                     cls.methods.size,
-                    cls.publicMethodCount,
+                    result.valuesOf(cls).int(MetricMetadata.PUBLIC_METHOD_COUNT),
                     cls.methods.count { it.visibility == Visibility.PROTECTED },
                     cls.methods.count { it.visibility == Visibility.PACKAGE_PRIVATE },
                     cls.methods.count { it.visibility == Visibility.PRIVATE },
-                    cls.weightedMethodsPerClass,
-                    formatMetric(cls.averageMethodComplexity),
-                    cls.maxMethodComplexity,
-                    cls.lackOfCohesionOfMethods4,
-                    formatMetric(cls.averageMethodParameterCount),
-                    cls.maxMethodParameterCount,
-                    cls.totalInstructionCount,
-                    cls.maxMethodStack,
-                    cls.maxMethodLocals,
-                    cls.responseForClass,
-                    cls.couplingBetweenObjects,
-                    formatMetric(cls.tightClassCohesion),
-                    cls.internalCoupling,
+                    result.valuesOf(cls).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.AVG_METHOD_COMPLEXITY]),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_METHOD_COMPLEXITY),
+                    result.valuesOf(cls).int(MetricMetadata.LCOM4),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.AVG_METHOD_PARAMETER_COUNT]),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT),
+                    result.valuesOf(cls).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_STACK_CLASS),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_LOCALS_CLASS),
+                    result.valuesOf(cls).int(MetricMetadata.RESPONSE_FOR_CLASS),
+                    result.valuesOf(cls).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.TIGHT_CLASS_COHESION]),
+                    result.valuesOf(cls).int(MetricMetadata.INTERNAL_COUPLING),
                     cls.visibility.name,
-                    when {
-                        cls.isInterface -> "Interface"
-                        cls.isAbstract -> "Abstract"
-                        cls.isEnum -> "Enum"
-                        else -> "Class"
-                    },
+                    cls.coarseType.label,
                     cls.depthOfInheritance,
                     cls.numberOfChildren,
-                    cls.constructorCount,
-                    cls.getterCount,
-                    cls.setterCount,
-                    cls.factoryCount,
-                    cls.delegateCount,
-                    formatMetric(cls.accessorRatio),
-                    formatMetric(cls.delegationRatio),
-                    cls.atfd,
-                    cls.atfdClasses,
+                    result.valuesOf(cls).int(MetricMetadata.CONSTRUCTOR_COUNT),
+                    result.valuesOf(cls).int(MetricMetadata.GETTER_COUNT),
+                    result.valuesOf(cls).int(MetricMetadata.SETTER_COUNT),
+                    result.valuesOf(cls).int(MetricMetadata.FACTORY_COUNT),
+                    result.valuesOf(cls).int(MetricMetadata.DELEGATE_COUNT),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.ACCESSOR_RATIO]),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.DELEGATION_RATIO]),
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASS),
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES),
                     cycleCounts.getOrDefault(cls.name, 0),
                     cls.frameworkInstantiated.joinToString(";"),
                     cls.kind.label,
                     cls.generatedMethodCount,
-                    cls.atfdResolved,
-                    cls.atfdClassesResolved
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_RESOLVED_CLASS),
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES_RESOLVED)
                 )
             }
         }
@@ -353,3 +339,5 @@ class CsvExporter {
 
 /** CSV column (header to description) for a metric. */
 private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description
+
+private fun ValueDescriptor.column(): Pair<String, String> = csvHeader to description

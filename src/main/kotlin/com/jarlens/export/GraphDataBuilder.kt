@@ -1,7 +1,10 @@
 package com.jarlens.export
 
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.MetricMetadata
+import com.jarlens.model.MetricValues
 import com.jarlens.model.Package
+import com.jarlens.model.graph.CodeGraph
 import kotlinx.serialization.Serializable
 import java.util.*
 
@@ -79,7 +82,7 @@ data class GraphMetadata(
 fun buildPackageLevelGraph(result: AnalysisResult.Success): GraphData {
     // Sort packages by total coupling (Ca + Ce) descending
     val sortedByCoupling = result.packages.sortedByDescending { pkg ->
-        pkg.afferentCoupling + pkg.efferentCoupling
+        result.valuesOf(pkg).int(MetricMetadata.TOTAL_COUPLING_PKG)
     }
     val topCoupledIds = sortedByCoupling.take(TOP_COUPLED_COUNT).map { it.name }.toSet()
 
@@ -90,8 +93,8 @@ fun buildPackageLevelGraph(result: AnalysisResult.Success): GraphData {
 
     // Build nodes for all packages
     val nodes = result.packages.map { pkg ->
-        val ca = pkg.afferentCoupling
-        val ce = pkg.efferentCoupling
+        val ca = result.valuesOf(pkg).int(MetricMetadata.AFFERENT_COUPLING_PKG)
+        val ce = result.valuesOf(pkg).int(MetricMetadata.EFFERENT_COUPLING_PKG)
         val totalCoupling = ca + ce
         val isTopCoupled = pkg.name in topCoupledIds
 
@@ -101,12 +104,12 @@ fun buildPackageLevelGraph(result: AnalysisResult.Success): GraphData {
             coupling = totalCoupling,
             color = if (isTopCoupled) "#ff6b6b" else null,
             size = if (isTopCoupled) TOP_COUPLED_SIZE else DEFAULT_NODE_SIZE,
-            title = "Ca: $ca, Ce: $ce, I: ${formatInstability(pkg.instability)}"
+            title = "Ca: $ca, Ce: $ce, I: ${formatInstability(result.valuesOf(pkg)[MetricMetadata.INSTABILITY_PKG])}"
         )
     }
 
-    // Build edges from packageDependencies
-    val edges = result.packageDependencies.map { dep ->
+    // Build edges from the package edges of the code graph
+    val edges = result.graph.packageDependencies().map { dep ->
         val isCycle = (dep.from to dep.to) in cyclePairs
 
         GraphEdge(
@@ -127,13 +130,13 @@ fun buildPackageLevelGraph(result: AnalysisResult.Success): GraphData {
  * - Nodes represent classes within the package
  * - Edges show intra-package dependencies only
  */
-fun buildClassLevelGraph(pkg: Package): GraphData {
+fun buildClassLevelGraph(pkg: Package, graph: CodeGraph, classValues: Map<String, MetricValues>): GraphData {
     val classNamesInPackage = pkg.classes.map { it.name }.toSet()
 
     // Build nodes for all classes
     val nodes = pkg.classes.map { cls ->
-        val ca = cls.afferentCoupling
-        val ce = cls.efferentCoupling
+        val ca = classValues.getValue(cls.name).int(MetricMetadata.AFFERENT_COUPLING_CLASS)
+        val ce = classValues.getValue(cls.name).int(MetricMetadata.EFFERENT_COUPLING_CLASS)
         val totalCoupling = ca + ce
 
         GraphNode(
@@ -142,16 +145,18 @@ fun buildClassLevelGraph(pkg: Package): GraphData {
             coupling = totalCoupling,
             color = null,
             size = 20,
-            title = "${cls.name}\nCa: $ca, Ce: $ce, I: ${formatInstability(cls.instability)}"
+            title = "${cls.name}\nCa: $ca, Ce: $ce, I: ${formatInstability(
+                classValues.getValue(cls.name)[MetricMetadata.INSTABILITY_CLASS]
+            )}"
         )
     }
 
     // Build edges - only intra-package dependencies
     // Group by (from, to, type) to preserve dependency type with highest priority
     val edgeGroups = pkg.classes.flatMap { cls ->
-        cls.outgoingDependencies
-            .filter { dep -> dep.to in classNamesInPackage }
-            .map { dep -> Triple(cls.name, dep.to, dep.type.name) }
+        graph.dependenciesOf(cls.name)
+            .filterKeys { to -> to in classNamesInPackage }
+            .map { (to, type) -> Triple(cls.name, to, type.name) }
     }.groupBy { (from, to, _) -> from to to }
 
     val edges = edgeGroups.map { (fromTo, triples) ->
@@ -187,7 +192,7 @@ fun buildClassLevelGraph(pkg: Package): GraphData {
  */
 fun buildClassLevelGraphsMap(result: AnalysisResult.Success): Map<String, GraphData> {
     return result.packages.associate { pkg ->
-        pkg.name to buildClassLevelGraph(pkg)
+        pkg.name to buildClassLevelGraph(pkg, result.graph, result.classValues)
     }
 }
 
@@ -202,12 +207,12 @@ fun buildClassLevelGraphsMap(result: AnalysisResult.Success): Map<String, GraphD
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Complex graph building logic - naturally verbose
 fun buildUnifiedHierarchicalGraph(result: AnalysisResult.Success): GraphData {
     val sortedByCoupling = result.packages.sortedByDescending { pkg ->
-        pkg.afferentCoupling + pkg.efferentCoupling
+        result.valuesOf(pkg).int(MetricMetadata.TOTAL_COUPLING_PKG)
     }
 
     // First, estimate total edge count to decide if we need limiting
-    val totalEdgeCount = result.packageDependencies.size +
-        result.packages.sumOf { pkg -> pkg.classes.sumOf { it.outgoingDependencies.size } }
+    val totalEdgeCount = result.graph.packageDependencies().size +
+        result.packages.sumOf { pkg -> pkg.classes.sumOf { result.graph.dependenciesOf(it.name).size } }
 
     val needsLimiting = totalEdgeCount > EDGE_COUNT_THRESHOLD
     val originalNodeCount = result.packages.size + result.packages.sumOf { it.classes.size }
@@ -241,8 +246,8 @@ fun buildUnifiedHierarchicalGraph(result: AnalysisResult.Success): GraphData {
 
     // Add package nodes (level 0, no group)
     selectedPackages.forEach { pkg ->
-        val ca = pkg.afferentCoupling
-        val ce = pkg.efferentCoupling
+        val ca = result.valuesOf(pkg).int(MetricMetadata.AFFERENT_COUPLING_PKG)
+        val ce = result.valuesOf(pkg).int(MetricMetadata.EFFERENT_COUPLING_PKG)
         val totalCoupling = ca + ce
         val isTopCoupled = pkg.name in topCoupledPackageIds
 
@@ -253,7 +258,9 @@ fun buildUnifiedHierarchicalGraph(result: AnalysisResult.Success): GraphData {
                 coupling = totalCoupling,
                 color = if (isTopCoupled) "#ff6b6b" else null,
                 size = if (isTopCoupled) TOP_COUPLED_SIZE else DEFAULT_NODE_SIZE,
-                title = "Ca: $ca, Ce: $ce, I: ${formatInstability(pkg.instability)}",
+                title = "Ca: $ca, Ce: $ce, I: ${formatInstability(
+                    result.valuesOf(pkg)[MetricMetadata.INSTABILITY_PKG]
+                )}",
                 group = null,
                 level = 0
             )
@@ -263,15 +270,17 @@ fun buildUnifiedHierarchicalGraph(result: AnalysisResult.Success): GraphData {
     // Add class nodes (level 1) - limit to top 50 classes per package if needed
     selectedPackages.forEach { pkg ->
         val classesToInclude = if (needsLimiting && pkg.classes.size > MAX_CLASSES_PER_PACKAGE) {
-            pkg.classes.sortedByDescending { it.afferentCoupling + it.efferentCoupling }
+            pkg.classes.sortedByDescending {
+                result.valuesOf(it).int(MetricMetadata.TOTAL_COUPLING_CLASS)
+            }
                 .take(MAX_CLASSES_PER_PACKAGE)
         } else {
             pkg.classes
         }
 
         classesToInclude.forEach { cls ->
-            val ca = cls.afferentCoupling
-            val ce = cls.efferentCoupling
+            val ca = result.valuesOf(cls).int(MetricMetadata.AFFERENT_COUPLING_CLASS)
+            val ce = result.valuesOf(cls).int(MetricMetadata.EFFERENT_COUPLING_CLASS)
             val totalCoupling = ca + ce
 
             allNodes.add(
@@ -281,7 +290,9 @@ fun buildUnifiedHierarchicalGraph(result: AnalysisResult.Success): GraphData {
                     coupling = totalCoupling,
                     color = null,
                     size = 15,
-                    title = "${cls.name}\nCa: $ca, Ce: $ce, I: ${formatInstability(cls.instability)}",
+                    title = "${cls.name}\nCa: $ca, Ce: $ce, I: ${formatInstability(
+                        result.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS]
+                    )}",
                     group = pkg.name,
                     level = 1,
                     parent = pkg.name
@@ -296,7 +307,7 @@ fun buildUnifiedHierarchicalGraph(result: AnalysisResult.Success): GraphData {
     }.toSet()
 
     // Add package-level edges (inter-package dependencies) - only between top packages
-    result.packageDependencies
+    result.graph.packageDependencies()
         .filter { dep -> dep.from in topPackageNames && dep.to in topPackageNames }
         .forEach { dep ->
             val isCycle = (dep.from to dep.to) in cyclePairs
@@ -327,17 +338,19 @@ fun buildUnifiedHierarchicalGraph(result: AnalysisResult.Success): GraphData {
     // Group by (from, to, type) to preserve dependency type with highest priority
     val classEdgeGroups = selectedPackages.flatMap { pkg ->
         val classesToInclude = if (needsLimiting && pkg.classes.size > MAX_CLASSES_PER_PACKAGE) {
-            pkg.classes.sortedByDescending { it.afferentCoupling + it.efferentCoupling }
+            pkg.classes.sortedByDescending {
+                result.valuesOf(it).int(MetricMetadata.TOTAL_COUPLING_CLASS)
+            }
                 .take(MAX_CLASSES_PER_PACKAGE)
         } else {
             pkg.classes
         }
 
         classesToInclude.flatMap { cls ->
-            cls.outgoingDependencies
-                .filter { dep -> dep.to in validClassNames } // Only edges to classes in graph
-                .map { dep ->
-                    Triple(cls.name, dep.to, dep.type.name)
+            result.graph.dependenciesOf(cls.name)
+                .filterKeys { to -> to in validClassNames } // Only edges to classes in graph
+                .map { (to, type) ->
+                    Triple(cls.name, to, type.name)
                 }
         }
     }.groupBy { (from, to, _) -> from to to }

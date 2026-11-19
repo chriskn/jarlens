@@ -1,10 +1,12 @@
 package com.jarlens.export
 
-import com.jarlens.analyzer.ViolationDetector
-import com.jarlens.analyzer.cycleLength
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
+import com.jarlens.model.CoarseType
 import com.jarlens.model.Method
+import com.jarlens.model.MetricMetadata
+import com.jarlens.model.MetricValues
+import com.jarlens.model.cycleLength
 import com.jarlens.model.llm.ClassMetrics
 import com.jarlens.model.llm.ClassReport
 import com.jarlens.model.llm.ClassType
@@ -23,6 +25,7 @@ import com.jarlens.model.llm.ReportMetadata
 import com.jarlens.model.llm.Severity
 import com.jarlens.model.llm.Violation
 import com.jarlens.model.llm.toDto
+import com.jarlens.model.thresholds.ThresholdConfig
 import java.time.LocalDateTime
 
 /**
@@ -30,6 +33,8 @@ import java.time.LocalDateTime
  */
 @Suppress("TooManyFunctions", "MaxLineLength")
 class LlmReportBuilder {
+    // The thresholds of the result being reported; set at the start of build
+    private var thresholds = ThresholdConfig(emptyMap())
 
     /**
      * Build complete LLM analysis report from analysis result.
@@ -38,12 +43,14 @@ class LlmReportBuilder {
         result: AnalysisResult.Success,
         jarName: String
     ): LlmAnalysisReport {
+        thresholds = result.thresholds
+
         // Calculate derived metrics
         val summary = JarSummaryCalculator.calculate(result, jarName)
         val health = HealthScoreCalculator.calculate(summary, result)
 
-        // Detect violations
-        val violations = ViolationDetector().detectAll(result, summary)
+        // The violations of the analysis
+        val violations = result.violations
 
         // Build health assessment
         val healthAssessment = buildHealthAssessment(health)
@@ -128,12 +135,8 @@ class LlmReportBuilder {
     /**
      * Convert numeric score to grade string.
      */
-    private fun gradeFromScore(score: Int): String = when {
-        score >= EXCELLENT_THRESHOLD -> "Excellent"
-        score >= GOOD_THRESHOLD -> "Good"
-        score >= ACCEPTABLE_THRESHOLD -> "Acceptable"
-        else -> "Poor"
-    }
+    private fun gradeFromScore(score: Int): String =
+        checkNotNull(thresholds.evaluate("overallHealth", score.toDouble()).classification) { "No grade for $score" }
 
     /**
      * Interpret score for display.
@@ -162,44 +165,43 @@ class LlmReportBuilder {
         violationsByPackage: Map<String, List<Violation>>
     ): List<PackageReport> {
         return result.packages.map { pkg ->
-            val pkgMetrics = result.packageMetrics[pkg.name]
             val packageViolations = violationsByPackage[pkg.name] ?: emptyList()
             PackageReport(
                 name = pkg.name,
-                metrics = buildPackageMetrics(pkg, pkgMetrics),
+                metrics = buildPackageMetrics(result.valuesOf(pkg)),
                 violations = packageViolations,
                 classes = pkg.classes.map { clazz ->
-                    buildClassReport(pkg.name, clazz, packageViolations)
+                    buildClassReport(
+                        pkg.name,
+                        clazz,
+                        result.valuesOf(clazz),
+                        result.methodValues.getValue(clazz.name),
+                        packageViolations
+                    )
                 }
             )
         }
     }
 
-    private fun buildPackageMetrics(
-        pkg: com.jarlens.model.Package,
-        pkgMetrics: com.jarlens.model.PackageLevelMetrics?
-    ): PackageMetrics {
-        val classes = pkg.classes
-        return PackageMetrics(
-            classCount = classes.size,
-            publicClassCount = pkg.publicClassCount,
-            afferentCoupling = pkgMetrics?.afferentCoupling ?: 0,
-            efferentCoupling = pkgMetrics?.efferentCoupling ?: 0,
-            instability = pkgMetrics?.instability?.takeIf { !it.isNaN() },
-            internalDependencies = pkgMetrics?.internalDependencies ?: 0,
-            relationalCohesion = pkgMetrics?.relationalCohesion ?: 0.0,
-            abstractness = pkgMetrics?.abstractness ?: 0.0,
-            distance = pkgMetrics?.distance?.takeIf { !it.isNaN() },
-            dataClassShare = pkgMetrics?.dataClassShare?.takeIf { !it.isNaN() },
-            averageClassWMC = classes.map { it.weightedMethodsPerClass }.average().takeIf { classes.isNotEmpty() } ?: 0.0,
-            maxClassWMC = classes.maxOfOrNull { it.weightedMethodsPerClass } ?: 0,
-            averageClassLCOM4 = classes.map { it.lackOfCohesionOfMethods4 }.average().takeIf { classes.isNotEmpty() } ?: 0.0,
-            maxMethodComplexity = classes.flatMap { it.methods }.maxOfOrNull { it.cyclomaticComplexity } ?: 0,
-            totalInstructionCount = classes.sumOf { it.totalInstructionCount },
-            averageInstructionCount = classes.map { it.totalInstructionCount }.average().takeIf { classes.isNotEmpty() } ?: 0.0,
-            maxInstructionCount = classes.maxOfOrNull { it.totalInstructionCount } ?: 0
-        )
-    }
+    private fun buildPackageMetrics(values: MetricValues): PackageMetrics = PackageMetrics(
+        classCount = values.int(MetricMetadata.CLASS_COUNT),
+        publicClassCount = values.int(MetricMetadata.PUBLIC_CLASS_COUNT),
+        afferentCoupling = values.int(MetricMetadata.AFFERENT_COUPLING_PKG),
+        efferentCoupling = values.int(MetricMetadata.EFFERENT_COUPLING_PKG),
+        instability = values[MetricMetadata.INSTABILITY_PKG].takeIf { !it.isNaN() },
+        internalDependencies = values.int(MetricMetadata.INTERNAL_DEPENDENCIES),
+        relationalCohesion = values[MetricMetadata.RELATIONAL_COHESION],
+        abstractness = values[MetricMetadata.ABSTRACTNESS],
+        distance = values[MetricMetadata.DISTANCE].takeIf { !it.isNaN() },
+        dataClassShare = values[MetricMetadata.DATA_CLASS_SHARE].takeIf { !it.isNaN() },
+        averageClassWMC = values[MetricMetadata.AVG_CLASS_WMC],
+        maxClassWMC = values.int(MetricMetadata.MAX_CLASS_WMC),
+        averageClassLCOM4 = values[MetricMetadata.AVG_LCOM4],
+        maxMethodComplexity = values.int(MetricMetadata.MAX_METHOD_CC_PKG),
+        totalInstructionCount = values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG),
+        averageInstructionCount = values[MetricMetadata.AVG_INSTRUCTION_COUNT_PKG],
+        maxInstructionCount = values.int(MetricMetadata.MAX_INSTRUCTION_COUNT_PKG)
+    )
 
     /**
      * Build class report with nested methods.
@@ -207,6 +209,8 @@ class LlmReportBuilder {
     private fun buildClassReport(
         packageName: String,
         clazz: Class,
+        values: MetricValues,
+        methodValues: List<MetricValues>,
         packageViolations: List<Violation>
     ): ClassReport {
         val classViolations = packageViolations.filter { it.location.`class` == clazz.name }
@@ -218,42 +222,42 @@ class LlmReportBuilder {
             visibility = clazz.visibility.name,
             frameworkInstantiated = clazz.frameworkInstantiated,
             metrics = ClassMetrics(
-                wmc = clazz.weightedMethodsPerClass,
-                lcom4 = clazz.lackOfCohesionOfMethods4,
-                cbo = clazz.couplingBetweenObjects,
-                rfc = clazz.responseForClass,
+                wmc = values.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS),
+                lcom4 = values.int(MetricMetadata.LCOM4),
+                cbo = values.int(MetricMetadata.COUPLING_BETWEEN_OBJECTS),
+                rfc = values.int(MetricMetadata.RESPONSE_FOR_CLASS),
                 methodCount = clazz.methods.size,
-                publicMethodCount = clazz.publicMethodCount,
-                afferentCoupling = clazz.afferentCoupling,
-                efferentCoupling = clazz.efferentCoupling,
-                internalCoupling = clazz.internalCoupling,
-                instability = clazz.instability.takeIf { !it.isNaN() },
-                tcc = clazz.tightClassCohesion.takeUnless { it.isNaN() },
-                averageMethodComplexity = clazz.averageMethodComplexity,
-                maxMethodComplexity = clazz.maxMethodComplexity,
-                averageMethodParameterCount = clazz.averageMethodParameterCount,
-                maxMethodParameterCount = clazz.maxMethodParameterCount,
-                totalInstructionCount = clazz.totalInstructionCount,
+                publicMethodCount = values.int(MetricMetadata.PUBLIC_METHOD_COUNT),
+                afferentCoupling = values.int(MetricMetadata.AFFERENT_COUPLING_CLASS),
+                efferentCoupling = values.int(MetricMetadata.EFFERENT_COUPLING_CLASS),
+                internalCoupling = values.int(MetricMetadata.INTERNAL_COUPLING),
+                instability = values[MetricMetadata.INSTABILITY_CLASS].takeIf { !it.isNaN() },
+                tcc = values[MetricMetadata.TIGHT_CLASS_COHESION].takeUnless { it.isNaN() },
+                averageMethodComplexity = values[MetricMetadata.AVG_METHOD_COMPLEXITY],
+                maxMethodComplexity = values.int(MetricMetadata.MAX_METHOD_COMPLEXITY),
+                averageMethodParameterCount = values[MetricMetadata.AVG_METHOD_PARAMETER_COUNT],
+                maxMethodParameterCount = values.int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT),
+                totalInstructionCount = values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS),
                 dit = clazz.depthOfInheritance,
                 noc = clazz.numberOfChildren,
-                maxMethodStack = clazz.maxMethodStack,
-                maxMethodLocals = clazz.maxMethodLocals,
-                constructorCount = clazz.constructorCount,
-                getterCount = clazz.getterCount,
-                setterCount = clazz.setterCount,
-                factoryCount = clazz.factoryCount,
-                delegateCount = clazz.delegateCount,
-                accessorRatio = clazz.accessorRatio.takeUnless { it.isNaN() },
-                delegationRatio = clazz.delegationRatio.takeUnless { it.isNaN() },
-                atfd = clazz.atfd,
-                atfdClasses = clazz.atfdClasses,
+                maxMethodStack = values.int(MetricMetadata.MAX_STACK_CLASS),
+                maxMethodLocals = values.int(MetricMetadata.MAX_LOCALS_CLASS),
+                constructorCount = values.int(MetricMetadata.CONSTRUCTOR_COUNT),
+                getterCount = values.int(MetricMetadata.GETTER_COUNT),
+                setterCount = values.int(MetricMetadata.SETTER_COUNT),
+                factoryCount = values.int(MetricMetadata.FACTORY_COUNT),
+                delegateCount = values.int(MetricMetadata.DELEGATE_COUNT),
+                accessorRatio = values[MetricMetadata.ACCESSOR_RATIO].takeUnless { it.isNaN() },
+                delegationRatio = values[MetricMetadata.DELEGATION_RATIO].takeUnless { it.isNaN() },
+                atfd = values.int(MetricMetadata.ATFD_CLASS),
+                atfdClasses = values.int(MetricMetadata.ATFD_CLASSES),
                 generatedMethodCount = clazz.generatedMethodCount,
-                atfdResolved = clazz.atfdResolved,
-                atfdClassesResolved = clazz.atfdClassesResolved
+                atfdResolved = values.int(MetricMetadata.ATFD_RESOLVED_CLASS),
+                atfdClassesResolved = values.int(MetricMetadata.ATFD_CLASSES_RESOLVED)
             ),
             violations = classViolations,
-            methods = clazz.methods.map { method ->
-                buildMethodReport(packageName, clazz, method, classViolations)
+            methods = clazz.methods.zip(methodValues) { method, values ->
+                buildMethodReport(packageName, clazz, method, values, classViolations)
             }
         )
     }
@@ -266,6 +270,7 @@ class LlmReportBuilder {
         packageName: String,
         clazz: Class,
         method: Method,
+        values: MetricValues,
         classViolations: List<Violation>
     ): MethodReport {
         val declaringClass = clazz.declaringClassOf(method)
@@ -290,41 +295,41 @@ class LlmReportBuilder {
             firstLine = method.firstLine,
             declaringClass = declaringClass,
             metrics = MethodMetrics(
-                cyclomaticComplexity = method.cyclomaticComplexity,
-                instructionCount = method.instructionCount,
-                parameterCount = method.parameterCount,
-                loopCount = method.loopCount,
-                maxLoopNestingDepth = method.maxLoopNestingDepth,
-                switchCaseCount = method.switchCaseCount,
-                maxStack = method.maxStack,
-                maxLocals = method.maxLocals,
-                fanIn = method.fanIn,
-                fanOut = method.fanOut,
-                distinctCalledClasses = method.distinctCalledClasses,
-                atfd = method.atfd,
-                atfdResolved = method.atfdResolved,
-                couplingFactor = if (method.couplingFactor.isNaN()) null else method.couplingFactor
+                cyclomaticComplexity = values.int(MetricMetadata.CYCLOMATIC_COMPLEXITY),
+                instructionCount = values.int(MetricMetadata.INSTRUCTION_COUNT),
+                parameterCount = values.int(MetricMetadata.PARAMETER_COUNT),
+                loopCount = values.int(MetricMetadata.LOOP_COUNT),
+                maxLoopNestingDepth = values.int(MetricMetadata.MAX_LOOP_NESTING_DEPTH),
+                switchCaseCount = values.int(MetricMetadata.SWITCH_CASE_COUNT),
+                maxStack = values.int(MetricMetadata.MAX_STACK),
+                maxLocals = values.int(MetricMetadata.MAX_LOCALS),
+                fanIn = values.int(MetricMetadata.FAN_IN),
+                fanOut = values.int(MetricMetadata.FAN_OUT),
+                distinctCalledClasses = values.int(MetricMetadata.DISTINCT_CALLED_CLASSES),
+                atfd = values.int(MetricMetadata.ATFD_METHOD),
+                atfdResolved = values.int(MetricMetadata.ATFD_RESOLVED_METHOD),
+                couplingFactor = values[MetricMetadata.COUPLING_FACTOR].takeUnless { it.isNaN() }
             ),
             violations = methodViolations
         )
     }
 
     /**
-     * Determine class type from flags.
+     * The class type of the LLM report: the Type column under its report names.
      */
-    private fun determineClassType(clazz: Class): ClassType = when {
-        clazz.isInterface -> ClassType.INTERFACE
-        clazz.isAbstract -> ClassType.ABSTRACT_CLASS
-        clazz.isEnum -> ClassType.ENUM
-        else -> ClassType.CLASS
+    private fun determineClassType(clazz: Class): ClassType = when (clazz.coarseType) {
+        CoarseType.INTERFACE -> ClassType.INTERFACE
+        CoarseType.ABSTRACT -> ClassType.ABSTRACT_CLASS
+        CoarseType.ENUM -> ClassType.ENUM
+        CoarseType.CLASS -> ClassType.CLASS
     }
 
     /**
      * Build dependency graph.
      */
     private fun buildDependencyGraph(result: AnalysisResult.Success): DependencyGraph {
-        // Package dependencies (from result.packageDependencies)
-        val packageDeps = result.packageDependencies.map { dep ->
+        // Package dependencies (the package edges of the code graph)
+        val packageDeps = result.graph.packageDependencies().map { dep ->
             DependencyEdge(
                 from = dep.from,
                 to = dep.to,
@@ -332,14 +337,14 @@ class LlmReportBuilder {
             )
         }
 
-        // Class dependencies (from class outgoing dependencies)
+        // Class dependencies (the class edges of the code graph)
         val classDeps = result.packages.flatMap { pkg ->
             pkg.classes.flatMap { clazz ->
-                clazz.outgoingDependencies.map { dep ->
+                result.graph.dependenciesOf(clazz.name).keys.map { to ->
                     DependencyEdge(
                         from = clazz.name,
-                        to = dep.to,
-                        type = if (isInternalDependency(result, dep.to)) "internal" else "external"
+                        to = to,
+                        type = if (isInternalDependency(result, to)) "internal" else "external"
                     )
                 }
             }
@@ -393,11 +398,9 @@ class LlmReportBuilder {
     /**
      * Determine severity based on the number of distinct classes in the cycle.
      */
-    private fun determineCycleSeverity(cycleSize: Int): Severity = when {
-        cycleSize >= LARGE_CYCLE_THRESHOLD -> Severity.HIGH
-        cycleSize >= MEDIUM_CYCLE_THRESHOLD -> Severity.MEDIUM
-        else -> Severity.LOW
-    }
+    private fun determineCycleSeverity(cycleSize: Int): Severity =
+        thresholds.evaluate("classCycleLength", cycleSize.toDouble()).severity?.let { Severity.valueOf(it.name) }
+            ?: Severity.LOW
 
     /**
      * Extract version from JAR name (e.g., "app-1.0.0.jar" -> "1.0.0").
@@ -405,13 +408,5 @@ class LlmReportBuilder {
     private fun extractVersion(jarName: String): String? {
         val versionPattern = Regex("""(\d+\.\d+(?:\.\d+)?)""")
         return versionPattern.find(jarName)?.value
-    }
-
-    companion object {
-        private const val EXCELLENT_THRESHOLD = 90
-        private const val GOOD_THRESHOLD = 70
-        private const val ACCEPTABLE_THRESHOLD = 50
-        private const val LARGE_CYCLE_THRESHOLD = 5
-        private const val MEDIUM_CYCLE_THRESHOLD = 3
     }
 }

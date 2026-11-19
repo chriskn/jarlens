@@ -45,8 +45,7 @@ data class ParsedMethod(
     val name: String,
     val descriptor: String,
     val dependencies: Set<String>, // Internal names from method body
-    val methodCalls: List<MethodCallRecord> = emptyList(), // Method-level calls and field access
-    val selfFieldAccesses: Set<String> = emptySet(), // Field names accessed on own class (for LCOM4)
+    val invokes: List<Invocation> = emptyList(), // Methods this method calls (the invokes relation)
     val visibility: Visibility = Visibility.PUBLIC, // Method visibility (Phase 10: from ASM)
     val isSynthetic: Boolean = false, // True for synthetic or bridge methods (compiler-generated)
     val complexity: ComplexityMetrics = ComplexityMetrics(), // Complexity metrics (Phase 10)
@@ -54,7 +53,8 @@ data class ParsedMethod(
     val shape: BodyShape? = null, // Body shape until the kind is resolved, then dropped
     val kind: MethodKind = MethodKind.OTHER, // Set by MethodKindResolver
     val accessedField: FieldRef? = null, // Field behind a getter or setter (internal names)
-    val fieldAccesses: Set<FieldRef> = emptySet(), // Fields of other classes accessed, until resolved, then dropped
+    // The accesses relation: every field the method reads or writes; foreign ones are dropped once ATFD is resolved
+    val accesses: Set<FieldRef> = emptySet(),
     val foreignDataAccesses: Set<FieldRef> = emptySet(), // Set by ForeignDataResolver (ATFD)
     // Further fields reached through abstract accessors with plain implementations (ATFD Resolved)
     val resolvedAccessorData: Set<FieldRef> = emptySet(),
@@ -64,17 +64,25 @@ data class ParsedMethod(
     val enclosingMethod: String? = null, // For a lambda body: name + descriptor of the method that creates it
     val firstLine: Int? = null, // Smallest line number; null without debug info
     val declaringClass: String? = null // Internal name of the class compiled with this method; kept by merges
-)
+) {
+    /** Names of the fields of the declaring class the method accesses (LCOM4, TCC), in the order of access. */
+    val selfFieldAccesses: Set<String>
+        get() = accesses.filter { it.owner == declaringClass }.mapTo(LinkedHashSet()) { it.name }
+
+    /** Fields of other classes the method accesses (ATFD), until resolved. */
+    val fieldAccesses: Set<FieldRef>
+        get() = accesses.filterTo(LinkedHashSet()) { it.owner != declaringClass }
+}
 
 /**
- * Raw method call record captured during parsing.
- * Uses internal class names (com/example/Foo) that will be converted later.
+ * The `invokes` relation of the member model (`18-DOMAIN.md`): one method calls another, also in another class, with
+ * the strength of the dependency. Uses internal class names (com/example/Foo) that will be converted later.
  */
-data class MethodCallRecord(
+data class Invocation(
     val fromClass: String, // Internal name: com/example/Foo
     val fromMethod: String, // Signature: "methodName(Ljava/lang/String;)V"
     val toClass: String, // Internal name: com/example/Bar
-    val toMethod: String, // Signature: "targetMethod(I)I" or field name for field access
+    val toMethod: String, // Signature: "targetMethod(I)I"
     val type: DependencyType
 )
 

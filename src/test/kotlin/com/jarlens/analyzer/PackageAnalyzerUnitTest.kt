@@ -1,32 +1,69 @@
 package com.jarlens.analyzer
 
+import com.jarlens.analyzer.metrics.Metrics
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
 import com.jarlens.model.Package
-import com.jarlens.parser.BytecodeParser
-import com.jarlens.parser.ParseResult
+import com.jarlens.pipeline.Pipeline
+import com.jarlens.pipeline.PipelineInput
+import com.jarlens.pipeline.PipelineRun
+import com.jarlens.pipeline.PipelineRunner
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aCodeGraph
+import com.jarlens.testdata.afferentCoupling
+import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.derivedPackageDependencies
+import com.jarlens.testdata.efferentCoupling
+import com.jarlens.testdata.instability
+import com.jarlens.testdata.packageMetrics
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.every
-import io.mockk.mockk
+import java.io.File
+
+/**
+ * The Structure stage on hand-built packages, with the result assembled as [PackageAnalyzer.analyze] assembles it.
+ */
+private fun structureOf(packages: List<Package>): AnalysisResult.Success {
+    val graph = aCodeGraph(packages, derivedPackageDependencies(packages))
+    val input = PipelineInput.Builder()
+        .with(ModelAndStructure.PACKAGES, packages)
+        .with(ModelAndStructure.CODE_GRAPH, graph)
+        .with(Metrics.THRESHOLDS, ThresholdLoader.defaults())
+        .build()
+    val run = PipelineRunner().run(Pipeline(listOf(ModelAndStructure.structure(), Metrics.stage()), input))
+    val results = run.shouldBeInstanceOf<PipelineRun.Completed>().results
+    return anAnalysisResult(
+        packages = packages,
+        packageDependencies = graph.packageDependencies(),
+        cycles = results[ModelAndStructure.PACKAGE_CYCLES],
+        classCycles = results[ModelAndStructure.CLASS_CYCLES],
+        graph = graph,
+        dsmLayers = results[ModelAndStructure.DSM_LAYERS],
+        dsmClusters = results[ModelAndStructure.DSM_CLUSTERS],
+        packageCycleCounts = results[ModelAndStructure.PACKAGE_CYCLE_COUNTS],
+        classCycleCounts = results[ModelAndStructure.CLASS_CYCLE_COUNTS],
+        methodValues = results[Metrics.METHOD_VALUES],
+        classValues = results[Metrics.CLASS_VALUES],
+        packageValues = results[Metrics.PACKAGE_VALUES],
+        jarValues = results[Metrics.JAR_VALUES]
+    )
+}
 
 class PackageAnalyzerUnitTest : FunSpec({
 
     context("Error handling") {
-        test("returns Failure when parser fails") {
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Failure("Test error")
+        test("returns Failure with the message of the step that failed") {
+            val missing = File("does-not-exist.jar").absolutePath
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = PackageAnalyzer().analyze(missing)
 
             result.shouldBeInstanceOf<AnalysisResult.Failure>()
-            result.error shouldBe "Test error"
+            result.error shouldStartWith "Failed to read JAR file: "
         }
     }
 
@@ -36,7 +73,7 @@ class PackageAnalyzerUnitTest : FunSpec({
             val dep1 = Dependency("com.example.ClassA", "com.example.ClassB", DependencyType.DEPENDENCY)
             val dep2 = Dependency("com.example.ClassA", "com.other.ClassC", DependencyType.DEPENDENCY)
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -45,26 +82,24 @@ class PackageAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkg))
+            val packages = listOf(pkg)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
             // Should only have inter-package dependency to com.other
-            success.packageDependencies.shouldHaveSize(1)
-            success.packageDependencies.first().from shouldBe "com.example"
-            success.packageDependencies.first().to shouldBe "com.other"
+            success.graph.packageDependencies().shouldHaveSize(1)
+            success.graph.packageDependencies().first().from shouldBe "com.example"
+            success.graph.packageDependencies().first().to shouldBe "com.other"
         }
 
         test("filters out dependencies to empty package names") {
             // Class name without package (edge case)
             val dep = Dependency("com.example.ClassA", "SingleNameClass", DependencyType.DEPENDENCY)
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -73,17 +108,15 @@ class PackageAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkg))
+            val packages = listOf(pkg)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
             // Should filter out dependency to empty package
-            success.packageDependencies.shouldBeEmpty()
+            success.graph.packageDependencies().shouldBeEmpty()
         }
 
         test("aggregates multiple class dependencies into package count") {
@@ -91,14 +124,14 @@ class PackageAnalyzerUnitTest : FunSpec({
             val dep2 = Dependency("com.example.ClassA", "com.other.ClassY", DependencyType.DEPENDENCY)
             val dep3 = Dependency("com.example.ClassB", "com.other.ClassZ", DependencyType.INHERITANCE)
 
-            val class1 = Class(
+            val class1 = aClass(
                 name = "com.example.ClassA",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
                 outgoingDependencies = setOf(dep1, dep2)
             )
 
-            val class2 = Class(
+            val class2 = aClass(
                 name = "com.example.ClassB",
                 methods = emptyList(),
                 incomingDependencies = emptySet(),
@@ -107,18 +140,16 @@ class PackageAnalyzerUnitTest : FunSpec({
 
             val pkg = Package("com.example", listOf(class1, class2))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkg))
+            val packages = listOf(pkg)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
             // Should have 1 package dependency with count = 3
-            success.packageDependencies.shouldHaveSize(1)
-            success.packageDependencies.first().classCount shouldBe 3
+            success.graph.packageDependencies().shouldHaveSize(1)
+            success.graph.packageDependencies().first().classCount shouldBe 3
         }
     }
 
@@ -127,19 +158,17 @@ class PackageAnalyzerUnitTest : FunSpec({
             val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
             val dep2 = Dependency("com.c.ClassC", "com.b.ClassB", DependencyType.DEPENDENCY)
 
-            val classA = Class("com.a.ClassA", emptyList(), emptySet(), setOf(dep1))
-            val classB = Class("com.b.ClassB", emptyList(), setOf(dep1, dep2), emptySet())
-            val classC = Class("com.c.ClassC", emptyList(), emptySet(), setOf(dep2))
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(dep1))
+            val classB = aClass("com.b.ClassB", emptyList(), setOf(dep1, dep2), emptySet())
+            val classC = aClass("com.c.ClassC", emptyList(), emptySet(), setOf(dep2))
 
             val pkgA = Package("com.a", listOf(classA))
             val pkgB = Package("com.b", listOf(classB))
             val pkgC = Package("com.c", listOf(classC))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgA, pkgB, pkgC))
+            val packages = listOf(pkgA, pkgB, pkgC)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -156,14 +185,12 @@ class PackageAnalyzerUnitTest : FunSpec({
         }
 
         test("calculates NaN instability for isolated packages") {
-            val classA = Class("com.a.ClassA", emptyList(), emptySet(), emptySet())
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), emptySet())
             val pkgA = Package("com.a", listOf(classA))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgA))
+            val packages = listOf(pkgA)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -176,17 +203,15 @@ class PackageAnalyzerUnitTest : FunSpec({
         test("calculates correct instability values") {
             val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
 
-            val classA = Class("com.a.ClassA", emptyList(), emptySet(), setOf(dep1))
-            val classB = Class("com.b.ClassB", emptyList(), setOf(dep1), emptySet())
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(dep1))
+            val classB = aClass("com.b.ClassB", emptyList(), setOf(dep1), emptySet())
 
             val pkgA = Package("com.a", listOf(classA))
             val pkgB = Package("com.b", listOf(classB))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgA, pkgB))
+            val packages = listOf(pkgA, pkgB)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -204,18 +229,16 @@ class PackageAnalyzerUnitTest : FunSpec({
             val depInternal = Dependency("com.a.ClassA", "com.a.ClassB", DependencyType.DEPENDENCY)
             val depExternal = Dependency("com.a.ClassA", "com.b.ClassC", DependencyType.DEPENDENCY)
 
-            val classA = Class("com.a.ClassA", emptyList(), emptySet(), setOf(depInternal, depExternal))
-            val classB = Class("com.a.ClassB", emptyList(), setOf(depInternal), emptySet())
-            val classC = Class("com.b.ClassC", emptyList(), emptySet(), setOf(depExternal))
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(depInternal, depExternal))
+            val classB = aClass("com.a.ClassB", emptyList(), setOf(depInternal), emptySet())
+            val classC = aClass("com.b.ClassC", emptyList(), emptySet(), setOf(depExternal))
 
             val pkgA = Package("com.a", listOf(classA, classB))
             val pkgB = Package("com.b", listOf(classC))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgA, pkgB))
+            val packages = listOf(pkgA, pkgB)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -227,16 +250,14 @@ class PackageAnalyzerUnitTest : FunSpec({
         test("relationalCohesion is (internalDeps + 1) divided by classCount") {
             val depInternal = Dependency("com.a.ClassA", "com.a.ClassB", DependencyType.DEPENDENCY)
 
-            val classA = Class("com.a.ClassA", emptyList(), emptySet(), setOf(depInternal))
-            val classB = Class("com.a.ClassB", emptyList(), setOf(depInternal), emptySet())
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(depInternal))
+            val classB = aClass("com.a.ClassB", emptyList(), setOf(depInternal), emptySet())
 
             val pkg = Package("com.a", listOf(classA, classB))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkg))
+            val packages = listOf(pkg)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -246,17 +267,15 @@ class PackageAnalyzerUnitTest : FunSpec({
         }
 
         test("abstractness is abstract and interface count over total class count") {
-            val abstractClass = Class("com.a.AbstractFoo", emptyList(), emptySet(), emptySet(), isAbstract = true)
-            val iface = Class("com.a.IFoo", emptyList(), emptySet(), emptySet(), isInterface = true)
-            val concrete = Class("com.a.Concrete", emptyList(), emptySet(), emptySet())
+            val abstractClass = aClass("com.a.AbstractFoo", emptyList(), emptySet(), emptySet(), isAbstract = true)
+            val iface = aClass("com.a.IFoo", emptyList(), emptySet(), emptySet(), isInterface = true)
+            val concrete = aClass("com.a.Concrete", emptyList(), emptySet(), emptySet())
 
             val pkg = Package("com.a", listOf(abstractClass, iface, concrete))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkg))
+            val packages = listOf(pkg)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -268,17 +287,15 @@ class PackageAnalyzerUnitTest : FunSpec({
         test("distance from main sequence is absolute value of abstractness plus instability minus 1") {
             val dep = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
 
-            val classA = Class("com.a.ClassA", emptyList(), emptySet(), setOf(dep))
-            val classB = Class("com.b.ClassB", emptyList(), setOf(dep), emptySet())
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(dep))
+            val classB = aClass("com.b.ClassB", emptyList(), setOf(dep), emptySet())
 
             val pkgA = Package("com.a", listOf(classA))
             val pkgB = Package("com.b", listOf(classB))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgA, pkgB))
+            val packages = listOf(pkgA, pkgB)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -291,14 +308,12 @@ class PackageAnalyzerUnitTest : FunSpec({
         }
 
         test("distance is NaN when instability is NaN") {
-            val classA = Class("com.a.ClassA", emptyList(), emptySet(), emptySet())
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), emptySet())
             val pkg = Package("com.a", listOf(classA))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkg))
+            val packages = listOf(pkg)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -312,17 +327,15 @@ class PackageAnalyzerUnitTest : FunSpec({
             val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
             val dep2 = Dependency("com.b.ClassB", "com.a.ClassA", DependencyType.DEPENDENCY)
 
-            val classA = Class("com.a.ClassA", emptyList(), setOf(dep2), setOf(dep1))
-            val classB = Class("com.b.ClassB", emptyList(), setOf(dep1), setOf(dep2))
+            val classA = aClass("com.a.ClassA", emptyList(), setOf(dep2), setOf(dep1))
+            val classB = aClass("com.b.ClassB", emptyList(), setOf(dep1), setOf(dep2))
 
             val pkgA = Package("com.a", listOf(classA))
             val pkgB = Package("com.b", listOf(classB))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgA, pkgB))
+            val packages = listOf(pkgA, pkgB)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -350,17 +363,15 @@ class PackageAnalyzerUnitTest : FunSpec({
             // (as it would after applying the exclusion filter)
             val dep = Dependency("com.app.ClassA", "com.other.ClassC", DependencyType.DEPENDENCY)
 
-            val classA = Class("com.app.ClassA", emptyList(), setOf(dep), emptySet())
-            val classC = Class("com.other.ClassC", emptyList(), emptySet(), setOf(dep))
+            val classA = aClass("com.app.ClassA", emptyList(), setOf(dep), emptySet())
+            val classC = aClass("com.other.ClassC", emptyList(), emptySet(), setOf(dep))
 
             val pkgApp = Package("com.app", listOf(classA))
             val pkgOther = Package("com.other", listOf(classC))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgApp, pkgOther))
+            val packages = listOf(pkgApp, pkgOther)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -371,16 +382,14 @@ class PackageAnalyzerUnitTest : FunSpec({
 
         test("analyzes results with filtered classes excluded from packages") {
             // Simulate parser returning packages with some classes filtered out
-            val classA = Class("com.app.Foo", emptyList(), emptySet(), emptySet())
-            val classC = Class("com.app.Bar", emptyList(), emptySet(), emptySet())
+            val classA = aClass("com.app.Foo", emptyList(), emptySet(), emptySet())
+            val classC = aClass("com.app.Bar", emptyList(), emptySet(), emptySet())
 
             val pkgApp = Package("com.app", listOf(classA, classC))
 
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(listOf(pkgApp))
+            val packages = listOf(pkgApp)
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
@@ -392,18 +401,16 @@ class PackageAnalyzerUnitTest : FunSpec({
 
         test("handles empty package list from parser") {
             // Simulate all packages/classes being filtered out
-            val mockParser = mockk<BytecodeParser>()
-            every { mockParser.parseJar(any()) } returns ParseResult.Success(emptyList())
+            val packages = emptyList<Package>()
 
-            val analyzer = PackageAnalyzer(parser = mockParser)
-            val result = analyzer.analyze("test.jar")
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
             // Should handle empty results gracefully
             success.packages.shouldBeEmpty()
-            success.packageDependencies.shouldBeEmpty()
+            success.graph.packageDependencies().shouldBeEmpty()
             success.cycles.shouldBeEmpty()
         }
     }

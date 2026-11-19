@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0 – Thresholds and the new analysis architecture
+
+A new option, aligned default colors and a rebuilt analysis. Apart from the colors below, every output is the same as in 0.7.1, checked with `tools/compare_reports.py` on the 44 runs of the regression matrix (all files, stdout, stderr and exit codes). Every difference is explained by a rule in `tools/expected_diffs.py`.
+
+### New
+- **`--thresholds <file>`:** a YAML file that overrides the thresholds per metric and per part (colors, acceptable, severity, health points, classification). Everything else keeps its default. An invalid file stops the run with a clear message before any report is written. The defaults are bundled as `default-thresholds.yaml`; see the README, section Thresholds.
+
+### Output changes
+- **Aligned default colors** (`report.html` and the server report only; no value changes): LCOM4 red above 2 (was above 3), CBO red above 10 (was above 9), instability red above 0.8 (was above 0.7), also for the DSM and graph node colors and the JavaScript limits.
+- `--help` lists `--thresholds`.
+
+### Internal
+- The analysis is a pipeline of stages and steps with typed results (Read, Parse, Resolve, Shape, Model, Structure, Metrics), checked before it runs.
+- A JGraphT code graph holds packages, classes and their typed dependencies; the dependency sets of the classes are gone.
+- One registry of 112 metrics (level and category each); every value is calculated once and attached to the result.
+- Colors, violations, severities, health points, grades and the data holder rule read the thresholds; no threshold number is left in the code.
+- ArchUnit rules guard the layers, cycles, library boundaries and step discipline; only rule 3b (kotlinx.serialization in the model) is still frozen.
+- New dependencies: JGraphT, kaml. Test only: ArchUnit.
+- Runtime and heap on hibernate-core `--for-all` (`-Xmx1200m`): not slower than 0.7.1 (45 and 52 s against 55 and 63 s; live set after full GC 651 to 673 MB against 639 to 661 MB).
+
 ## 0.7.1 – Fixes
 
 Four output errors found by the architecture review of phase 18 (`.planning/phases/18-architecture-refactoring/18-RESEARCH.md`, section 6). **No metric value changes.**

@@ -1,8 +1,9 @@
 package com.jarlens.export
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Package
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.file.shouldExist
 import io.kotest.matchers.string.shouldContain
@@ -163,10 +164,10 @@ class MultiFileReportGeneratorTest : FunSpec({
         }
 
         test("cycles.json contains package cycles from result") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(
-                    Package("com.example.a", emptyList()),
-                    Package("com.example.b", emptyList())
+                    aPackage("com.example.a", emptyList()),
+                    aPackage("com.example.b", emptyList())
                 ),
                 packageDependencies = emptyList(),
                 cycles = listOf(
@@ -186,10 +187,10 @@ class MultiFileReportGeneratorTest : FunSpec({
         }
 
         test("packages.json contains summary metrics") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(
-                    Package("com.example.a", listOf(Class("TestClass", emptyList(), emptySet(), emptySet()))),
-                    Package("com.example.b", emptyList())
+                    aPackage("com.example.a", listOf(aClass("TestClass", emptyList(), emptySet(), emptySet()))),
+                    aPackage("com.example.b", emptyList())
                 ),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -362,13 +363,13 @@ class MultiFileReportGeneratorTest : FunSpec({
         }
 
         test("classes.json contains class metrics for all classes") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(
-                    Package(
+                    aPackage(
                         "com.example.test",
                         listOf(
-                            Class("TestClass1", emptyList(), emptySet(), emptySet()),
-                            Class("TestClass2", emptyList(), emptySet(), emptySet())
+                            aClass("TestClass1", emptyList(), emptySet(), emptySet()),
+                            aClass("TestClass2", emptyList(), emptySet(), emptySet())
                         )
                     )
                 ),
@@ -482,13 +483,13 @@ class MultiFileReportGeneratorTest : FunSpec({
 })
 
 private fun createSampleAnalysisResult(): AnalysisResult.Success {
-    val class1 = Class("TestClass1", emptyList(), emptySet(), emptySet())
-    val class2 = Class("TestClass2", emptyList(), emptySet(), emptySet())
+    val class1 = aClass("TestClass1", emptyList(), emptySet(), emptySet())
+    val class2 = aClass("TestClass2", emptyList(), emptySet(), emptySet())
 
-    return AnalysisResult.Success(
+    return anAnalysisResult(
         packages = listOf(
-            Package("com.example.foo", listOf(class1)),
-            Package("com.example.bar", listOf(class2))
+            aPackage("com.example.foo", listOf(class1)),
+            aPackage("com.example.bar", listOf(class2))
         ),
         packageDependencies = emptyList(),
         cycles = emptyList(),
@@ -520,17 +521,17 @@ private fun createLargeAnalysisResult(): AnalysisResult.Success {
     // Generate enough classes to exceed 5KB threshold (need ~100+ classes)
     val packages = (1..20).map { pkgNum ->
         val classes = (1..50).map { clsNum ->
-            Class(
+            aClass(
                 name = "com.example.pkg$pkgNum.TestClass$clsNum",
                 methods = emptyList(),
                 outgoingDependencies = emptySet(),
                 incomingDependencies = emptySet()
             )
         }
-        Package("com.example.pkg$pkgNum", classes)
+        aPackage("com.example.pkg$pkgNum", classes)
     }
 
-    return AnalysisResult.Success(
+    return anAnalysisResult(
         packages = packages,
         packageDependencies = emptyList(),
         cycles = emptyList(),
@@ -543,12 +544,12 @@ private fun createLargeAnalysisResult(): AnalysisResult.Success {
  * Create minimal analysis result for small file testing.
  */
 private fun createMinimalAnalysisResult(): AnalysisResult.Success {
-    return AnalysisResult.Success(
+    return anAnalysisResult(
         packages = listOf(
-            Package(
+            aPackage(
                 "com.example.minimal",
                 listOf(
-                    Class(
+                    aClass(
                         "MinimalClass",
                         emptyList(),
                         emptySet(),

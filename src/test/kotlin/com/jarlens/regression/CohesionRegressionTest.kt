@@ -5,6 +5,8 @@ import com.jarlens.classNamed
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.export.toReportDto
+import com.jarlens.testdata.lackOfCohesionOfMethods4
+import com.jarlens.testdata.tightClassCohesion
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeNaN
 import io.kotest.matchers.shouldBe

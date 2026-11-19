@@ -6,6 +6,10 @@ import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.model.Class
 import com.jarlens.model.Method
+import com.jarlens.testdata.fanIn
+import com.jarlens.testdata.fanOut
+import com.jarlens.testdata.publicMethodCount
+import com.jarlens.testdata.responseForClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe

@@ -7,6 +7,7 @@ import com.jarlens.export.HtmlReportGenerator
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
+import com.jarlens.export.reportHtml
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.parser.FrameworkAnnotations
@@ -150,7 +151,7 @@ class FrameworkRegressionTest : FunSpec({
         }
 
         test("the HTML report shows the reasons as a tooltip on the class") {
-            val html = HtmlReportGenerator().generateHtml(result)
+            val html = HtmlReportGenerator().reportHtml(result)
 
             html shouldContain "title=\"Framework instantiated: services; spi-factory; annotation:Named\""
         }

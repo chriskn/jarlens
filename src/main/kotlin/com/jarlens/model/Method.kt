@@ -1,7 +1,5 @@
 package com.jarlens.model
 
-import org.objectweb.asm.Type
-
 /**
  * Represents a method within a class, with coupling and complexity metrics.
  */
@@ -33,15 +31,25 @@ data class Method(
     val declaringClass: String? = null
 ) {
     /**
-     * Parameter count: number of parameters this method accepts.
-     * Extracted from method descriptor via ASM Type parsing.
-     * High parameter count (>5) may indicate code smell.
+     * Parameter count: number of parameters this method accepts, read from the method descriptor
+     * (`(ILjava/lang/String;[J)V` has three). High parameter count (>5) may indicate code smell.
      */
     val parameterCount: Int
-        get() = Type.getMethodType(descriptor).argumentTypes.size
+        get() = countParameters(descriptor)
 
     companion object {
-        const val CYCLOMATIC_COMPLEXITY_THRESHOLD = 10
+
+        /** The parameter types of a method descriptor: an array prefix belongs to its element type. */
+        private fun countParameters(descriptor: String): Int {
+            var count = 0
+            var index = 1 // after the opening parenthesis
+            while (descriptor[index] != ')') {
+                while (descriptor[index] == '[') index++
+                index = if (descriptor[index] == 'L') descriptor.indexOf(';', index) + 1 else index + 1
+                count++
+            }
+            return count
+        }
         private val DATA_CLASS_COMPONENT = Regex("component\\d+")
 
         /** javac (`lambda$run$0`) and Kotlin (`run$lambda$1`, `run$lambda-2`) lambda body names. */
@@ -53,47 +61,13 @@ data class Method(
     val isKotlinDataClassGenerated: Boolean
         get() = DATA_CLASS_COMPONENT.matches(name) || name == "copy" || name == "copy\$default"
 
-    /** Access To Foreign Data: fields of unrelated classes of the JAR this method reads or writes. */
-    val atfd: Int
-        get() = foreignDataAccesses.size
-
-    /** ATFD plus the fields reached through interface or abstract accessors with plain implementations. */
-    val atfdResolved: Int
-        get() = (foreignDataAccesses + resolvedAccessorData).size
-
     /** True if this method is the compiled body of a lambda rather than a declared method. */
     val isLambda: Boolean
         get() = isLambdaName(name)
 
-    /**
-     * Distinct classes of the JAR this method calls, excluding its own class.
-     * Calls into classes outside the JAR are not part of the call graph and not counted.
-     */
-    val distinctCalledClasses: Int
-        get() = outgoingCalls.filter { it.toClass != it.fromClass }.mapTo(mutableSetOf()) { it.toClass }.size
-
     /** Signature combining name and descriptor for unique identification */
     val signature: String
         get() = "$name$descriptor"
-
-    /** Fan-in: number of methods that call this method */
-    val fanIn: Int
-        get() = incomingCalls.size
-
-    /** Fan-out: number of methods this method calls */
-    val fanOut: Int
-        get() = outgoingCalls.size
-
-    /**
-     * Coupling factor: normalized method coupling metric.
-     * I = fanOut / (fanIn + fanOut). Range 0.0 to 1.0. NaN if no calls.
-     */
-    val couplingFactor: Double
-        get() = if (fanIn + fanOut == 0) {
-            Double.NaN
-        } else {
-            fanOut.toDouble() / (fanIn + fanOut)
-        }
 
     /**
      * Returns true if this method is public (externally accessible).
@@ -106,12 +80,4 @@ data class Method(
      */
     val isPrivate: Boolean
         get() = visibility == Visibility.PRIVATE
-
-    /**
-     * Returns true if method is complex (cyclomatic complexity > 10).
-     * High complexity indicates testing and maintenance difficulty.
-     * Based on NIST recommendation threshold.
-     */
-    val isComplex: Boolean
-        get() = cyclomaticComplexity > CYCLOMATIC_COMPLEXITY_THRESHOLD
 }

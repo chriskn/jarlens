@@ -3,7 +3,8 @@ package com.jarlens.analyzer
 import com.jarlens.model.Class
 import com.jarlens.model.MethodCall
 import com.jarlens.model.Package
-import com.jarlens.parser.MethodCallRecord
+import com.jarlens.model.TypeHierarchy
+import com.jarlens.parser.Invocation
 import com.jarlens.parser.TypeConverter
 
 /**
@@ -22,7 +23,7 @@ class ClassAnalyzer {
      */
     fun enrichWithMethodCalls(
         packages: List<Package>,
-        allMethodCalls: List<MethodCallRecord>,
+        allMethodCalls: List<Invocation>,
         hierarchy: TypeHierarchy = TypeHierarchy()
     ): List<Package> {
         // Step 1: Build set of all method keys in the JAR for filtering
@@ -52,7 +53,7 @@ class ClassAnalyzer {
     }
 
     private fun buildMethodCallGraph(
-        allMethodCalls: List<MethodCallRecord>,
+        allMethodCalls: List<Invocation>,
         index: MethodIndex
     ): Map<String, MethodCallInfo> {
         val graph = mutableMapOf<String, MethodCallInfo>()

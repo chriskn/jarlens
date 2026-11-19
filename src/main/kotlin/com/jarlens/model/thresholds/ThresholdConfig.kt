@@ -1,0 +1,59 @@
+package com.jarlens.model.thresholds
+
+/**
+ * The thresholds of an analysis, by metric id. A metric the config does not name is not judged.
+ */
+class ThresholdConfig(private val thresholds: Map<String, Threshold>) {
+    /** The ids this config holds a threshold for. */
+    val ids: Set<String> get() = thresholds.keys
+
+    operator fun get(metricId: String): Threshold? = thresholds[metricId]
+
+    /** The judgment of [value] for [metricId]; a metric without a threshold is acceptable and has no color. */
+    fun evaluate(metricId: String, value: Double): ThresholdResult =
+        (thresholds[metricId] ?: Threshold()).evaluate(value)
+
+    /**
+     * This config with [overrides] applied: a metric named there keeps the parts the override leaves out, and a part
+     * the override gives replaces the part of this config as a whole. Metrics the overrides do not name are unchanged.
+     */
+    fun overriddenBy(overrides: ThresholdConfig): ThresholdConfig = ThresholdConfig(
+        thresholds + overrides.thresholds.mapValues { (id, override) ->
+            thresholds[id]?.let { base ->
+                Threshold(
+                    colors = override.colors ?: base.colors,
+                    acceptable = override.acceptable ?: base.acceptable,
+                    severity = override.severity ?: base.severity,
+                    healthPoints = override.healthPoints ?: base.healthPoints,
+                    classification = override.classification ?: base.classification
+                )
+            } ?: override
+        }
+    )
+
+    /** The number of the [step]-th step of the color rule of [metricId], for the limits the reports write out. */
+    fun colorLimit(metricId: String, step: Int): Double =
+        checkNotNull(thresholds[metricId]?.colors?.steps?.getOrNull(step)) { "No color step $step for $metricId" }
+            .condition.limit
+
+    /** The upper end of the acceptable range of [metricId]. */
+    fun acceptableLimit(metricId: String): Double =
+        checkNotNull(thresholds[metricId]?.acceptable) { "No acceptable range for $metricId" }.limit
+
+    companion object {
+        /**
+         * Ids of judgments that are not metrics of the registry: the length of a cycle, the health scores
+         * (HEALTH metrics, calculated in the Judgment stage) and the node colors of the DSM and graph by instability.
+         */
+        val EXTRA_IDS: Set<String> = setOf(
+            "packageCycleLength",
+            "classCycleLength",
+            "overallHealth",
+            "couplingHealth",
+            "complexityHealth",
+            "cohesionHealth",
+            "designQualityHealth",
+            "instabilityNode"
+        )
+    }
+}

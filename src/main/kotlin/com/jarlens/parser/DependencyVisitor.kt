@@ -23,15 +23,20 @@ class DependencyVisitor(
     // Legacy property for backward compatibility
     val dependencies: Set<String> get() = _typedDependencies.keys
 
-    private val _methodCalls = mutableListOf<MethodCallRecord>()
-    val methodCalls: List<MethodCallRecord> get() = _methodCalls
+    private val _invokes = mutableListOf<Invocation>()
+    val invokes: List<Invocation> get() = _invokes
 
-    private val _selfFieldAccesses = mutableSetOf<String>()
-    val selfFieldAccesses: Set<String> get() = _selfFieldAccesses
+    // Every field the method reads or writes, in order of access (the accesses relation)
+    private val _accesses = mutableSetOf<FieldRef>()
+    val accesses: Set<FieldRef> get() = _accesses
 
-    // Fields of other classes, for ATFD. Own-class accesses are never foreign data.
-    private val _fieldAccesses = mutableSetOf<FieldRef>()
-    val fieldAccesses: Set<FieldRef> get() = _fieldAccesses
+    /** Names of own-class fields accessed (LCOM4, TCC). */
+    val selfFieldAccesses: Set<String> get() = _accesses.filter {
+        it.owner == currentClass
+    }.mapTo(LinkedHashSet()) { it.name }
+
+    /** Fields of other classes accessed (ATFD). Own-class accesses are never foreign data. */
+    val fieldAccesses: Set<FieldRef> get() = _accesses.filterTo(LinkedHashSet()) { it.owner != currentClass }
 
     // Method annotations, visible then invisible as ASM visits them (Framework Instantiated)
     private val _annotations = mutableListOf<String>()
@@ -132,8 +137,8 @@ class DependencyVisitor(
         val isSelfCall = (owner == currentClass && targetMethodSig == currentMethod)
 
         if (!isSelfCall) {
-            _methodCalls.add(
-                MethodCallRecord(
+            _invokes.add(
+                Invocation(
                     fromClass = currentClass,
                     fromMethod = currentMethod,
                     toClass = owner,
@@ -156,12 +161,8 @@ class DependencyVisitor(
         addDependency(owner, DependencyType.DEPENDENCY)
         addTypeAsDependency(Type.getType(descriptor))
 
-        // Record same-class field access for LCOM4 (separate from coupling metrics), others for ATFD
-        if (owner == currentClass) {
-            _selfFieldAccesses.add(name)
-        } else {
-            _fieldAccesses.add(FieldRef(owner, name))
-        }
+        // Own-class accesses serve LCOM4 and TCC (not coupling), the others ATFD
+        _accesses.add(FieldRef(owner, name))
     }
 
     // Track type references (new, anewarray, checkcast, instanceof)
@@ -200,8 +201,8 @@ class DependencyVisitor(
         if (handle.owner == currentClass && Method.isLambdaName(handle.name)) _lambdaBodies.add(targetSig)
         val isSelfCall = handle.owner == currentClass && targetSig == currentMethod
         if (handle.tag !in FIELD_HANDLE_TAGS && !isSelfCall) {
-            _methodCalls.add(
-                MethodCallRecord(
+            _invokes.add(
+                Invocation(
                     fromClass = currentClass,
                     fromMethod = currentMethod,
                     toClass = handle.owner,

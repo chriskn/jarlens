@@ -11,6 +11,9 @@ kotest = "6.1.0"
 mockk = "1.13.13"
 detekt = "1.23.7"
 poi = "5.2.5"
+archunit = "1.5.1"
+jgrapht = "1.5.3"
+kaml = "0.83.0"
 
 [libraries]
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
@@ -25,7 +28,10 @@ logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "lo
 kotest-runner = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
 kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 poi = { module = "org.apache.poi:poi", version.ref = "poi" }
+jgrapht-core = { module = "org.jgrapht:jgrapht-core", version.ref = "jgrapht" }
+kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kaml" }
 poi-ooxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poi" }
 
 [plugins]

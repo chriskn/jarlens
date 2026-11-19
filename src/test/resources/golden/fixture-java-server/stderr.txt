@@ -1,0 +1,3 @@
+Warning: --server only applies to human reports.
+         Standard outputs will be generated for: app, llm
+

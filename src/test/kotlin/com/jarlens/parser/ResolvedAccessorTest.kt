@@ -39,9 +39,9 @@ private fun use(owner: String, calls: List<Pair<String, String>>, fields: List<F
     name = "use",
     descriptor = "()V",
     dependencies = emptySet(),
-    fieldAccesses = fields.toSet(),
-    methodCalls = calls.map { (callee, signature) ->
-        MethodCallRecord(P + owner, "use()V", P + callee, signature, DependencyType.DEPENDENCY)
+    accesses = fields.toSet(),
+    invokes = calls.map { (callee, signature) ->
+        Invocation(P + owner, "use()V", P + callee, signature, DependencyType.DEPENDENCY)
     }
 )
 

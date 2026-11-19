@@ -1,0 +1,2 @@
+Package,Classes,Public Classes,Protected Classes,Package-Private Classes,Private Classes,Internal,Cohesion,Avg WMC,Max WMC,Avg LCOM4,Max Method CC,Total Instructions,Avg Instructions,Max Instructions,Ca,Ce,Coupling,Instability,Abstractness,Distance,Cycles,Data Class Share
+fixtures.kotlindefaults,2,2,0,0,0,1,1.000,2.000,2,1.000,1,26,13.000,13,0,0,0,N/A,0.000,N/A,0,0.000

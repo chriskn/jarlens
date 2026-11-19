@@ -2,6 +2,11 @@ package com.jarlens.analyzer
 
 import com.jarlens.JarFixture
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.MetricMetadata
+import com.jarlens.testdata.afferentCoupling
+import com.jarlens.testdata.efferentCoupling
+import com.jarlens.testdata.instability
+import com.jarlens.testdata.packageMetrics
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -101,7 +106,7 @@ class PackageAnalyzerTest : FunSpec({
                 pkgMetrics shouldNotBe null
 
                 // These might be equal in some cases, but at least verify both exist
-                pkg.efferentCoupling.intShouldBeGreaterThanOrEqual(0)
+                success.valuesOf(pkg).int(MetricMetadata.EFFERENT_COUPLING_PKG).intShouldBeGreaterThanOrEqual(0)
                 pkgMetrics!!.efferentCoupling.intShouldBeGreaterThanOrEqual(0)
             }
         }
@@ -160,7 +165,7 @@ class PackageAnalyzerTest : FunSpec({
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
-            success.packageDependencies shouldNotBe null
+            success.graph.packageDependencies() shouldNotBe null
         }
 
         test("dependencies have from and to packages") {
@@ -169,7 +174,7 @@ class PackageAnalyzerTest : FunSpec({
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
-            success.packageDependencies.forEach { dep ->
+            success.graph.packageDependencies().forEach { dep ->
                 dep.from.isNotEmpty() shouldBe true
                 dep.to.isNotEmpty() shouldBe true
                 dep.classCount.intShouldBeGreaterThanOrEqual(1)
@@ -183,7 +188,7 @@ class PackageAnalyzerTest : FunSpec({
             val success = result
 
             // from != to for all package dependencies
-            success.packageDependencies.forEach { dep ->
+            success.graph.packageDependencies().forEach { dep ->
                 dep.from shouldNotBe dep.to
             }
         }
@@ -196,9 +201,9 @@ class PackageAnalyzerTest : FunSpec({
 
             // At least some dependencies should have classCount > 1
             // (if com.jarlens.analyzer uses multiple classes from com.jarlens.model)
-            if (success.packageDependencies.isNotEmpty()) {
+            if (success.graph.packageDependencies().isNotEmpty()) {
                 // At least verify classCount is positive
-                success.packageDependencies.forEach { dep ->
+                success.graph.packageDependencies().forEach { dep ->
                     dep.classCount.intShouldBeGreaterThanOrEqual(1)
                 }
             }
@@ -237,7 +242,7 @@ class PackageAnalyzerTest : FunSpec({
             success.cycles shouldNotBe null
 
             // ANLY-06: Package dependencies extracted
-            success.packageDependencies shouldNotBe null
+            success.graph.packageDependencies() shouldNotBe null
         }
 
         test("analyzer integrates BytecodeParser correctly") {

@@ -1,6 +1,9 @@
 package com.jarlens.export.dsm
 
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.PackageDependency
+import com.jarlens.model.dsm.DsmClusters
+import com.jarlens.model.dsm.DsmLayers
 import kotlinx.serialization.Serializable
 
 /**
@@ -20,49 +23,43 @@ data class DsmAnalysis(
  */
 fun buildDsmAnalysis(result: AnalysisResult.Success): DsmAnalysis {
     val builder = DsmDataBuilder()
-    val partitioner = DsmPartitioner()
-    val clusterer = DsmClusterer()
+    val packageDependencies = result.graph.packageDependencies()
 
-    // Run partitioning algorithm
-    val partitionResult = partitioner.partitionByLayers(
-        result.packages,
-        result.packageDependencies
-    )
-
-    // Run clustering algorithm
-    val clusterResult = clusterer.clusterByModularity(
-        result.packages,
-        result.packageDependencies
-    )
+    // Layers and clusters of the Structure stage
+    val partitionResult = result.dsmLayers.toReport()
+    val clusterResult = result.dsmClusters.toReport()
 
     // Identify cycle dependencies from tangles
-    val cycleDeps = identifyCycleDependencies(partitionResult, result.packageDependencies)
+    val cycleDeps = identifyCycleDependencies(partitionResult, packageDependencies)
 
     // Build DSM for each ordering
     val alphabeticalOrdering = result.packages.map { it.name }.sorted()
 
     val alphabeticalDsm = builder.buildPackageDsm(
         result.packages,
-        result.packageDependencies,
-        result.packageMetrics,
+        packageDependencies,
+        result.packageValues,
         alphabeticalOrdering,
-        cycleDeps
+        cycleDeps,
+        result.graph
     )
 
     val layeredDsm = builder.buildPackageDsm(
         result.packages,
-        result.packageDependencies,
-        result.packageMetrics,
+        packageDependencies,
+        result.packageValues,
         partitionResult.ordering,
-        cycleDeps
+        cycleDeps,
+        result.graph
     )
 
     val clusteredDsm = builder.buildPackageDsm(
         result.packages,
-        result.packageDependencies,
-        result.packageMetrics,
+        packageDependencies,
+        result.packageValues,
         clusterResult.ordering,
-        cycleDeps
+        cycleDeps,
+        result.graph
     )
 
     return DsmAnalysis(
@@ -97,3 +94,66 @@ private fun identifyCycleDependencies(
 
     return cycleDeps
 }
+
+/**
+ * Result of partitioning analysis.
+ */
+@Serializable
+data class PartitionResult(
+    val ordering: List<String>, // Package names in layered order
+    val layers: List<Layer>, // Packages grouped by layer
+    val tangles: List<Tangle>, // Detected cycles (SCCs with >1 package)
+    val feedbackDependencies: List<PackageDependency>, // Below-diagonal dependencies
+    val layerQuality: Double // 0-1, higher = better layering
+)
+
+/**
+ * A layer in the architectural hierarchy.
+ */
+@Serializable
+data class Layer(
+    val packages: List<String>,
+    val level: Int // 0 = foundation, higher = more dependent
+)
+
+/**
+ * A tangle (circular dependency between packages).
+ */
+@Serializable
+data class Tangle(
+    val packages: List<String>,
+    val internalDependencies: Int
+)
+
+/**
+ * Result of clustering analysis.
+ */
+@Serializable
+data class ClusterResult(
+    val ordering: List<String>, // Package names in clustered order
+    val clusters: List<Cluster>, // Identified clusters/modules
+    val modularity: Double // 0-1, higher = better clustering
+)
+
+/**
+ * A cluster of related packages (module).
+ */
+@Serializable
+data class Cluster(
+    val name: String, // Cluster identifier (common prefix)
+    val packages: List<String> // Package names in this cluster
+)
+
+private fun DsmLayers.toReport() = PartitionResult(
+    ordering = ordering,
+    layers = layers.map { Layer(it.packages, it.level) },
+    tangles = tangles.map { Tangle(it.packages, it.internalDependencies) },
+    feedbackDependencies = feedbackDependencies,
+    layerQuality = layerQuality
+)
+
+private fun DsmClusters.toReport() = ClusterResult(
+    ordering = ordering,
+    clusters = clusters.map { Cluster(it.name, it.packages) },
+    modularity = modularity
+)

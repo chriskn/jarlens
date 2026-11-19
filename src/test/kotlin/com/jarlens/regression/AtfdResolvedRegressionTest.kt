@@ -6,6 +6,9 @@ import com.jarlens.export.CsvExporter
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.model.AnalysisResult
+import com.jarlens.testdata.atfd
+import com.jarlens.testdata.atfdClassesResolved
+import com.jarlens.testdata.atfdResolved
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain

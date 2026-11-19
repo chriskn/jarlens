@@ -4,6 +4,7 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.HealthScores
 import com.jarlens.model.JarSummary
 import com.jarlens.model.MetricMetadata
+import com.jarlens.model.ValueDescriptor
 import com.jarlens.model.Visibility
 import org.apache.poi.ss.usermodel.BorderStyle
 import org.apache.poi.ss.usermodel.Cell
@@ -114,6 +115,18 @@ class ExcelExporter {
         cell.cellComment = comment
     }
 
+    /** The comment of a threshold column of the Health sheet: the threshold the violations were counted with. */
+    private fun healthThresholdDescription(header: String, health: HealthScores): String? = when (header) {
+        "Threshold WMC" -> "WMC threshold used for violations (default: ${health.thresholdWMC})"
+        "Threshold CC" -> "Cyclomatic Complexity threshold used for violations (default: ${health.thresholdCC})"
+        "Threshold I" -> "Instability threshold used for violations (default: ${health.thresholdI})"
+        "Threshold CBO" -> "CBO threshold used for violations (default: ${health.thresholdCBO})"
+        "Threshold LCOM4" -> "LCOM4 threshold used for violations (default: ${health.thresholdLCOM4})"
+        "Threshold H Min" -> "Minimum package cohesion H threshold (default: ${health.thresholdHMin})"
+        "Threshold H Max" -> "Maximum package cohesion H threshold (default: ${health.thresholdHMax})"
+        else -> null
+    }
+
     /**
      * Get metric description for a column header.
      * Returns description from MetricMetadata if available, otherwise returns a custom description.
@@ -166,8 +179,8 @@ class ExcelExporter {
             "CBO" -> MetricMetadata.COUPLING_BETWEEN_OBJECTS.description
             "TCC" -> MetricMetadata.TIGHT_CLASS_COHESION.description
             "Internal Coupling" -> MetricMetadata.INTERNAL_COUPLING.description
-            "Visibility" -> "Class visibility level (PUBLIC, PROTECTED, PACKAGE_PRIVATE, PRIVATE)"
-            "Type" -> "Class type (Class, Interface, Abstract, Enum)"
+            "Visibility" -> ValueDescriptor.CLASS_VISIBILITY.description
+            "Type" -> ValueDescriptor.CLASS_TYPE.description
             "DIT" -> MetricMetadata.DEPTH_OF_INHERITANCE.description
             "NOC" -> MetricMetadata.NUMBER_OF_CHILDREN.description
             "Constructors" -> MetricMetadata.CONSTRUCTOR_COUNT.description
@@ -179,8 +192,8 @@ class ExcelExporter {
             "Delegation Ratio" -> MetricMetadata.DELEGATION_RATIO.description
             "ATFD" -> MetricMetadata.ATFD_CLASS.description
             "ATFD Classes" -> MetricMetadata.ATFD_CLASSES.description
-            "Framework Instantiated" -> MetricMetadata.FRAMEWORK_INSTANTIATED.description
-            "Kind" -> MetricMetadata.CLASS_KIND.description
+            "Framework Instantiated" -> ValueDescriptor.FRAMEWORK_INSTANTIATED.description
+            "Kind" -> ValueDescriptor.CLASS_KIND.description
             "Generated Methods" -> MetricMetadata.GENERATED_METHOD_COUNT.description
             "ATFD Resolved" -> MetricMetadata.ATFD_RESOLVED_CLASS.description
             "ATFD Classes Resolved" -> MetricMetadata.ATFD_CLASSES_RESOLVED.description
@@ -226,13 +239,6 @@ class ExcelExporter {
             "High Complexity Classes" -> "Number of classes with WMC > threshold (high complexity)"
             "Low Cohesion Classes" -> "Number of classes with LCOM4 > threshold (should be split)"
             "Complex Methods" -> "Number of methods with cyclomatic complexity > threshold (hard to test)"
-            "Threshold WMC" -> "WMC threshold used for violations (default: 50)"
-            "Threshold CC" -> "Cyclomatic Complexity threshold used for violations (default: 10)"
-            "Threshold I" -> "Instability threshold used for violations (default: 0.8)"
-            "Threshold CBO" -> "CBO threshold used for violations (default: 10)"
-            "Threshold LCOM4" -> "LCOM4 threshold used for violations (default: 2)"
-            "Threshold H Min" -> "Minimum package cohesion H threshold (default: 1.5)"
-            "Threshold H Max" -> "Maximum package cohesion H threshold (default: 4.0)"
 
             else -> null
         }
@@ -351,7 +357,7 @@ class ExcelExporter {
                 setCellValue(header)
                 cellStyle = xssfHeaderStyle
                 // Add description as cell comment
-                getMetricDescription(header)?.let { desc ->
+                (getMetricDescription(header) ?: healthThresholdDescription(header, health))?.let { desc ->
                     addCellComment(this, desc)
                 }
             }
@@ -426,44 +432,37 @@ class ExcelExporter {
             }
         }
 
-        val cycleCounts = cycleMembershipCounts(result.cycles)
         var rowNum = 1
         result.packages.forEach { pkg ->
-            val metrics = result.packageMetrics[pkg.name]
-            val ca = metrics?.afferentCoupling ?: 0
-            val ce = metrics?.efferentCoupling ?: 0
-            val classWMCs = pkg.classes.map { it.weightedMethodsPerClass }
-            val classLCOM4s = pkg.classes.map { it.lackOfCohesionOfMethods4 }
-            val instructionCounts = pkg.classes.map { it.totalInstructionCount }
-
+            val values = result.valuesOf(pkg)
             val row = sheet.createRow(rowNum++)
-            val values = listOf(
+            val cells = listOf(
                 pkg.name,
-                pkg.classes.size.toString(),
-                pkg.publicClassCount.toString(),
-                pkg.classes.count { it.visibility == Visibility.PROTECTED }.toString(),
-                pkg.classes.count { it.visibility == Visibility.PACKAGE_PRIVATE }.toString(),
-                pkg.classes.count { it.visibility == Visibility.PRIVATE }.toString(),
-                (metrics?.internalDependencies ?: 0).toString(),
-                formatMetric(metrics?.relationalCohesion ?: 0.0),
-                formatMetric(if (classWMCs.isEmpty()) 0.0 else classWMCs.average()),
-                (classWMCs.maxOrNull() ?: 0).toString(),
-                formatMetric(if (classLCOM4s.isEmpty()) 0.0 else classLCOM4s.average()),
-                (pkg.classes.flatMap { it.methods }.maxOfOrNull { it.cyclomaticComplexity } ?: 0).toString(),
-                instructionCounts.sum().toString(),
-                formatMetric(if (instructionCounts.isEmpty()) 0.0 else instructionCounts.average()),
-                (instructionCounts.maxOrNull() ?: 0).toString(),
-                ca.toString(),
-                ce.toString(),
-                (ca + ce).toString(),
-                formatMetric(metrics?.instability ?: Double.NaN),
-                formatMetric(metrics?.abstractness ?: Double.NaN),
-                formatMetric(metrics?.distance ?: Double.NaN),
-                cycleCounts.getOrDefault(pkg.name, 0).toString(),
-                formatMetric(metrics?.dataClassShare ?: Double.NaN)
+                values.int(MetricMetadata.CLASS_COUNT).toString(),
+                values.int(MetricMetadata.PUBLIC_CLASS_COUNT).toString(),
+                values.int(MetricMetadata.PROTECTED_CLASS_COUNT).toString(),
+                values.int(MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT).toString(),
+                values.int(MetricMetadata.PRIVATE_CLASS_COUNT).toString(),
+                values.int(MetricMetadata.INTERNAL_DEPENDENCIES).toString(),
+                formatMetric(values[MetricMetadata.RELATIONAL_COHESION]),
+                formatMetric(values[MetricMetadata.AVG_CLASS_WMC]),
+                values.int(MetricMetadata.MAX_CLASS_WMC).toString(),
+                formatMetric(values[MetricMetadata.AVG_LCOM4]),
+                values.int(MetricMetadata.MAX_METHOD_CC_PKG).toString(),
+                values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG).toString(),
+                formatMetric(values[MetricMetadata.AVG_INSTRUCTION_COUNT_PKG]),
+                values.int(MetricMetadata.MAX_INSTRUCTION_COUNT_PKG).toString(),
+                values.int(MetricMetadata.AFFERENT_COUPLING_PKG).toString(),
+                values.int(MetricMetadata.EFFERENT_COUPLING_PKG).toString(),
+                values.int(MetricMetadata.TOTAL_COUPLING_PKG).toString(),
+                formatMetric(values[MetricMetadata.INSTABILITY_PKG]),
+                formatMetric(values[MetricMetadata.ABSTRACTNESS]),
+                formatMetric(values[MetricMetadata.DISTANCE]),
+                values.int(MetricMetadata.PKG_CYCLE_COUNT).toString(),
+                formatMetric(values[MetricMetadata.DATA_CLASS_SHARE])
             )
 
-            values.forEachIndexed { i, value ->
+            cells.forEachIndexed { i, value ->
                 row.createCell(i).setCellValue(value)
             }
         }
@@ -507,7 +506,7 @@ class ExcelExporter {
             }
         }
 
-        val cycleCounts = cycleMembershipCounts(result.classCycles)
+        val cycleCounts = result.classCycleCounts
         var rowNum = 1
         result.packages.forEach { pkg ->
             pkg.classes.forEach { cls ->
@@ -515,51 +514,46 @@ class ExcelExporter {
                 val values = listOf(
                     cls.name,
                     pkg.name,
-                    formatMetric(cls.instability),
-                    cls.afferentCoupling.toString(),
-                    cls.efferentCoupling.toString(),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS]),
+                    result.valuesOf(cls).int(MetricMetadata.AFFERENT_COUPLING_CLASS).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.EFFERENT_COUPLING_CLASS).toString(),
                     cls.methods.size.toString(),
-                    cls.publicMethodCount.toString(),
+                    result.valuesOf(cls).int(MetricMetadata.PUBLIC_METHOD_COUNT).toString(),
                     cls.methods.count { it.visibility == Visibility.PROTECTED }.toString(),
                     cls.methods.count { it.visibility == Visibility.PACKAGE_PRIVATE }.toString(),
                     cls.methods.count { it.visibility == Visibility.PRIVATE }.toString(),
-                    cls.weightedMethodsPerClass.toString(),
-                    formatMetric(cls.averageMethodComplexity),
-                    cls.maxMethodComplexity.toString(),
-                    cls.lackOfCohesionOfMethods4.toString(),
-                    formatMetric(cls.averageMethodParameterCount),
-                    cls.maxMethodParameterCount.toString(),
-                    cls.totalInstructionCount.toString(),
-                    cls.maxMethodStack.toString(),
-                    cls.maxMethodLocals.toString(),
-                    cls.responseForClass.toString(),
-                    cls.couplingBetweenObjects.toString(),
-                    formatMetric(cls.tightClassCohesion),
-                    cls.internalCoupling.toString(),
+                    result.valuesOf(cls).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toString(),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.AVG_METHOD_COMPLEXITY]),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_METHOD_COMPLEXITY).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.LCOM4).toString(),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.AVG_METHOD_PARAMETER_COUNT]),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_STACK_CLASS).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.MAX_LOCALS_CLASS).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.RESPONSE_FOR_CLASS).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS).toString(),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.TIGHT_CLASS_COHESION]),
+                    result.valuesOf(cls).int(MetricMetadata.INTERNAL_COUPLING).toString(),
                     cls.visibility.name,
-                    when {
-                        cls.isInterface -> "Interface"
-                        cls.isAbstract -> "Abstract"
-                        cls.isEnum -> "Enum"
-                        else -> "Class"
-                    },
+                    cls.coarseType.label,
                     cls.depthOfInheritance.toString(),
                     cls.numberOfChildren.toString(),
-                    cls.constructorCount.toString(),
-                    cls.getterCount.toString(),
-                    cls.setterCount.toString(),
-                    cls.factoryCount.toString(),
-                    cls.delegateCount.toString(),
-                    formatMetric(cls.accessorRatio),
-                    formatMetric(cls.delegationRatio),
-                    cls.atfd.toString(),
-                    cls.atfdClasses.toString(),
+                    result.valuesOf(cls).int(MetricMetadata.CONSTRUCTOR_COUNT).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.GETTER_COUNT).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.SETTER_COUNT).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.FACTORY_COUNT).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.DELEGATE_COUNT).toString(),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.ACCESSOR_RATIO]),
+                    formatMetric(result.valuesOf(cls)[MetricMetadata.DELEGATION_RATIO]),
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASS).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES).toString(),
                     cycleCounts.getOrDefault(cls.name, 0).toString(),
                     cls.frameworkInstantiated.joinToString(";"),
                     cls.kind.label,
                     cls.generatedMethodCount.toString(),
-                    cls.atfdResolved.toString(),
-                    cls.atfdClassesResolved.toString()
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_RESOLVED_CLASS).toString(),
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES_RESOLVED).toString()
                 )
 
                 values.forEachIndexed { i, value ->

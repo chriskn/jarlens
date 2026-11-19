@@ -34,12 +34,12 @@ data class HealthScores(
     val lowCohesionClasses: Int,
     val complexMethods: Int,
 
-    // Thresholds (7 columns) - configurable defaults
-    val thresholdWMC: Int = 50,
-    val thresholdCC: Int = 10,
-    val thresholdI: Double = 0.8,
-    val thresholdCBO: Int = 10,
-    val thresholdLCOM4: Int = 2,
-    val thresholdHMin: Double = 1.5,
-    val thresholdHMax: Double = 4.0
+    // Thresholds (7 columns): the ones the violations were counted with
+    val thresholdWMC: Int,
+    val thresholdCC: Int,
+    val thresholdI: Double,
+    val thresholdCBO: Int,
+    val thresholdLCOM4: Int,
+    val thresholdHMin: Double,
+    val thresholdHMax: Double
 )

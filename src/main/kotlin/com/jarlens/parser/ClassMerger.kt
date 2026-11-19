@@ -78,7 +78,7 @@ object ClassMerger {
 
         return host.copy(
             name = hostName,
-            methods = rewriteMethodCalls(host.methods + embedded.flatMap { it.methods }, mergeTargets),
+            methods = rewriteInvokes(host.methods + embedded.flatMap { it.methods }, mergeTargets),
             fields = host.fields + embedded.flatMap { it.fields },
             dependencies = mergeDependencies(group, mergeTargets),
             typedDependencies = mergeTypedDependencies(group, mergeTargets)
@@ -111,7 +111,7 @@ object ClassMerger {
                 group.size > 1 -> mergeClassGroup(group, parentMap)
                 renamed.isEmpty() -> group.single()
                 else -> group.single().copy(
-                    methods = rewriteMethodCalls(group.single().methods, renamed),
+                    methods = rewriteInvokes(group.single().methods, renamed),
                     dependencies = mergeDependencies(group, renamed),
                     typedDependencies = mergeTypedDependencies(group, renamed)
                 )
@@ -155,7 +155,7 @@ object ClassMerger {
 
         // Merge methods from all classes with rewritten method calls
         val allMethods = (parent.methods + nested.flatMap { it.methods })
-            .let { rewriteMethodCalls(it, parentMap) }
+            .let { rewriteInvokes(it, parentMap) }
 
         // Merge fields from all classes
         val allFields = parent.fields + nested.flatMap { it.fields }
@@ -224,7 +224,7 @@ object ClassMerger {
      *
      * Example: Method in A$B calls method in X$Y becomes method in A calls method in X
      */
-    private fun rewriteMethodCalls(
+    private fun rewriteInvokes(
         methods: List<ParsedMethod>,
         parentMap: Map<String, String>
     ): List<ParsedMethod> {
@@ -232,7 +232,7 @@ object ClassMerger {
 
         return methods.map { method ->
             method.copy(
-                methodCalls = method.methodCalls.map { call ->
+                invokes = method.invokes.map { call ->
                     call.copy(
                         fromClass = parentMap[call.fromClass] ?: call.fromClass,
                         toClass = parentMap[call.toClass] ?: call.toClass

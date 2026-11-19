@@ -1,8 +1,9 @@
 package com.jarlens.export.dsm
 
+import com.jarlens.model.MetricValues
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
-import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.model.graph.CodeGraph
 
 /**
  * Builds Dependency Structure Matrix (DSM) data from package analysis results.
@@ -24,12 +25,14 @@ class DsmDataBuilder {
      * @param cycleDeps Set of dependencies that are part of cycles (optional)
      * @return Complete DSM data structure
      */
+    @Suppress("LongParameterList") // the DSM moves into the pipeline in 18-03 step 4
     fun buildPackageDsm(
         packages: List<Package>,
         packageDeps: List<PackageDependency>,
-        packageMetrics: Map<String, PackageLevelMetrics>,
+        packageMetrics: Map<String, MetricValues>,
         ordering: List<String>,
-        cycleDeps: Set<Pair<String, String>> = emptySet()
+        cycleDeps: Set<Pair<String, String>> = emptySet(),
+        graph: CodeGraph
     ): DsmData {
         // Create lookup maps for efficiency
         val packageMap = packages.associateBy { it.name }
@@ -73,7 +76,7 @@ class DsmDataBuilder {
 
                         // Get class-level dependencies for non-empty cells
                         val classDeps = if (depCount > 0) {
-                            getClassDependencies(rowElement.id, colElement.id, packageMap)
+                            getClassDependencies(rowElement.id, colElement.id, packageMap, graph)
                         } else {
                             null
                         }
@@ -91,92 +94,6 @@ class DsmDataBuilder {
         }
 
         return DsmData(elements = elements, matrix = matrix)
-    }
-
-    /**
-     * Build a class-level DSM showing dependencies between classes in two packages.
-     * Used for drill-down from package-level DSM.
-     *
-     * @param fromPackage Source package
-     * @param toPackage Target package
-     * @param orderingType Type of ordering: "alphabetical", "topological"
-     * @return Class-level DSM data
-     */
-    fun buildClassDsm(
-        fromPackage: Package,
-        toPackage: Package,
-        @Suppress("UNUSED_PARAMETER") orderingType: String = "alphabetical"
-    ): DsmData {
-        // Collect all classes from both packages
-        val allClasses = fromPackage.classes + toPackage.classes
-
-        // Detect cycles at class level using Tarjan's algorithm
-        val cycleDeps = detectClassCycles(allClasses)
-
-        // Determine ordering based on type
-        // Note: topological ordering removed - ClassDsmSorter was never implemented
-        val orderedClassNames = allClasses.map { it.name }.sorted()
-
-        // Build class map for lookup
-        val classMap = allClasses.associateBy { it.name }
-
-        // Build elements
-        val elements = orderedClassNames.mapNotNull { className ->
-            val cls = classMap[className] ?: return@mapNotNull null
-            DsmElement(
-                id = className,
-                label = className.split('.').last(), // Short name
-                size = cls.internalCoupling, // Internal coupling
-                metrics = null // No class-level metrics yet
-            )
-        }
-
-        // Build matrix
-        val matrix = elements.mapIndexed { rowIdx, rowElement ->
-            elements.mapIndexed { colIdx, colElement ->
-                when {
-                    rowIdx == colIdx -> DsmCell(
-                        value = rowElement.size,
-                        type = CellType.SELF,
-                        fromElement = rowElement.id,
-                        toElement = colElement.id
-                    )
-                    else -> {
-                        val fromClass = classMap.getValue(rowElement.id)
-                        val depCount = fromClass.outgoingDependencies.count { it.to == colElement.id }
-
-                        val cellType = when {
-                            depCount == 0 -> CellType.NONE
-                            rowIdx < colIdx -> CellType.FORWARD
-                            // Check if this backward dependency is part of a cycle
-                            cycleDeps.contains(rowElement.id to colElement.id) -> CellType.CYCLE
-                            else -> CellType.BACKWARD
-                        }
-
-                        DsmCell(
-                            value = depCount,
-                            type = cellType,
-                            fromElement = rowElement.id,
-                            toElement = colElement.id
-                        )
-                    }
-                }
-            }
-        }
-
-        return DsmData(elements = elements, matrix = matrix)
-    }
-
-    /**
-     * Detect cycles in class dependencies using Tarjan's SCC algorithm.
-     * Returns a set of all dependency pairs that are part of cycles.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    private fun detectClassCycles(classes: List<com.jarlens.model.Class>): Set<Pair<String, String>> {
-        // Note: Class-level cycle detection stubbed out - ClassDsmSorter was never implemented
-        // This function is unused (buildClassDsm is never called - JavaScript buildClassDsmData is used instead)
-        // Return empty set to satisfy type signature
-        return emptySet()
     }
 
     /**
@@ -203,7 +120,8 @@ class DsmDataBuilder {
     private fun getClassDependencies(
         fromPkg: String,
         toPkg: String,
-        packageMap: Map<String, Package>
+        packageMap: Map<String, Package>,
+        graph: CodeGraph
     ): List<ClassDependency> {
         val fromPackage = packageMap[fromPkg] ?: return emptyList()
 
@@ -211,10 +129,10 @@ class DsmDataBuilder {
         val depMap = mutableMapOf<Pair<String, String>, Int>()
 
         fromPackage.classes.forEach { fromClass ->
-            fromClass.outgoingDependencies.forEach { dep ->
+            graph.dependenciesOf(fromClass.name).keys.forEach { to ->
                 // Check if dependency target is in the target package
-                if (dep.to.startsWith("$toPkg.") || dep.to == toPkg) {
-                    val key = fromClass.name to dep.to
+                if (to.startsWith("$toPkg.") || to == toPkg) {
+                    val key = fromClass.name to to
                     depMap[key] = depMap.getOrDefault(key, 0) + 1
                 }
             }

@@ -1,5 +1,9 @@
 package com.jarlens.model
 
+import com.jarlens.testdata.couplingFactor
+import com.jarlens.testdata.distinctCalledClasses
+import com.jarlens.testdata.fanIn
+import com.jarlens.testdata.fanOut
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -269,15 +273,20 @@ class MethodTest : FunSpec({
         }
     }
 
-    context("isComplex") {
-        test("returns false when cyclomaticComplexity is exactly at threshold") {
-            val method = Method("atThreshold", "()V", cyclomaticComplexity = 10)
-            method.isComplex shouldBe false
-        }
-
-        test("returns true when cyclomaticComplexity exceeds threshold") {
-            val method = Method("overThreshold", "()V", cyclomaticComplexity = 11)
-            method.isComplex shouldBe true
+    context("parameterCount") {
+        mapOf(
+            "()V" to 0,
+            "(I)V" to 1,
+            "(IJD)Z" to 3,
+            "(Ljava/lang/String;)V" to 1,
+            "(Ljava/lang/String;ILjava/util/List;)Ljava/lang/Object;" to 3,
+            "([I)V" to 1,
+            "([[Ljava/lang/String;J)V" to 2,
+            "(B[Ljava/lang/Object;C)[I" to 3
+        ).forEach { (descriptor, count) ->
+            test("$descriptor has $count") {
+                Method("m", descriptor).parameterCount shouldBe count
+            }
         }
     }
 })

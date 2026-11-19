@@ -3,6 +3,8 @@ package com.jarlens.export
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.HealthScores
 import com.jarlens.model.JarSummary
+import com.jarlens.model.MetricMetadata
+import com.jarlens.model.thresholds.ThresholdConfig
 
 /**
  * Calculates architecture health scores and violation counts.
@@ -18,29 +20,41 @@ object HealthScoreCalculator {
      * @param result Full analysis result for detailed violation counting
      * @return HealthScores containing health scores (0-100) and violation counts
      */
+    @Suppress("LongMethod") // one straight-line pass: counts, then the HealthScores constructor
     fun calculate(summary: JarSummary, result: AnalysisResult.Success): HealthScores {
+        val thresholds = result.thresholds
         val allClasses = result.packages.flatMap { it.classes }
         val allMethods = allClasses.flatMap { it.methods }
 
         // Calculate health scores (0-100)
-        val couplingHealth = calculateCouplingHealth(summary)
-        val complexityHealth = calculateComplexityHealth(summary)
-        val cohesionHealth = calculateCohesionHealth(summary)
-        val designHealth = calculateDesignQualityHealth(summary, averageDistance(result))
+        val couplingHealth = calculateCouplingHealth(summary, thresholds)
+        val complexityHealth = calculateComplexityHealth(summary, thresholds)
+        val cohesionHealth = calculateCohesionHealth(summary, thresholds)
+        val designHealth = calculateDesignQualityHealth(summary, averageDistance(result), thresholds)
         val overallHealth = (
             couplingHealth + complexityHealth + cohesionHealth + designHealth
             ) / HEALTH_COMPONENTS_COUNT
 
         // Count violations
         val cyclesCount = summary.cycles
-        val unstablePackages = result.packageMetrics.values.count { it.instability > 0.8 }
-        val highlyCoupledPackages = result.packages.count { pkg ->
-            pkg.classes.isNotEmpty() && pkg.classes.map { it.couplingBetweenObjects }.average() > 10
+        fun violation(id: String, value: Double) = !thresholds.evaluate(id, value).acceptable
+        val unstablePackages = result.packageValues.values.count {
+            violation("instabilityPkg", it[MetricMetadata.INSTABILITY_PKG])
         }
-        val godClasses = allClasses.count { it.weightedMethodsPerClass > 50 }
+        val highlyCoupledPackages = result.packages.count {
+            violation("avgCboPkg", result.valuesOf(it)[MetricMetadata.AVG_CBO_PKG])
+        }
+        val godClasses = allClasses.count {
+            violation(
+                "weightedMethodsPerClass",
+                result.valuesOf(it).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble()
+            )
+        }
         val highComplexityClasses = godClasses // Same threshold; reported, but not added to the totals
-        val lowCohesionClasses = allClasses.count { it.lackOfCohesionOfMethods4 > 2 }
-        val complexMethods = allMethods.count { it.cyclomaticComplexity > 10 }
+        val lowCohesionClasses = allClasses.count {
+            violation("lcom4", result.valuesOf(it).int(MetricMetadata.LCOM4).toDouble())
+        }
+        val complexMethods = allMethods.count { violation("cyclomaticComplexity", it.cyclomaticComplexity.toDouble()) }
 
         // Each finding counts once: packages in cycles are part of the cycles, and high-complexity
         // classes are the god classes (same threshold)
@@ -71,118 +85,46 @@ object HealthScoreCalculator {
             godClasses = godClasses,
             highComplexityClasses = highComplexityClasses,
             lowCohesionClasses = lowCohesionClasses,
-            complexMethods = complexMethods
+            complexMethods = complexMethods,
+            thresholdWMC = thresholds.acceptableLimit("weightedMethodsPerClass").toInt(),
+            thresholdCC = thresholds.acceptableLimit("cyclomaticComplexity").toInt(),
+            thresholdI = thresholds.acceptableLimit("instabilityPkg"),
+            thresholdCBO = thresholds.acceptableLimit("couplingBetweenObjects").toInt(),
+            thresholdLCOM4 = thresholds.acceptableLimit("lcom4").toInt(),
+            thresholdHMin = thresholds.colorLimit("relationalCohesion", 0),
+            thresholdHMax = thresholds.colorLimit("relationalCohesion", 1)
         )
     }
 
-    /**
-     * Calculate coupling health score (0-100).
-     * Based on instability, CBO, and cycles.
-     */
-    @Suppress("CyclomaticComplexMethod", "ComplexMethod")
-    private fun calculateCouplingHealth(summary: JarSummary): Int {
-        val instabilityScore = when {
-            summary.avgInstability.isNaN() -> 50
-            summary.avgInstability < 0.3 -> 50
-            summary.avgInstability < 0.5 -> 45
-            summary.avgInstability < 0.7 -> 40
-            summary.avgInstability < 0.8 -> 30
-            summary.avgInstability < 0.9 -> 20
-            else -> 10
-        }
+    /** Coupling health (0-100): the points of the average instability, the average CBO and the cycles. */
+    private fun calculateCouplingHealth(summary: JarSummary, thresholds: ThresholdConfig): Int =
+        points(thresholds, "jarAvgInstability", summary.avgInstability) +
+            points(thresholds, "jarAvgCbo", summary.avgCBO) +
+            points(thresholds, "jarCycles", summary.cycles.toDouble())
 
-        val cboScore = when {
-            summary.avgCBO < 5 -> 30
-            summary.avgCBO < 10 -> 25
-            summary.avgCBO < 15 -> 15
-            else -> 5
-        }
+    /** Complexity health (0-100): the points of the average WMC, the average method CC and the biggest class. */
+    private fun calculateComplexityHealth(summary: JarSummary, thresholds: ThresholdConfig): Int =
+        points(thresholds, "jarAvgWmc", summary.avgWMC) +
+            points(thresholds, "jarAvgMethodCc", summary.avgMethodCC) +
+            points(thresholds, "jarMaxWmc", summary.maxWMC.toDouble())
 
-        val cycleScore = when {
-            summary.cycles == 0 -> 20
-            summary.cycles < 3 -> 10
-            else -> 0
-        }
+    /** Cohesion health (0-100): the points of the average LCOM4 and the average package cohesion. */
+    private fun calculateCohesionHealth(summary: JarSummary, thresholds: ThresholdConfig): Int =
+        points(thresholds, "jarAvgLcom4", summary.avgLCOM4) +
+            points(thresholds, "jarAvgPackageCohesion", summary.avgPackageCohesion)
 
-        return instabilityScore + cboScore + cycleScore
-    }
+    /** Design quality health (0-100): the points of the package tangle and the average distance. */
+    private fun calculateDesignQualityHealth(
+        summary: JarSummary,
+        averageDistance: Double,
+        thresholds: ThresholdConfig
+    ): Int = points(thresholds, "jarPackageTanglePercent", summary.packageTanglePercent) +
+        points(thresholds, "jarAvgDistance", averageDistance)
 
-    /**
-     * Calculate complexity health score (0-100).
-     * Based on WMC, cyclomatic complexity, and god classes.
-     */
-    private fun calculateComplexityHealth(summary: JarSummary): Int {
-        val wmcScore = when {
-            summary.avgWMC < 15 -> 40
-            summary.avgWMC < 30 -> 30
-            summary.avgWMC < 50 -> 20
-            else -> 10
-        }
-
-        val ccScore = when {
-            summary.avgMethodCC < 3 -> 40
-            summary.avgMethodCC < 5 -> 35
-            summary.avgMethodCC < 10 -> 25
-            else -> 10
-        }
-
-        val godClassScore = when {
-            summary.maxWMC < 50 -> 20
-            summary.maxWMC < 100 -> 10
-            else -> 0
-        }
-
-        return wmcScore + ccScore + godClassScore
-    }
-
-    /**
-     * Calculate cohesion health score (0-100).
-     * Based on LCOM4 and package relational cohesion.
-     */
-    private fun calculateCohesionHealth(summary: JarSummary): Int {
-        val lcom4Score = when {
-            summary.avgLCOM4 < 2 -> 60
-            summary.avgLCOM4 < 5 -> 40
-            summary.avgLCOM4 < 10 -> 20
-            else -> 10
-        }
-
-        val hScore = when {
-            summary.avgPackageCohesion in 1.5..4.0 -> 40
-            summary.avgPackageCohesion < 1.0 -> 10
-            summary.avgPackageCohesion < 1.5 -> 25
-            else -> 20
-        }
-
-        return lcom4Score + hScore
-    }
-
-    /**
-     * Calculate design quality health score (0-100):
-     * package tangle (0-40) + average distance from the main sequence D = |A + I - 1| (0-60).
-     */
-    private fun calculateDesignQualityHealth(summary: JarSummary, averageDistance: Double): Int {
-        val tangleScore = when {
-            summary.packageTanglePercent == 0.0 -> 40
-            summary.packageTanglePercent < 10.0 -> 30
-            summary.packageTanglePercent < 20.0 -> 15
-            else -> 0
-        }
-
-        val distanceScore = when {
-            averageDistance.isNaN() -> 30 // No package coupling: no evidence either way
-            averageDistance < 0.2 -> 60
-            averageDistance < 0.4 -> 40
-            averageDistance < 0.6 -> 20
-            else -> 10
-        }
-
-        return tangleScore + distanceScore
-    }
+    private fun points(thresholds: ThresholdConfig, id: String, value: Double): Int =
+        checkNotNull(thresholds.evaluate(id, value).healthPoints) { "No health points for $id" }
 
     /** Average distance from the main sequence over packages with coupling (NaN if none). */
-    private fun averageDistance(result: AnalysisResult.Success): Double {
-        val distances = result.packageMetrics.values.map { it.distance }.filter { !it.isNaN() }
-        return if (distances.isEmpty()) Double.NaN else distances.average()
-    }
+    private fun averageDistance(result: AnalysisResult.Success): Double =
+        result.jarValues[MetricMetadata.JAR_AVG_DISTANCE]
 }

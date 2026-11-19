@@ -1,0 +1,349 @@
+{
+    "metadata": {
+        "jarName": "fixture-kotlin.jar",
+        "analysisDate": "<MASKED>",
+        "version": null,
+        "reportVersion": "1.0",
+        "purpose": "LLM code review and recommendations"
+    },
+    "summary": {
+        "packages": 1,
+        "classes": 2,
+        "abstractClasses": 0,
+        "interfaces": 0,
+        "enums": 0,
+        "methods": 4,
+        "publicMethods": 4,
+        "protectedMethods": 0,
+        "packagePrivateMethods": 0,
+        "privateMethods": 0,
+        "totalInstructions": 26,
+        "avgInstructionsPerClass": 13.0,
+        "maxInstructionsPerClass": 13,
+        "cycles": 0,
+        "packagesInCycles": 0,
+        "packageTanglePercent": 0.0,
+        "avgCa": 0.0,
+        "maxCa": 0,
+        "avgCe": 0.0,
+        "maxCe": 0,
+        "avgInstability": null,
+        "minInstability": 0.0,
+        "maxInstability": 0.0,
+        "avgCBO": 1.0,
+        "maxCBO": 1,
+        "avgWMC": 2.0,
+        "maxWMC": 2,
+        "avgMethodCC": 1.0,
+        "maxMethodCC": 1,
+        "avgLCOM4": 1.0,
+        "maxLCOM4": 1,
+        "avgPackageCohesion": 1.0,
+        "publicClassesPercent": 100.0
+    },
+    "health": {
+        "overall": {
+            "score": 88,
+            "grade": "Good",
+            "factors": [
+                "Coupling: Excellent",
+                "Complexity: Excellent",
+                "Cohesion: Good"
+            ]
+        },
+        "coupling": {
+            "score": 100,
+            "grade": "Excellent",
+            "factors": [
+                "No circular dependencies",
+                "Packages are stable",
+                "Coupling is acceptable"
+            ]
+        },
+        "complexity": {
+            "score": 100,
+            "grade": "Excellent",
+            "factors": [
+                "No god classes",
+                "Methods have acceptable complexity"
+            ]
+        },
+        "cohesion": {
+            "score": 85,
+            "grade": "Good",
+            "factors": [
+                "Classes have good cohesion"
+            ]
+        },
+        "designQuality": {
+            "score": 70,
+            "grade": "Good",
+            "factors": [
+                "Package structure analysis",
+                "Design principles adherence"
+            ]
+        },
+        "interpretation": "Good (70-89) - The codebase has good architecture health"
+    },
+    "violations": {
+        "summary": {
+            "total": 0,
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0
+        },
+        "byCategory": {},
+        "byPackage": {},
+        "topCritical": []
+    },
+    "packages": [
+        {
+            "name": "fixtures.kotlindefaults",
+            "metrics": {
+                "classCount": 2,
+                "publicClassCount": 2,
+                "afferentCoupling": 0,
+                "efferentCoupling": 0,
+                "instability": null,
+                "internalDependencies": 1,
+                "relationalCohesion": 1.0,
+                "abstractness": 0.0,
+                "distance": null,
+                "dataClassShare": 0.0,
+                "averageClassWMC": 2.0,
+                "maxClassWMC": 2,
+                "averageClassLCOM4": 1.0,
+                "maxMethodComplexity": 1,
+                "totalInstructionCount": 26,
+                "averageInstructionCount": 13.0,
+                "maxInstructionCount": 13
+            },
+            "violations": [],
+            "classes": [
+                {
+                    "name": "fixtures.kotlindefaults.Greeter",
+                    "type": "CLASS",
+                    "kind": "Class",
+                    "visibility": "PUBLIC",
+                    "frameworkInstantiated": [],
+                    "metrics": {
+                        "wmc": 2,
+                        "lcom4": 1,
+                        "cbo": 1,
+                        "rfc": 2,
+                        "methodCount": 2,
+                        "publicMethodCount": 2,
+                        "afferentCoupling": 1,
+                        "efferentCoupling": 0,
+                        "internalCoupling": 0,
+                        "instability": 0.0,
+                        "tcc": null,
+                        "averageMethodComplexity": 1.0,
+                        "maxMethodComplexity": 1,
+                        "averageMethodParameterCount": 1.0,
+                        "maxMethodParameterCount": 2,
+                        "totalInstructionCount": 13,
+                        "dit": 1,
+                        "noc": 0,
+                        "maxMethodStack": 2,
+                        "maxMethodLocals": 3,
+                        "constructorCount": 1,
+                        "getterCount": 0,
+                        "setterCount": 0,
+                        "factoryCount": 0,
+                        "delegateCount": 0,
+                        "accessorRatio": 0.0,
+                        "delegationRatio": 0.0,
+                        "atfd": 0,
+                        "atfdClasses": 0,
+                        "generatedMethodCount": 1,
+                        "atfdResolved": 0,
+                        "atfdClassesResolved": 0
+                    },
+                    "violations": [],
+                    "methods": [
+                        {
+                            "name": "<init>",
+                            "signature": "()V",
+                            "visibility": "PUBLIC",
+                            "isLambda": false,
+                            "kind": "CONSTRUCTOR",
+                            "isStatic": false,
+                            "hasBody": true,
+                            "isGenerated": false,
+                            "enclosingMethod": null,
+                            "firstLine": 4,
+                            "declaringClass": "fixtures.kotlindefaults.Greeter",
+                            "metrics": {
+                                "cyclomaticComplexity": 1,
+                                "instructionCount": 3,
+                                "parameterCount": 0,
+                                "loopCount": 0,
+                                "maxLoopNestingDepth": 0,
+                                "switchCaseCount": 0,
+                                "maxStack": 1,
+                                "maxLocals": 1,
+                                "fanIn": 0,
+                                "fanOut": 0,
+                                "distinctCalledClasses": 0,
+                                "atfd": 0,
+                                "atfdResolved": 0,
+                                "couplingFactor": null
+                            },
+                            "violations": []
+                        },
+                        {
+                            "name": "greet",
+                            "signature": "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                            "visibility": "PUBLIC",
+                            "isLambda": false,
+                            "kind": "OTHER",
+                            "isStatic": false,
+                            "hasBody": true,
+                            "isGenerated": false,
+                            "enclosingMethod": null,
+                            "firstLine": 5,
+                            "declaringClass": "fixtures.kotlindefaults.Greeter",
+                            "metrics": {
+                                "cyclomaticComplexity": 1,
+                                "instructionCount": 10,
+                                "parameterCount": 2,
+                                "loopCount": 0,
+                                "maxLoopNestingDepth": 0,
+                                "switchCaseCount": 0,
+                                "maxStack": 2,
+                                "maxLocals": 3,
+                                "fanIn": 1,
+                                "fanOut": 0,
+                                "distinctCalledClasses": 0,
+                                "atfd": 0,
+                                "atfdResolved": 0,
+                                "couplingFactor": 0.0
+                            },
+                            "violations": []
+                        }
+                    ]
+                },
+                {
+                    "name": "fixtures.kotlindefaults.GreeterClient",
+                    "type": "CLASS",
+                    "kind": "Class",
+                    "visibility": "PUBLIC",
+                    "frameworkInstantiated": [],
+                    "metrics": {
+                        "wmc": 2,
+                        "lcom4": 1,
+                        "cbo": 1,
+                        "rfc": 3,
+                        "methodCount": 2,
+                        "publicMethodCount": 2,
+                        "afferentCoupling": 0,
+                        "efferentCoupling": 1,
+                        "internalCoupling": 0,
+                        "instability": 1.0,
+                        "tcc": null,
+                        "averageMethodComplexity": 1.0,
+                        "maxMethodComplexity": 1,
+                        "averageMethodParameterCount": 0.5,
+                        "maxMethodParameterCount": 1,
+                        "totalInstructionCount": 13,
+                        "dit": 1,
+                        "noc": 0,
+                        "maxMethodStack": 5,
+                        "maxMethodLocals": 2,
+                        "constructorCount": 1,
+                        "getterCount": 0,
+                        "setterCount": 0,
+                        "factoryCount": 0,
+                        "delegateCount": 0,
+                        "accessorRatio": 0.0,
+                        "delegationRatio": 0.0,
+                        "atfd": 0,
+                        "atfdClasses": 0,
+                        "generatedMethodCount": 0,
+                        "atfdResolved": 0,
+                        "atfdClassesResolved": 0
+                    },
+                    "violations": [],
+                    "methods": [
+                        {
+                            "name": "<init>",
+                            "signature": "()V",
+                            "visibility": "PUBLIC",
+                            "isLambda": false,
+                            "kind": "CONSTRUCTOR",
+                            "isStatic": false,
+                            "hasBody": true,
+                            "isGenerated": false,
+                            "enclosingMethod": null,
+                            "firstLine": 9,
+                            "declaringClass": "fixtures.kotlindefaults.GreeterClient",
+                            "metrics": {
+                                "cyclomaticComplexity": 1,
+                                "instructionCount": 3,
+                                "parameterCount": 0,
+                                "loopCount": 0,
+                                "maxLoopNestingDepth": 0,
+                                "switchCaseCount": 0,
+                                "maxStack": 1,
+                                "maxLocals": 1,
+                                "fanIn": 0,
+                                "fanOut": 0,
+                                "distinctCalledClasses": 0,
+                                "atfd": 0,
+                                "atfdResolved": 0,
+                                "couplingFactor": null
+                            },
+                            "violations": []
+                        },
+                        {
+                            "name": "call",
+                            "signature": "(Lfixtures/kotlindefaults/Greeter;)Ljava/lang/String;",
+                            "visibility": "PUBLIC",
+                            "isLambda": false,
+                            "kind": "OTHER",
+                            "isStatic": false,
+                            "hasBody": true,
+                            "isGenerated": false,
+                            "enclosingMethod": null,
+                            "firstLine": 10,
+                            "declaringClass": "fixtures.kotlindefaults.GreeterClient",
+                            "metrics": {
+                                "cyclomaticComplexity": 1,
+                                "instructionCount": 10,
+                                "parameterCount": 1,
+                                "loopCount": 0,
+                                "maxLoopNestingDepth": 0,
+                                "switchCaseCount": 0,
+                                "maxStack": 5,
+                                "maxLocals": 2,
+                                "fanIn": 0,
+                                "fanOut": 1,
+                                "distinctCalledClasses": 1,
+                                "atfd": 0,
+                                "atfdResolved": 0,
+                                "couplingFactor": 1.0
+                            },
+                            "violations": []
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "dependencies": {
+        "packageDependencies": [],
+        "classDependencies": [
+            {
+                "from": "fixtures.kotlindefaults.GreeterClient",
+                "to": "fixtures.kotlindefaults.Greeter",
+                "type": "internal"
+            }
+        ]
+    },
+    "cycles": {
+        "packageCycles": [],
+        "classCycles": []
+    }
+}

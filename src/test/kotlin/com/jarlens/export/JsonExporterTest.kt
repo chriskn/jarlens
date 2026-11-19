@@ -1,10 +1,11 @@
 package com.jarlens.export
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Method
-import com.jarlens.model.Package
 import com.jarlens.model.Visibility
+import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aMethod
+import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -31,10 +32,10 @@ class JsonExporterTest : FunSpec({
 
     context("JSON export") {
         test("includes class type flags in output") {
-            val iface = Class("com.example.IFoo", emptyList(), emptySet(), emptySet(), isInterface = true)
-            val abstractCls = Class("com.example.Base", emptyList(), emptySet(), emptySet(), isAbstract = true)
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(iface, abstractCls))),
+            val iface = aClass("com.example.IFoo", emptyList(), emptySet(), emptySet(), isInterface = true)
+            val abstractCls = aClass("com.example.Base", emptyList(), emptySet(), emptySet(), isAbstract = true)
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(iface, abstractCls))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -47,15 +48,15 @@ class JsonExporterTest : FunSpec({
         }
 
         test("includes class visibility in output") {
-            val cls = Class(
+            val cls = aClass(
                 "com.example.Pkg",
                 emptyList(),
                 emptySet(),
                 emptySet(),
                 visibility = Visibility.PACKAGE_PRIVATE
             )
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(cls))),
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(cls))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -67,7 +68,7 @@ class JsonExporterTest : FunSpec({
         }
 
         test("includes depthOfInheritance and numberOfChildren in class output") {
-            val cls = Class(
+            val cls = aClass(
                 "com.example.Child",
                 emptyList(),
                 emptySet(),
@@ -75,8 +76,8 @@ class JsonExporterTest : FunSpec({
                 depthOfInheritance = 2,
                 numberOfChildren = 4
             )
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(cls))),
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(cls))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -90,12 +91,12 @@ class JsonExporterTest : FunSpec({
 
         test("includes publicMethodCount in class output") {
             val methods = listOf(
-                Method("pub", "()V", visibility = Visibility.PUBLIC),
-                Method("priv", "()V", visibility = Visibility.PRIVATE)
+                aMethod("pub", "()V", visibility = Visibility.PUBLIC),
+                aMethod("priv", "()V", visibility = Visibility.PRIVATE)
             )
-            val cls = Class("com.example.Svc", methods, emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(cls))),
+            val cls = aClass("com.example.Svc", methods, emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(cls))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -107,14 +108,14 @@ class JsonExporterTest : FunSpec({
         }
 
         test("includes publicClassCount in package output") {
-            val pkg = Package(
+            val pkg = aPackage(
                 "com.example",
                 listOf(
-                    Class("com.example.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
-                    Class("com.example.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
+                    aClass("com.example.A", emptyList(), emptySet(), emptySet(), visibility = Visibility.PUBLIC),
+                    aClass("com.example.B", emptyList(), emptySet(), emptySet(), visibility = Visibility.PRIVATE)
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -127,10 +128,10 @@ class JsonExporterTest : FunSpec({
         }
 
         test("includes parameterCount in method output") {
-            val method = Method("add", "(II)I") // 2 params
-            val cls = Class("com.example.Calc", listOf(method), emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(cls))),
+            val method = aMethod("add", "(II)I") // 2 params
+            val cls = aClass("com.example.Calc", listOf(method), emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(cls))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -151,10 +152,10 @@ class JsonExporterTest : FunSpec({
         }
 
         test("includes all packages in output") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(
-                    Package("com.example.foo", emptyList()),
-                    Package("com.example.bar", emptyList())
+                    aPackage("com.example.foo", emptyList()),
+                    aPackage("com.example.bar", emptyList())
                 ),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -168,10 +169,10 @@ class JsonExporterTest : FunSpec({
         }
 
         test("includes all classes in output") {
-            val class1 = Class("TestClass1", emptyList(), emptySet(), emptySet())
-            val class2 = Class("TestClass2", emptyList(), emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(class1, class2))),
+            val class1 = aClass("TestClass1", emptyList(), emptySet(), emptySet())
+            val class2 = aClass("TestClass2", emptyList(), emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(class1, class2))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -184,7 +185,7 @@ class JsonExporterTest : FunSpec({
         }
 
         test("preserves cycles array in output") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = listOf(
@@ -205,9 +206,9 @@ class JsonExporterTest : FunSpec({
 
         test("NaN values serialize as null") {
             // Class with no dependencies produces NaN instability
-            val classWithNaN = Class("IsolatedClass", emptyList(), emptySet(), emptySet())
-            val result = AnalysisResult.Success(
-                packages = listOf(Package("com.example", listOf(classWithNaN))),
+            val classWithNaN = aClass("IsolatedClass", emptyList(), emptySet(), emptySet())
+            val result = anAnalysisResult(
+                packages = listOf(aPackage("com.example", listOf(classWithNaN))),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
                 classCycles = emptyList(),
@@ -235,7 +236,7 @@ class JsonExporterTest : FunSpec({
         }
 
         test("empty result produces valid JSON") {
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = emptyList(),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -254,20 +255,20 @@ class JsonExporterTest : FunSpec({
         }
 
         test("includes summary metrics") {
-            val pkg1 = Package(
+            val pkg1 = aPackage(
                 "com.example.a",
                 listOf(
-                    Class("Class1", emptyList(), emptySet(), emptySet()),
-                    Class("Class2", emptyList(), emptySet(), emptySet())
+                    aClass("Class1", emptyList(), emptySet(), emptySet()),
+                    aClass("Class2", emptyList(), emptySet(), emptySet())
                 )
             )
-            val pkg2 = Package(
+            val pkg2 = aPackage(
                 "com.example.b",
                 listOf(
-                    Class("Class3", emptyList(), emptySet(), emptySet())
+                    aClass("Class3", emptyList(), emptySet(), emptySet())
                 )
             )
-            val result = AnalysisResult.Success(
+            val result = anAnalysisResult(
                 packages = listOf(pkg1, pkg2),
                 packageDependencies = emptyList(),
                 cycles = listOf(listOf("com.example.a", "com.example.b", "com.example.a")),
@@ -328,8 +329,8 @@ class JsonExporterTest : FunSpec({
 
         test("writes with UTF-8 encoding") {
             // Create package with Unicode characters
-            val pkg = Package("com.example.tëst", emptyList())
-            val result = AnalysisResult.Success(
+            val pkg = aPackage("com.example.tëst", emptyList())
+            val result = anAnalysisResult(
                 packages = listOf(pkg),
                 packageDependencies = emptyList(),
                 cycles = emptyList(),
@@ -350,10 +351,10 @@ class JsonExporterTest : FunSpec({
  * Helper function to create a sample analysis result for testing.
  */
 private fun createSampleAnalysisResult(): AnalysisResult.Success {
-    val method1 = Method("testMethod", "()V", emptySet(), emptySet())
-    val class1 = Class("TestClass", listOf(method1), emptySet(), emptySet())
-    val pkg = Package("com.example.test", listOf(class1))
-    return AnalysisResult.Success(
+    val method1 = aMethod("testMethod", "()V", emptySet(), emptySet())
+    val class1 = aClass("TestClass", listOf(method1), emptySet(), emptySet())
+    val pkg = aPackage("com.example.test", listOf(class1))
+    return anAnalysisResult(
         packages = listOf(pkg),
         packageDependencies = emptyList(),
         cycles = emptyList(),

@@ -298,11 +298,11 @@ class ClassInfoVisitorTest : FunSpec({
 
             val result = visitor.toParseResult()
 
-            // The getName method accesses its own field — this must NOT appear in methodCalls
+            // The getName method accesses its own field — this must NOT appear in invokes
             // (which feeds coupling/CBO). Self-field accesses are tracked separately.
             val getName = result.methods.find { it.name == "getName" }
             getName shouldNotBe null
-            val selfClassCalls = getName!!.methodCalls.filter {
+            val selfClassCalls = getName!!.invokes.filter {
                 it.toClass == result.name && it.toMethod == "name"
             }
             selfClassCalls shouldBe emptyList()

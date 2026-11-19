@@ -12,6 +12,8 @@ import com.github.ajalt.clikt.parameters.options.versionOption
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
 import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.analyzer.ThresholdConfigException
+import com.jarlens.analyzer.ThresholdLoader
 import com.jarlens.export.CsvExporter
 import com.jarlens.export.HtmlReportGenerator
 import com.jarlens.export.JsonExporter
@@ -19,6 +21,7 @@ import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.parser.FrameworkAnnotations
 import java.io.File
 import java.io.IOException
@@ -29,6 +32,7 @@ import java.io.IOException
  * Analyzes a JAR file for package-level coupling metrics and circular dependencies,
  * exporting results in HTML, JSON, or CSV format.
  */
+@Suppress("TooManyFunctions") // one small helper per step of the run
 class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
     override fun help(context: com.github.ajalt.clikt.core.Context) =
@@ -98,6 +102,13 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
             "Added to the bundled list"
     ).file(mustExist = true, canBeDir = false, mustBeReadable = true)
 
+    private val thresholdsFile by option(
+        "--thresholds",
+        help = "YAML file that overrides thresholds of the default config, per metric id and per part " +
+            "(colors, acceptable, severity, healthPoints, classification). A part given replaces the default " +
+            "part as a whole; metrics the file does not name keep their defaults"
+    ).file(mustExist = true, canBeDir = false, mustBeReadable = true)
+
     init {
         val version = javaClass.classLoader
             .getResourceAsStream("version.properties")
@@ -114,6 +125,9 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         if (!inputJar.extension.equals("jar", ignoreCase = true)) {
             throw CliktError("File must have .jar extension")
         }
+
+        // Read the thresholds first: a wrong file stops the run before anything is analyzed or written
+        val thresholds = loadThresholds()
 
         // Validate output configuration
         validateOutputConfiguration()
@@ -138,7 +152,8 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         val analyzer = PackageAnalyzer(
             mergeNested = mergeNested,
             exclusionFilter = exclusionFilter,
-            frameworkAnnotations = loadFrameworkAnnotations()
+            frameworkAnnotations = loadFrameworkAnnotations(),
+            thresholds = thresholds
         )
         val result = analyzer.analyze(inputJar.path)
 
@@ -181,6 +196,13 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
                 }
             }
         }
+    }
+
+    /** The default thresholds, with the overrides of --thresholds. */
+    private fun loadThresholds(): ThresholdConfig = try {
+        thresholdsFile?.let { ThresholdLoader.withOverrides(it.path) } ?: ThresholdLoader.defaults()
+    } catch (e: ThresholdConfigException) {
+        throw CliktError("Invalid --thresholds file: ${e.message}", cause = e)
     }
 
     /** The bundled framework annotations plus those of --framework-annotations. */

@@ -9,9 +9,10 @@ import com.jarlens.export.dto.PackageSummaryDto
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.Method
+import com.jarlens.model.MetricMetadata
+import com.jarlens.model.MetricValues
 import com.jarlens.model.Package
 import com.jarlens.model.PackageDependency
-import com.jarlens.model.Visibility
 import java.time.Instant
 
 /**
@@ -23,63 +24,53 @@ import java.time.Instant
  * Convert AnalysisResult.Success to AnalysisReportDto.
  */
 fun AnalysisResult.Success.toReportDto(): AnalysisReportDto {
-    val classCycleCounts = cycleMembershipCounts(classCycles)
     return AnalysisReportDto(
         timestamp = Instant.now().toString(),
         totalPackages = packages.size,
         totalClasses = packages.sumOf { it.classes.size },
         cycleCount = cycles.size,
-        packages = packages.map { it.toDto(packageMetrics, classCycleCounts) },
-        packageDependencies = packageDependencies.map { it.toDto() },
+        packages = packages.map { it.toDto(valuesOf(it), this.classCycleCounts, methodValues, classValues) },
+        packageDependencies = graph.packageDependencies().map { it.toDto() },
         cycles = cycles
     )
 }
 
 /**
- * Number of cycles each node belongs to. Cycles are closed paths (`[A, B, A]`),
- * so each cycle counts once per distinct node.
- */
-fun cycleMembershipCounts(cycles: List<List<String>>): Map<String, Int> =
-    cycles.flatMap { it.toSet() }.groupingBy { it }.eachCount()
-
-/**
  * Convert Package to PackageMetricsDto.
- * Materializes computed properties: instability, abstractness, distance, afferentCoupling, efferentCoupling,
- * internalDependencies, relationalCohesion, complexity aggregations.
+ * Materializes the package values of the Metrics stage: instability, abstractness, distance, afferentCoupling,
+ * efferentCoupling, internalDependencies, relationalCohesion, complexity aggregations.
  */
 fun Package.toDto(
-    packageMetrics: Map<String, com.jarlens.model.PackageLevelMetrics>,
-    classCycleCounts: Map<String, Int> = emptyMap()
+    values: MetricValues,
+    classCycleCounts: Map<String, Int>,
+    methodValues: Map<String, List<MetricValues>>,
+    classValues: Map<String, MetricValues>
 ): PackageMetricsDto {
-    val metrics = packageMetrics[name]
-    val classWMCs = classes.map { it.weightedMethodsPerClass }
-    val classLCOM4s = classes.map { it.lackOfCohesionOfMethods4 }
-    val instructionCounts = classes.map { it.totalInstructionCount }
-
     return PackageMetricsDto(
         name = name,
-        instability = if (instability.isNaN()) null else instability,
-        abstractness = metrics?.abstractness?.takeUnless { it.isNaN() },
-        distance = metrics?.distance?.takeUnless { it.isNaN() },
-        dataClassShare = metrics?.dataClassShare?.takeUnless { it.isNaN() },
-        afferentCoupling = afferentCoupling,
-        efferentCoupling = efferentCoupling,
-        classCount = classes.size,
-        publicClassCount = classes.count { it.visibility == Visibility.PUBLIC },
-        protectedClassCount = classes.count { it.visibility == Visibility.PROTECTED },
-        packagePrivateClassCount = classes.count { it.visibility == Visibility.PACKAGE_PRIVATE },
-        privateClassCount = classes.count { it.visibility == Visibility.PRIVATE },
-        internalDependencies = metrics?.internalDependencies ?: 0,
-        relationalCohesion = metrics?.relationalCohesion ?: 0.0,
-        classes = classes.map { it.toDto(classCycleCounts[it.name] ?: 0) },
-        averageClassWMC = if (classWMCs.isEmpty()) 0.0 else classWMCs.average(),
-        maxClassWMC = classWMCs.maxOrNull() ?: 0,
-        averageClassLCOM4 = if (classLCOM4s.isEmpty()) 0.0 else classLCOM4s.average(),
-        maxMethodComplexity = classes.flatMap { it.methods }
-            .maxOfOrNull { it.cyclomaticComplexity } ?: 0,
-        totalInstructionCount = instructionCounts.sum(),
-        averageInstructionCount = if (instructionCounts.isEmpty()) 0.0 else instructionCounts.average(),
-        maxInstructionCount = instructionCounts.maxOrNull() ?: 0
+        instability = values[MetricMetadata.INSTABILITY_PKG].takeUnless { it.isNaN() },
+        abstractness = values[MetricMetadata.ABSTRACTNESS].takeUnless { it.isNaN() },
+        distance = values[MetricMetadata.DISTANCE].takeUnless { it.isNaN() },
+        dataClassShare = values[MetricMetadata.DATA_CLASS_SHARE].takeUnless { it.isNaN() },
+        afferentCoupling = values.int(MetricMetadata.AFFERENT_COUPLING_PKG),
+        efferentCoupling = values.int(MetricMetadata.EFFERENT_COUPLING_PKG),
+        classCount = values.int(MetricMetadata.CLASS_COUNT),
+        publicClassCount = values.int(MetricMetadata.PUBLIC_CLASS_COUNT),
+        protectedClassCount = values.int(MetricMetadata.PROTECTED_CLASS_COUNT),
+        packagePrivateClassCount = values.int(MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT),
+        privateClassCount = values.int(MetricMetadata.PRIVATE_CLASS_COUNT),
+        internalDependencies = values.int(MetricMetadata.INTERNAL_DEPENDENCIES),
+        relationalCohesion = values[MetricMetadata.RELATIONAL_COHESION],
+        classes = classes.map {
+            it.toDto(classCycleCounts[it.name] ?: 0, classValues.getValue(it.name), methodValues.getValue(it.name))
+        },
+        averageClassWMC = values[MetricMetadata.AVG_CLASS_WMC],
+        maxClassWMC = values.int(MetricMetadata.MAX_CLASS_WMC),
+        averageClassLCOM4 = values[MetricMetadata.AVG_LCOM4],
+        maxMethodComplexity = values.int(MetricMetadata.MAX_METHOD_CC_PKG),
+        totalInstructionCount = values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG),
+        averageInstructionCount = values[MetricMetadata.AVG_INSTRUCTION_COUNT_PKG],
+        maxInstructionCount = values.int(MetricMetadata.MAX_INSTRUCTION_COUNT_PKG)
     )
 }
 
@@ -87,36 +78,27 @@ fun Package.toDto(
  * Convert Package to PackageSummaryDto without nested class data.
  * Used in multi-file reports where class data is provided separately.
  */
-fun Package.toSummaryDto(
-    packageMetrics: Map<String, com.jarlens.model.PackageLevelMetrics>,
-    cycleCount: Int
-): PackageSummaryDto {
-    val metrics = packageMetrics[name]
-    val classWMCs = classes.map { it.weightedMethodsPerClass }
-    val classLCOM4s = classes.map { it.lackOfCohesionOfMethods4 }
-    val instructionCounts = classes.map { it.totalInstructionCount }
-
+fun Package.toSummaryDto(values: MetricValues, cycleCount: Int): PackageSummaryDto {
     return PackageSummaryDto(
         name = name,
-        instability = if (instability.isNaN()) null else instability,
-        afferentCoupling = afferentCoupling,
-        efferentCoupling = efferentCoupling,
-        classCount = classes.size,
-        publicClassCount = classes.count { it.visibility == Visibility.PUBLIC },
-        protectedClassCount = classes.count { it.visibility == Visibility.PROTECTED },
-        packagePrivateClassCount = classes.count { it.visibility == Visibility.PACKAGE_PRIVATE },
-        privateClassCount = classes.count { it.visibility == Visibility.PRIVATE },
-        internalDependencies = metrics?.internalDependencies ?: 0,
-        relationalCohesion = metrics?.relationalCohesion ?: 0.0,
+        instability = values[MetricMetadata.INSTABILITY_PKG].takeUnless { it.isNaN() },
+        afferentCoupling = values.int(MetricMetadata.AFFERENT_COUPLING_PKG),
+        efferentCoupling = values.int(MetricMetadata.EFFERENT_COUPLING_PKG),
+        classCount = values.int(MetricMetadata.CLASS_COUNT),
+        publicClassCount = values.int(MetricMetadata.PUBLIC_CLASS_COUNT),
+        protectedClassCount = values.int(MetricMetadata.PROTECTED_CLASS_COUNT),
+        packagePrivateClassCount = values.int(MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT),
+        privateClassCount = values.int(MetricMetadata.PRIVATE_CLASS_COUNT),
+        internalDependencies = values.int(MetricMetadata.INTERNAL_DEPENDENCIES),
+        relationalCohesion = values[MetricMetadata.RELATIONAL_COHESION],
         cycleCount = cycleCount,
-        averageClassWMC = if (classWMCs.isEmpty()) 0.0 else classWMCs.average(),
-        maxClassWMC = classWMCs.maxOrNull() ?: 0,
-        averageClassLCOM4 = if (classLCOM4s.isEmpty()) 0.0 else classLCOM4s.average(),
-        maxMethodComplexity = classes.flatMap { it.methods }
-            .maxOfOrNull { it.cyclomaticComplexity } ?: 0,
-        totalInstructionCount = instructionCounts.sum(),
-        averageInstructionCount = if (instructionCounts.isEmpty()) 0.0 else instructionCounts.average(),
-        maxInstructionCount = instructionCounts.maxOrNull() ?: 0
+        averageClassWMC = values[MetricMetadata.AVG_CLASS_WMC],
+        maxClassWMC = values.int(MetricMetadata.MAX_CLASS_WMC),
+        averageClassLCOM4 = values[MetricMetadata.AVG_LCOM4],
+        maxMethodComplexity = values.int(MetricMetadata.MAX_METHOD_CC_PKG),
+        totalInstructionCount = values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG),
+        averageInstructionCount = values[MetricMetadata.AVG_INSTRUCTION_COUNT_PKG],
+        maxInstructionCount = values.int(MetricMetadata.MAX_INSTRUCTION_COUNT_PKG)
     )
 }
 
@@ -124,7 +106,7 @@ fun Package.toSummaryDto(
  * Convert Class to ClassMetricsDto.
  * Materializes computed properties: instability, afferentCoupling, efferentCoupling, complexity metrics.
  */
-fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
+fun Class.toDto(cycleCount: Int, values: MetricValues, methodValues: List<MetricValues>): ClassMetricsDto {
     return ClassMetricsDto(
         name = name,
         visibility = visibility,
@@ -133,40 +115,40 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
         isEnum = isEnum,
         kind = kind.label,
         frameworkInstantiated = frameworkInstantiated,
-        instability = if (instability.isNaN()) null else instability,
-        afferentCoupling = afferentCoupling,
-        efferentCoupling = efferentCoupling,
-        internalCoupling = internalCoupling,
+        instability = values[MetricMetadata.INSTABILITY_CLASS].takeUnless { it.isNaN() },
+        afferentCoupling = values.int(MetricMetadata.AFFERENT_COUPLING_CLASS),
+        efferentCoupling = values.int(MetricMetadata.EFFERENT_COUPLING_CLASS),
+        internalCoupling = values.int(MetricMetadata.INTERNAL_COUPLING),
         methodCount = methods.size,
-        publicMethodCount = publicMethodCount,
-        methods = methods.map { it.toDto(name) },
+        publicMethodCount = values.int(MetricMetadata.PUBLIC_METHOD_COUNT),
+        methods = methods.zip(methodValues) { method, methodValues -> method.toDto(name, methodValues) },
         cycleCount = cycleCount,
         depthOfInheritance = depthOfInheritance,
         numberOfChildren = numberOfChildren,
-        weightedMethodsPerClass = weightedMethodsPerClass,
-        averageMethodComplexity = averageMethodComplexity,
-        maxMethodComplexity = maxMethodComplexity,
-        lackOfCohesionOfMethods4 = lackOfCohesionOfMethods4,
-        averageMethodParameterCount = averageMethodParameterCount,
-        maxMethodParameterCount = maxMethodParameterCount,
-        totalInstructionCount = totalInstructionCount,
-        responseForClass = responseForClass,
-        couplingBetweenObjects = couplingBetweenObjects,
-        tightClassCohesion = tightClassCohesion.takeUnless { it.isNaN() },
-        maxMethodStack = maxMethodStack,
-        maxMethodLocals = maxMethodLocals,
-        constructorCount = constructorCount,
-        getterCount = getterCount,
-        setterCount = setterCount,
-        factoryCount = factoryCount,
-        delegateCount = delegateCount,
-        accessorRatio = accessorRatio.takeUnless { it.isNaN() },
-        delegationRatio = delegationRatio.takeUnless { it.isNaN() },
-        atfd = atfd,
-        atfdClasses = atfdClasses,
+        weightedMethodsPerClass = values.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS),
+        averageMethodComplexity = values[MetricMetadata.AVG_METHOD_COMPLEXITY],
+        maxMethodComplexity = values.int(MetricMetadata.MAX_METHOD_COMPLEXITY),
+        lackOfCohesionOfMethods4 = values.int(MetricMetadata.LCOM4),
+        averageMethodParameterCount = values[MetricMetadata.AVG_METHOD_PARAMETER_COUNT],
+        maxMethodParameterCount = values.int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT),
+        totalInstructionCount = values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS),
+        responseForClass = values.int(MetricMetadata.RESPONSE_FOR_CLASS),
+        couplingBetweenObjects = values.int(MetricMetadata.COUPLING_BETWEEN_OBJECTS),
+        tightClassCohesion = values[MetricMetadata.TIGHT_CLASS_COHESION].takeUnless { it.isNaN() },
+        maxMethodStack = values.int(MetricMetadata.MAX_STACK_CLASS),
+        maxMethodLocals = values.int(MetricMetadata.MAX_LOCALS_CLASS),
+        constructorCount = values.int(MetricMetadata.CONSTRUCTOR_COUNT),
+        getterCount = values.int(MetricMetadata.GETTER_COUNT),
+        setterCount = values.int(MetricMetadata.SETTER_COUNT),
+        factoryCount = values.int(MetricMetadata.FACTORY_COUNT),
+        delegateCount = values.int(MetricMetadata.DELEGATE_COUNT),
+        accessorRatio = values[MetricMetadata.ACCESSOR_RATIO].takeUnless { it.isNaN() },
+        delegationRatio = values[MetricMetadata.DELEGATION_RATIO].takeUnless { it.isNaN() },
+        atfd = values.int(MetricMetadata.ATFD_CLASS),
+        atfdClasses = values.int(MetricMetadata.ATFD_CLASSES),
         generatedMethodCount = generatedMethodCount,
-        atfdResolved = atfdResolved,
-        atfdClassesResolved = atfdClassesResolved
+        atfdResolved = values.int(MetricMetadata.ATFD_RESOLVED_CLASS),
+        atfdClassesResolved = values.int(MetricMetadata.ATFD_CLASSES_RESOLVED)
     )
 }
 
@@ -178,7 +160,7 @@ fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto {
  * @param hostClass Fully qualified name of the class the method is reported in, the declaring class of a
  *   method without one (see [com.jarlens.model.Class.declaringClassOf])
  */
-fun Method.toDto(hostClass: String): MethodMetricsDto {
+fun Method.toDto(hostClass: String, values: MetricValues): MethodMetricsDto {
     return MethodMetricsDto(
         name = name,
         descriptor = descriptor,
@@ -186,20 +168,20 @@ fun Method.toDto(hostClass: String): MethodMetricsDto {
         isLambda = isLambda,
         kind = kind,
         visibility = visibility,
-        fanIn = fanIn,
-        fanOut = fanOut,
-        couplingFactor = if (couplingFactor.isNaN()) null else couplingFactor,
-        cyclomaticComplexity = cyclomaticComplexity,
-        instructionCount = instructionCount,
-        loopCount = loopCount,
-        maxLoopNestingDepth = maxLoopNestingDepth,
-        switchCaseCount = switchCaseCount,
-        distinctCalledClasses = distinctCalledClasses,
-        atfd = atfd,
-        atfdResolved = atfdResolved,
-        maxStack = maxStack,
-        maxLocals = maxLocals,
-        parameterCount = parameterCount,
+        fanIn = values.int(MetricMetadata.FAN_IN),
+        fanOut = values.int(MetricMetadata.FAN_OUT),
+        couplingFactor = values[MetricMetadata.COUPLING_FACTOR].takeUnless { it.isNaN() },
+        cyclomaticComplexity = values.int(MetricMetadata.CYCLOMATIC_COMPLEXITY),
+        instructionCount = values.int(MetricMetadata.INSTRUCTION_COUNT),
+        loopCount = values.int(MetricMetadata.LOOP_COUNT),
+        maxLoopNestingDepth = values.int(MetricMetadata.MAX_LOOP_NESTING_DEPTH),
+        switchCaseCount = values.int(MetricMetadata.SWITCH_CASE_COUNT),
+        distinctCalledClasses = values.int(MetricMetadata.DISTINCT_CALLED_CLASSES),
+        atfd = values.int(MetricMetadata.ATFD_METHOD),
+        atfdResolved = values.int(MetricMetadata.ATFD_RESOLVED_METHOD),
+        maxStack = values.int(MetricMetadata.MAX_STACK),
+        maxLocals = values.int(MetricMetadata.MAX_LOCALS),
+        parameterCount = values.int(MetricMetadata.PARAMETER_COUNT),
         isStatic = isStatic,
         hasBody = hasBody,
         isGenerated = isGenerated,

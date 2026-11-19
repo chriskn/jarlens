@@ -1,8 +1,8 @@
 package com.jarlens.parser
 
-import com.jarlens.analyzer.TypeHierarchy
 import com.jarlens.model.FieldRef
 import com.jarlens.model.MethodKind
+import com.jarlens.model.TypeHierarchy
 
 /**
  * Sets the foreign data each method accesses (ATFD): fields of unrelated classes of the JAR, read or
@@ -31,7 +31,7 @@ object ForeignDataResolver {
                     method.copy(
                         foreignDataAccesses = foreignData,
                         resolvedAccessorData = jar.resolvedAccessorData(method, related) - foreignData,
-                        fieldAccesses = emptySet()
+                        accesses = method.accesses.filterTo(LinkedHashSet()) { it.owner == method.declaringClass }
                     )
                 }
             )
@@ -90,7 +90,7 @@ object ForeignDataResolver {
             fun isCandidate(owner: String) = owner in fieldsByClass && owner !in related
 
             val direct = method.fieldAccesses.filter { isCandidate(it.owner) }
-            val throughAccessors = method.methodCalls
+            val throughAccessors = method.invokes
                 .filter { isCandidate(it.toClass) }
                 .mapNotNull { accessedField(it.toClass, it.toMethod) }
             if (direct.isEmpty() && throughAccessors.isEmpty()) return emptySet()
@@ -112,7 +112,7 @@ object ForeignDataResolver {
          * and setter of a field.
          */
         fun resolvedAccessorData(method: ParsedMethod, related: Set<String>): Set<FieldRef> {
-            val accessors = method.methodCalls
+            val accessors = method.invokes
                 .filter { it.toMethod in abstractSignatures && it.toClass in fieldsByClass }
                 .mapNotNull { abstractAccessor(it.toClass, it.toMethod) }
             if (accessors.isEmpty()) return emptySet()
