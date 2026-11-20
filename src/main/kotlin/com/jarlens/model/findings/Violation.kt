@@ -14,7 +14,8 @@ data class Violation(
     val metric: MetricViolation,
     val impact: String, // What problems this causes
     val suggestion: String? = null, // Actionable recommendation
-    val relatedViolations: List<String> = emptyList() // Related violation IDs
+    val relatedViolations: List<String> = emptyList(), // Related violation IDs
+    val cycle: List<String> = emptyList() // The closed path of a circular dependency; empty for other violations
 )
 
 /**

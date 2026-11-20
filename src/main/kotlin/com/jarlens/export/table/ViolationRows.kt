@@ -31,7 +31,9 @@ internal object ViolationRows {
         "Value" to "The value of the metric",
         "Threshold" to "The limit of the metric that the value breaks",
         "Unit" to "Unit of the value, if it has one",
-        "Title" to "One-line summary of the finding"
+        "Title" to "One-line summary of the finding",
+        "Cycle" to "The packages of a circular dependency as a closed path (the first package is repeated at the " +
+            "end), joined with \" -> \"; empty for other violations"
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -56,7 +58,8 @@ internal object ViolationRows {
             MetricText.number(v.metric.value),
             MetricText.number(v.metric.threshold),
             v.metric.unit.orEmpty(),
-            v.title
+            v.title,
+            v.cycle.joinToString(" -> ")
         )
     }
 
@@ -82,7 +85,8 @@ internal object ViolationRows {
                             "value" to JsonPrimitive(v.metric.value),
                             "threshold" to JsonPrimitive(v.metric.threshold),
                             "unit" to text(v.metric.unit),
-                            "title" to JsonPrimitive(v.title)
+                            "title" to JsonPrimitive(v.title),
+                            "cycle" to cycle(v.cycle)
                         )
                     )
                 }
@@ -91,4 +95,8 @@ internal object ViolationRows {
     )
 
     private fun text(value: String?): JsonElement = value?.let { JsonPrimitive(it) } ?: JsonNull
+
+    /** The path as an array of package names; null for a violation that is no cycle. */
+    private fun cycle(path: List<String>): JsonElement =
+        if (path.isEmpty()) JsonNull else JsonArray(path.map { JsonPrimitive(it) })
 }

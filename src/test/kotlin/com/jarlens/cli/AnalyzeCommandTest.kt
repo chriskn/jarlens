@@ -186,8 +186,9 @@ class AnalyzeCommandTest : FunSpec({
             result.statusCode shouldBe 0
             files(out) shouldBe setOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
-                "package-cycles.txt", "class-cycles.txt",
-                "summary.json", "violations.json", "packages.json", "classes.json", "methods.json"
+                "package-dependencies.csv", "class-dependencies.csv", "package-cycles.txt", "class-cycles.txt",
+                "summary.json", "violations.json", "packages.json", "classes.json", "methods.json",
+                "package-dependencies.json", "class-dependencies.json"
             )
             out.deleteRecursively()
         }
@@ -251,7 +252,9 @@ class AnalyzeCommandTest : FunSpec({
             summary.getValue("provenance").jsonObject.getValue("top").jsonPrimitive.int shouldBe 2
             summary.getValue("topMethods").jsonArray.size shouldBe 2
             summary.getValue("largestClasses").jsonArray.size shouldBe 2
-            summary.getValue("worstPackages").jsonArray.size shouldBe 2
+            listOf("cycleHubs", "zoneOfPain", "mostDependent").forEach { key ->
+                (summary.getValue(key).jsonArray.size <= 2) shouldBe true
+            }
             out.deleteRecursively()
         }
 

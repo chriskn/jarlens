@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.1 – Dependencies, cycle paths and package lists
+
+Fixes three gaps of 0.9.0. No metric value changes; the files of 0.9.0 keep their columns except where stated.
+
+### New files
+- **`package-dependencies.csv/.json`, sheet `Package Dependencies`:** one row per pair of packages (`From, To, Classes`). 0.8.0 had these edges in `app-data.json` (890 on keycloak-services); 0.9.0 had dropped them.
+- **`class-dependencies.csv/.json`, sheet `Class Dependencies`:** one row per pair of classes with the strongest dependency type (`From, To, Type`; 5,064 on keycloak-services). With `--merge-nested` the edges follow the merge.
+- `metrics-legend.csv` describes both.
+
+### Changed
+- **A cycle violation carries its cycle:** `violations.csv`, the sheet `Violations` and `violations.json` end with a `Cycle` column (the closed path joined with ` -> `; an array in JSON, empty or `null` for other violations). Before, the violation named only the first package and the path could be recovered only by line order in `package-cycles.txt`.
+- **The summary's `Worst Packages` list is replaced** by three lists named for their cause, each with the columns that explain it:
+  - `Cycle Hubs` (`cycleHubs`): packages in cycles, the most cycles first (`Cycles, Ca, Ce, Classes`);
+  - `Zone of Pain` (`zoneOfPain`): stable, concrete packages by distance weighted by Ca (`Distance, Ca, Instability, Abstractness, Classes`), without packages of fewer than 5 classes, data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses;
+  - `Most Dependent` (`mostDependent`): packages of 3 classes or more by Ce (`Ce, Cycles, Ca, Classes`), with the cycle count beside it, so orchestrators can be told from cycle-bound packages.
+  Ranking by Ca + Ce had listed the heavily used foundation packages first, which are the good ones. The limits are in-sample and constants of the calculator; they are not validated on a holdout.
+
+### Internal
+- `CsvExporter` writes its tables from one list; the result type has only the paths that are read.
+
 ## 0.9.0 – New report formats
 
 The reports and the command line change. **No metric value changes:** `packages.csv`, `classes.csv`, `methods.csv`, the cycle files, `report.html` and the old Excel sheets are byte-identical to 0.8.1 (checked on ckjm_ext and the JarLens test JAR, apart from timestamps). The files and options below are new, changed or removed on purpose.

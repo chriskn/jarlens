@@ -39,7 +39,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.9.0-all.jar
+# JAR will be at: build/libs/jarlens-0.9.1-all.jar
 ```
 
 ### Basic Usage
@@ -80,6 +80,8 @@ java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 | classes | `classes.csv` | sheet `Classes` | `classes.json` |
 | methods | `methods.csv` | sheet `Methods` | `methods.json` |
 | violations | `violations.csv` | sheet `Violations` | `violations.json` |
+| package dependencies | `package-dependencies.csv` | sheet `Package Dependencies` | `package-dependencies.json` |
+| class dependencies | `class-dependencies.csv` | sheet `Class Dependencies` | `class-dependencies.json` |
 | summary | `summary.csv` | sheets `Overview`, `Summary`, `Health` | `summary.json` |
 | cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
 
@@ -278,7 +280,7 @@ The HTML report is a self-contained file (works offline) with these sections:
 
 ### JSON Output (--format json)
 
-`packages.json`, `classes.json`, `methods.json`, `violations.json` and `summary.json`. Every file starts with `"schemaVersion": 1`. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [N/A values](#na-values)). They hold one object per line, so a large JAR does not need a large heap:
+`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `violations.json` and `summary.json`. Every file starts with `"schemaVersion": 1`. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [N/A values](#na-values)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
@@ -302,11 +304,14 @@ One report with the judgment and the numbers behind it, in every format: `summar
 | Judgment Inputs | the counts behind the scores as numbers: package cycles, packages in cycles, tangle percent, unstable and highly coupled packages, god classes, complex methods, low cohesion classes |
 | Violations, Violations by Type, Violations by Severity | counts; every type and severity is present, also with 0 |
 | Classes by Kind, Classes | classes per kind, framework-instantiated classes, generated methods |
-| Top Methods, Largest Classes, Worst Packages | the worst `--top` entries by cyclomatic complexity, WMC and Ca + Ce |
+| Top Methods, Largest Classes | the worst `--top` entries by cyclomatic complexity and by WMC |
+| Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
+| Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes, data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
+| Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more, with their cycle count beside it |
 
 ### Violations (`violations.*`)
 
-One row per violation: `ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title`. The entity files carry no violations; join on `Class` and `Method` (and `Descriptor`, which tells overloads apart).
+One row per violation: `ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title, Cycle`. `Cycle` is the closed path of a circular dependency joined with ` -> ` (an array in JSON) and empty for other violations. The entity files carry no violations; join on `Class` and `Method` (and `Descriptor`, which tells overloads apart).
 
 ### CSV Output (--format csv)
 
@@ -325,6 +330,7 @@ One workbook with every report in its own sheet:
 - **Methods** - One row per method, with numeric metric cells, an autofilter and a frozen header row
 - **Package Cycles**, **Class Cycles** - the cycles
 - **Violations** - one row per violation
+- **Package Dependencies**, **Class Dependencies** - the edges of the dependency graphs
 - **Overview** - the [summary](#summary-summary) as a long table
 
 ### Text Output (--format csv → package-cycles.txt, class-cycles.txt)
@@ -597,6 +603,14 @@ Notes:
 | `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |
 
 ---
+
+## 🆕 Changes in 0.9.1
+
+0.9.1 fixes three gaps of 0.9.0. **Metric values do not change.**
+
+- **Dependency reports:** `package-dependencies` (From, To, Classes) and `class-dependencies` (From, To, Type) in CSV, JSON and Excel. 0.9.0 had dropped the edge lists, so hubs and back edges could not be computed.
+- **Cycle violations carry their path:** a `Cycle` column in `violations.*`.
+- **Package lists in the summary:** `Worst Packages` (ranked by Ca + Ce, which put heavily used foundation packages first) is replaced by `Cycle Hubs`, `Zone of Pain` and `Most Dependent`. The limits of the lists are in-sample.
 
 ## 🆕 Changes in 0.9.0
 

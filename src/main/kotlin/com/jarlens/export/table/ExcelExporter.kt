@@ -64,6 +64,20 @@ class ExcelExporter {
         createPackageCyclesSheet(workbook, result, headerStyle)
         createClassCyclesSheet(workbook, result, headerStyle)
         createRowsSheet(workbook, "Violations", ViolationRows.COLUMNS, ViolationRows.rows(result), headerStyle)
+        createRowsSheet(
+            workbook,
+            "Package Dependencies",
+            PackageDependencyRows.COLUMNS,
+            PackageDependencyRows.rows(result),
+            headerStyle
+        )
+        createRowsSheet(
+            workbook,
+            "Class Dependencies",
+            ClassDependencyRows.COLUMNS,
+            ClassDependencyRows.rows(result),
+            headerStyle
+        )
         createRowsSheet(workbook, "Overview", SummaryReport.COLUMNS, SummaryReport.rows(result), headerStyle)
 
         // The Methods sheet has one row per method (Hibernate: 76,000). It is streamed to temporary files

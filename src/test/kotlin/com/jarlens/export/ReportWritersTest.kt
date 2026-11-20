@@ -22,13 +22,15 @@ class ReportWritersTest : FunSpec({
     test("each writer reports the files it wrote, and they exist") {
         mapOf(
             CsvExporter() to listOf(
-                "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
-                "package-cycles.txt", "class-cycles.txt"
+                "packages.csv", "classes.csv", "methods.csv", "violations.csv", "package-dependencies.csv",
+                "class-dependencies.csv", "summary.csv", "metrics-legend.csv", "package-cycles.txt",
+                "class-cycles.txt"
             ),
             XlsxReportWriter() to listOf("metrics.xlsx"),
             HtmlReportGenerator() to listOf("report.html"),
             JsonReportWriter() to listOf(
-                "summary.json", "violations.json", "packages.json", "classes.json", "methods.json"
+                "summary.json", "violations.json", "packages.json", "classes.json", "methods.json",
+                "package-dependencies.json", "class-dependencies.json"
             )
         ).forEach { (writer, names) ->
             val (files, dir) = written(writer)

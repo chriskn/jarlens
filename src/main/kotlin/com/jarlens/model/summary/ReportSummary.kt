@@ -15,7 +15,9 @@ data class ReportSummary(
     val classes: ClassCounts,
     val topMethods: List<TopMethod>,
     val largestClasses: List<LargestClass>,
-    val worstPackages: List<WorstPackage>
+    val cycleHubs: List<CycleHub>,
+    val zoneOfPain: List<ZoneOfPainPackage>,
+    val mostDependent: List<MostDependentPackage>
 ) {
     companion object {
         /** The summary before it is calculated, for the result the calculator itself reads. */
@@ -30,6 +32,8 @@ data class ReportSummary(
             ),
             ViolationCounts(0, emptyMap(), emptyMap()),
             ClassCounts(emptyMap(), 0, 0),
+            emptyList(),
+            emptyList(),
             emptyList(),
             emptyList(),
             emptyList()
@@ -97,11 +101,33 @@ data class LargestClass(
     val lcom4: Int
 )
 
-/** A package of the top by total coupling (Ca + Ce). */
-data class WorstPackage(
+/** A package of the cycle hubs: the packages in the most package cycles. */
+data class CycleHub(
     val packageName: String,
+    val cycles: Int,
     val afferent: Int,
     val efferent: Int,
+    val classes: Int
+)
+
+/**
+ * A package of the zone of pain: stable and concrete, so a change is expensive. Ranked by distance from the main
+ * sequence weighted by Ca.
+ */
+data class ZoneOfPainPackage(
+    val packageName: String,
+    val distance: Double,
+    val afferent: Int,
     val instability: Double,
-    val distance: Double
+    val abstractness: Double,
+    val classes: Int
+)
+
+/** A package of the most dependent: the packages with the most outgoing dependencies, shown with their cycles. */
+data class MostDependentPackage(
+    val packageName: String,
+    val efferent: Int,
+    val cycles: Int,
+    val afferent: Int,
+    val classes: Int
 )

@@ -125,6 +125,24 @@ class SummaryAndViolationsExportTest : FunSpec({
         }
     }
 
+    test("a cycle violation carries its whole path, in CSV and in JSON") {
+        (result.cycles.isNotEmpty()) shouldBe true
+        val rows = csv(dir, "violations.csv")
+        val cycleColumn = rows.first().indexOf("Cycle")
+        val typeColumn = rows.first().indexOf("Type")
+        val cycleRows = rows.drop(1).filter { it[typeColumn] == "CIRCULAR_DEPENDENCY" }
+
+        rows.first().last() shouldBe "Cycle"
+        cycleRows.map { it[cycleColumn] } shouldBe result.cycles.map { it.joinToString(" -> ") }
+        rows.drop(1).filter { it[typeColumn] != "CIRCULAR_DEPENDENCY" }.forEach { it[cycleColumn] shouldBe "" }
+
+        val json = violationsJson["violations"]!!.jsonArray.map { it.jsonObject }
+        json.filter { it["type"]!!.jsonPrimitive.content == "CIRCULAR_DEPENDENCY" }
+            .map { v -> v["cycle"]!!.jsonArray.map { it.jsonPrimitive.content } } shouldBe result.cycles
+        json.filter { it["type"]!!.jsonPrimitive.content != "CIRCULAR_DEPENDENCY" }
+            .forEach { it["cycle"] shouldBe JsonNull }
+    }
+
     test("the same numbers in CSV, Excel and JSON") {
         val total = result.violations.summary.total
         val summaryRows = csv(dir, "summary.csv").drop(1)
@@ -192,10 +210,42 @@ class SummaryAndViolationsExportTest : FunSpec({
         methods.first()["isLambda"]!!.jsonPrimitive.boolean shouldBe csv(dir, "methods.csv")[1][5].toBoolean()
     }
 
+    test("the dependency reports list every edge of the code graph in CSV, JSON and Excel") {
+        val packageEdges = result.graph.packageDependencies()
+        val classEdges = result.graph.classes().sumOf { result.graph.dependenciesOf(it).size }
+        (packageEdges.isNotEmpty() && classEdges > 0) shouldBe true
+
+        val packageCsv = csv(dir, "package-dependencies.csv")
+        packageCsv.first() shouldBe listOf("From", "To", "Classes")
+        packageCsv.drop(1).map { Triple(it[0], it[1], it[2].toInt()) } shouldBe
+            packageEdges.map { Triple(it.from, it.to, it.classCount) }
+
+        val classCsv = csv(dir, "class-dependencies.csv")
+        classCsv.first() shouldBe listOf("From", "To", "Type")
+        classCsv.drop(1) shouldHaveSize classEdges
+        classCsv.drop(1).forEach { it[2] shouldBe result.graph.dependenciesOf(it[0])[it[1]]!!.name }
+
+        val packageJson = entities("package-dependencies")
+        packageJson.keys.toList() shouldBe listOf("schemaVersion", "dependencies")
+        packageJson["dependencies"]!!.jsonArray shouldHaveSize packageEdges.size
+        packageJson["dependencies"]!!.jsonArray.first().jsonObject.keys.toList() shouldBe
+            listOf("from", "to", "classes")
+        val classJson = entities("class-dependencies")["dependencies"]!!.jsonArray
+        classJson shouldHaveSize classEdges
+        classJson.first().jsonObject.keys.toList() shouldBe listOf("from", "to", "type")
+
+        XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use { workbook ->
+            workbook.getSheet("Package Dependencies").lastRowNum shouldBe packageEdges.size
+            workbook.getSheet("Class Dependencies").lastRowNum shouldBe classEdges
+        }
+    }
+
     test("the legend describes the columns of violations.csv and summary.csv") {
         val legend = csv(dir, CsvExporter.LEGEND_FILE).drop(1)
 
         legend.filter { it[0] == "violations.csv" }.map { it[1] } shouldBe ViolationRows.HEADERS
         legend.filter { it[0] == "summary.csv" }.map { it[1] } shouldBe SummaryReport.HEADERS
+        legend.filter { it[0] == "package-dependencies.csv" }.map { it[1] } shouldBe listOf("From", "To", "Classes")
+        legend.filter { it[0] == "class-dependencies.csv" }.map { it[1] } shouldBe listOf("From", "To", "Type")
     }
 })

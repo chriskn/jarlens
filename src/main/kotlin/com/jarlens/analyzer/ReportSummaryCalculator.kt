@@ -6,18 +6,21 @@ import com.jarlens.model.MetricMetadata
 import com.jarlens.model.findings.Severity
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.summary.ClassCounts
+import com.jarlens.model.summary.CycleHub
 import com.jarlens.model.summary.DataQuality
 import com.jarlens.model.summary.LargestClass
+import com.jarlens.model.summary.MostDependentPackage
 import com.jarlens.model.summary.Provenance
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.summary.RunOptions
 import com.jarlens.model.summary.ThresholdEntry
 import com.jarlens.model.summary.TopMethod
 import com.jarlens.model.summary.ViolationCounts
-import com.jarlens.model.summary.WorstPackage
+import com.jarlens.model.summary.ZoneOfPainPackage
 import com.jarlens.model.thresholds.Condition
 
 /** Calculates the [ReportSummary]: provenance, counts and the worst methods, classes and packages. */
+@Suppress("TooManyFunctions") // one small function per part of the summary
 object ReportSummaryCalculator {
 
     /**
@@ -44,7 +47,9 @@ object ReportSummaryCalculator {
         classes = classCounts(result),
         topMethods = topMethods(result, info.top),
         largestClasses = largestClasses(result, info.top),
-        worstPackages = worstPackages(result, info.top)
+        cycleHubs = cycleHubs(result, info.top),
+        zoneOfPain = zoneOfPain(result, info.top),
+        mostDependent = mostDependent(result, info.top)
     )
 
     /** The acceptable range of every metric that has one, by id. */
@@ -123,18 +128,74 @@ object ReportSummaryCalculator {
             .sortedWith(compareByDescending<LargestClass> { it.wmc }.thenBy { it.className })
             .take(top)
 
-    private fun worstPackages(result: AnalysisResult.Success, top: Int): List<WorstPackage> =
+    /** The packages in cycles, the most cycles first. */
+    private fun cycleHubs(result: AnalysisResult.Success, top: Int): List<CycleHub> =
         result.packages
             .map { pkg ->
                 val values = result.valuesOf(pkg)
-                WorstPackage(
+                CycleHub(
                     pkg.name,
+                    values.int(MetricMetadata.PKG_CYCLE_COUNT),
                     values.int(MetricMetadata.AFFERENT_COUPLING_PKG),
                     values.int(MetricMetadata.EFFERENT_COUPLING_PKG),
-                    values[MetricMetadata.INSTABILITY_PKG],
-                    values[MetricMetadata.DISTANCE]
+                    values.int(MetricMetadata.CLASS_COUNT)
                 )
             }
-            .sortedWith(compareByDescending<WorstPackage> { it.afferent + it.efferent }.thenBy { it.packageName })
+            .filter { it.cycles > 0 }
+            .sortedWith(compareByDescending<CycleHub> { it.cycles }.thenBy { it.packageName })
             .take(top)
+
+    /**
+     * Stable, concrete packages that many others depend on, by distance weighted by Ca. A package must have at least
+     * [MIN_CLASSES_ZONE_OF_PAIN] classes and a defined instability, and not be a data package (Data Class Share of
+     * [DATA_SHARE_LIMIT] or more); one without dependents or with distance 0 has nothing to rank. In-sample limits.
+     */
+    private fun zoneOfPain(result: AnalysisResult.Success, top: Int): List<ZoneOfPainPackage> =
+        result.packages
+            .map { pkg ->
+                val values = result.valuesOf(pkg)
+                ZoneOfPainPackage(
+                    pkg.name,
+                    values[MetricMetadata.DISTANCE],
+                    values.int(MetricMetadata.AFFERENT_COUPLING_PKG),
+                    values[MetricMetadata.INSTABILITY_PKG],
+                    values[MetricMetadata.ABSTRACTNESS],
+                    values.int(MetricMetadata.CLASS_COUNT)
+                ) to values[MetricMetadata.DATA_CLASS_SHARE]
+            }
+            .filter { (entry, dataShare) ->
+                entry.classes >= MIN_CLASSES_ZONE_OF_PAIN &&
+                    !entry.instability.isNaN() &&
+                    !(dataShare >= DATA_SHARE_LIMIT) &&
+                    entry.distance > 0.0 &&
+                    entry.afferent > 0
+            }
+            .map { it.first }
+            .sortedWith(
+                compareByDescending<ZoneOfPainPackage> { it.distance * it.afferent }
+                    .thenByDescending { it.distance }
+                    .thenBy { it.packageName }
+            )
+            .take(top)
+
+    /** The packages with the most outgoing dependencies; at least [MIN_CLASSES_DEPENDENT] classes. In-sample limit. */
+    private fun mostDependent(result: AnalysisResult.Success, top: Int): List<MostDependentPackage> =
+        result.packages
+            .map { pkg ->
+                val values = result.valuesOf(pkg)
+                MostDependentPackage(
+                    pkg.name,
+                    values.int(MetricMetadata.EFFERENT_COUPLING_PKG),
+                    values.int(MetricMetadata.PKG_CYCLE_COUNT),
+                    values.int(MetricMetadata.AFFERENT_COUPLING_PKG),
+                    values.int(MetricMetadata.CLASS_COUNT)
+                )
+            }
+            .filter { it.classes >= MIN_CLASSES_DEPENDENT && it.efferent > 0 }
+            .sortedWith(compareByDescending<MostDependentPackage> { it.efferent }.thenBy { it.packageName })
+            .take(top)
+
+    private const val MIN_CLASSES_ZONE_OF_PAIN = 5
+    private const val MIN_CLASSES_DEPENDENT = 3
+    private const val DATA_SHARE_LIMIT = 0.5
 }

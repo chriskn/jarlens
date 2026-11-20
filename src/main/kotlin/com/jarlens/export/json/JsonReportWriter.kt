@@ -1,8 +1,10 @@
 package com.jarlens.export.json
 
 import com.jarlens.export.ReportWriter
+import com.jarlens.export.table.ClassDependencyRows
 import com.jarlens.export.table.ClassRows
 import com.jarlens.export.table.MethodRows
+import com.jarlens.export.table.PackageDependencyRows
 import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.SummaryReport
 import com.jarlens.export.table.ViolationRows
@@ -16,8 +18,9 @@ import java.io.File
 import java.io.Writer
 
 /**
- * The JSON reports: `summary.json`, `violations.json`, `packages.json`, `classes.json` and `methods.json`. Every file
- * starts with its `schemaVersion`. The three entity files carry every column of their CSV, under the camel-case name
+ * The JSON reports: `summary.json`, `violations.json`, the entity files `packages.json`, `classes.json` and
+ * `methods.json`, and the dependency files `package-dependencies.json` and `class-dependencies.json`. Every file starts
+ * with its `schemaVersion`. The entity and dependency files carry every column of their CSV under the camel-case name
  * of the column, with numbers as numbers and an undefined ratio as null.
  */
 class JsonReportWriter : ReportWriter {
@@ -27,9 +30,23 @@ class JsonReportWriter : ReportWriter {
     override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
         write(outputDir, "summary.json", SummaryReport.json(result))
         write(outputDir, "violations.json", ViolationRows.json(result))
-        writeTable(outputDir, "packages", PackageRows.HEADERS, PackageRows.rows(result))
-        writeTable(outputDir, "classes", ClassRows.HEADERS, ClassRows.rows(result))
-        writeTable(outputDir, "methods", MethodRows.HEADERS, MethodRows.rows(result))
+        writeTable(outputDir, "packages", "packages", PackageRows.HEADERS, PackageRows.rows(result))
+        writeTable(outputDir, "classes", "classes", ClassRows.HEADERS, ClassRows.rows(result))
+        writeTable(outputDir, "methods", "methods", MethodRows.HEADERS, MethodRows.rows(result))
+        writeTable(
+            outputDir,
+            "package-dependencies",
+            "dependencies",
+            PackageDependencyRows.HEADERS,
+            PackageDependencyRows.rows(result)
+        )
+        writeTable(
+            outputDir,
+            "class-dependencies",
+            "dependencies",
+            ClassDependencyRows.HEADERS,
+            ClassDependencyRows.rows(result)
+        )
         return FILES
     }
 
@@ -37,12 +54,12 @@ class JsonReportWriter : ReportWriter {
         File(dir, name).writeText(json.encodeToString(JsonObject.serializer(), content), Charsets.UTF_8)
     }
 
-    /** `{ "schemaVersion": 1, "<name>": [` and one object per line, so a large JAR is not held in memory twice. */
-    private fun writeTable(dir: File, name: String, headers: List<String>, rows: List<List<Any>>) {
+    /** `{ "schemaVersion": 1, "<key>": [` and one object per line, so a large JAR is not held in memory twice. */
+    private fun writeTable(dir: File, file: String, key: String, headers: List<String>, rows: List<List<Any>>) {
         val keys = headers.map { SummaryReport.camel(it) }
-        check(keys.toSet().size == keys.size) { "Two columns of $name have the same JSON name: $keys" }
-        File(dir, "$name.json").bufferedWriter(Charsets.UTF_8).use { out ->
-            out.write("{\n  \"schemaVersion\": ${SummaryReport.SCHEMA_VERSION},\n  \"$name\": [")
+        check(keys.toSet().size == keys.size) { "Two columns of $file have the same JSON name: $keys" }
+        File(dir, "$file.json").bufferedWriter(Charsets.UTF_8).use { out ->
+            out.write("{\n  \"schemaVersion\": ${SummaryReport.SCHEMA_VERSION},\n  \"$key\": [")
             rows.forEachIndexed { index, row ->
                 out.write(if (index == 0) "\n    " else ",\n    ")
                 writeRow(out, keys, row)
@@ -66,6 +83,14 @@ class JsonReportWriter : ReportWriter {
     }
 
     private companion object {
-        val FILES = listOf("summary.json", "violations.json", "packages.json", "classes.json", "methods.json")
+        val FILES = listOf(
+            "summary.json",
+            "violations.json",
+            "packages.json",
+            "classes.json",
+            "methods.json",
+            "package-dependencies.json",
+            "class-dependencies.json"
+        )
     }
 }

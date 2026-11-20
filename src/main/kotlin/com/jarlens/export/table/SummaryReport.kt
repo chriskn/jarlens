@@ -72,7 +72,9 @@ internal object SummaryReport {
             ),
             topMethods(result),
             largestClasses(result),
-            worstPackages(result)
+            cycleHubs(result),
+            zoneOfPain(result),
+            mostDependent(result)
         )
     }
 
@@ -168,17 +170,50 @@ internal object SummaryReport {
         }
     )
 
-    private fun worstPackages(result: AnalysisResult.Success) = RankedSection(
-        "Worst Packages",
+    private fun cycleHubs(result: AnalysisResult.Success) = RankedSection(
+        "Cycle Hubs",
         "Package",
-        result.report.worstPackages.map {
+        result.report.cycleHubs.map {
             RankedItem(
                 it.packageName,
                 listOf(
+                    SummaryEntry("Cycles", it.cycles),
                     SummaryEntry("Ca", it.afferent),
                     SummaryEntry("Ce", it.efferent),
+                    SummaryEntry("Classes", it.classes)
+                )
+            )
+        }
+    )
+
+    private fun zoneOfPain(result: AnalysisResult.Success) = RankedSection(
+        "Zone of Pain",
+        "Package",
+        result.report.zoneOfPain.map {
+            RankedItem(
+                it.packageName,
+                listOf(
+                    SummaryEntry("Distance", it.distance),
+                    SummaryEntry("Ca", it.afferent),
                     SummaryEntry("Instability", it.instability),
-                    SummaryEntry("Distance", it.distance)
+                    SummaryEntry("Abstractness", it.abstractness),
+                    SummaryEntry("Classes", it.classes)
+                )
+            )
+        }
+    )
+
+    private fun mostDependent(result: AnalysisResult.Success) = RankedSection(
+        "Most Dependent",
+        "Package",
+        result.report.mostDependent.map {
+            RankedItem(
+                it.packageName,
+                listOf(
+                    SummaryEntry("Ce", it.efferent),
+                    SummaryEntry("Cycles", it.cycles),
+                    SummaryEntry("Ca", it.afferent),
+                    SummaryEntry("Classes", it.classes)
                 )
             )
         }

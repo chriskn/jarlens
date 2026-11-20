@@ -78,7 +78,8 @@ class ViolationDetector(
                     ),
                     impact = "Makes packages hard to test independently, prevents modularization, increases coupling",
                     suggestion = "Introduce a shared interface package or use dependency inversion to break the cycle",
-                    relatedViolations = emptyList()
+                    relatedViolations = emptyList(),
+                    cycle = cycle
                 )
             )
         }

@@ -22,6 +22,8 @@ class CsvExporter : ReportWriter {
             "classes.csv",
             "methods.csv",
             "violations.csv",
+            "package-dependencies.csv",
+            "class-dependencies.csv",
             "summary.csv",
             LEGEND_FILE,
             "package-cycles.txt",
@@ -36,11 +38,8 @@ class CsvExporter : ReportWriter {
         val packagesPath: String,
         val classesPath: String,
         val methodsPath: String,
-        val violationsPath: String,
-        val summaryPath: String,
         val packageCyclesPath: String,
-        val classCyclesPath: String,
-        val legendPath: String
+        val classCyclesPath: String
     )
 
     override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
@@ -67,96 +66,54 @@ class CsvExporter : ReportWriter {
             throw IOException("Cannot create output directory: ${dir.absolutePath}")
         }
 
-        val packagesPath = File(dir, "packages.csv").absolutePath
-        val classesPath = File(dir, "classes.csv").absolutePath
-        val methodsPath = File(dir, "methods.csv").absolutePath
+        val tables = listOf(
+            Table("packages.csv", PackageRows.COLUMNS, PackageRows.rows(result)),
+            Table("classes.csv", ClassRows.COLUMNS, ClassRows.rows(result)),
+            Table("methods.csv", MethodRows.COLUMNS, MethodRows.rows(result)),
+            Table("violations.csv", ViolationRows.COLUMNS, ViolationRows.rows(result)),
+            Table("package-dependencies.csv", PackageDependencyRows.COLUMNS, PackageDependencyRows.rows(result)),
+            Table("class-dependencies.csv", ClassDependencyRows.COLUMNS, ClassDependencyRows.rows(result)),
+            Table("summary.csv", SummaryReport.COLUMNS, SummaryReport.rows(result))
+        )
+        val paths = tables.associate { it.file to writeTable(dir, it) }
+
+        // The column descriptions of every table
+        csvWriter().open(File(dir, LEGEND_FILE).absolutePath) {
+            writeRow("File", "Column", "Description")
+            tables.forEach { table ->
+                table.columns.forEach { (column, description) -> writeRow(table.file, column, description) }
+            }
+        }
+
         val packageCyclesPath = File(dir, "package-cycles.txt").absolutePath
         val classCyclesPath = File(dir, "class-cycles.txt").absolutePath
-
-        // Write packages CSV
-        csvWriter().open(packagesPath) {
-            this@CsvExporter.writePackageMetrics(this, result)
-        }
-
-        // Write classes CSV
-        csvWriter().open(classesPath) {
-            this@CsvExporter.writeClassMetrics(this, result)
-        }
-
-        // Write methods CSV
-        csvWriter().open(methodsPath) {
-            this@CsvExporter.writeMethodMetrics(this, result)
-        }
-
-        // Write the violations and the summary
-        val violationsPath = File(dir, "violations.csv").absolutePath
-        csvWriter().open(violationsPath) {
-            writeRow(ViolationRows.HEADERS)
-            ViolationRows.rows(result).forEach { writeRow(it) }
-        }
-        val summaryPath = File(dir, "summary.csv").absolutePath
-        csvWriter().open(summaryPath) {
-            writeRow(SummaryReport.HEADERS)
-            SummaryReport.rows(result).forEach { writeRow(it) }
-        }
-
-        // Write column descriptions
-        val legendPath = File(dir, LEGEND_FILE).absolutePath
-        csvWriter().open(legendPath) {
-            writeRow("File", "Column", "Description")
-            PackageRows.COLUMNS.forEach { (column, description) -> writeRow("packages.csv", column, description) }
-            ClassRows.COLUMNS.forEach { (column, description) -> writeRow("classes.csv", column, description) }
-            MethodRows.COLUMNS.forEach { (column, description) -> writeRow("methods.csv", column, description) }
-            ViolationRows.COLUMNS.forEach { (column, description) -> writeRow("violations.csv", column, description) }
-            SummaryReport.COLUMNS.forEach { (column, description) -> writeRow("summary.csv", column, description) }
-        }
-
-        // Write package cycles TXT
         writePackageCyclesToFile(result, packageCyclesPath)
-
-        // Write class cycles TXT
         writeClassCyclesToFile(result, classCyclesPath)
 
         return CsvExportResult(
-            packagesPath,
-            classesPath,
-            methodsPath,
-            violationsPath,
-            summaryPath,
+            paths.getValue("packages.csv"),
+            paths.getValue("classes.csv"),
+            paths.getValue("methods.csv"),
             packageCyclesPath,
-            classCyclesPath,
-            legendPath
+            classCyclesPath
         )
+    }
+
+    /** A CSV file: its columns (header and description) and the rows under them. */
+    private class Table(val file: String, val columns: List<Pair<String, String>>, val rows: List<List<Any>>)
+
+    /** Writes the header row and the rows of [table] and returns the path of the file. */
+    private fun writeTable(dir: File, table: Table): String {
+        val path = File(dir, table.file).absolutePath
+        csvWriter().open(path) {
+            writeRow(table.columns.map { it.first })
+            table.rows.forEach { row -> writeRow(row.map(::csvValue)) }
+        }
+        return path
     }
 
     /** A ratio is written with three decimals, N/A when undefined; everything else as it is. */
     private fun csvValue(value: Any): Any = if (value is Double) MetricText.format(value) else value
-
-    private fun writeMethodMetrics(
-        writer: com.github.doyaaaaaken.kotlincsv.client.ICsvFileWriter,
-        result: AnalysisResult.Success
-    ) = writer.run {
-        writeRow(MethodRows.HEADERS)
-        MethodRows.rows(result).forEach { row ->
-            writeRow(row.map(::csvValue))
-        }
-    }
-
-    private fun writePackageMetrics(
-        writer: com.github.doyaaaaaken.kotlincsv.client.ICsvFileWriter,
-        result: AnalysisResult.Success
-    ) = writer.run {
-        writeRow(PackageRows.HEADERS)
-        PackageRows.rows(result).forEach { row -> writeRow(row.map(::csvValue)) }
-    }
-
-    private fun writeClassMetrics(
-        writer: com.github.doyaaaaaken.kotlincsv.client.ICsvFileWriter,
-        result: AnalysisResult.Success
-    ) = writer.run {
-        writeRow(ClassRows.HEADERS)
-        ClassRows.rows(result).forEach { row -> writeRow(row.map(::csvValue)) }
-    }
 
     /**
      * Write package-level cycles to a plain text file.

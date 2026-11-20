@@ -10,6 +10,7 @@ import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aMethod
 import com.jarlens.testdata.aPackage
+import com.jarlens.testdata.aPackageLevelMetrics
 import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeSortedBy
@@ -133,10 +134,73 @@ class ReportSummaryCalculatorTest : FunSpec({
         (largest[0].wmc >= largest[1].wmc) shouldBe true
     }
 
-    test("the worst packages are ordered by total coupling, ties by name") {
-        val worst = summary(top = 100).worstPackages
+    context("the package lists") {
+        fun pkg(name: String, classes: Int) = aPackage(name, (1..classes).map { aClass("$name.C$it") })
 
-        worst shouldHaveSize 2
-        worst.map { it.afferent + it.efferent }.zipWithNext().all { (a, b) -> a >= b } shouldBe true
+        val packages = listOf(
+            pkg("a.found", 6), // stable, concrete, used: the zone of pain
+            pkg("b.tiny", 2), // too small for the zone of pain and for most dependent
+            pkg("c.dto", 6), // a data package
+            pkg("d.orch", 5), // many outgoing dependencies, no dependents
+            pkg("e.cyc1", 0),
+            pkg("f.cyc2", 0),
+            pkg("g.x", 0),
+            pkg("h.ndef", 6), // undefined instability
+            pkg("i.core", 5),
+            pkg("j.twin", 5), // the same score as a.found: ties by distance, then by name
+            pkg("k.alt", 5)
+        )
+        val metrics = mapOf(
+            "a.found" to aPackageLevelMetrics(10, 1, 0.1, abstractness = 0.0, distance = 0.9),
+            "b.tiny" to aPackageLevelMetrics(5, 9, 0.6, abstractness = 0.0, distance = 1.0),
+            "c.dto" to aPackageLevelMetrics(20, 2, 0.1, abstractness = 0.0, distance = 0.8, dataClassShare = 0.7),
+            "d.orch" to aPackageLevelMetrics(0, 50, 1.0, abstractness = 0.0, distance = 0.2),
+            "h.ndef" to aPackageLevelMetrics(3, 0, Double.NaN, abstractness = 0.0, distance = 0.9),
+            "i.core" to aPackageLevelMetrics(2, 3, 0.6, abstractness = 0.0, distance = 0.9),
+            "j.twin" to aPackageLevelMetrics(10, 0, 0.1, abstractness = 0.0, distance = 0.9),
+            "k.alt" to aPackageLevelMetrics(18, 0, 0.1, abstractness = 0.0, distance = 0.5)
+        )
+        val result = anAnalysisResult(
+            packages = packages,
+            cycles = listOf(
+                listOf("e.cyc1", "f.cyc2", "e.cyc1"),
+                listOf("e.cyc1", "g.x", "e.cyc1")
+            ),
+            packageMetrics = metrics
+        )
+
+        fun lists(top: Int = 10) = ReportSummaryCalculator
+            .calculate(result, RunInfo("1", top = top), options, 0)
+
+        test("cycle hubs are the packages in cycles, the most cycles first, ties by name") {
+            val hubs = lists().cycleHubs
+
+            hubs.map { it.packageName to it.cycles } shouldBe listOf("e.cyc1" to 2, "f.cyc2" to 1, "g.x" to 1)
+            lists(top = 2).cycleHubs.map { it.packageName } shouldBe listOf("e.cyc1", "f.cyc2")
+        }
+
+        test("a project without cycles has no cycle hubs") {
+            val quiet = anAnalysisResult(packages = packages, packageMetrics = metrics)
+
+            ReportSummaryCalculator.calculate(quiet, RunInfo("1"), options, 0).cycleHubs shouldBe emptyList()
+        }
+
+        test("the zone of pain leaves out tiny packages, data packages, undefined instability and unused ones") {
+            val zone = lists().zoneOfPain
+
+            zone.map { it.packageName } shouldBe listOf("a.found", "j.twin", "k.alt", "i.core")
+            zone.first().distance shouldBe 0.9
+            zone.first().afferent shouldBe 10
+            zone.first().classes shouldBe 6
+        }
+
+        test("most dependent ranks by Ce among packages of at least three classes, with the cycles beside it") {
+            val dependent = lists().mostDependent
+
+            dependent.map { it.packageName to it.efferent } shouldBe
+                listOf("d.orch" to 50, "i.core" to 3, "c.dto" to 2, "a.found" to 1)
+            dependent.first().cycles shouldBe 0
+            dependent.first().classes shouldBe 5
+        }
     }
 })
