@@ -1,5 +1,9 @@
 package com.jarlens.export
 
+import com.jarlens.export.html.HtmlReportGenerator
+import com.jarlens.export.json.JsonReportWriter
+import com.jarlens.export.table.CsvExporter
+import com.jarlens.export.table.XlsxReportWriter
 import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -18,18 +22,18 @@ class ReportWritersTest : FunSpec({
     test("each writer reports the files it wrote, and they exist") {
         mapOf(
             CsvExporter() to listOf(
-                "packages.csv", "classes.csv", "methods.csv", "metrics-legend.csv", "package-cycles.txt",
-                "class-cycles.txt"
+                "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
+                "package-cycles.txt", "class-cycles.txt"
             ),
             XlsxReportWriter() to listOf("metrics.xlsx"),
             HtmlReportGenerator() to listOf("report.html"),
-            JsonExporter() to listOf("app-data.json"),
-            LlmJsonExporter() to listOf("analysis.json"),
-            MultiFileReportGenerator() to listOf("index.html", "data/*.json")
+            JsonReportWriter() to listOf(
+                "summary.json", "violations.json", "packages.json", "classes.json", "methods.json"
+            )
         ).forEach { (writer, names) ->
             val (files, dir) = written(writer)
             files shouldBe names
-            files.filterNot { it.contains('*') }.forEach { File(dir, it).exists() shouldBe true }
+            files.forEach { File(dir, it).exists() shouldBe true }
         }
     }
 })

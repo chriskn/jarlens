@@ -2,8 +2,7 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
+import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.Method
 import com.jarlens.testdata.fanIn
@@ -15,11 +14,8 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -150,31 +146,21 @@ class MethodMetricsRegressionTest : FunSpec({
     }
 
     context("method export fields in JSON") {
-        test("app-data.json carries switch cases, called classes, lambda flag and declaring class") {
-            val appData = Json.parseToJsonElement(JsonExporter().exportToString(result))
-            val json = appData.methodJson("fixtures.metrics.Flow", "sparseSwitch")
+        test("methods.json carries switch cases, called classes, lambda flag and declaring class") {
+            val json = methodJson(result, "fixtures.metrics.Flow", "sparseSwitch")
 
-            json.getValue("switchCaseCount").jsonPrimitive.int shouldBe 4
+            json.getValue("switchCases").jsonPrimitive.int shouldBe 4
             json.getValue("distinctCalledClasses").jsonPrimitive.int shouldBe 0
             json.getValue("isLambda").jsonPrimitive.content shouldBe "false"
             json.getValue("declaringClass").jsonPrimitive.content shouldBe "fixtures.metrics.Flow"
         }
-
-        test("analysis.json carries the same fields") {
-            val llm = LlmJsonExporter().exportToString(result, "fixture.jar")
-            llm shouldContain "\"switchCaseCount\""
-            llm shouldContain "\"distinctCalledClasses\""
-            llm shouldContain "\"isLambda\""
-        }
     }
 
     context("B12: loop metrics replace the meaningless nesting depth") {
-        val appData = Json.parseToJsonElement(JsonExporter().exportToString(result))
-
         fun loopsOf(method: String): Pair<Int, Int> {
-            val json = appData.methodJson("fixtures.metrics.Loops", method)
-            val loopCount = json.getValue("loopCount").jsonPrimitive.int
-            return loopCount to json.getValue("maxLoopNestingDepth").jsonPrimitive.int
+            val json = methodJson(result, "fixtures.metrics.Loops", method)
+            val loopCount = json.getValue("loops").jsonPrimitive.int
+            return loopCount to json.getValue("maxLoopNesting").jsonPrimitive.int
         }
 
         test("sequential ifs are not loops") {
@@ -193,24 +179,20 @@ class MethodMetricsRegressionTest : FunSpec({
             loopsOf("forWithContinue") shouldBe (1 to 1)
         }
 
-        test("the old nesting depth is gone from app-data.json and analysis.json") {
-            JsonExporter().exportToString(result) shouldNotContain "maxNestingDepth"
-            val llm = LlmJsonExporter().exportToString(result, "fixture.jar")
-            llm shouldNotContain "nestingDepth\""
-            llm shouldContain "maxLoopNestingDepth"
+        test("the old nesting depth is gone from methods.json") {
+            val methods = ReportJson.text(result, "methods")
+            methods shouldNotContain "maxNestingDepth"
+            methods shouldContain "maxLoopNesting"
         }
     }
 })
 
-/** Finds a method object in app-data.json (packages -> classes -> methods). */
-private fun kotlinx.serialization.json.JsonElement.methodJson(className: String, methodName: String): JsonObject =
-    jsonObject.getValue("packages").jsonArray
-        .flatMap { it.jsonObject.getValue("classes").jsonArray }
-        .map { it.jsonObject }
-        .single { it.getValue("name").jsonPrimitive.content == className }
-        .getValue("methods").jsonArray
-        .map { it.jsonObject }
-        .single { it.getValue("name").jsonPrimitive.content == methodName }
+/** Finds a method object in methods.json. */
+private fun methodJson(result: AnalysisResult.Success, className: String, methodName: String): JsonObject =
+    ReportJson.table(result, "methods").single {
+        it.getValue("class").jsonPrimitive.content == className &&
+            it.getValue("method").jsonPrimitive.content == methodName
+    }
 
 private fun Class.method(name: String): Method =
     checkNotNull(methods.find { it.name == name }) { "Method $name not found in ${this.name}" }

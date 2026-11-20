@@ -2,10 +2,8 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.CsvExporter
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.exportWithExcel
+import com.jarlens.export.table.CsvExporter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.atfd
 import com.jarlens.testdata.atfdClassesResolved
@@ -111,14 +109,12 @@ class AtfdResolvedRegressionTest : FunSpec({
             legend shouldContain "methods.csv,ATFD Resolved,"
         }
 
-        test("app-data.json and analysis.json") {
-            val appData = JsonExporter().exportToString(result)
-            appData shouldContain "\"atfdResolved\": 4"
-            appData shouldContain "\"atfdClassesResolved\": 3"
+        test("classes.json and methods.json") {
+            val classes = ReportJson.text(result, "classes")
+            classes shouldContain "\"atfdResolved\":4"
+            classes shouldContain "\"atfdClassesResolved\":3"
 
-            val llm = LlmJsonExporter().exportToString(result, "fixture.jar")
-            llm shouldContain "\"atfdResolved\": 2"
-            llm shouldContain "\"atfdClassesResolved\": 3"
+            ReportJson.text(result, "methods") shouldContain "\"atfdResolved\":2"
         }
     }
 })

@@ -2,20 +2,15 @@ package com.jarlens.regression
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
-import com.jarlens.export.CsvExporter
-import com.jarlens.export.HtmlReportGenerator
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
-import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.export.exportWithExcel
+import com.jarlens.export.html.HtmlReportGenerator
+import com.jarlens.export.json.JsonReportWriter
+import com.jarlens.export.table.CsvExporter
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -26,7 +21,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
 import java.nio.file.Files
 import java.util.Locale
-import java.util.zip.GZIPInputStream
 
 /**
  * One fixture, written to every output format, every shared metric cross-checked against
@@ -60,15 +54,11 @@ class CrossFormatConsistencyTest : FunSpec({
         "fixtures/cohesion"
     )
     val result = FixtureJar.analyze(*fixturePackages.toTypedArray())
-    val jarName = "cross-format-fixture.jar"
 
     val dir = Files.createTempDirectory("cross-format").toFile().apply { deleteOnExit() }
     HtmlReportGenerator().generate(result, dir.path)
     CsvExporter().exportWithExcel(result, dir.path)
-    JsonExporter().export(result, dir.path)
-    LlmJsonExporter().export(result, dir.path, jarName)
-    val serverDir = File(dir, "server").apply { mkdirs() }
-    MultiFileReportGenerator().generate(result, serverDir.path)
+    JsonReportWriter().write(result, dir)
 
     val classRows = csvReader().readAllWithHeader(File(dir, "classes.csv"))
     val packageRows = csvReader().readAllWithHeader(File(dir, "packages.csv"))
@@ -85,21 +75,9 @@ class CrossFormatConsistencyTest : FunSpec({
         val classesSheet = workbook.getSheet("Classes")
         val classesSheetByName = indexSheetByColumn(classesSheet, "Class")
 
-        val appData = Json.parseToJsonElement(File(dir, "app-data.json").readText())
-        val appClassesByName = appData.jsonObject.getValue("packages").jsonArray
-            .flatMap { it.jsonObject.getValue("classes").jsonArray }
-            .associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
-
-        val serverClasses = readMaybeGzippedJson(File(serverDir, "data/classes.json")).jsonArray
-        val serverClassesByName = serverClasses.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
-
-        val analysis = Json.parseToJsonElement(File(dir, "analysis.json").readText())
-        val llmClassesByName = analysis.jsonObject.getValue("packages").jsonArray
-            .flatMap { it.jsonObject.getValue("classes").jsonArray }
-            .associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
-        val llmClassCycleMembership = cycleMembership(
-            analysis.jsonObject.getValue("cycles").jsonObject.getValue("classCycles").jsonArray
-        )
+        val jsonClassesByName = Json.parseToJsonElement(File(dir, "classes.json").readText())
+            .jsonObject.getValue("classes").jsonArray
+            .associateBy { it.jsonObject.getValue("class").jsonPrimitive.content }
 
         val htmlClasses = parseHtmlClassRows(File(dir, "report.html").readText())
 
@@ -136,48 +114,21 @@ class CrossFormatConsistencyTest : FunSpec({
                     textOf(xlsxRow, classesSheet, "Kind") shouldBe csvKind
                 }
 
-                // --- app-data.json (ClassMetricsDto) ---
-                val appClass = appClassesByName.getValue(name).jsonObject
-                withClue("app-data.json") {
-                    appClass.getValue("cycleCount").jsonPrimitive.int shouldBe csvCycles
-                    appClass.getValue("weightedMethodsPerClass").jsonPrimitive.int shouldBe csvWmc
-                    appClass.getValue("lackOfCohesionOfMethods4").jsonPrimitive.int shouldBe csvLcom4
-                    appClass.getValue("couplingBetweenObjects").jsonPrimitive.int shouldBe csvCbo
-                    appClass.getValue("responseForClass").jsonPrimitive.int shouldBe csvRfc
-                    jsonDoubleOrNa(appClass, "tightClassCohesion") shouldBe csvTcc
-                    appClass.getValue("afferentCoupling").jsonPrimitive.int shouldBe csvCa
-                    appClass.getValue("efferentCoupling").jsonPrimitive.int shouldBe csvCe
-                    jsonDoubleOrNa(appClass, "instability") shouldBe csvInstability
-                    appClass.getValue("depthOfInheritance").jsonPrimitive.int shouldBe csvDit
-                    appClass.getValue("numberOfChildren").jsonPrimitive.int shouldBe csvNoc
-                    appClass.getValue("kind").jsonPrimitive.content shouldBe csvKind
-                }
-
-                // --- server report: data/classes.json(.gz), the same DTO as app-data.json ---
-                val serverClass = serverClassesByName.getValue(name).jsonObject
-                withClue("server data/classes.json") {
-                    serverClass.getValue("cycleCount").jsonPrimitive.int shouldBe csvCycles
-                    serverClass.getValue("weightedMethodsPerClass").jsonPrimitive.int shouldBe csvWmc
-                    serverClass.getValue("lackOfCohesionOfMethods4").jsonPrimitive.int shouldBe csvLcom4
-                }
-
-                // --- analysis.json (LLM): metrics have no cycleCount field, so compute membership
-                // from the cycle list itself, exactly as every report's "Cycles" column is defined ---
-                val llmClass = llmClassesByName.getValue(name).jsonObject
-                val llmMetrics = llmClass.getValue("metrics").jsonObject
-                withClue("analysis.json") {
-                    (llmClassCycleMembership[name] ?: 0) shouldBe csvCycles
-                    llmMetrics.getValue("wmc").jsonPrimitive.int shouldBe csvWmc
-                    llmMetrics.getValue("lcom4").jsonPrimitive.int shouldBe csvLcom4
-                    llmMetrics.getValue("cbo").jsonPrimitive.int shouldBe csvCbo
-                    llmMetrics.getValue("rfc").jsonPrimitive.int shouldBe csvRfc
-                    jsonDoubleOrNa(llmMetrics, "tcc") shouldBe csvTcc
-                    llmMetrics.getValue("afferentCoupling").jsonPrimitive.int shouldBe csvCa
-                    llmMetrics.getValue("efferentCoupling").jsonPrimitive.int shouldBe csvCe
-                    jsonDoubleOrNa(llmMetrics, "instability") shouldBe csvInstability
-                    llmMetrics.getValue("dit").jsonPrimitive.int shouldBe csvDit
-                    llmMetrics.getValue("noc").jsonPrimitive.int shouldBe csvNoc
-                    llmClass.getValue("kind").jsonPrimitive.content shouldBe csvKind
+                // --- classes.json, the same columns as classes.csv ---
+                val jsonClass = jsonClassesByName.getValue(name).jsonObject
+                withClue("classes.json") {
+                    jsonClass.getValue("cycles").jsonPrimitive.int shouldBe csvCycles
+                    jsonClass.getValue("wmc").jsonPrimitive.int shouldBe csvWmc
+                    jsonClass.getValue("lcom4").jsonPrimitive.int shouldBe csvLcom4
+                    jsonClass.getValue("cbo").jsonPrimitive.int shouldBe csvCbo
+                    jsonClass.getValue("rfc").jsonPrimitive.int shouldBe csvRfc
+                    jsonDoubleOrNa(jsonClass, "tcc") shouldBe csvTcc
+                    jsonClass.getValue("afferentCoupling").jsonPrimitive.int shouldBe csvCa
+                    jsonClass.getValue("efferentCoupling").jsonPrimitive.int shouldBe csvCe
+                    jsonDoubleOrNa(jsonClass, "instability") shouldBe csvInstability
+                    jsonClass.getValue("dit").jsonPrimitive.int shouldBe csvDit
+                    jsonClass.getValue("noc").jsonPrimitive.int shouldBe csvNoc
+                    jsonClass.getValue("kind").jsonPrimitive.content shouldBe csvKind
                 }
 
                 // --- single-file report.html class table (bug 1: this is exactly where it diverged) ---
@@ -196,16 +147,9 @@ class CrossFormatConsistencyTest : FunSpec({
         val packagesSheet = workbook.getSheet("Packages")
         val packagesSheetByName = indexSheetByColumn(packagesSheet, "Package")
 
-        val analysis = Json.parseToJsonElement(File(dir, "analysis.json").readText())
-        val llmPackagesByName = analysis.jsonObject.getValue("packages").jsonArray
-            .associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
-        val llmPackageCycleMembership = cycleMembership(
-            analysis.jsonObject.getValue("cycles").jsonObject.getValue("packageCycles").jsonArray
-        )
-
-        val serverPackages = readMaybeGzippedJson(File(serverDir, "data/packages.json"))
+        val jsonPackagesByName = Json.parseToJsonElement(File(dir, "packages.json").readText())
             .jsonObject.getValue("packages").jsonArray
-        val serverPackagesByName = serverPackages.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
+            .associateBy { it.jsonObject.getValue("package").jsonPrimitive.content }
 
         val htmlPackages = parseHtmlPackageRows(File(dir, "report.html").readText())
 
@@ -231,28 +175,15 @@ class CrossFormatConsistencyTest : FunSpec({
                     textOf(xlsxRow, packagesSheet, "Cohesion") shouldBe csvCohesion
                 }
 
-                // app-data.json's PackageMetricsDto has no cycleCount field (checked 2026-11-14,
-                // 18-RESEARCH.md), so it is excluded from the package Cycles cross-check; every
-                // other package metric it does carry is still compared via analysis.json/server below,
-                // which share the same values (verified indirectly through the LLM and server checks).
-
-                val llmPackage = llmPackagesByName.getValue(name).jsonObject
-                val llmMetrics = llmPackage.getValue("metrics").jsonObject
-                withClue("analysis.json") {
-                    (llmPackageCycleMembership[name] ?: 0) shouldBe csvCycles
-                    llmMetrics.getValue("afferentCoupling").jsonPrimitive.int shouldBe csvCa
-                    llmMetrics.getValue("efferentCoupling").jsonPrimitive.int shouldBe csvCe
-                    jsonDoubleOrNa(llmMetrics, "instability") shouldBe csvInstability
-                    jsonRoundedOrNa(llmMetrics, "abstractness") shouldBe csvAbstractness
-                    jsonDoubleOrNa(llmMetrics, "distance") shouldBe csvDistance
-                    jsonRounded(llmMetrics, "relationalCohesion") shouldBe csvCohesion
-                }
-
-                val serverPackage = serverPackagesByName.getValue(name).jsonObject
-                withClue("server data/packages.json") {
-                    serverPackage.getValue("cycleCount").jsonPrimitive.int shouldBe csvCycles
-                    serverPackage.getValue("afferentCoupling").jsonPrimitive.int shouldBe csvCa
-                    serverPackage.getValue("efferentCoupling").jsonPrimitive.int shouldBe csvCe
+                val jsonPackage = jsonPackagesByName.getValue(name).jsonObject
+                withClue("packages.json") {
+                    jsonPackage.getValue("cycles").jsonPrimitive.int shouldBe csvCycles
+                    jsonPackage.getValue("ca").jsonPrimitive.int shouldBe csvCa
+                    jsonPackage.getValue("ce").jsonPrimitive.int shouldBe csvCe
+                    jsonDoubleOrNa(jsonPackage, "instability") shouldBe csvInstability
+                    jsonDoubleOrNa(jsonPackage, "abstractness") shouldBe csvAbstractness
+                    jsonDoubleOrNa(jsonPackage, "distance") shouldBe csvDistance
+                    jsonDoubleOrNa(jsonPackage, "cohesion") shouldBe csvCohesion
                 }
 
                 val htmlRow = htmlPackages.getValue(name)
@@ -284,27 +215,6 @@ private fun textOf(row: Row, sheet: org.apache.poi.ss.usermodel.Sheet, column: S
 
 // --- JSON helpers ----------------------------------------------------------------------------
 
-/** Reads a data file of the --server report, which may be gzip-compressed (file.json.gz). */
-private fun readMaybeGzippedJson(file: File): JsonElement {
-    val gz = File(file.path + ".gz")
-    val text = if (gz.exists()) {
-        GZIPInputStream(gz.inputStream()).bufferedReader().use { it.readText() }
-    } else {
-        file.readText()
-    }
-    return Json.parseToJsonElement(text)
-}
-
-/** Number of cycles (closed paths) each node's name appears in, each cycle counted once per node. */
-private fun cycleMembership(cycles: JsonArray): Map<String, Int> {
-    val counts = mutableMapOf<String, Int>()
-    cycles.forEach { cycle ->
-        val path = cycle.jsonObject.getValue("path").jsonArray.map { it.jsonPrimitive.content }
-        path.toSet().forEach { node -> counts[node] = (counts[node] ?: 0) + 1 }
-    }
-    return counts
-}
-
 private fun formatMetric(value: Double): String =
     if (value.isNaN()) NOT_AVAILABLE else String.format(Locale.US, "%.${DECIMALS}f", value)
 
@@ -313,11 +223,6 @@ private fun jsonDoubleOrNa(obj: JsonObject, field: String): String {
     val value = obj[field]?.takeIf { it.jsonPrimitive.content != "null" }?.jsonPrimitive?.doubleOrNull
     return formatMetric(value ?: Double.NaN)
 }
-
-/** Like jsonDoubleOrNa, but the field is a non-null Double on the LLM DTOs (abstractness, H). */
-private fun jsonRounded(obj: JsonObject, field: String): String = formatMetric(obj.getValue(field).jsonPrimitive.double)
-
-private fun jsonRoundedOrNa(obj: JsonObject, field: String): String = jsonDoubleOrNa(obj, field)
 
 // --- HTML helpers ------------------------------------------------------------------------------
 

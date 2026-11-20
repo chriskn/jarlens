@@ -2,16 +2,16 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.CsvExporter
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.exportWithExcel
+import com.jarlens.export.table.CsvExporter
 import com.jarlens.testdata.accessorRatio
 import com.jarlens.testdata.packageMetrics
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonPrimitive
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
 import java.nio.file.Files
@@ -57,8 +57,10 @@ class DataClassShareRegressionTest : FunSpec({
         }
     }
 
-    test("app-data.json and analysis.json have dataClassShare per package") {
-        JsonExporter().exportToString(result) shouldContain "\"dataClassShare\": 0.0"
-        LlmJsonExporter().exportToString(result, "fixture.jar") shouldContain "\"dataClassShare\": 0.6666"
+    test("packages.json has dataClassShare per package") {
+        val shares = ReportJson.table(result, "packages").map { it.getValue("dataClassShare").jsonPrimitive.double }
+
+        shares.any { it == 0.0 } shouldBe true
+        shares.any { it > 0.6666 && it < 0.6667 } shouldBe true
     }
 })

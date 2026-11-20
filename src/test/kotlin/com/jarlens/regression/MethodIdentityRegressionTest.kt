@@ -3,15 +3,12 @@ package com.jarlens.regression
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.CsvExporter
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
-import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.export.exportWithExcel
+import com.jarlens.export.json.JsonReportWriter
+import com.jarlens.export.table.CsvExporter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
@@ -21,7 +18,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
 import java.nio.file.Files
-import java.util.zip.GZIPInputStream
 
 private const val HOST = "fixtures.overload.AnonymousRuns"
 
@@ -37,10 +33,7 @@ class MethodIdentityRegressionTest : FunSpec({
     val result = FixtureJar.analyze("fixtures/overload")
     val dir = Files.createTempDirectory("method-identity").toFile().apply { deleteOnExit() }
     CsvExporter().exportWithExcel(result, dir.path)
-    JsonExporter().export(result, dir.path)
-    LlmJsonExporter().export(result, dir.path, "overload.jar")
-    val serverDir = File(dir, "server").apply { mkdirs() }
-    MultiFileReportGenerator().generate(result, serverDir.path)
+    JsonReportWriter().write(result, dir)
 
     // run()V of the anonymous class with CC 12 and of the one with CC 1, by declaring class
     val expectedRuns = mapOf("$HOST\$1" to 12, "$HOST\$2" to 1)
@@ -69,54 +62,25 @@ class MethodIdentityRegressionTest : FunSpec({
         sheetValues shouldBe csvValues
     }
 
-    test("app-data.json and the server report carry declaringClass per method") {
-        fun runs(classes: List<JsonElement>): Map<String?, Int> = classes
-            .single { it.jsonObject.getValue("name").jsonPrimitive.content == HOST }
-            .jsonObject.getValue("methods").jsonArray.map { it.jsonObject }
-            .filter { it.getValue("name").jsonPrimitive.content == "run" }
+    test("methods.json carries declaringClass per method") {
+        val runs = ReportJson.table(result, "methods")
+            .filter { it.text("class") == HOST && it.text("method") == "run" }
             .associate {
                 it.getValue("declaringClass").jsonPrimitive.contentOrNull to
                     it.getValue("cyclomaticComplexity").jsonPrimitive.int
             }
 
-        val appData = Json.parseToJsonElement(File(dir, "app-data.json").readText()).jsonObject
-        runs(appData.getValue("packages").jsonArray.flatMap { it.jsonObject.getValue("classes").jsonArray }) shouldBe
-            expectedRuns
-        runs(readJsonMaybeGzipped(File(serverDir, "data/classes.json")).jsonArray) shouldBe expectedRuns
+        runs shouldBe expectedRuns
     }
 
-    test("analysis.json: each run() carries only its own violation, named by its declaring class") {
-        val report = Json.parseToJsonElement(File(dir, "analysis.json").readText()).jsonObject
-        val methods = report.getValue("packages").jsonArray
-            .flatMap { it.jsonObject.getValue("classes").jsonArray }
-            .single { it.jsonObject.getValue("name").jsonPrimitive.content == HOST }
-            .jsonObject.getValue("methods").jsonArray.map { it.jsonObject }
-            .filter { it.getValue("name").jsonPrimitive.content == "run" }
+    test("violations.json: each run() violation names its declaring class, the quiet run() has none") {
+        val violations = Json.parseToJsonElement(File(dir, "violations.json").readText()).jsonObject
+            .getValue("violations").jsonArray.map { it.jsonObject }
+            .filter { it.text("class") == HOST && it.text("method") == "run" }
 
-        methods.associate { method ->
-            method.getValue("declaringClass").jsonPrimitive.contentOrNull to
-                method.getValue("violations").jsonArray.map { violationLocation(it.jsonObject) }
-        } shouldBe mapOf(
-            "$HOST\$1" to listOf(Triple("HIGH_COMPLEXITY_METHOD", "()V", "$HOST\$1")),
-            "$HOST\$2" to emptyList()
-        )
+        violations.map { Triple(it.text("type"), it.text("descriptor"), it.text("declaringClass")) } shouldBe
+            listOf(Triple("HIGH_COMPLEXITY_METHOD", "()V", "$HOST\$1"))
     }
 })
 
-private fun violationLocation(violation: JsonObject): Triple<String, String?, String?> {
-    val location = violation.getValue("location").jsonObject
-    return Triple(
-        violation.getValue("type").jsonPrimitive.content,
-        location["descriptor"]?.jsonPrimitive?.contentOrNull,
-        location["declaringClass"]?.jsonPrimitive?.contentOrNull
-    )
-}
-
-private fun readJsonMaybeGzipped(file: File): JsonElement {
-    val text = if (file.exists()) {
-        file.readText()
-    } else {
-        GZIPInputStream(File(file.path + ".gz").inputStream()).bufferedReader().use { it.readText() }
-    }
-    return Json.parseToJsonElement(text)
-}
+private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content

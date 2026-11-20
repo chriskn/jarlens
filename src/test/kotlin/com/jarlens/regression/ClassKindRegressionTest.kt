@@ -2,21 +2,15 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.CsvExporter
-import com.jarlens.export.HtmlReportGenerator
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
-import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.export.exportWithExcel
-import com.jarlens.export.reportHtml
+import com.jarlens.export.html.HtmlReportGenerator
+import com.jarlens.export.html.reportHtml
+import com.jarlens.export.table.CsvExporter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.accessorRatio
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
@@ -115,8 +109,7 @@ class ClassKindRegressionTest : FunSpec({
             lines.single { it.startsWith("$P.KData,") }.split(',')[column] shouldBe "7"
             File(dir, CsvExporter.LEGEND_FILE).readText() shouldContain "classes.csv,Generated Methods,"
 
-            JsonExporter().exportToString(result) shouldContain "\"generatedMethodCount\": 7"
-            LlmJsonExporter().exportToString(result, "fixture.jar") shouldContain "\"generatedMethodCount\": 7"
+            ReportJson.text(result, "classes") shouldContain "\"generatedMethods\":7"
         }
     }
 
@@ -141,24 +134,15 @@ class ClassKindRegressionTest : FunSpec({
             }
         }
 
-        test("app-data.json and analysis.json have kind per class") {
-            val classes = Json.parseToJsonElement(JsonExporter().exportToString(result)).jsonObject
-                .getValue("packages").jsonArray
-                .flatMap { it.jsonObject.getValue("classes").jsonArray }
-                .map { it.jsonObject }
-                .associateBy { it.getValue("name").jsonPrimitive.content }
+        test("classes.json has the kind per class") {
+            val classes = ReportJson.table(result, "classes").associateBy { it.getValue("class").jsonPrimitive.content }
             classes.getValue("$P.KObject").getValue("kind").jsonPrimitive.content shouldBe "Object"
             classes.getValue("$P.JRecord").getValue("kind").jsonPrimitive.content shouldBe "Record"
-
-            LlmJsonExporter().exportToString(result, "fixture.jar") shouldContain "\"kind\": \"DataClass\""
+            classes.getValue("$P.KData").getValue("kind").jsonPrimitive.content shouldBe "DataClass"
         }
 
-        test("both HTML reports show the kind in the class table") {
+        test("the HTML report shows the kind in the class table") {
             HtmlReportGenerator().reportHtml(result) shouldContain ">FileFacade</td>"
-
-            val dir = Files.createTempDirectory("kinds-server").toFile().apply { deleteOnExit() }
-            MultiFileReportGenerator().generate(result, dir.path)
-            File(dir, "index.html").readText() shouldContain "cls.kind"
         }
     }
 })

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.0 – New report formats
+
+The reports and the command line change. **No metric value changes:** `packages.csv`, `classes.csv`, `methods.csv`, the cycle files, `report.html` and the old Excel sheets are byte-identical to 0.8.1 (checked on ckjm_ext and the JarLens test JAR, apart from timestamps). The files and options below are new, changed or removed on purpose.
+
+### Command line
+- **New:** `--format csv,excel,json` (default `csv,json`), `--html` (adds `report.html`), `--top <n>` (entries per top list of the summary, 1 to 100, default 10; a value outside the range stops the run before anything is analyzed).
+- **Removed:** `--for`, `-f human|app|llm`, `--for-all` and `--server`. `-f` now means `--format`. An unknown format is an error that names it.
+- The run prints the statistics and then the list of the files it wrote.
+
+### New files
+- **`summary.csv`, `summary.json`, sheet `Overview`:** the judgment that was only in the LLM report, with the counts as numbers (no more parsing of `health.factors` strings): provenance (JAR, JarLens version, analysis date, options, thresholds, excluded and skipped classes, warnings), size, the health scores and the counts behind them, violation counts by type and severity, class counts by kind with the framework-instantiated and generated counts, and the top `--top` methods (by cyclomatic complexity), classes (by WMC) and packages (by Ca + Ce).
+- **`violations.csv`, `violations.json`, sheet `Violations`:** one row per violation (`ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title`).
+- **`packages.json`, `classes.json`, `methods.json`:** every column of the CSV files, one object per line, numbers as numbers, an undefined value as `null`.
+- Every JSON file has a `schemaVersion` (1).
+- `metrics-legend.csv` describes the columns of `violations.csv` and `summary.csv`.
+
+### Removed
+- `app-data.json`, `analysis.json` (the LLM report, 40 MB and more on large JARs) and the `--server` report (`index.html`, `data/*.json`). Their content is in the new files: the entity values in the three entity files, the violations in `violations.*`, the judgment in `summary.*`. The per-violation texts (description, impact, suggestion) are not written any more.
+
+### Internal
+- The summary is calculated in the analysis pipeline (`ReportSummary`), like the JAR summary and the health scores; the writers only read it.
+- `export` is split into `table` (CSV and Excel, the row definitions), `json` and `html`.
+- Removed the code of the three removed outputs.
+- Per-package coverage baselines follow the new packages.
+
 ## 0.8.1 – Report writers
 
 An internal clean-up of the reports. **No output changes:** every file, stdout, stderr and exit code is byte-identical to 0.8.0 apart from timestamps and the output path, checked on ckjm_ext and the JarLens test JAR with `--for-all`, `--server --merge-nested`, `-f app`, `-f llm` with an exclusion, an unreadable input and `--help`.

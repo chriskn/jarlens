@@ -4,6 +4,7 @@ import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 
 sealed class AnalysisResult {
@@ -25,6 +26,7 @@ sealed class AnalysisResult {
         val violations: ViolationCatalog, // What the thresholds find wrong: the findings of the Judgment
         val summary: JarSummary, // The JAR values under the names of the summary columns
         val health: HealthScores, // The health scores and violation counts the thresholds give
+        val report: ReportSummary, // Provenance, violation and class counts, the worst methods, classes, packages
         val warnings: List<String> = emptyList()
     ) : AnalysisResult() {
         /** The class metrics of [cls], from the Metrics stage. */

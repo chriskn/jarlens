@@ -3,12 +3,20 @@ package com.jarlens.cli
 import com.github.ajalt.clikt.testing.test
 import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import io.kotest.matchers.collections.shouldNotContain as shouldNotContainElement
 
 class AnalyzeCommandTest : FunSpec({
 
@@ -36,13 +44,15 @@ class AnalyzeCommandTest : FunSpec({
             result.output shouldContain "-o"
         }
 
-        test("--help shows --for option") {
+        test("--help shows the format options") {
             val result = AnalyzeCommand().test("--help")
 
-            result.output shouldContain "--for"
-            result.output shouldContain "human"
-            result.output shouldContain "app"
-            result.output shouldContain "llm"
+            result.output shouldContain "--format"
+            result.output shouldContain "excel"
+            result.output shouldContain "--html"
+            result.output shouldContain "--top"
+            result.output shouldNotContain "--for-all"
+            result.output shouldNotContain "--server"
         }
 
         test("--help shows --version option") {
@@ -152,42 +162,116 @@ class AnalyzeCommandTest : FunSpec({
         }
     }
 
-    context("CLI-03: Audience argument") {
-        test("--for accepts human") {
-            val result = AnalyzeCommand().test("--for human --help")
+    context("CLI-03: Format options") {
+        val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
 
-            result.statusCode shouldBe 0
+        fun outputDir(): File = File.createTempFile("out", "").apply { delete() }
+
+        fun run(args: String, out: File) =
+            AnalyzeCommand().test("--input $jarPath --output-dir ${out.absolutePath.replace('\\', '/')} $args")
+
+        fun files(out: File): Set<String> = out.listFiles().orEmpty().map { it.name }.toSet()
+
+        test("--format takes csv, excel and json, also several") {
+            AnalyzeCommand().test("--format csv --help").statusCode shouldBe 0
+            AnalyzeCommand().test("--format csv,excel,json --help").statusCode shouldBe 0
+            AnalyzeCommand().test("-f JSON --help").statusCode shouldBe 0
         }
 
-        test("--for accepts app") {
-            val result = AnalyzeCommand().test("--for app --help")
+        test("without options the CSV and JSON reports are written, with the cycles and the legend") {
+            val out = outputDir()
+
+            val result = run("", out)
 
             result.statusCode shouldBe 0
+            files(out) shouldBe setOf(
+                "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
+                "package-cycles.txt", "class-cycles.txt",
+                "summary.json", "violations.json", "packages.json", "classes.json", "methods.json"
+            )
+            out.deleteRecursively()
         }
 
-        test("--for accepts llm") {
-            val result = AnalyzeCommand().test("--for llm --help")
+        test("the statistics and the list of files go to stdout") {
+            val out = outputDir()
+            val captured = java.io.ByteArrayOutputStream()
+            val original = System.out
+            System.setOut(java.io.PrintStream(captured, true, Charsets.UTF_8))
+            try {
+                run("--format csv", out).statusCode shouldBe 0
+            } finally {
+                System.setOut(original)
+            }
+
+            val text = captured.toString(Charsets.UTF_8)
+            text shouldContain "Analysis complete!"
+            text shouldContain "Reports generated in: ${out.absolutePath}"
+            text shouldContain "  summary.csv"
+            text shouldNotContain "summary.json"
+            out.deleteRecursively()
+        }
+
+        test("excel and html are extra") {
+            val out = outputDir()
+
+            val result = run("--format excel --html", out)
 
             result.statusCode shouldBe 0
+            files(out) shouldBe setOf("metrics.xlsx", "report.html")
+            out.deleteRecursively()
         }
 
-        test("--for is case insensitive") {
-            val result = AnalyzeCommand().test("--for HUMAN --help")
+        test("--html with the default formats adds only the report") {
+            val out = outputDir()
 
-            result.statusCode shouldBe 0
+            run("--html", out).statusCode shouldBe 0
+
+            files(out) shouldContain "report.html"
+            files(out) shouldContain "summary.json"
+            files(out) shouldNotContainElement "metrics.xlsx"
+            out.deleteRecursively()
         }
 
-        test("--for with invalid value produces error") {
-            val result = AnalyzeCommand().test("--for xml")
+        test("an unknown format is a usage error and nothing is written") {
+            val out = outputDir()
+
+            val result = run("--format csv,xml", out)
 
             result.statusCode shouldBe 1
-            result.stderr shouldContain "invalid choice"
+            result.stderr shouldContain "Invalid value for --format: 'xml'"
+            out.exists() shouldBe false
         }
 
-        test("-f is alias for --for") {
-            val result = AnalyzeCommand().test("-f llm --help")
+        test("--top sets the length of the top lists, from 1 to 100") {
+            val out = outputDir()
 
-            result.statusCode shouldBe 0
+            run("--top 2 --format json", out).statusCode shouldBe 0
+
+            val summary = Json.parseToJsonElement(File(out, "summary.json").readText()).jsonObject
+            summary.getValue("provenance").jsonObject.getValue("top").jsonPrimitive.int shouldBe 2
+            summary.getValue("topMethods").jsonArray.size shouldBe 2
+            summary.getValue("largestClasses").jsonArray.size shouldBe 2
+            summary.getValue("worstPackages").jsonArray.size shouldBe 2
+            out.deleteRecursively()
+        }
+
+        test("--top outside 1 to 100 is a usage error") {
+            listOf("0", "101", "-3", "many").forEach { value ->
+                val result = AnalyzeCommand().test("--input $jarPath --top $value")
+
+                result.statusCode shouldBe 1
+                result.stderr shouldContain "--top"
+            }
+            AnalyzeCommand().test("--top 1 --help").statusCode shouldBe 0
+            AnalyzeCommand().test("--top 100 --help").statusCode shouldBe 0
+        }
+
+        test("the options of 0.8 are gone") {
+            listOf("--for human", "-f human --for app", "--for-all", "--server").forEach { args ->
+                val result = AnalyzeCommand().test("--input $jarPath $args")
+
+                result.statusCode shouldBe 1
+            }
         }
     }
 
@@ -222,14 +306,14 @@ class AnalyzeCommandTest : FunSpec({
                 .absolutePath.replace('\\', '/')
 
             val result = AnalyzeCommand().test(
-                "--input $jar --output-dir ${output.absolutePath.replace('\\', '/')} --for app " +
+                "--input $jar --output-dir ${output.absolutePath.replace('\\', '/')} --format csv " +
                     "--framework-annotations $annotations"
             )
 
-            result.statusCode shouldBe 0
-            val appData = File(output, "app-data.json").readText()
-            appData shouldContain "\"annotation:Marker\""
-            appData shouldContain "\"services\""
+            withClue(result.stderr + result.output) { result.statusCode shouldBe 0 }
+            val classes = File(output, "classes.csv").readText()
+            classes shouldContain "annotation:Marker"
+            classes shouldContain "services"
             output.deleteRecursively()
         }
 

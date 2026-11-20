@@ -1,21 +1,12 @@
 package com.jarlens.regression
 
 import com.jarlens.FixtureJar
-import com.jarlens.export.MultiFileReportGenerator
-import com.jarlens.export.toReportDto
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
-import java.nio.file.Files
-import java.util.zip.GZIPInputStream
 
 /**
  * Regression tests for cycle reporting, based on Java fixtures in src/test/java/fixtures/cycles.
@@ -60,39 +51,17 @@ class CycleRegressionTest : FunSpec({
         // One cycle: alpha -> zeta -> alpha (classes alpha.A -> zeta.Z -> alpha.A)
         val result = FixtureJar.analyze("fixtures/cycles/zeta", "fixtures/cycles/alpha")
 
-        test("app-data.json class cycleCount") {
-            val classes = result.toReportDto().packages.flatMap { it.classes }.associateBy { it.name }
-            classes.getValue("fixtures.cycles.alpha.A").cycleCount shouldBe 1
-            classes.getValue("fixtures.cycles.zeta.Z").cycleCount shouldBe 1
-        }
+        test("classes.json and packages.json count the first node of a cycle once") {
+            val packages = ReportJson.table(result, "packages")
+            cycleCountOf(packages, "package", "fixtures.cycles.alpha") shouldBe 1
+            cycleCountOf(packages, "package", "fixtures.cycles.zeta") shouldBe 1
 
-        test("--server report counts the first node of a cycle once") {
-            val dir = Files.createTempDirectory("b15").toFile().apply { deleteOnExit() }
-            MultiFileReportGenerator().generate(result, dir.path)
-
-            val packages = readJson(File(dir, "data/packages.json")).jsonObject.getValue("packages").jsonArray
-            cycleCountOf(packages, "fixtures.cycles.alpha") shouldBe 1
-            cycleCountOf(packages, "fixtures.cycles.zeta") shouldBe 1
-
-            val classes = readJson(File(dir, "data/classes.json")).jsonArray
-            cycleCountOf(classes, "fixtures.cycles.alpha.A") shouldBe 1
-            cycleCountOf(classes, "fixtures.cycles.zeta.Z") shouldBe 1
+            val classes = ReportJson.table(result, "classes")
+            cycleCountOf(classes, "class", "fixtures.cycles.alpha.A") shouldBe 1
+            cycleCountOf(classes, "class", "fixtures.cycles.zeta.Z") shouldBe 1
         }
     }
 })
 
-/** Reads a data file of the --server report, which may be gzip-compressed (file.json.gz). */
-private fun readJson(file: File): JsonElement {
-    val gz = File(file.path + ".gz")
-    val text = if (gz.exists()) {
-        GZIPInputStream(gz.inputStream()).bufferedReader().use { it.readText() }
-    } else {
-        file.readText()
-    }
-    return Json.parseToJsonElement(text)
-}
-
-private fun cycleCountOf(items: JsonArray, name: String): Int =
-    items.map { it.jsonObject }
-        .single { it.getValue("name").jsonPrimitive.content == name }
-        .getValue("cycleCount").jsonPrimitive.int
+private fun cycleCountOf(items: List<JsonObject>, key: String, name: String): Int =
+    items.single { it.getValue(key).jsonPrimitive.content == name }.getValue("cycles").jsonPrimitive.int

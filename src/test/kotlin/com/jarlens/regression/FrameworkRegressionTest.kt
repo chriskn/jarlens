@@ -2,22 +2,16 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.CsvExporter
-import com.jarlens.export.HtmlReportGenerator
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
-import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.export.exportWithExcel
-import com.jarlens.export.reportHtml
+import com.jarlens.export.html.HtmlReportGenerator
+import com.jarlens.export.html.reportHtml
+import com.jarlens.export.table.CsvExporter
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.parser.FrameworkAnnotations
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
@@ -132,36 +126,20 @@ class FrameworkRegressionTest : FunSpec({
             }
         }
 
-        test("app-data.json has frameworkInstantiated per class, empty when none") {
-            val classes = Json.parseToJsonElement(JsonExporter().exportToString(result)).jsonObject
-                .getValue("packages").jsonArray
-                .flatMap { it.jsonObject.getValue("classes").jsonArray }
-                .map { it.jsonObject }
-                .associateBy { it.getValue("name").jsonPrimitive.content }
+        test("classes.json has frameworkInstantiated per class, empty when none") {
+            val classes = ReportJson.table(result, "classes")
+                .associateBy { it.getValue("class").jsonPrimitive.content }
 
-            classes.getValue("$P.JsonPlugin").getValue("frameworkInstantiated").jsonArray
-                .map { it.jsonPrimitive.content } shouldBe jsonPluginReasons
-            classes.getValue("$P.JsonCodec").getValue("frameworkInstantiated").jsonArray.size shouldBe 0
-        }
-
-        test("analysis.json has frameworkInstantiated per class") {
-            val llm = LlmJsonExporter().exportToString(result, "fixture.jar")
-
-            llm shouldContain "\"frameworkInstantiated\""
-            llm shouldContain "\"annotation:Named\""
+            classes.getValue("$P.JsonPlugin").getValue("frameworkInstantiated").jsonPrimitive.content shouldBe
+                jsonPluginReasons.joinToString(";")
+            classes.getValue("$P.JsonCodec").getValue("frameworkInstantiated").jsonPrimitive.content shouldBe ""
+            ReportJson.text(result, "classes") shouldContain "annotation:Named"
         }
 
         test("the HTML report shows the reasons as a tooltip on the class") {
             val html = HtmlReportGenerator().reportHtml(result)
 
             html shouldContain "title=\"Framework instantiated: services; spi-factory; annotation:Named\""
-        }
-
-        test("the server report shows the reasons as a tooltip on the class") {
-            val dir = Files.createTempDirectory("framework-server").toFile().apply { deleteOnExit() }
-            MultiFileReportGenerator().generate(result, dir.path)
-
-            File(dir, "index.html").readText() shouldContain "cls.frameworkInstantiated"
         }
 
         test("the domain class carries the reasons") {

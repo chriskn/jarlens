@@ -87,11 +87,11 @@ private val RULES: Map<String, ArchRule> = mapOf(
     "rule 4c: kaml only in the threshold loader" to
         library("com.charleskorn.kaml..", ".*\\.ThresholdLoader(Kt)?(\\$.*)?"),
     "rule 4d: POI only in the Excel writer" to
-        library("org.apache.poi..", compiled("com.jarlens.export.ExcelExporter")),
+        library("org.apache.poi..", compiled("com.jarlens.export.table.ExcelExporter")),
     "rule 4e: kotlinx.html only in the HTML writers" to
         library(
             "kotlinx.html..",
-            compiled("com.jarlens.export.HtmlReportGenerator", "com.jarlens.export.MultiFileReportGenerator")
+            compiled("com.jarlens.export.html.HtmlReportGenerator")
         ),
     // Judgment is data in model.thresholds; parsing and reading know nothing of it (the colors and texts of the writers
     // and the CLI that loads a config are the other users)

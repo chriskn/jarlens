@@ -2,19 +2,13 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.atfd
 import com.jarlens.testdata.atfdClasses
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 private const val P = "fixtures.atfd"
@@ -98,24 +92,17 @@ class AtfdRegressionTest : FunSpec({
     context("ATFD in JSON") {
         val result = FixtureJar.analyze("fixtures/atfd")
 
-        test("app-data.json carries ATFD per class and per method") {
-            val statement = Json.parseToJsonElement(JsonExporter().exportToString(result)).jsonObject
-                .getValue("packages").jsonArray
-                .flatMap { it.jsonObject.getValue("classes").jsonArray }
-                .map { it.jsonObject }
-                .single { it.getValue("name").jsonPrimitive.content == "$P.Statement" }
-            val render = statement.getValue("methods").jsonArray.map { it.jsonObject }
-                .single { it.getValue("name").jsonPrimitive.content == "render" }
+        test("classes.json and methods.json carry ATFD per class and per method") {
+            val statement = ReportJson.table(result, "classes")
+                .single { it.getValue("class").jsonPrimitive.content == "$P.Statement" }
+            val render = ReportJson.table(result, "methods").single {
+                it.getValue("class").jsonPrimitive.content == "$P.Statement" &&
+                    it.getValue("method").jsonPrimitive.content == "render"
+            }
 
             statement.getValue("atfd").jsonPrimitive.int shouldBe 6
             statement.getValue("atfdClasses").jsonPrimitive.int shouldBe 3
             render.getValue("atfd").jsonPrimitive.int shouldBe 2
-        }
-
-        test("analysis.json carries ATFD") {
-            val llm = LlmJsonExporter().exportToString(result, "fixture.jar")
-            llm shouldContain "\"atfd\""
-            llm shouldContain "\"atfdClasses\""
         }
     }
 

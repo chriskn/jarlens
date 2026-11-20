@@ -32,10 +32,10 @@ class ThresholdConfigIntegrationTest : FunSpec({
     val work = createTempDirectory("thresholds-it").toFile()
     var counter = 0
 
-    /** One CLI run with all audiences; [yaml] is written to a file and passed as --thresholds. */
+    /** One CLI run with all formats; [yaml] is written to a file and passed as --thresholds. */
     fun run(yaml: String?): Pair<Int, File> {
         val out = File(work, "run-${counter++}")
-        val args = mutableListOf("--input", jar.path, "--output-dir", out.path, "--for-all")
+        val args = mutableListOf("--input", jar.path, "--output-dir", out.path, "--format", "csv,excel,json", "--html")
         if (yaml != null) {
             val file = File(work, "thresholds-$counter.yaml").apply { writeText(yaml) }
             args += listOf("--thresholds", file.path)
@@ -50,17 +50,15 @@ class ThresholdConfigIntegrationTest : FunSpec({
 
     fun ok(yaml: String?): File = run(yaml).also { it.first shouldBe 0 }.second
 
-    fun json(dir: File): JsonObject = Json.parseToJsonElement(File(dir, "analysis.json").readText()).jsonObject
+    fun json(dir: File, name: String = "summary.json"): JsonObject =
+        Json.parseToJsonElement(File(dir, name).readText()).jsonObject
 
     fun differing(a: File, b: File): List<String> = OutputComparison.compareTrees(a, b)
 
-    fun violations(dir: File): JsonArray =
-        json(dir).getValue("violations").jsonObject.getValue("byCategory").jsonObject.values
-            .flatMap { it.jsonArray }.let { JsonArray(it) }
+    fun violations(dir: File): JsonArray = json(dir, "violations.json").getValue("violations").jsonArray
 
     fun healthScore(dir: File, part: String): Int =
-        json(dir).getValue("health").jsonObject.getValue(part).jsonObject
-            .getValue("score").jsonPrimitive.content.toInt()
+        json(dir).getValue("health").jsonObject.getValue("${part}Health").jsonPrimitive.content.toInt()
 
     val defaultsRun by lazy { ok(null) }
 
@@ -69,10 +67,21 @@ class ThresholdConfigIntegrationTest : FunSpec({
             FixtureJar::class.java.classLoader.getResource("default-thresholds.yaml")
         ).readText()
 
-        differing(defaultsRun, ok(copy)).shouldBeEmpty()
+        val withCopy = ok(copy)
+
+        // The summary names the thresholds file (and the date), so it differs in its provenance and in nothing else
+        val summaries = listOf(defaultsRun, withCopy).map { dir ->
+            File(dir, "summary.csv").readLines().filterNot { it.startsWith("Provenance,") } to
+                json(dir).toMutableMap().apply { remove("provenance") }
+        }
+        differing(defaultsRun, withCopy)
+            .filterNot { it.startsWith("summary.") || it.startsWith("metrics.xlsx") }.shouldBeEmpty()
+        summaries[0] shouldBe summaries[1]
+        json(withCopy).getValue("provenance").jsonObject.getValue("thresholdsFile").jsonPrimitive.content
+            .endsWith(".yaml") shouldBe true
     }
 
-    test("one metric: a stricter WMC limit makes more god classes in the LLM report and on the Health sheet") {
+    test("one metric: a stricter WMC limit makes more god classes in violations.json and on the Health sheet") {
         val strict = ok("weightedMethodsPerClass:\n  acceptable: \"<= 1\"\n")
 
         violations(strict).size shouldNotBe violations(defaultsRun).size
@@ -115,9 +124,9 @@ class ThresholdConfigIntegrationTest : FunSpec({
             File(red, "report.html")
         ) shouldNotBe null
         OutputComparison.compareFile(
-            "analysis.json",
-            File(defaultsRun, "analysis.json"),
-            File(red, "analysis.json")
+            "violations.json",
+            File(defaultsRun, "violations.json"),
+            File(red, "violations.json")
         ) shouldBe null
     }
 
@@ -196,8 +205,10 @@ class ThresholdConfigIntegrationTest : FunSpec({
 /** The points the default config gives the average CBO of a run: the coupling score minus the other two parts. */
 private fun defaultCboPoints(dir: File): Int {
     val config = com.jarlens.analyzer.ThresholdLoader.defaults()
-    val summary = Json.parseToJsonElement(File(dir, "analysis.json").readText())
-        .jsonObject.getValue("summary").jsonObject
-    val avgCbo = summary.getValue("avgCBO").jsonPrimitive.content.toDouble()
+    val avgCbo = XSSFWorkbook(FileInputStream(File(dir, "metrics.xlsx"))).use { workbook ->
+        val sheet = workbook.getSheet("Summary")
+        val header = sheet.getRow(0).map { it.stringCellValue }
+        sheet.getRow(1).getCell(header.indexOf("Avg CBO")).stringCellValue.toDouble()
+    }
     return checkNotNull(config.evaluate("jarAvgCbo", avgCbo).healthPoints)
 }

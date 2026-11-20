@@ -4,6 +4,8 @@ import com.jarlens.analyzer.DsmClusterer
 import com.jarlens.analyzer.DsmPartitioner
 import com.jarlens.analyzer.HealthScoreCalculator
 import com.jarlens.analyzer.JarSummaryCalculator
+import com.jarlens.analyzer.ReportSummaryCalculator
+import com.jarlens.analyzer.RunInfo
 import com.jarlens.analyzer.ThresholdLoader
 import com.jarlens.analyzer.ViolationDetector
 import com.jarlens.analyzer.cycleMembershipCounts
@@ -11,10 +13,6 @@ import com.jarlens.analyzer.metrics.ComplexityMetrics
 import com.jarlens.analyzer.metrics.CouplingMetrics
 import com.jarlens.analyzer.metrics.Metrics
 import com.jarlens.analyzer.metrics.SizeMetrics
-import com.jarlens.export.dto.ClassMetricsDto
-import com.jarlens.export.dto.MethodMetricsDto
-import com.jarlens.export.dto.PackageMetricsDto
-import com.jarlens.export.toDto
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.ClassKind
@@ -41,6 +39,8 @@ import com.jarlens.model.graph.ClassNode
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.model.graph.PackageNode
+import com.jarlens.model.summary.ReportSummary
+import com.jarlens.model.summary.RunOptions
 import com.jarlens.model.thresholds.RuleSyntax
 import com.jarlens.model.thresholds.Threshold
 import com.jarlens.model.thresholds.ThresholdConfig
@@ -88,12 +88,13 @@ fun anAnalysisResult(
     val result = AnalysisResult.Success(
         packages, cycles, classCycles, graph, dsmLayers, dsmClusters,
         packageCycleCounts, classCycleCounts, methodValues, classValues, packageValues, jarValues, thresholds,
-        noViolations, summary, HealthScoreCalculator.pending(summary), warnings
+        noViolations, summary, HealthScoreCalculator.pending(summary), ReportSummary.PENDING, warnings
     )
-    return result.copy(
+    val judged = result.copy(
         violations = violations ?: ViolationDetector(thresholds).detectAll(result),
         health = HealthScoreCalculator.calculate(summary, result)
     )
+    return judged.copy(report = ReportSummaryCalculator.calculate(judged, RunInfo("test"), defaultRunOptions(), 0))
 }
 
 /** The detector as tests called it before 18-06: the summary was never read. */
@@ -102,26 +103,6 @@ fun ViolationDetector.detectAll(
     @Suppress("UNUSED_PARAMETER") summary: JarSummary
 ): ViolationCatalog =
     detectAll(result)
-
-/** [Method.toDto] with the values the Metrics stage would attach. */
-fun Method.toDto(hostClass: String): MethodMetricsDto = toDto(hostClass, metricsOf(this))
-
-/** [Class.toDto] with the values the Metrics stage would attach. */
-fun Class.toDto(cycleCount: Int = 0): ClassMetricsDto =
-    toDto(cycleCount, classMetricsOf(this), methods.map { metricsOf(it) })
-
-/** [Package.toDto] with the values the Metrics stage would attach, [packageMetrics] overriding what it calculates. */
-fun Package.toDto(
-    packageMetrics: Map<String, PackageLevelMetrics>,
-    classCycleCounts: Map<String, Int> = emptyMap()
-): PackageMetricsDto {
-    val packages = listOf(this)
-    val methodValues = methodValuesOf(packages)
-    val classValues = Metrics.classValues(packages, aCodeGraph(packages), methodValues, emptyMap())
-    val calculated = packageMetricsOf(this)
-    val values = packageMetrics[name]?.let { calculated.overriddenBy(it) } ?: calculated
-    return toDto(values, classCycleCounts, methodValues, classValues)
-}
 
 /**
  * The package values of [packages], with [stated] values by hand: for the packages listed there and, as tests state
@@ -613,3 +594,6 @@ fun ViolationThresholds(
 
 /** The registry entries of one level (the production code never selects by level). */
 fun metricsOfLevel(level: MetricLevel): List<MetricMetadata> = MetricMetadata.entries.filter { it.level == level }
+
+/** The options of a run without any: what the builders pass to the summary calculator. */
+fun defaultRunOptions() = RunOptions(false, emptyList(), emptyList(), null, null, RunInfo.DEFAULT_TOP)

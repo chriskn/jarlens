@@ -17,7 +17,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 - 🔄 **Cycle Detection** - Find circular dependencies at package and class level
 - 🗺️ **Interactive Visualizations** - DSM (Dependency Structure Matrix), graph views, treemaps, scatter plots
 - 📈 **Health Scores** - LCOM4 cohesion, complexity metrics, inheritance depth (DIT/NOC)
-- 📤 **Multiple Export Formats** - HTML (interactive), JSON, CSV, Excel, LLM-optimized JSON
+- 📤 **Three report formats** - CSV, Excel and JSON, with the same reports in each; HTML (interactive) as an extra
 
 **Perfect for:**
 - Architecture reviews and refactoring planning
@@ -39,91 +39,51 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.8.1-all.jar
+# JAR will be at: build/libs/jarlens-0.9.0-all.jar
 ```
 
 ### Basic Usage
 
 ```bash
-# Analyze a JAR and generate an interactive HTML report
+# Analyze a JAR: CSV and JSON reports in output/
 java -jar jarlens.jar -i myapp.jar -o output/
 
-# Open output/report.html in your browser to explore results
+# Also the Excel workbook and the interactive HTML report
+java -jar jarlens.jar -i myapp.jar -o output/ --format csv,excel,json --html
+
+# Open output/report.html in your browser to explore the interactive report
 ```
 
 ## 📖 Usage Examples
 
-### Generate All Report Types
+### Choose the Reports
 
 ```bash
-java -jar jarlens.jar \
-  -i myapp.jar \
-  -o reports/ \
-  --for-all
+# CSV and JSON (the default)
+java -jar jarlens.jar -i myapp.jar -o reports/
+
+# Only the Excel workbook
+java -jar jarlens.jar -i myapp.jar -o reports/ --format excel
+
+# Everything, with the interactive HTML report
+java -jar jarlens.jar -i myapp.jar -o reports/ --format csv,excel,json --html
+
+# Longer top lists in the summary (1 to 100, default 10)
+java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 ```
 
-**Generates:**
+`--format` takes `csv`, `excel` and `json`, separated by commas. `--html` adds `report.html`. All files go to one directory.
 
-**Human reports:**
-- `report.html` - Interactive HTML report
-- `metrics.xlsx` - Excel workbook with all metrics
-- `packages.csv` - Package metrics CSV
-- `classes.csv` - Class metrics CSV
-- `methods.csv` - Method metrics CSV (one row per method)
-- `metrics-legend.csv` - Description of every column of `packages.csv`, `classes.csv` and `methods.csv`
-- `package-cycles.txt` - Package cycle details
-- `class-cycles.txt` - Class cycle details
+| Report | CSV | Excel (`metrics.xlsx`, one workbook) | JSON |
+|---|---|---|---|
+| packages | `packages.csv` | sheet `Packages` | `packages.json` |
+| classes | `classes.csv` | sheet `Classes` | `classes.json` |
+| methods | `methods.csv` | sheet `Methods` | `methods.json` |
+| violations | `violations.csv` | sheet `Violations` | `violations.json` |
+| summary | `summary.csv` | sheets `Overview`, `Summary`, `Health` | `summary.json` |
+| cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
 
-**App report:**
-- `app-data.json` - Structured JSON for tools/automation
-
-**LLM report:**
-- `analysis.json` - LLM-optimized JSON with recommendations
-
-### Analyze Specific Audiences
-
-```bash
-# Human-readable reports (default if no --for specified)
-# Generates: report.html, metrics.xlsx, packages.csv, classes.csv, methods.csv, metrics-legend.csv, package-cycles.txt, class-cycles.txt
-java -jar jarlens.jar -i myapp.jar --for human -o output/
-
-# Machine-readable JSON for CI/CD pipelines
-# Generates: app-data.json
-java -jar jarlens.jar -i myapp.jar --for app -o output/
-
-# LLM-optimized JSON with architectural recommendations
-# Generates: analysis.json
-java -jar jarlens.jar -i myapp.jar --for llm -o output/
-```
-
-### Server-Optimized Mode (for Large JARs)
-
-For very large JARs (e.g., Hibernate, Spring Boot fat JARs), use server mode to split data into lazy-loaded chunks. **Note:** `--server` flag only affects `--for human` reports.
-
-```bash
-java -jar jarlens.jar \
-  -i large-app.jar \
-  -o reports/ \
-  --for human \
-  --server
-```
-
-**Creates:**
-- `index.html` - HTML template (loads data dynamically)
-- `data/packages.json` or `data/packages.json.gz` - Package metrics (compressed if >5KB)
-- `data/classes.json` or `data/classes.json.gz` - Class details
-- `data/graph.json` or `data/graph.json.gz` - Cytoscape graph data
-- `data/dsm.json` or `data/dsm.json.gz` - DSM matrix
-- `data/cycles.json` or `data/cycles.json.gz` - Cycle information
-
-Files over 5KB are automatically gzip-compressed to reduce size.
-
-**To view:** Start a local HTTP server in the output directory:
-```bash
-cd reports/
-python -m http.server 8000
-# Open http://localhost:8000 in browser
-```
+Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files. With `--html`: `report.html`.
 
 ### Filter Unwanted Code
 
@@ -316,52 +276,39 @@ The HTML report is a self-contained file (works offline) with these sections:
 - **Dependency Breakdown**: See what each class depends on
 - **Method List**: Expand to see all methods and their calls
 
-### JSON Output (--for app → app-data.json)
+### JSON Output (--format json)
 
-Structured JSON for tool integration and automation. Abbreviated:
+`packages.json`, `classes.json`, `methods.json`, `violations.json` and `summary.json`. Every file starts with `"schemaVersion": 1`. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [N/A values](#na-values)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
-  "timestamp": "2026-11-11T14:00:00Z",
-  "totalPackages": 42,
-  "totalClasses": 387,
-  "cycleCount": 3,
-  "packages": [
-    {
-      "name": "com.myapp.service",
-      "afferentCoupling": 8,
-      "efferentCoupling": 12,
-      "instability": 0.6,
-      "relationalCohesion": 2.4,
-      "classes": [
-        {
-          "name": "com.myapp.service.UserService",
-          "weightedMethodsPerClass": 35,
-          "lackOfCohesionOfMethods4": 1,
-          "tightClassCohesion": null,
-          "cycleCount": 1,
-          "methods": [
-            { "name": "findUser", "cyclomaticComplexity": 4, "instructionCount": 52,
-              "loopCount": 1, "maxLoopNestingDepth": 1, "fanIn": 3, "fanOut": 2 }
-          ]
-        }
-      ]
-    }
-  ],
-  "packageDependencies": [{ "from": "com.myapp.service", "to": "com.myapp.repository", "classCount": 5 }],
-  "cycles": [["com.myapp.repository", "com.myapp.service", "com.myapp.repository"]]
+  "schemaVersion": 1,
+  "classes": [
+    {"class":"com.myapp.service.UserService","package":"com.myapp.service","instability":0.6,"afferentCoupling":8,"wmc":35,"lcom4":1,"tcc":null,"cycles":1,"kind":"Class"}
+  ]
 }
 ```
 
-Undefined values are `null` (see [N/A values](#na-values)).
+### Summary (`summary.*`)
 
-### LLM-Optimized JSON (--for llm → analysis.json)
+One report with the judgment and the numbers behind it, in every format: `summary.csv` is a long table with the columns `Section, Rank, Subject, Metric, Value` (scalars have no rank and subject; top-list entries have both), `summary.json` nests the same sections, and the Excel sheet `Overview` has the table.
 
-Analysis results plus a violation catalogue with impact and suggestions. Top-level sections: `metadata`, `summary`, `health` (four 0-100 scores with grades), `violations` (summary, by category, by package, top critical), `packages` (package, class and method metrics with violations), `dependencies` and `cycles` (package and class cycles with severity).
+| Section | Content |
+|---|---|
+| Provenance | JAR, JarLens version, analysis date, the options of the run (`--merge-nested`, exclusions, annotation and threshold files, `--top`), excluded and skipped classes, warnings |
+| Thresholds | the acceptable range of every metric that has one, as used in this run |
+| Size | packages, classes, methods, instructions |
+| Health | the four health scores and the overall score (0 to 100) |
+| Judgment Inputs | the counts behind the scores as numbers: package cycles, packages in cycles, tangle percent, unstable and highly coupled packages, god classes, complex methods, low cohesion classes |
+| Violations, Violations by Type, Violations by Severity | counts; every type and severity is present, also with 0 |
+| Classes by Kind, Classes | classes per kind, framework-instantiated classes, generated methods |
+| Top Methods, Largest Classes, Worst Packages | the worst `--top` entries by cyclomatic complexity, WMC and Ca + Ce |
 
-> **Note:** for large JARs this file is big (Hibernate: ~190 MB) and doesn't fit an LLM context yet. The report structure will be reworked in a later release.
+### Violations (`violations.*`)
 
-### CSV Output (--for human → packages.csv, classes.csv, methods.csv)
+One row per violation: `ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title`. The entity files carry no violations; join on `Class` and `Method` (and `Descriptor`, which tells overloads apart).
+
+### CSV Output (--format csv)
 
 `packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; undefined values are written as `N/A`.
 
@@ -369,17 +316,18 @@ Analysis results plus a violation catalogue with impact and suggestions. Top-lev
 
 `methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
 
-### Excel Output (--for human → metrics.xlsx)
+### Excel Output (--format excel → metrics.xlsx)
 
-Multi-sheet workbook automatically generated with human reports:
-- **Summary** - Overview dashboard with statistics
-- **Packages** - Package-level metrics
-- **Classes** - Class-level metrics  
+One workbook with every report in its own sheet:
+- **Summary** - the 35 JAR columns
+- **Health** - the health scores, the counts behind them and the thresholds they were counted with
+- **Packages**, **Classes** - package and class metrics
 - **Methods** - One row per method, with numeric metric cells, an autofilter and a frozen header row
-- **Dependencies** - All dependencies with types
-- **Cycles** - Circular dependency details
+- **Package Cycles**, **Class Cycles** - the cycles
+- **Violations** - one row per violation
+- **Overview** - the [summary](#summary-summary) as a long table
 
-### Text Output (--for human → package-cycles.txt, class-cycles.txt)
+### Text Output (--format csv → package-cycles.txt, class-cycles.txt)
 
 Human-readable lists of all detected cycles (see [Cycles](#cycles)), one closed path per line:
 
@@ -649,6 +597,16 @@ Notes:
 | `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |
 
 ---
+
+## 🆕 Changes in 0.9.0
+
+0.9.0 changes the reports and the command line. **Metric values do not change**; `packages.csv`, `classes.csv` and `methods.csv` keep their columns and values.
+
+- **`--format csv,excel,json` and `--html`** replace `--for`, `-f human|app|llm`, `--for-all` and `--server`. Default: CSV and JSON. `--top <1-100>` sets the length of the top lists of the summary.
+- **JSON is split** into `packages.json`, `classes.json`, `methods.json`, `violations.json` and `summary.json`, each with a `schemaVersion`. `app-data.json`, `analysis.json` and the `--server` report are gone.
+- **New: summary and violations** in CSV, Excel and JSON (see above). The summary holds the judgment that was only in the LLM report, with the counts as numbers.
+- **Excel** has two more sheets, `Violations` and `Overview`.
+- `metrics-legend.csv` describes the columns of `violations.csv` and `summary.csv` too.
 
 ## 🆕 Changes in 0.8.1
 

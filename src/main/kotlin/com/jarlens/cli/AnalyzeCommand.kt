@@ -2,25 +2,26 @@ package com.jarlens.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.CliktError
+import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
-import com.github.ajalt.clikt.parameters.options.unique
+import com.github.ajalt.clikt.parameters.options.split
 import com.github.ajalt.clikt.parameters.options.versionOption
-import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
+import com.github.ajalt.clikt.parameters.types.int
+import com.github.ajalt.clikt.parameters.types.restrictTo
 import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.analyzer.RunInfo
 import com.jarlens.analyzer.ThresholdConfigException
 import com.jarlens.analyzer.ThresholdLoader
-import com.jarlens.export.CsvExporter
-import com.jarlens.export.HtmlReportGenerator
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
-import com.jarlens.export.MultiFileReportGenerator
 import com.jarlens.export.ReportWriter
-import com.jarlens.export.XlsxReportWriter
+import com.jarlens.export.html.HtmlReportGenerator
+import com.jarlens.export.json.JsonReportWriter
+import com.jarlens.export.table.CsvExporter
+import com.jarlens.export.table.XlsxReportWriter
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.thresholds.ThresholdConfig
@@ -58,25 +59,27 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         .file(mustExist = false, canBeFile = false)
         .default(File("."))
 
-    private val audiences by option(
-        "--for",
+    private val formats by option(
+        "--format",
         "-f",
-        help = "Target audiences (can specify multiple): human, app, or llm"
+        help = "Report formats, separated by commas: csv, excel, json (default: csv,json)"
     )
-        .choice("human", "app", "llm", ignoreCase = true)
-        .multiple()
-        .unique()
+        .split(",")
+        .default(listOf(FORMAT_CSV, FORMAT_JSON))
 
-    private val forAll by option(
-        "--for-all",
-        help = "Generate outputs for all audiences (human, app, llm)"
-    )
-        .flag(default = false)
-
-    private val serverMode by option(
-        "--server",
-        help = "Generate server-optimized report (index.html + data/*.json). Requires HTTP server to view."
+    private val html by option(
+        "--html",
+        help = "Also write the HTML report (report.html)"
     ).flag(default = false)
+
+    private val top by option(
+        "--top",
+        help = "Entries in each top list of the summary (top methods, largest classes, worst packages), " +
+            "from ${RunInfo.MIN_TOP} to ${RunInfo.MAX_TOP} (default: ${RunInfo.DEFAULT_TOP})"
+    )
+        .int()
+        .restrictTo(RunInfo.MIN_TOP..RunInfo.MAX_TOP)
+        .default(RunInfo.DEFAULT_TOP)
 
     private val mergeNested by option(
         "--merge-nested",
@@ -111,14 +114,15 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
             "part as a whole; metrics the file does not name keep their defaults"
     ).file(mustExist = true, canBeDir = false, mustBeReadable = true)
 
+    private val version: String = javaClass.classLoader
+        .getResourceAsStream("version.properties")
+        ?.bufferedReader()
+        ?.use { it.readText() }
+        ?.substringAfter("version=")
+        ?.trim()
+        ?: "0.1.0"
+
     init {
-        val version = javaClass.classLoader
-            .getResourceAsStream("version.properties")
-            ?.bufferedReader()
-            ?.use { it.readText() }
-            ?.substringAfter("version=")
-            ?.trim()
-            ?: "0.1.0"
         versionOption(version, names = setOf("-v", "--version"))
     }
 
@@ -131,8 +135,8 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         // Read the thresholds first: a wrong file stops the run before anything is analyzed or written
         val thresholds = loadThresholds()
 
-        // Validate output configuration
-        validateOutputConfiguration()
+        // The formats come first, like the thresholds: a wrong value stops the run before anything is analyzed
+        val selected = selectedFormats()
 
         // Ensure output directory exists and is writable
         if (!outputDir.exists() && !outputDir.mkdirs()) {
@@ -144,20 +148,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
         progress.reportStart(inputJar.name)
 
-        // Build exclusion filter
-        val exclusionFilter = ExclusionFilter(
-            packagePrefixes = excludePackages,
-            classPatterns = excludeClasses
-        )
-
-        // Analyze JAR
-        val analyzer = PackageAnalyzer(
-            mergeNested = mergeNested,
-            exclusionFilter = exclusionFilter,
-            frameworkAnnotations = loadFrameworkAnnotations(),
-            thresholds = thresholds
-        )
-        val result = analyzer.analyze(inputJar.path)
+        val result = analyzer(thresholds).analyze(inputJar.path)
 
         when (result) {
             is AnalysisResult.Failure -> {
@@ -175,30 +166,31 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
                 progress.reportAnalysisStart(packageCount)
 
-                // Export for all selected audiences
-                val actualAudiences = when {
-                    forAll -> listOf("human", "app", "llm")
-                    audiences.isEmpty() -> listOf("human")
-                    else -> audiences.toList()
-                }
                 try {
-                    val exportedFiles = exportResults(result, outputDir, actualAudiences, serverMode)
-                    // Report completion with statistics
-                    reportCompletion(
-                        packageCount,
-                        classCount,
-                        packageCycleCount,
-                        classCycleCount,
-                        outputDir.absolutePath,
-                        actualAudiences,
-                        exportedFiles
-                    )
+                    val files = export(result, selected)
+                    printStatistics(packageCount, classCount, packageCycleCount, classCycleCount)
+                    println("Reports generated in: ${outputDir.absolutePath}")
+                    files.forEach { println("  $it") }
                 } catch (e: IOException) {
                     throw CliktError("Failed to write report to '${outputDir.absolutePath}': ${e.message}", cause = e)
                 }
             }
         }
     }
+
+    /** The analyzer for the options of the command line. */
+    private fun analyzer(thresholds: ThresholdConfig) = PackageAnalyzer(
+        mergeNested = mergeNested,
+        exclusionFilter = ExclusionFilter(packagePrefixes = excludePackages, classPatterns = excludeClasses),
+        frameworkAnnotations = loadFrameworkAnnotations(),
+        thresholds = thresholds,
+        info = RunInfo(
+            jarlensVersion = version,
+            frameworkAnnotationsFile = frameworkAnnotationsFile?.path,
+            thresholdsFile = thresholdsFile?.path,
+            top = top
+        )
+    )
 
     /** The default thresholds, with the overrides of --thresholds. */
     private fun loadThresholds(): ThresholdConfig = try {
@@ -214,87 +206,35 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         throw CliktError("Invalid --framework-annotations file: ${e.message}", cause = e)
     }
 
-    /**
-     * Validate that the output configuration is valid.
-     * Shows warnings if --multi-file is used with non-human audiences.
-     */
-    private fun validateOutputConfiguration() {
-        val actualAudiences = when {
-            forAll -> listOf("human", "app", "llm")
-            audiences.isEmpty() -> listOf("human")
-            else -> audiences.toList()
+    /** The formats of --format, in the order they are written; a name that is none of them is a usage error. */
+    private fun selectedFormats(): List<String> {
+        val requested = formats.map { it.trim().lowercase() }
+        val unknown = requested.firstOrNull { it !in ALL_FORMATS }
+        if (unknown != null) {
+            throw UsageError("Invalid value for --format: '$unknown' (use csv, excel or json)")
         }
-
-        // Warn if --server is used with non-human audiences
-        if (serverMode && !actualAudiences.contains("human")) {
-            System.err.println("Warning: --server only applies to human reports (--for human).")
-            System.err.println("         The flag will be ignored for app/llm outputs.")
-            System.err.println()
-        } else if (serverMode && actualAudiences.size > 1) {
-            val nonHumanAudiences = actualAudiences.filter { it != "human" }
-            if (nonHumanAudiences.isNotEmpty()) {
-                System.err.println("Warning: --server only applies to human reports.")
-                val audienceList = nonHumanAudiences.joinToString(", ")
-                System.err.println("         Standard outputs will be generated for: $audienceList")
-                System.err.println()
-            }
-        }
+        return ALL_FORMATS.filter { it in requested }
     }
 
     /**
-     * Export analysis results for all selected audiences.
-     * @return Map of audience to list of generated filenames
+     * Writes the reports of the selected formats and the HTML report if asked for.
+     * @return the names of the files written
      */
-    private fun exportResults(
-        result: AnalysisResult.Success,
-        output: File,
-        audiences: List<String>,
-        isMultiFile: Boolean
-    ): Map<String, List<String>> {
-        val exportedFiles = mutableMapOf<String, List<String>>()
-
-        audiences.forEach { audience ->
-            progress.reportExportStart(audience)
-
-            // Server-optimized report for the human audience; the standard human report is HTML, Excel and CSV
-            val writers: List<ReportWriter> = when (audience) {
-                "human" ->
-                    if (isMultiFile) {
-                        listOf(MultiFileReportGenerator())
-                    } else {
-                        listOf(HtmlReportGenerator(), XlsxReportWriter(), CsvExporter())
-                    }
-                "app" -> listOf(JsonExporter())
-                "llm" -> listOf(LlmJsonExporter())
-                else -> emptyList()
-            }
-            output.mkdirs()
-            exportedFiles[audience] = writers.flatMap { it.write(result, output) }
+    private fun export(result: AnalysisResult.Success, selected: List<String>): List<String> {
+        outputDir.mkdirs()
+        val writers = selected.map {
+            it to writerOf(it)
+        } + listOfNotNull(if (html) FORMAT_HTML to HtmlReportGenerator() else null)
+        return writers.flatMap { (format, writer) ->
+            progress.reportExportStart(format)
+            writer.write(result, outputDir)
         }
-
-        return exportedFiles
     }
 
-    /**
-     * Report completion with statistics and generated files.
-     */
-    @Suppress("LongParameterList")
-    private fun reportCompletion(
-        packageCount: Int,
-        classCount: Int,
-        packageCycleCount: Int,
-        classCycleCount: Int,
-        outputDir: String,
-        audiences: List<String>,
-        exportedFiles: Map<String, List<String>>
-    ) {
-        printStatistics(packageCount, classCount, packageCycleCount, classCycleCount)
-
-        if (audiences.size == 1 && !serverMode) {
-            reportSingleAudience(audiences.first(), outputDir, exportedFiles)
-        } else {
-            reportMultipleAudiences(audiences, outputDir, exportedFiles)
-        }
+    private fun writerOf(format: String): ReportWriter = when (format) {
+        FORMAT_CSV -> CsvExporter()
+        FORMAT_EXCEL -> XlsxReportWriter()
+        else -> JsonReportWriter()
     }
 
     private fun printStatistics(packageCount: Int, classCount: Int, packageCycleCount: Int, classCycleCount: Int) {
@@ -306,45 +246,11 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         println()
     }
 
-    private fun reportSingleAudience(audience: String, outputDir: String, exportedFiles: Map<String, List<String>>) {
-        when (audience) {
-            "human" -> {
-                println("Reports generated in: $outputDir")
-                exportedFiles["human"]?.forEach { println("  $it") }
-            }
-            "app" -> {
-                println("Report generated: ${File(outputDir, "app-data.json").absolutePath}")
-            }
-            "llm" -> {
-                println("Report generated: ${File(outputDir, "analysis.json").absolutePath}")
-            }
-        }
-    }
-
-    private fun reportMultipleAudiences(
-        audiences: List<String>,
-        outputDir: String,
-        exportedFiles: Map<String, List<String>>
-    ) {
-        println("Reports generated in: $outputDir")
-
-        audiences.forEach { audience ->
-            val audienceLabel = getAudienceLabel(audience)
-            println("\n$audienceLabel")
-            exportedFiles[audience]?.forEach { file ->
-                println("  $file")
-            }
-
-            if (audience == "human" && serverMode) {
-                println("  Note: Serve via HTTP to view (e.g., python -m http.server)")
-            }
-        }
-    }
-
-    private fun getAudienceLabel(audience: String): String = when (audience) {
-        "human" -> if (serverMode) "[human - multi-file]" else "[human]"
-        "app" -> "[app]"
-        "llm" -> "[llm]"
-        else -> "[$audience]"
+    private companion object {
+        const val FORMAT_CSV = "csv"
+        const val FORMAT_EXCEL = "excel"
+        const val FORMAT_JSON = "json"
+        const val FORMAT_HTML = "html"
+        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON)
     }
 }

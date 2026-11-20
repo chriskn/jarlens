@@ -8,6 +8,7 @@ import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
+import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.testdata.metricsOfLevel
 import io.kotest.core.spec.style.FunSpec
@@ -36,7 +37,8 @@ class AnalysisResultTest : FunSpec({
             thresholds = ThresholdConfig(emptyMap()),
             violations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList()),
             summary = summary,
-            health = HealthScoreCalculator.pending(summary)
+            health = HealthScoreCalculator.pending(summary),
+            report = ReportSummary.PENDING
         ).warnings.shouldBeEmpty()
     }
 })

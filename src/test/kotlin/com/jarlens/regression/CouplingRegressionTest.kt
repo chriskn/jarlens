@@ -4,16 +4,12 @@ import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
 import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.classNamed
-import com.jarlens.export.toReportDto
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.DependencyType
 import com.jarlens.model.MetricMetadata
-import com.jarlens.testdata.afferentCoupling
-import com.jarlens.testdata.efferentCoupling
 import com.jarlens.testdata.fanOut
 import com.jarlens.testdata.incomingOf
-import com.jarlens.testdata.instability
 import com.jarlens.testdata.outgoingOf
 import com.jarlens.testdata.responseForClass
 import io.kotest.core.spec.style.FunSpec
@@ -21,6 +17,9 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Regression tests for coupling metrics, based on Java fixtures in src/test/java/fixtures.
@@ -41,11 +40,12 @@ class CouplingRegressionTest : FunSpec({
             result.valuesOf(pkgB)[MetricMetadata.INSTABILITY_PKG] shouldBe 0.0
         }
 
-        test("app-data.json package values match the package metrics") {
-            val dto = result.toReportDto().packages.single { it.name == "fixtures.coupling.pkga" }
-            dto.afferentCoupling shouldBe 0
-            dto.efferentCoupling shouldBe 1
-            dto.instability shouldBe 1.0
+        test("packages.json package values match the package metrics") {
+            val pkg = ReportJson.table(result, "packages")
+                .single { it.getValue("package").jsonPrimitive.content == "fixtures.coupling.pkga" }
+            pkg.getValue("ca").jsonPrimitive.int shouldBe 0
+            pkg.getValue("ce").jsonPrimitive.int shouldBe 1
+            pkg.getValue("instability").jsonPrimitive.double shouldBe 1.0
         }
     }
 

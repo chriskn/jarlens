@@ -44,9 +44,10 @@ class ConsoleProgressReporter : ProgressReporter {
     override fun reportExportStart(format: String) {
         println()
         val label = when (format.lowercase()) {
-            "human" -> "HTML + CSV reports (packages and classes)"
-            "app" -> "JSON export"
-            "llm" -> "LLM-optimized report"
+            "csv" -> "CSV reports"
+            "excel" -> "Excel workbook"
+            "json" -> "JSON reports"
+            "html" -> "HTML report"
             else -> "${format.uppercase()} report"
         }
         println("Generating $label...")

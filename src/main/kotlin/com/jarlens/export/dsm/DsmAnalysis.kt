@@ -1,7 +1,5 @@
 package com.jarlens.export.dsm
 
-import com.jarlens.export.dto.PackageDependencyDto
-import com.jarlens.export.toDto
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.PackageDependency
 import com.jarlens.model.dsm.DsmClusters
@@ -159,3 +157,13 @@ private fun DsmClusters.toReport() = ClusterResult(
     clusters = clusters.map { Cluster(it.name, it.packages) },
     modularity = modularity
 )
+
+/** A package-to-package dependency in the DSM report. */
+@Serializable
+data class PackageDependencyDto(
+    val from: String,
+    val to: String,
+    val classCount: Int
+)
+
+private fun PackageDependency.toDto() = PackageDependencyDto(from, to, classCount)

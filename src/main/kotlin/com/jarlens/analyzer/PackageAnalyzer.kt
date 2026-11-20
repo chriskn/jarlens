@@ -6,6 +6,8 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.JarSummary
 import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationSummary
+import com.jarlens.model.summary.ReportSummary
+import com.jarlens.model.summary.RunOptions
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.parser.FrameworkAnnotations
 import com.jarlens.parser.ParseClasses
@@ -29,14 +31,20 @@ class PackageAnalyzer(
     private val exclusionFilter: ExclusionFilter = ExclusionFilter.NONE,
     private val frameworkAnnotations: FrameworkAnnotations = FrameworkAnnotations.DEFAULT,
     private val thresholds: ThresholdConfig = ThresholdLoader.defaults(),
-    private val listener: StepListener = StepListener.NONE
+    private val listener: StepListener = StepListener.NONE,
+    private val info: RunInfo = RunInfo()
 ) {
+    private val parseOptions = ParseOptions(mergeNested, exclusionFilter, frameworkAnnotations)
+
     /**
      * Analyze a JAR file for package-level metrics and circular dependencies.
      */
     fun analyze(jarPath: String): AnalysisResult = when (val run = PipelineRunner(listener).run(pipeline(jarPath))) {
         is PipelineRun.Failed -> AnalysisResult.Failure(run.message)
-        is PipelineRun.Completed -> withJudgment(result(run.results))
+        is PipelineRun.Completed -> withJudgment(
+            result(run.results),
+            excludedClasses = run.results[ParseClasses.PARSED_JAR].classes.count { parseOptions.isExcluded(it.name) }
+        )
     }
 
     /** The pipeline of one analysis of the JAR at [jarPath]. */
@@ -65,11 +73,21 @@ class PackageAnalyzer(
      * The result with the judgments of its own values: the detector and the health calculator read the result, so
      * they are a second step.
      */
-    private fun withJudgment(result: AnalysisResult.Success): AnalysisResult.Success =
-        result.copy(
+    private fun withJudgment(result: AnalysisResult.Success, excludedClasses: Int): AnalysisResult.Success {
+        val judged = result.copy(
             violations = ViolationDetector(result.thresholds).detectAll(result),
             health = HealthScoreCalculator.calculate(result.summary, result)
         )
+        val options = RunOptions(
+            mergeNested = mergeNested,
+            excludePackages = exclusionFilter.packagePrefixes,
+            excludeClasses = exclusionFilter.classPatterns,
+            frameworkAnnotationsFile = info.frameworkAnnotationsFile,
+            thresholdsFile = info.thresholdsFile,
+            top = info.top
+        )
+        return judged.copy(report = ReportSummaryCalculator.calculate(judged, info, options, excludedClasses))
+    }
 
     private fun result(results: Results): AnalysisResult.Success {
         val jarName = results[ModelAndStructure.CODE_GRAPH].jar.name
@@ -94,6 +112,7 @@ class PackageAnalyzer(
         violations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList()),
         summary = summary,
         health = HealthScoreCalculator.pending(summary),
+        report = ReportSummary.PENDING,
         warnings = results[ParseClasses.PARSED_JAR].warnings
     )
 }

@@ -2,17 +2,12 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
-import com.jarlens.export.JsonExporter
-import com.jarlens.export.LlmJsonExporter
 import com.jarlens.model.Method
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
@@ -85,30 +80,20 @@ class MethodColumnsRegressionTest : FunSpec({
     }
 
     context("JSON") {
-        test("app-data.json has the new fields per method") {
-            val twice = Json.parseToJsonElement(JsonExporter().exportToString(result)).jsonObject
-                .getValue("packages").jsonArray
-                .flatMap { it.jsonObject.getValue("classes").jsonArray }
-                .flatMap { it.jsonObject.getValue("methods").jsonArray }
-                .map { it.jsonObject }
-                .single { it.getValue("name").jsonPrimitive.content == "twice" }
+        test("methods.json has the new fields per method") {
+            val twice = ReportJson.table(result, "methods")
+                .single { it.getValue("method").jsonPrimitive.content == "twice" }
 
             twice.getValue("isStatic").jsonPrimitive.boolean shouldBe true
             twice.getValue("hasBody").jsonPrimitive.boolean shouldBe true
             twice.getValue("isGenerated").jsonPrimitive.boolean shouldBe false
             twice.getValue("firstLine").jsonPrimitive.int shouldBe
                 lineOf("java/fixtures/methodcols/Lambdas.java", "return x * 2")
-            twice.getValue("enclosingMethod").jsonPrimitive.content shouldBe "null"
-        }
+            twice.getValue("enclosingMethod").jsonPrimitive.content shouldBe ""
 
-        test("analysis.json has the new fields per method") {
-            val llm = LlmJsonExporter().exportToString(result, "fixture.jar")
-
-            llm shouldContain "\"enclosingMethod\": \"lambda\$outer\$1()V\""
-            llm shouldContain "\"hasBody\": false"
-            llm shouldContain "\"firstLine\""
-            llm shouldContain "\"isStatic\": true"
-            llm shouldContain "\"isGenerated\": false"
+            val text = ReportJson.text(result, "methods")
+            text shouldContain "\"enclosingMethod\":\"lambda\$outer\$1()V\""
+            text shouldContain "\"hasBody\":false"
         }
     }
 })

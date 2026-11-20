@@ -1,0 +1,71 @@
+package com.jarlens.export.json
+
+import com.jarlens.export.ReportWriter
+import com.jarlens.export.table.ClassRows
+import com.jarlens.export.table.MethodRows
+import com.jarlens.export.table.PackageRows
+import com.jarlens.export.table.SummaryReport
+import com.jarlens.export.table.ViolationRows
+import com.jarlens.model.AnalysisResult
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
+import java.io.Writer
+
+/**
+ * The JSON reports: `summary.json`, `violations.json`, `packages.json`, `classes.json` and `methods.json`. Every file
+ * starts with its `schemaVersion`. The three entity files carry every column of their CSV, under the camel-case name
+ * of the column, with numbers as numbers and an undefined ratio as null.
+ */
+class JsonReportWriter : ReportWriter {
+    private val json = Json { prettyPrint = true }
+    private val compact = Json
+
+    override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
+        write(outputDir, "summary.json", SummaryReport.json(result))
+        write(outputDir, "violations.json", ViolationRows.json(result))
+        writeTable(outputDir, "packages", PackageRows.HEADERS, PackageRows.rows(result))
+        writeTable(outputDir, "classes", ClassRows.HEADERS, ClassRows.rows(result))
+        writeTable(outputDir, "methods", MethodRows.HEADERS, MethodRows.rows(result))
+        return FILES
+    }
+
+    private fun write(dir: File, name: String, content: JsonObject) {
+        File(dir, name).writeText(json.encodeToString(JsonObject.serializer(), content), Charsets.UTF_8)
+    }
+
+    /** `{ "schemaVersion": 1, "<name>": [` and one object per line, so a large JAR is not held in memory twice. */
+    private fun writeTable(dir: File, name: String, headers: List<String>, rows: List<List<Any>>) {
+        val keys = headers.map { SummaryReport.camel(it) }
+        check(keys.toSet().size == keys.size) { "Two columns of $name have the same JSON name: $keys" }
+        File(dir, "$name.json").bufferedWriter(Charsets.UTF_8).use { out ->
+            out.write("{\n  \"schemaVersion\": ${SummaryReport.SCHEMA_VERSION},\n  \"$name\": [")
+            rows.forEachIndexed { index, row ->
+                out.write(if (index == 0) "\n    " else ",\n    ")
+                writeRow(out, keys, row)
+            }
+            out.write(if (rows.isEmpty()) "]\n}\n" else "\n  ]\n}\n")
+        }
+    }
+
+    private fun writeRow(out: Writer, keys: List<String>, row: List<Any>) {
+        val entries = LinkedHashMap<String, JsonElement>(keys.size * 2)
+        keys.forEachIndexed { i, key -> entries[key] = value(row[i]) }
+        out.write(compact.encodeToString(JsonObject.serializer(), JsonObject(entries)))
+    }
+
+    private fun value(cell: Any): JsonElement = when {
+        cell is Double -> if (cell.isNaN()) JsonNull else JsonPrimitive(cell)
+        cell is Number -> JsonPrimitive(cell)
+        cell is Boolean -> JsonPrimitive(cell)
+        cell == MethodRows.NOT_AVAILABLE -> JsonNull
+        else -> JsonPrimitive(cell.toString())
+    }
+
+    private companion object {
+        val FILES = listOf("summary.json", "violations.json", "packages.json", "classes.json", "methods.json")
+    }
+}
