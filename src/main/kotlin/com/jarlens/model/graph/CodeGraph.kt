@@ -66,8 +66,6 @@ class CodeGraph private constructor(private val graph: Graph<CodeNode, CodeEdge>
 
     fun classNamed(name: String): ClassNode? = classesByName[name]
 
-    fun classesOf(pkg: PackageNode): List<ClassNode> = graph.targets<Contains>(pkg).filterIsInstance<ClassNode>()
-
     /** The classes [cls] depends on, with the strength of each dependency. */
     fun dependenciesOf(cls: ClassNode): Map<ClassNode, DependencyType> =
         graph.outgoingEdgesOf(cls).filterIsInstance<DependsOn>()
@@ -81,14 +79,6 @@ class CodeGraph private constructor(private val graph: Graph<CodeNode, CodeEdge>
     fun dependentsOf(cls: ClassNode): Map<ClassNode, DependencyType> =
         graph.incomingEdgesOf(cls).filterIsInstance<DependsOn>()
             .associate { graph.getEdgeSource(it) as ClassNode to it.strength }
-
-    /** The superclass and interfaces of [cls] that are inside the JAR. */
-    fun supertypesOf(cls: ClassNode): Map<ClassNode, InheritanceKind> =
-        graph.outgoingEdgesOf(cls).filterIsInstance<Inherits>()
-            .associate { graph.getEdgeTarget(it) as ClassNode to it.kind }
-
-    /** The nested classes of [cls] that are inside the JAR. */
-    fun nestedClassesOf(cls: ClassNode): List<ClassNode> = graph.targets<Nests>(cls).filterIsInstance<ClassNode>()
 
     /** The package dependencies, in the order they were added. */
     fun packageDependencies(): List<PackageDependency> =
@@ -138,7 +128,3 @@ class CodeGraph private constructor(private val graph: Graph<CodeNode, CodeEdge>
         fun build(jar: JarInfo): CodeGraph = CodeGraph(AsUnmodifiableGraph(graph), jar)
     }
 }
-
-/** The targets of the edges of kind [E] that leave [node]. */
-private inline fun <reified E : CodeEdge> Graph<CodeNode, CodeEdge>.targets(node: CodeNode): List<CodeNode> =
-    outgoingEdgesOf(node).filterIsInstance<E>().map { getEdgeTarget(it) }

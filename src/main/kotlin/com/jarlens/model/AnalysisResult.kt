@@ -2,8 +2,8 @@ package com.jarlens.model
 
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
+import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.graph.CodeGraph
-import com.jarlens.model.llm.ViolationCatalog
 import com.jarlens.model.thresholds.ThresholdConfig
 
 sealed class AnalysisResult {
@@ -23,6 +23,8 @@ sealed class AnalysisResult {
         val jarValues: MetricValues, // The values of the JAR metrics
         val thresholds: ThresholdConfig, // The thresholds the reports judge the values with
         val violations: ViolationCatalog, // What the thresholds find wrong: the findings of the Judgment
+        val summary: JarSummary, // The JAR values under the names of the summary columns
+        val health: HealthScores, // The health scores and violation counts the thresholds give
         val warnings: List<String> = emptyList()
     ) : AnalysisResult() {
         /** The class metrics of [cls], from the Metrics stage. */

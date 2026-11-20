@@ -3,8 +3,9 @@ package com.jarlens.analyzer
 import com.jarlens.analyzer.metrics.Metrics
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.llm.ViolationCatalog
-import com.jarlens.model.llm.ViolationSummary
+import com.jarlens.model.JarSummary
+import com.jarlens.model.findings.ViolationCatalog
+import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.parser.FrameworkAnnotations
 import com.jarlens.parser.ParseClasses
@@ -35,7 +36,7 @@ class PackageAnalyzer(
      */
     fun analyze(jarPath: String): AnalysisResult = when (val run = PipelineRunner(listener).run(pipeline(jarPath))) {
         is PipelineRun.Failed -> AnalysisResult.Failure(run.message)
-        is PipelineRun.Completed -> withViolations(result(run.results))
+        is PipelineRun.Completed -> withJudgment(result(run.results))
     }
 
     /** The pipeline of one analysis of the JAR at [jarPath]. */
@@ -60,11 +61,23 @@ class PackageAnalyzer(
         )
     }
 
-    /** The result with the violations of its own values: the detector reads the result, so it is a second step. */
-    private fun withViolations(result: AnalysisResult.Success): AnalysisResult.Success =
-        result.copy(violations = ViolationDetector(result.thresholds).detectAll(result))
+    /**
+     * The result with the judgments of its own values: the detector and the health calculator read the result, so
+     * they are a second step.
+     */
+    private fun withJudgment(result: AnalysisResult.Success): AnalysisResult.Success =
+        result.copy(
+            violations = ViolationDetector(result.thresholds).detectAll(result),
+            health = HealthScoreCalculator.calculate(result.summary, result)
+        )
 
-    private fun result(results: Results) = AnalysisResult.Success(
+    private fun result(results: Results): AnalysisResult.Success {
+        val jarName = results[ModelAndStructure.CODE_GRAPH].jar.name
+        val summary = JarSummaryCalculator.calculate(results[Metrics.JAR_VALUES], jarName)
+        return success(results, summary)
+    }
+
+    private fun success(results: Results, summary: JarSummary) = AnalysisResult.Success(
         packages = results[ModelAndStructure.PACKAGES],
         cycles = results[ModelAndStructure.PACKAGE_CYCLES],
         classCycles = results[ModelAndStructure.CLASS_CYCLES],
@@ -79,6 +92,8 @@ class PackageAnalyzer(
         jarValues = results[Metrics.JAR_VALUES],
         thresholds = results[Metrics.THRESHOLDS],
         violations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList()),
+        summary = summary,
+        health = HealthScoreCalculator.pending(summary),
         warnings = results[ParseClasses.PARSED_JAR].warnings
     )
 }

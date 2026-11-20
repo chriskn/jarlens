@@ -13,19 +13,5 @@ enum class Visibility {
     PUBLIC,
     PROTECTED,
     PACKAGE_PRIVATE,
-    PRIVATE;
-
-    /**
-     * Returns true if this visibility level allows access from outside the package.
-     * Only PUBLIC members are externally accessible.
-     */
-    val isExternallyAccessible: Boolean
-        get() = this == PUBLIC
-
-    /**
-     * Returns true if this visibility level allows inheritance access.
-     * PUBLIC and PROTECTED members can be accessed by subclasses.
-     */
-    val isInheritableAccess: Boolean
-        get() = this == PUBLIC || this == PROTECTED
+    PRIVATE
 }

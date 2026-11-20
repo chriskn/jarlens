@@ -84,7 +84,7 @@ class MethodExportTest : FunSpec({
         }
 
         test("methods.csv has one row per method with the documented header") {
-            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(methodResult(), File(tempDir, "out").absolutePath)
 
             File(exportResult.methodsPath).name shouldBe "methods.csv"
             val rows = csvReader().readAll(File(exportResult.methodsPath))
@@ -93,7 +93,7 @@ class MethodExportTest : FunSpec({
         }
 
         test("methods.csv writes metric values per method") {
-            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(methodResult(), File(tempDir, "out").absolutePath)
 
             val rows = csvReader().readAllWithHeader(File(exportResult.methodsPath))
             val run = rows.single { it["Method"] == "run" }
@@ -126,7 +126,7 @@ class MethodExportTest : FunSpec({
         }
 
         test("methods.csv marks lambda bodies and writes N/A for undefined coupling") {
-            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(methodResult(), File(tempDir, "out").absolutePath)
 
             val lambda = csvReader().readAllWithHeader(File(exportResult.methodsPath))
                 .single { it["Method"] == "lambda\$run\$0" }
@@ -141,7 +141,7 @@ class MethodExportTest : FunSpec({
 
         test("metrics-legend.csv describes every column of methods.csv") {
             val outputDir = File(tempDir, "out")
-            val exportResult = exporter.export(methodResult(), outputDir.absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(methodResult(), outputDir.absolutePath)
 
             val legend = csvReader().readAll(File(outputDir, "metrics-legend.csv"))
             val documented = legend.drop(1).filter { it[2].isNotBlank() }.map { it[0] to it[1] }.toSet()
@@ -151,7 +151,7 @@ class MethodExportTest : FunSpec({
         }
 
         test("Excel workbook has a Methods sheet with numeric metric cells") {
-            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(methodResult(), File(tempDir, "out").absolutePath)
 
             FileInputStream(exportResult.excelPath).use { fis ->
                 XSSFWorkbook(fis).use { workbook ->
@@ -177,7 +177,7 @@ class MethodExportTest : FunSpec({
         }
 
         test("the Methods sheet comes right after the Classes sheet") {
-            val exportResult = exporter.export(methodResult(), File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(methodResult(), File(tempDir, "out").absolutePath)
 
             FileInputStream(exportResult.excelPath).use { fis ->
                 XSSFWorkbook(fis).use { workbook ->
@@ -200,7 +200,7 @@ class MethodExportTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val exportResult = exporter.export(result, File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, File(tempDir, "out").absolutePath)
 
             FileInputStream(exportResult.excelPath).use { fis ->
                 XSSFWorkbook(fis).use { workbook ->

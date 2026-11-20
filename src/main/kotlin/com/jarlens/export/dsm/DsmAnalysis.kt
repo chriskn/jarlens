@@ -1,5 +1,7 @@
 package com.jarlens.export.dsm
 
+import com.jarlens.export.dto.PackageDependencyDto
+import com.jarlens.export.toDto
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.PackageDependency
 import com.jarlens.model.dsm.DsmClusters
@@ -103,7 +105,7 @@ data class PartitionResult(
     val ordering: List<String>, // Package names in layered order
     val layers: List<Layer>, // Packages grouped by layer
     val tangles: List<Tangle>, // Detected cycles (SCCs with >1 package)
-    val feedbackDependencies: List<PackageDependency>, // Below-diagonal dependencies
+    val feedbackDependencies: List<PackageDependencyDto>, // Below-diagonal dependencies
     val layerQuality: Double // 0-1, higher = better layering
 )
 
@@ -148,7 +150,7 @@ private fun DsmLayers.toReport() = PartitionResult(
     ordering = ordering,
     layers = layers.map { Layer(it.packages, it.level) },
     tangles = tangles.map { Tangle(it.packages, it.internalDependencies) },
-    feedbackDependencies = feedbackDependencies,
+    feedbackDependencies = feedbackDependencies.map { it.toDto() },
     layerQuality = layerQuality
 )
 

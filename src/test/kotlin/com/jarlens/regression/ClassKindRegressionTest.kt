@@ -7,6 +7,7 @@ import com.jarlens.export.HtmlReportGenerator
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
+import com.jarlens.export.exportWithExcel
 import com.jarlens.export.reportHtml
 import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.accessorRatio
@@ -105,7 +106,7 @@ class ClassKindRegressionTest : FunSpec({
 
         test("exported as Generated Methods after Kind, and as generatedMethodCount") {
             val dir = Files.createTempDirectory("generated").toFile().apply { deleteOnExit() }
-            CsvExporter().export(result, dir.path, "fixture.jar")
+            CsvExporter().exportWithExcel(result, dir.path)
             val lines = File(dir, "classes.csv").readLines()
             val header = lines.first().split(',')
             val column = header.indexOf("Generated Methods")
@@ -124,7 +125,7 @@ class ClassKindRegressionTest : FunSpec({
 
         test("classes.csv and the Classes sheet have Kind after Framework Instantiated") {
             val dir = Files.createTempDirectory("kinds").toFile().apply { deleteOnExit() }
-            CsvExporter().export(result, dir.path, "fixture.jar")
+            CsvExporter().exportWithExcel(result, dir.path)
             val lines = File(dir, "classes.csv").readLines()
             val header = lines.first().split(',')
             val column = header.indexOf("Kind")

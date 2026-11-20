@@ -2,9 +2,7 @@ package com.jarlens.export
 
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
-import com.jarlens.model.MetricValues
 import com.jarlens.model.Package
-import com.jarlens.model.graph.CodeGraph
 import kotlinx.serialization.Serializable
 import java.util.*
 
@@ -70,131 +68,6 @@ data class GraphMetadata(
     val originalNodeCount: Int? = null,
     val originalEdgeCount: Int? = null
 )
-
-/**
- * Build package-level dependency graph.
- *
- * - Nodes represent packages
- * - Top 5 most coupled packages are highlighted with distinct color and larger size
- * - Edges represent package dependencies
- * - Cycle edges are marked with red color and thicker width
- */
-fun buildPackageLevelGraph(result: AnalysisResult.Success): GraphData {
-    // Sort packages by total coupling (Ca + Ce) descending
-    val sortedByCoupling = result.packages.sortedByDescending { pkg ->
-        result.valuesOf(pkg).int(MetricMetadata.TOTAL_COUPLING_PKG)
-    }
-    val topCoupledIds = sortedByCoupling.take(TOP_COUPLED_COUNT).map { it.name }.toSet()
-
-    // Build cycle pairs set for O(1) lookup
-    val cyclePairs = result.cycles.flatMap { cycle ->
-        cycle.zipWithNext() + (cycle.last() to cycle.first())
-    }.toSet()
-
-    // Build nodes for all packages
-    val nodes = result.packages.map { pkg ->
-        val ca = result.valuesOf(pkg).int(MetricMetadata.AFFERENT_COUPLING_PKG)
-        val ce = result.valuesOf(pkg).int(MetricMetadata.EFFERENT_COUPLING_PKG)
-        val totalCoupling = ca + ce
-        val isTopCoupled = pkg.name in topCoupledIds
-
-        GraphNode(
-            id = pkg.name,
-            label = pkg.name,
-            coupling = totalCoupling,
-            color = if (isTopCoupled) "#ff6b6b" else null,
-            size = if (isTopCoupled) TOP_COUPLED_SIZE else DEFAULT_NODE_SIZE,
-            title = "Ca: $ca, Ce: $ce, I: ${formatInstability(result.valuesOf(pkg)[MetricMetadata.INSTABILITY_PKG])}"
-        )
-    }
-
-    // Build edges from the package edges of the code graph
-    val edges = result.graph.packageDependencies().map { dep ->
-        val isCycle = (dep.from to dep.to) in cyclePairs
-
-        GraphEdge(
-            from = dep.from,
-            to = dep.to,
-            label = dep.classCount.toString(),
-            color = if (isCycle) EdgeColor("#9b59b6") else null,
-            width = if (isCycle) CYCLE_EDGE_WIDTH else null
-        )
-    }
-
-    return GraphData(nodes, edges)
-}
-
-/**
- * Build class-level dependency graph for a single package.
- *
- * - Nodes represent classes within the package
- * - Edges show intra-package dependencies only
- */
-fun buildClassLevelGraph(pkg: Package, graph: CodeGraph, classValues: Map<String, MetricValues>): GraphData {
-    val classNamesInPackage = pkg.classes.map { it.name }.toSet()
-
-    // Build nodes for all classes
-    val nodes = pkg.classes.map { cls ->
-        val ca = classValues.getValue(cls.name).int(MetricMetadata.AFFERENT_COUPLING_CLASS)
-        val ce = classValues.getValue(cls.name).int(MetricMetadata.EFFERENT_COUPLING_CLASS)
-        val totalCoupling = ca + ce
-
-        GraphNode(
-            id = cls.name,
-            label = extractShortName(cls.name),
-            coupling = totalCoupling,
-            color = null,
-            size = 20,
-            title = "${cls.name}\nCa: $ca, Ce: $ce, I: ${formatInstability(
-                classValues.getValue(cls.name)[MetricMetadata.INSTABILITY_CLASS]
-            )}"
-        )
-    }
-
-    // Build edges - only intra-package dependencies
-    // Group by (from, to, type) to preserve dependency type with highest priority
-    val edgeGroups = pkg.classes.flatMap { cls ->
-        graph.dependenciesOf(cls.name)
-            .filterKeys { to -> to in classNamesInPackage }
-            .map { (to, type) -> Triple(cls.name, to, type.name) }
-    }.groupBy { (from, to, _) -> from to to }
-
-    val edges = edgeGroups.map { (fromTo, triples) ->
-        val (from, to) = fromTo
-        val count = triples.size
-        // Pick the dependency type with highest priority
-        val depType = triples.map { it.third }.minByOrNull { typeStr ->
-            when (typeStr) {
-                "INHERITANCE" -> INHERITANCE_PRIORITY
-                "COMPOSITION" -> COMPOSITION_PRIORITY
-                "ANNOTATION" -> ANNOTATION_PRIORITY
-                "DEPENDENCY" -> DEPENDENCY_PRIORITY
-                else -> UNKNOWN_PRIORITY
-            }
-        }
-
-        GraphEdge(
-            from = from,
-            to = to,
-            label = count.toString(),
-            color = null,
-            width = null,
-            dependencyType = depType
-        )
-    }
-
-    return GraphData(nodes, edges)
-}
-
-/**
- * Build class-level graphs for all packages.
- * Returns map of packageName to GraphData.
- */
-fun buildClassLevelGraphsMap(result: AnalysisResult.Success): Map<String, GraphData> {
-    return result.packages.associate { pkg ->
-        pkg.name to buildClassLevelGraph(pkg, result.graph, result.classValues)
-    }
-}
 
 /**
  * Build unified hierarchical graph with both packages and classes.

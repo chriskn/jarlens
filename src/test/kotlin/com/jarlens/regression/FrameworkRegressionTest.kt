@@ -7,6 +7,7 @@ import com.jarlens.export.HtmlReportGenerator
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
+import com.jarlens.export.exportWithExcel
 import com.jarlens.export.reportHtml
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
@@ -109,7 +110,7 @@ class FrameworkRegressionTest : FunSpec({
 
         test("classes.csv and the Classes sheet have the reasons right after Cycles, joined with ';'") {
             val dir = Files.createTempDirectory("framework").toFile().apply { deleteOnExit() }
-            CsvExporter().export(result, dir.path, "fixture.jar")
+            CsvExporter().exportWithExcel(result, dir.path)
             val lines = File(dir, "classes.csv").readLines()
             val header = lines.first().split(',')
             val column = header.indexOf("Framework Instantiated")

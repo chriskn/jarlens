@@ -14,34 +14,6 @@ class TypeConverterTest : StringSpec({
         TypeConverter.internalToClassName("SimpleClass") shouldBe "SimpleClass"
     }
 
-    "descriptorToClassName converts object descriptor to class name" {
-        TypeConverter.descriptorToClassName("Ljava/lang/String;") shouldBe "java.lang.String"
-        TypeConverter.descriptorToClassName("Lcom/example/MyClass;") shouldBe "com.example.MyClass"
-    }
-
-    "descriptorToClassName converts primitive array descriptor to readable name" {
-        TypeConverter.descriptorToClassName("[I") shouldBe "int[]"
-        TypeConverter.descriptorToClassName("[J") shouldBe "long[]"
-        TypeConverter.descriptorToClassName("[Z") shouldBe "boolean[]"
-    }
-
-    "descriptorToClassName converts multi-dimensional object array" {
-        TypeConverter.descriptorToClassName("[[Ljava/lang/Object;") shouldBe "java.lang.Object[][]"
-        TypeConverter.descriptorToClassName("[[[Ljava/lang/String;") shouldBe "java.lang.String[][][]"
-    }
-
-    "descriptorToClassName converts primitive descriptor to name" {
-        TypeConverter.descriptorToClassName("I") shouldBe "int"
-        TypeConverter.descriptorToClassName("J") shouldBe "long"
-        TypeConverter.descriptorToClassName("D") shouldBe "double"
-        TypeConverter.descriptorToClassName("F") shouldBe "float"
-        TypeConverter.descriptorToClassName("Z") shouldBe "boolean"
-        TypeConverter.descriptorToClassName("B") shouldBe "byte"
-        TypeConverter.descriptorToClassName("C") shouldBe "char"
-        TypeConverter.descriptorToClassName("S") shouldBe "short"
-        TypeConverter.descriptorToClassName("V") shouldBe "void"
-    }
-
     "extractInternalNames returns internal name for OBJECT type" {
         val type = Type.getType("Ljava/lang/String;")
         TypeConverter.extractInternalNames(type) shouldContainExactly listOf("java/lang/String")

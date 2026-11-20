@@ -2,6 +2,8 @@ package com.jarlens.testdata
 
 import com.jarlens.analyzer.DsmClusterer
 import com.jarlens.analyzer.DsmPartitioner
+import com.jarlens.analyzer.HealthScoreCalculator
+import com.jarlens.analyzer.JarSummaryCalculator
 import com.jarlens.analyzer.ThresholdLoader
 import com.jarlens.analyzer.ViolationDetector
 import com.jarlens.analyzer.cycleMembershipCounts
@@ -9,8 +11,6 @@ import com.jarlens.analyzer.metrics.ComplexityMetrics
 import com.jarlens.analyzer.metrics.CouplingMetrics
 import com.jarlens.analyzer.metrics.Metrics
 import com.jarlens.analyzer.metrics.SizeMetrics
-import com.jarlens.export.GraphData
-import com.jarlens.export.buildClassLevelGraph
 import com.jarlens.export.dto.ClassMetricsDto
 import com.jarlens.export.dto.MethodMetricsDto
 import com.jarlens.export.dto.PackageMetricsDto
@@ -35,12 +35,12 @@ import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
+import com.jarlens.model.findings.ViolationCatalog
+import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.graph.ClassNode
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.model.graph.PackageNode
-import com.jarlens.model.llm.ViolationCatalog
-import com.jarlens.model.llm.ViolationSummary
 import com.jarlens.model.thresholds.RuleSyntax
 import com.jarlens.model.thresholds.Threshold
 import com.jarlens.model.thresholds.ThresholdConfig
@@ -84,12 +84,16 @@ fun anAnalysisResult(
     violations: ViolationCatalog? = null
 ): AnalysisResult.Success {
     val noViolations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList())
+    val summary = JarSummaryCalculator.calculate(jarValues, graph.jar.name)
     val result = AnalysisResult.Success(
         packages, cycles, classCycles, graph, dsmLayers, dsmClusters,
         packageCycleCounts, classCycleCounts, methodValues, classValues, packageValues, jarValues, thresholds,
-        noViolations, warnings
+        noViolations, summary, HealthScoreCalculator.pending(summary), warnings
     )
-    return result.copy(violations = violations ?: ViolationDetector(thresholds).detectAll(result))
+    return result.copy(
+        violations = violations ?: ViolationDetector(thresholds).detectAll(result),
+        health = HealthScoreCalculator.calculate(summary, result)
+    )
 }
 
 /** The detector as tests called it before 18-06: the summary was never read. */
@@ -117,13 +121,6 @@ fun Package.toDto(
     val calculated = packageMetricsOf(this)
     val values = packageMetrics[name]?.let { calculated.overriddenBy(it) } ?: calculated
     return toDto(values, classCycleCounts, methodValues, classValues)
-}
-
-/** [buildClassLevelGraph] with the values the Metrics stage would attach. */
-fun buildClassLevelGraph(pkg: Package, graph: CodeGraph): GraphData {
-    val packages = listOf(pkg)
-    val classValues = Metrics.classValues(packages, graph, methodValuesOf(packages), emptyMap())
-    return buildClassLevelGraph(pkg, graph, classValues)
 }
 
 /**
@@ -191,7 +188,7 @@ fun MetricValues.overriddenByOrSelf(m: PackageLevelMetrics?): MetricValues = if 
 /** These package values with [m] stated by hand: Ca, Ce, instability, internal dependencies, cohesion, A, D, share. */
 fun MetricValues.overriddenBy(m: PackageLevelMetrics): MetricValues {
     val builder = MetricValues.Builder(MetricLevel.PACKAGE)
-    MetricMetadata.forLevel(MetricLevel.PACKAGE).forEach { builder[it] = this[it] }
+    metricsOfLevel(MetricLevel.PACKAGE).forEach { builder[it] = this[it] }
     builder[MetricMetadata.AFFERENT_COUPLING_PKG] = m.afferentCoupling
     builder[MetricMetadata.EFFERENT_COUPLING_PKG] = m.efferentCoupling
     builder[MetricMetadata.TOTAL_COUPLING_PKG] = m.afferentCoupling + m.efferentCoupling
@@ -613,3 +610,6 @@ fun ViolationThresholds(
         )
     )
 }
+
+/** The registry entries of one level (the production code never selects by level). */
+fun metricsOfLevel(level: MetricLevel): List<MetricMetadata> = MetricMetadata.entries.filter { it.level == level }

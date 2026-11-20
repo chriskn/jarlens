@@ -30,7 +30,6 @@ class CodeGraphTest : FunSpec({
     test("packages and classes in the order they were added") {
         graph.packages() shouldBe listOf(app, lib)
         graph.classes().map { it.name } shouldBe listOf("app.Service", "app.Service\$Inner", "lib.Base", "lib.Api")
-        graph.classesOf(lib).map { it.name } shouldBe listOf("lib.Base", "lib.Api")
         graph.classNamed("lib.Api") shouldBe api
         graph.classNamed("lib.Missing") shouldBe null
     }
@@ -42,9 +41,7 @@ class CodeGraphTest : FunSpec({
         graph.dependenciesOf(base) shouldBe emptyMap()
     }
 
-    test("nesting, inheritance and package dependencies") {
-        graph.nestedClassesOf(service) shouldBe listOf(inner)
-        graph.supertypesOf(service) shouldBe mapOf(base to InheritanceKind.EXTENDS, api to InheritanceKind.IMPLEMENTS)
+    test("package dependencies and the JAR") {
         graph.packageDependencies() shouldBe listOf(PackageDependency("app", "lib", 3))
         graph.jar shouldBe JarInfo("app.jar", setOf("app/Service"))
     }

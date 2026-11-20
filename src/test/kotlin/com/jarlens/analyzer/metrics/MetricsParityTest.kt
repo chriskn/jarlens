@@ -16,6 +16,7 @@ import com.jarlens.model.Visibility
 import com.jarlens.pipeline.PipelineRun
 import com.jarlens.pipeline.PipelineRunner
 import com.jarlens.pipeline.Results
+import com.jarlens.testdata.metricsOfLevel
 import com.jarlens.tools.FRAMEWORK_SERVICES
 import com.jarlens.tools.JAVA_FIXTURE_PACKAGES
 import io.kotest.core.spec.style.FunSpec
@@ -152,7 +153,7 @@ class MetricsParityTest : FunSpec({
 
             test("every metric of every level has a value") {
                 MetricLevel.entries.forEach { level ->
-                    MetricMetadata.forLevel(level).size shouldBe MetricMetadata.entries.count { it.level == level }
+                    metricsOfLevel(level).size shouldBe MetricMetadata.entries.count { it.level == level }
                 }
                 results[Metrics.JAR_VALUES].level shouldBe MetricLevel.JAR
             }

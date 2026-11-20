@@ -7,6 +7,7 @@ import com.jarlens.export.HtmlReportGenerator
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
+import com.jarlens.export.exportWithExcel
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -63,7 +64,7 @@ class CrossFormatConsistencyTest : FunSpec({
 
     val dir = Files.createTempDirectory("cross-format").toFile().apply { deleteOnExit() }
     HtmlReportGenerator().generate(result, dir.path)
-    CsvExporter().export(result, dir.path, jarName)
+    CsvExporter().exportWithExcel(result, dir.path)
     JsonExporter().export(result, dir.path)
     LlmJsonExporter().export(result, dir.path, jarName)
     val serverDir = File(dir, "server").apply { mkdirs() }

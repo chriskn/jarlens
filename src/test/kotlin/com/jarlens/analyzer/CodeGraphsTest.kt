@@ -2,7 +2,6 @@ package com.jarlens.analyzer
 
 import com.jarlens.FixtureJar
 import com.jarlens.model.DependencyType
-import com.jarlens.model.graph.InheritanceKind
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ResolveAndShape
@@ -29,8 +28,6 @@ class CodeGraphsTest : FunSpec({
 
     test("packages and classes are the nodes, in the order of the domain model") {
         graph.packages().map { it.name } shouldBe packages.map { it.name }
-        graph.packages().map { pkg -> graph.classesOf(pkg).map { it.name } } shouldBe
-            packages.map { pkg -> pkg.classes.map { it.name } }
         graph.classes().map { it.element } shouldBe packages.flatMap { it.classes }
     }
 
@@ -62,19 +59,6 @@ class CodeGraphsTest : FunSpec({
         }
         graph.packageDependencies().map { Triple(it.from, it.to, it.classCount) } shouldBe
             expected.map { (key, count) -> Triple(key.first, key.second, count) }
-    }
-
-    test("nested classes hang off their outer class, supertypes inside the JAR are linked") {
-        fun node(name: String) = checkNotNull(graph.classNamed(name))
-
-        graph.nestedClassesOf(node("fixtures.framework.Outer")).map { it.name } shouldBe
-            listOf("fixtures.framework.Outer\$Registered")
-        graph.supertypesOf(node("fixtures.inherit.Sub")).mapKeys { it.key.name } shouldBe
-            mapOf("fixtures.inherit.Base" to InheritanceKind.EXTENDS)
-        graph.supertypesOf(node("fixtures.inherit.Polite")).mapKeys { it.key.name } shouldBe
-            mapOf("fixtures.inherit.Greeting" to InheritanceKind.IMPLEMENTS)
-        graph.supertypesOf(node("fixtures.framework.Outer\$Registered")).mapKeys { it.key.name } shouldBe
-            mapOf("fixtures.framework.Plugin" to InheritanceKind.IMPLEMENTS)
     }
 
     test("the JAR is the graph: its file name and service entries") {

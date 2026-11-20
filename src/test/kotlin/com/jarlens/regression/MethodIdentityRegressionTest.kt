@@ -7,6 +7,7 @@ import com.jarlens.export.CsvExporter
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
+import com.jarlens.export.exportWithExcel
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
@@ -35,7 +36,7 @@ class MethodIdentityRegressionTest : FunSpec({
 
     val result = FixtureJar.analyze("fixtures/overload")
     val dir = Files.createTempDirectory("method-identity").toFile().apply { deleteOnExit() }
-    CsvExporter().export(result, dir.path, "overload.jar")
+    CsvExporter().exportWithExcel(result, dir.path)
     JsonExporter().export(result, dir.path)
     LlmJsonExporter().export(result, dir.path, "overload.jar")
     val serverDir = File(dir, "server").apply { mkdirs() }

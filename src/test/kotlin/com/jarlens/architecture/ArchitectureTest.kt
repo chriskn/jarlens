@@ -13,10 +13,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
 import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
-import com.tngtech.archunit.library.freeze.FreezingArchRule
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.shouldBe
-import java.util.Properties
 
 private const val MAIN = "Main"
 private const val CLI = "Cli"
@@ -62,9 +59,7 @@ private fun compiled(vararg qualifiedNames: String): String =
     qualifiedNames.joinToString("|", "(", ")(Kt)?(\\$.*)?") { Regex.escape(it) }
 
 /**
- * The target rules of `18-ARCHITECTURE.md` diagram 1 (18-02 step 1b, `18-02-PLAN.md`). Today's violations are frozen
- * in `src/test/resources/archunit_store/`: a new violation fails, a fixed one leaves the store, and the store only
- * shrinks. Rule 5 (judgment in one place) follows in 18-05, when the threshold classes exist.
+ * The target rules of `18-ARCHITECTURE.md` diagram 1. None has a violation left, so every one is checked plainly.
  */
 private val RULES: Map<String, ArchRule> = mapOf(
     "rule 1: layers cli, export/analyzer, parser/reader, filter, pipeline, model; each used only from above" to layers,
@@ -80,7 +75,6 @@ private val RULES: Map<String, ArchRule> = mapOf(
                 "org.jgrapht..",
                 "kotlinx.serialization.."
             ),
-    // Due at the end of phase 19, when the LLM report DTOs of model.llm move to their writer (PO, 2026-11-15)
     "rule 3b: the model does not use kotlinx.serialization" to
         noClasses().that().resideInAPackage("com.jarlens.model..")
             .should().dependOnClassesThat().resideInAPackage("kotlinx.serialization.."),
@@ -123,8 +117,6 @@ private val RULES: Map<String, ArchRule> = mapOf(
             .should().dependOnClassesThat(otherJarLensPackagesThanExportAndModel)
 )
 
-private val FROZEN = setOf("rule 3b: the model does not use kotlinx.serialization")
-
 class ArchitectureTest : FunSpec({
 
     val classes: JavaClasses = ClassFileImporter()
@@ -133,34 +125,7 @@ class ArchitectureTest : FunSpec({
 
     RULES.forEach { (description, rule) ->
         test(description) {
-            // Only rule 3b is still frozen (due at the end of phase 19); the others have no violation left
-            if (description in FROZEN) {
-                FreezingArchRule.freeze(rule.`as`(description)).check(classes)
-            } else {
-                rule.`as`(description).check(classes)
-            }
+            rule.`as`(description).check(classes)
         }
-    }
-
-    test("a frozen violation stays known when only a signature changes, not when the dependency changes") {
-        val matcher = SignatureIgnoringLineMatcher()
-        val frozen = "Constructor <a.B.<init>(x.C, boolean)> calls constructor <r.R.<init>()> in (B.kt:23)"
-        val otherParameters = "Constructor <a.B.<init>(boolean)> calls constructor <r.R.<init>()> in (B.kt:19)"
-        val otherTarget = "Constructor <a.B.<init>(boolean)> calls constructor <r.S.<init>()> in (B.kt:23)"
-        val lambda = "Method <a.B.run\$lambda\$0()> calls <r.R.go()>"
-        val otherLambdaNumber = "Method <a.B.run\$lambda\$3()> calls <r.R.go()>"
-        val otherMethod = "Method <a.B.parse()> calls <r.R.go()>"
-
-        matcher.matches(frozen, otherParameters) shouldBe true
-        matcher.matches(lambda, otherLambdaNumber) shouldBe true
-        matcher.matches(frozen, otherTarget) shouldBe false
-        matcher.matches(lambda, otherMethod) shouldBe false
-    }
-
-    test("the frozen violations are never refrozen") {
-        val properties = Properties()
-        checkNotNull(ArchitectureTest::class.java.classLoader.getResourceAsStream("archunit.properties"))
-            .use { properties.load(it) }
-        properties.getProperty("freeze.refreeze", "false").trim().toBoolean() shouldBe false
     }
 })

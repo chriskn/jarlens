@@ -39,7 +39,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.7.1-all.jar
+# JAR will be at: build/libs/jarlens-0.8.1-all.jar
 ```
 
 ### Basic Usage
@@ -649,6 +649,10 @@ Notes:
 | `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |
 
 ---
+
+## 🆕 Changes in 0.8.1
+
+0.8.1 reorganizes the report writers internally. No output changes (checked byte by byte against 0.8.0). See the [CHANGELOG](CHANGELOG.md).
 
 ## 🆕 Changes in 0.8.0
 

@@ -5,6 +5,7 @@ import com.jarlens.classNamed
 import com.jarlens.export.CsvExporter
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
+import com.jarlens.export.exportWithExcel
 import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.atfd
 import com.jarlens.testdata.atfdClassesResolved
@@ -93,7 +94,7 @@ class AtfdResolvedRegressionTest : FunSpec({
 
         test("classes.csv appends ATFD Resolved and ATFD Classes Resolved; methods.csv has ATFD Resolved after ATFD") {
             val dir = Files.createTempDirectory("atfd-resolved").toFile().apply { deleteOnExit() }
-            CsvExporter().export(result, dir.path, "fixture.jar")
+            CsvExporter().exportWithExcel(result, dir.path)
 
             val classes = File(dir, "classes.csv").readLines()
             classes.first().split(',').takeLast(2) shouldBe listOf("ATFD Resolved", "ATFD Classes Resolved")

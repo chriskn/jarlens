@@ -7,8 +7,8 @@ import com.jarlens.model.JarSummary
 import com.jarlens.model.Package
 import com.jarlens.model.PackageLevelMetrics
 import com.jarlens.model.Visibility
-import com.jarlens.model.llm.Severity
-import com.jarlens.model.llm.ViolationType
+import com.jarlens.model.findings.Severity
+import com.jarlens.model.findings.ViolationType
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aDependency
 import com.jarlens.testdata.aField

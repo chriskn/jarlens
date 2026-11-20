@@ -68,16 +68,4 @@ data class Method(
     /** Signature combining name and descriptor for unique identification */
     val signature: String
         get() = "$name$descriptor"
-
-    /**
-     * Returns true if this method is public (externally accessible).
-     */
-    val isPublic: Boolean
-        get() = visibility == Visibility.PUBLIC
-
-    /**
-     * Returns true if this method is private (only accessible within declaring class).
-     */
-    val isPrivate: Boolean
-        get() = visibility == Visibility.PRIVATE
 }

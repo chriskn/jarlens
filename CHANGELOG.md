@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.1 – Report writers
+
+An internal clean-up of the reports. **No output changes:** every file, stdout, stderr and exit code is byte-identical to 0.8.0 apart from timestamps and the output path, checked on ckjm_ext and the JarLens test JAR with `--for-all`, `--server --merge-nested`, `-f app`, `-f llm` with an exclusion, an unreadable input and `--help`.
+
+### Internal
+- Every report format is a `ReportWriter`; Excel is written by its own writer and no longer by the CSV exporter.
+- `packages.csv`, `classes.csv` and the Excel sheets read their columns and values from one definition, like `methods.csv` already did.
+- The JAR summary and the health scores are calculated in the analysis pipeline and attached to the result; the writers only read them.
+- The model no longer uses kotlinx.serialization: violations are plain model types, the LLM report DTOs live in `export`.
+- Removed code that only tests used (the in-memory `generateHtml`, the package-level and class-level graph builders, `descriptorToClassName` and a few lookups) and the phase 18 comparison tooling.
+
 ## 0.8.0 – Thresholds and the new analysis architecture
 
 A new option, aligned default colors and a rebuilt analysis. Apart from the colors below, every output is the same as in 0.7.1, checked with `tools/compare_reports.py` on the 44 runs of the regression matrix (all files, stdout, stderr and exit codes). Every difference is explained by a rule in `tools/expected_diffs.py`.

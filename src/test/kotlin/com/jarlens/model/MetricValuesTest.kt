@@ -1,5 +1,6 @@
 package com.jarlens.model
 
+import com.jarlens.testdata.metricsOfLevel
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -9,7 +10,7 @@ class MetricValuesTest : FunSpec({
 
     fun methodValues(): MetricValues {
         val builder = MetricValues.Builder(MetricLevel.METHOD)
-        MetricMetadata.forLevel(MetricLevel.METHOD).forEach { builder[it] = 1 }
+        metricsOfLevel(MetricLevel.METHOD).forEach { builder[it] = 1 }
         return builder
             .also { it[MetricMetadata.COUPLING_FACTOR] = Double.NaN }
             .also { it[MetricMetadata.INSTRUCTION_COUNT] = 42 }

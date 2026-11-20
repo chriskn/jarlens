@@ -1,6 +1,5 @@
 package com.jarlens.analyzer
 
-import com.jarlens.export.HealthScoreCalculator
 import com.jarlens.model.JarSummary
 import com.jarlens.model.thresholds.ThresholdColor
 import com.jarlens.model.thresholds.ThresholdSeverity

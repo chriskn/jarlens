@@ -19,6 +19,8 @@ import com.jarlens.export.HtmlReportGenerator
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
 import com.jarlens.export.MultiFileReportGenerator
+import com.jarlens.export.ReportWriter
+import com.jarlens.export.XlsxReportWriter
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.thresholds.ThresholdConfig
@@ -254,41 +256,20 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         audiences.forEach { audience ->
             progress.reportExportStart(audience)
 
-            val files = when (audience) {
-                "human" -> {
-                    if (isMultiFile && audience == "human") {
-                        // Server-optimized report for human audience
-                        output.mkdirs()
-                        MultiFileReportGenerator().generate(result, output.path)
-                        listOf("index.html", "data/*.json")
+            // Server-optimized report for the human audience; the standard human report is HTML, Excel and CSV
+            val writers: List<ReportWriter> = when (audience) {
+                "human" ->
+                    if (isMultiFile) {
+                        listOf(MultiFileReportGenerator())
                     } else {
-                        // Generate both HTML and data files (CSV + TXT + Excel)
-                        HtmlReportGenerator().generate(result, output.path)
-                        CsvExporter().export(result, output.path, inputJar.name)
-                        listOf(
-                            "report.html",
-                            "metrics.xlsx",
-                            "packages.csv",
-                            "classes.csv",
-                            "methods.csv",
-                            "metrics-legend.csv",
-                            "package-cycles.txt",
-                            "class-cycles.txt"
-                        )
+                        listOf(HtmlReportGenerator(), XlsxReportWriter(), CsvExporter())
                     }
-                }
-                "app" -> {
-                    JsonExporter().export(result, output.path)
-                    listOf("app-data.json")
-                }
-                "llm" -> {
-                    LlmJsonExporter().export(result, output.path, inputJar.name)
-                    listOf("analysis.json")
-                }
+                "app" -> listOf(JsonExporter())
+                "llm" -> listOf(LlmJsonExporter())
                 else -> emptyList()
             }
-
-            exportedFiles[audience] = files
+            output.mkdirs()
+            exportedFiles[audience] = writers.flatMap { it.write(result, output) }
         }
 
         return exportedFiles

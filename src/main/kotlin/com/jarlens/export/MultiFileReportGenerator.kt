@@ -25,7 +25,7 @@ import java.util.zip.GZIPOutputStream
  * - {outputPath}/data/classes.json (Class metrics)
  */
 @Suppress("LargeClass", "TooManyFunctions") // Contains complete HTML template with embedded JavaScript
-class MultiFileReportGenerator {
+class MultiFileReportGenerator : ReportWriter {
     // The thresholds of the result being reported; set at the start of each report
     private var thresholds = ThresholdConfig(emptyMap())
 
@@ -52,6 +52,11 @@ class MultiFileReportGenerator {
             .replace(">", "&gt;")
         return """<th data-sort="$sortType" title="$escapedDesc">${metric.displayName}""" +
             """<span class="sort-indicator" aria-hidden="true"></span></th>"""
+    }
+
+    override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
+        generate(result, outputDir.path)
+        return listOf("index.html", "data/*.json")
     }
 
     /**

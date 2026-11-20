@@ -1,8 +1,0 @@
-Package-Level Circular Dependencies
-============================================================
-
-Total package cycles detected: 3
-
-fixtures.cycles.alpha -> fixtures.cycles.zeta -> fixtures.cycles.alpha
-fixtures.cycles.p1 -> fixtures.cycles.p3 -> fixtures.cycles.p1
-fixtures.cycles.p1 -> fixtures.cycles.p2 -> fixtures.cycles.p3 -> fixtures.cycles.p1

@@ -73,7 +73,7 @@ class MetricInventoryTest : FunSpec({
             packages = listOf(aPackage("com.a", listOf(aClass("com.a.A", listOf(aMethod("m")))))),
             cycles = listOf(listOf("com.a", "com.b", "com.a"))
         )
-        export = CsvExporter().export(result, dir.path, "inventory.jar")
+        export = CsvExporter().exportWithExcel(result, dir.path)
     }
 
     afterSpec { dir.toPath().deleteRecursively() }

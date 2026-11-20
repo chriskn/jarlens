@@ -42,7 +42,7 @@ class CsvExporterTest : FunSpec({
         test("has package metrics header") {
             val result = createSampleAnalysisResult()
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             content shouldContain "Package,Classes,Public Classes,Protected Classes," +
@@ -54,7 +54,7 @@ class CsvExporterTest : FunSpec({
         test("has class metrics header") {
             val result = createSampleAnalysisResult()
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.classesPath).readText(Charsets.UTF_8)
             content shouldContain "Class,Package,Instability,Afferent Coupling,Efferent Coupling," +
@@ -69,7 +69,7 @@ class CsvExporterTest : FunSpec({
         test("has cycles file") {
             val result = createSampleAnalysisResult()
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packageCyclesPath).readText(Charsets.UTF_8)
             content shouldContain "Circular Dependencies"
@@ -79,7 +79,7 @@ class CsvExporterTest : FunSpec({
         test("packages file does not contain cycles") {
             val result = createSampleAnalysisResult()
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             content shouldNotContain "# Cycles"
@@ -98,7 +98,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             content shouldContain "com.example.test"
@@ -120,7 +120,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             // Should show class count of 2
@@ -139,7 +139,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             content shouldContain "N/A"
@@ -160,7 +160,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             // Instability should be 1.000 (efferent=2, afferent=0)
@@ -180,7 +180,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.classesPath).readText(Charsets.UTF_8)
             content shouldContain "TestClass"
@@ -200,7 +200,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.classesPath).readText(Charsets.UTF_8)
             // Should show method count of 2
@@ -221,7 +221,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.classesPath).readText(Charsets.UTF_8)
             content shouldContain "Class1"
@@ -242,7 +242,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val lines = File(exportResult.classesPath).readLines()
             val dataLine = lines.find { it.startsWith("com.example.Service,") }
@@ -271,7 +271,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val lines = File(exportResult.classesPath).readLines()
             val dataLine = lines.find { it.startsWith("com.example.Child,") }
@@ -298,7 +298,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val lines = File(exportResult.classesPath).readLines()
             val dataLine = lines.find { it.startsWith("com.example.IFoo,") }
@@ -320,7 +320,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packageCyclesPath).readText(Charsets.UTF_8)
             content shouldContain "Package-Level Circular Dependencies"
@@ -340,7 +340,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packageCyclesPath).readText(Charsets.UTF_8)
             content shouldContain "Package-Level Circular Dependencies"
@@ -358,10 +358,42 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packageCyclesPath).readText(Charsets.UTF_8)
             content shouldContain "No package-level circular dependencies detected"
+        }
+    }
+
+    context("class cycles file") {
+        test("lists every class cycle with the total") {
+            val result = anAnalysisResult(
+                packages = emptyList(),
+                packageDependencies = emptyList(),
+                cycles = emptyList(),
+                classCycles = listOf(listOf("a.A", "a.B", "a.A")),
+                packageMetrics = emptyMap()
+            )
+            val exportResult = exporter.exportWithExcel(result, File(tempDir, "class-cycles").absolutePath)
+
+            val content = File(exportResult.classCyclesPath).readText(Charsets.UTF_8)
+            content shouldContain "Class-Level Circular Dependencies"
+            content shouldContain "Total class cycles detected: 1"
+            content shouldContain "a.A -> a.B -> a.A"
+        }
+
+        test("says so when there is none") {
+            val result = anAnalysisResult(
+                packages = emptyList(),
+                packageDependencies = emptyList(),
+                cycles = emptyList(),
+                classCycles = emptyList(),
+                packageMetrics = emptyMap()
+            )
+            val exportResult = exporter.exportWithExcel(result, File(tempDir, "no-class-cycles").absolutePath)
+
+            File(exportResult.classCyclesPath).readText(Charsets.UTF_8) shouldContain
+                "No class-level circular dependencies detected"
         }
     }
 
@@ -369,7 +401,7 @@ class CsvExporterTest : FunSpec({
         test("package metrics header includes visibility columns") {
             val result = createSampleAnalysisResult()
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             content shouldContain "Public Classes"
@@ -381,7 +413,7 @@ class CsvExporterTest : FunSpec({
         test("class metrics header includes visibility columns") {
             val result = createSampleAnalysisResult()
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.classesPath).readText(Charsets.UTF_8)
             content shouldContain "Public Methods"
@@ -414,7 +446,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val lines = File(exportResult.packagesPath).readLines()
             // Find the data line for com.example package
@@ -441,7 +473,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val lines = File(exportResult.classesPath).readLines()
             // Find the data line for TestClass
@@ -465,7 +497,10 @@ class CsvExporterTest : FunSpec({
         )
 
         test("classes.csv has a header row followed directly by data rows") {
-            val exportResult = exporter.export(singleClassResult, File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(
+                singleClassResult,
+                File(tempDir, "out").absolutePath
+            )
             val rows = csvReader().readAll(File(exportResult.classesPath))
 
             rows.size shouldBe 2
@@ -475,7 +510,10 @@ class CsvExporterTest : FunSpec({
         }
 
         test("packages.csv has a header row followed directly by data rows") {
-            val exportResult = exporter.export(singleClassResult, File(tempDir, "out").absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(
+                singleClassResult,
+                File(tempDir, "out").absolutePath
+            )
             val rows = csvReader().readAll(File(exportResult.packagesPath))
 
             rows.size shouldBe 2
@@ -485,7 +523,7 @@ class CsvExporterTest : FunSpec({
 
         test("metrics-legend.csv describes every column of packages.csv and classes.csv") {
             val outputDir = File(tempDir, "out")
-            val exportResult = exporter.export(singleClassResult, outputDir.absolutePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(singleClassResult, outputDir.absolutePath)
             val legend = csvReader().readAll(File(outputDir, "metrics-legend.csv"))
 
             legend[0] shouldBe listOf("File", "Column", "Description")
@@ -500,7 +538,7 @@ class CsvExporterTest : FunSpec({
 
         test("metrics-legend.csv points the Cycles columns to the cycle files") {
             val outputDir = File(tempDir, "out")
-            exporter.export(singleClassResult, outputDir.absolutePath, "test.jar")
+            exporter.exportWithExcel(singleClassResult, outputDir.absolutePath)
             val cycles = csvReader().readAll(File(outputDir, "metrics-legend.csv"))
                 .filter { it[1] == "Cycles" }
                 .associate { it[0] to it[2] }
@@ -516,7 +554,10 @@ class CsvExporterTest : FunSpec({
     // does not exist, abstractness instead of tangle, and violation parts the sums do not add.
     context("Excel Health sheet comments") {
         fun healthComments(): Map<String, String> {
-            val exportResult = exporter.export(createSampleAnalysisResult(), File(tempDir, "health").path, "test.jar")
+            val exportResult = exporter.exportWithExcel(
+                createSampleAnalysisResult(),
+                File(tempDir, "health").path
+            )
             return XSSFWorkbook(FileInputStream(exportResult.excelPath)).use { workbook ->
                 workbook.getSheet("Health").getRow(0)
                     .filter { it.cellComment != null }
@@ -557,7 +598,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             val packagesContent = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             packagesContent shouldContain "Package,Classes"
@@ -575,7 +616,7 @@ class CsvExporterTest : FunSpec({
             val basePath = File(tempDir, "new-file").absolutePath
             val result = createSampleAnalysisResult()
 
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
             File(exportResult.packagesPath).exists() shouldBe true
             File(exportResult.classesPath).exists() shouldBe true
             File(exportResult.packageCyclesPath).exists() shouldBe true
@@ -586,7 +627,7 @@ class CsvExporterTest : FunSpec({
             val basePath = File(tempDir, "excel-test").absolutePath
             val result = createSampleAnalysisResult()
 
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
             exportResult.excelPath shouldContain ".xlsx"
             File(exportResult.excelPath).exists() shouldBe true
             File(exportResult.excelPath).length() shouldNotBe 0
@@ -603,7 +644,7 @@ class CsvExporterTest : FunSpec({
             packageCyclesFile.writeText("old content")
 
             val result = createSampleAnalysisResult()
-            exporter.export(result, outputDir.absolutePath, "test.jar")
+            exporter.exportWithExcel(result, outputDir.absolutePath)
 
             val packagesContent = packagesFile.readText(Charsets.UTF_8)
             packagesContent shouldNotContain "old content"
@@ -621,7 +662,7 @@ class CsvExporterTest : FunSpec({
         test("files can be parsed as CSV and TXT") {
             val result = createSampleAnalysisResult()
             val basePath = File(tempDir, "output").absolutePath
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             // Should be able to read lines without errors
             val packagesLines = File(exportResult.packagesPath).readLines()
@@ -649,7 +690,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val exportResult = exporter.export(result, basePath, "test.jar")
+            val exportResult = exporter.exportWithExcel(result, basePath)
 
             // Read with explicit UTF-8 encoding
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
@@ -658,30 +699,30 @@ class CsvExporterTest : FunSpec({
     }
 
     context("jarName in Excel report") {
-        test("summary sheet JAR column uses passed jarName not output directory name") {
+        test("summary sheet JAR column is the analyzed JAR, not the output directory name") {
             val outputDir = File(tempDir, "some-unrelated-dir-name")
             val result = createSampleAnalysisResult()
 
-            exporter.export(result, outputDir.absolutePath, "myapp-1.2.3.jar")
+            exporter.exportWithExcel(result, outputDir.absolutePath)
 
             FileInputStream(File(outputDir, "metrics.xlsx")).use { fis ->
                 val workbook = XSSFWorkbook(fis)
                 val dataRow = workbook.getSheet("Summary").getRow(1)
-                dataRow.getCell(0).stringCellValue shouldBe "myapp-1.2.3.jar"
+                dataRow.getCell(0).stringCellValue shouldBe result.summary.jarName
                 workbook.close()
             }
         }
 
-        test("health sheet JAR column uses passed jarName not output directory name") {
+        test("health sheet JAR column is the analyzed JAR, not the output directory name") {
             val outputDir = File(tempDir, "some-unrelated-dir-name")
             val result = createSampleAnalysisResult()
 
-            exporter.export(result, outputDir.absolutePath, "myapp-1.2.3.jar")
+            exporter.exportWithExcel(result, outputDir.absolutePath)
 
             FileInputStream(File(outputDir, "metrics.xlsx")).use { fis ->
                 val workbook = XSSFWorkbook(fis)
                 val dataRow = workbook.getSheet("Health").getRow(1)
-                dataRow.getCell(0).stringCellValue shouldBe "myapp-1.2.3.jar"
+                dataRow.getCell(0).stringCellValue shouldBe result.summary.jarName
                 workbook.close()
             }
         }
@@ -702,7 +743,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            exporter.export(result, outputDir.absolutePath, "app.jar")
+            exporter.exportWithExcel(result, outputDir.absolutePath)
 
             FileInputStream(File(outputDir, "metrics.xlsx")).use { fis ->
                 val workbook = XSSFWorkbook(fis)
@@ -728,7 +769,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            exporter.export(result, outputDir.absolutePath, "app.jar")
+            exporter.exportWithExcel(result, outputDir.absolutePath)
 
             FileInputStream(File(outputDir, "metrics.xlsx")).use { fis ->
                 val workbook = XSSFWorkbook(fis)
@@ -759,7 +800,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+            val exportResult = exporter.exportWithExcel(result, outputDir.absolutePath)
 
             val rows = csvReader().readAllWithHeader(File(exportResult.classesPath))
             val fooRow = rows.single { it["Class"] == "com.example.Foo" }
@@ -811,7 +852,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+            val exportResult = exporter.exportWithExcel(result, outputDir.absolutePath)
 
             val row = csvReader().readAllWithHeader(File(exportResult.classesPath)).single()
             row["ATFD"] shouldBe "3"
@@ -846,7 +887,7 @@ class CsvExporterTest : FunSpec({
                 )
             )
 
-            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+            val exportResult = exporter.exportWithExcel(result, outputDir.absolutePath)
 
             val rows = csvReader().readAllWithHeader(File(exportResult.packagesPath)).associateBy { it["Package"] }
             rows.mapValues { (_, row) -> listOf(row["Abstractness"], row["Distance"], row["Cycles"]) } shouldBe mapOf(
@@ -895,7 +936,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            val exportResult = exporter.export(result, outputDir.absolutePath, "app.jar")
+            val exportResult = exporter.exportWithExcel(result, outputDir.absolutePath)
 
             val rows = csvReader().readAllWithHeader(File(exportResult.classesPath))
             rows.associate { it["Class"] to it["Cycles"] } shouldBe mapOf(
@@ -935,7 +976,7 @@ class CsvExporterTest : FunSpec({
                 packageMetrics = emptyMap()
             )
 
-            exporter.export(result, outputDir.absolutePath, "app.jar")
+            exporter.exportWithExcel(result, outputDir.absolutePath)
 
             FileInputStream(File(outputDir, "metrics.xlsx")).use { fis ->
                 val workbook = XSSFWorkbook(fis)

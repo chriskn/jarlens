@@ -35,17 +35,6 @@ class MetricMetadataTest : FunSpec({
             MetricCategory.entries.toSet() - MetricCategory.HEALTH
     }
 
-    test("forLevel and forCategory select by the one level and the one category") {
-        MetricMetadata.forLevel(MetricLevel.JAR).all { it.level == MetricLevel.JAR } shouldBe true
-        MetricMetadata.forLevel(MetricLevel.JAR).size shouldBe 36
-        MetricMetadata.forCategory(MetricCategory.ROLE).map { it.csvHeader } shouldBe
-            listOf(
-                "Constructors", "Getters", "Setters", "Factories", "Delegates", "Accessor Ratio", "Delegation Ratio",
-                "Data Class Share"
-            )
-        MetricMetadata.findById("lcom4") shouldBe MetricMetadata.LCOM4
-    }
-
     test("the split of the visibility metrics: the counts by visibility are VISIBILITY, the other counts SIZE") {
         MetricMetadata.PUBLIC_METHOD_COUNT.category shouldBe MetricCategory.VISIBILITY
         MetricMetadata.NON_PRIVATE_CLASS_COUNT.category shouldBe MetricCategory.VISIBILITY

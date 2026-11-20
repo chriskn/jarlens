@@ -21,7 +21,7 @@ class LlmReportBuilderTest : FunSpec({
     fun methodCall(fromClass: String, fromMethod: String, toClass: String, toMethod: String) =
         aMethodCall(fromClass, fromMethod, toClass, toMethod, DependencyType.DEPENDENCY)
 
-    fun buildReport(vararg packages: Package): com.jarlens.model.llm.LlmAnalysisReport {
+    fun buildReport(vararg packages: Package): com.jarlens.export.llm.LlmAnalysisReport {
         val result = anAnalysisResult(
             packages = packages.toList(),
             packageDependencies = emptyList(),
@@ -48,8 +48,8 @@ class LlmReportBuilderTest : FunSpec({
             val cycles = LlmReportBuilder().build(result, "test.jar").cycles.classCycles
 
             cycles.map { it.severity } shouldBe listOf(
-                com.jarlens.model.llm.Severity.LOW,
-                com.jarlens.model.llm.Severity.MEDIUM
+                com.jarlens.model.findings.Severity.LOW,
+                com.jarlens.model.findings.Severity.MEDIUM
             )
         }
     }

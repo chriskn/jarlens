@@ -5,7 +5,6 @@ import com.jarlens.model.HealthScores
 import com.jarlens.model.JarSummary
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.ValueDescriptor
-import com.jarlens.model.Visibility
 import org.apache.poi.ss.usermodel.BorderStyle
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellStyle
@@ -115,15 +114,30 @@ class ExcelExporter {
         cell.cellComment = comment
     }
 
+    /** The comment of a Summary sheet column: the JAR-level metrics say "in the JAR", not "in package". */
+    private fun summaryDescription(header: String): String? = when (header) {
+        "Classes" -> MetricMetadata.JAR_CLASSES.description
+        "Total Instructions" -> MetricMetadata.JAR_TOTAL_INSTRUCTIONS.description
+        "Avg WMC" -> MetricMetadata.JAR_AVG_WMC.description
+        "Max WMC" -> MetricMetadata.JAR_MAX_WMC.description
+        "Max Method CC" -> MetricMetadata.JAR_MAX_METHOD_CC.description
+        "Avg LCOM4" -> MetricMetadata.JAR_AVG_LCOM4.description
+        "Max LCOM4" -> MetricMetadata.JAR_MAX_LCOM4.description
+        "Avg CBO" -> MetricMetadata.JAR_AVG_CBO.description
+        "Max CBO" -> MetricMetadata.JAR_MAX_CBO.description
+        else -> null
+    }
+
     /** The comment of a threshold column of the Health sheet: the threshold the violations were counted with. */
     private fun healthThresholdDescription(header: String, health: HealthScores): String? = when (header) {
-        "Threshold WMC" -> "WMC threshold used for violations (default: ${health.thresholdWMC})"
-        "Threshold CC" -> "Cyclomatic Complexity threshold used for violations (default: ${health.thresholdCC})"
-        "Threshold I" -> "Instability threshold used for violations (default: ${health.thresholdI})"
-        "Threshold CBO" -> "CBO threshold used for violations (default: ${health.thresholdCBO})"
-        "Threshold LCOM4" -> "LCOM4 threshold used for violations (default: ${health.thresholdLCOM4})"
-        "Threshold H Min" -> "Minimum package cohesion H threshold (default: ${health.thresholdHMin})"
-        "Threshold H Max" -> "Maximum package cohesion H threshold (default: ${health.thresholdHMax})"
+        "Threshold WMC" -> "WMC threshold used for violations (used in this analysis: ${health.thresholdWMC})"
+        "Threshold CC" ->
+            "Cyclomatic Complexity threshold used for violations (used in this analysis: ${health.thresholdCC})"
+        "Threshold I" -> "Instability threshold used for violations (used in this analysis: ${health.thresholdI})"
+        "Threshold CBO" -> "CBO threshold used for violations (used in this analysis: ${health.thresholdCBO})"
+        "Threshold LCOM4" -> "LCOM4 threshold used for violations (used in this analysis: ${health.thresholdLCOM4})"
+        "Threshold H Min" -> "Minimum package cohesion H threshold (used in this analysis: ${health.thresholdHMin})"
+        "Threshold H Max" -> "Maximum package cohesion H threshold (used in this analysis: ${health.thresholdHMax})"
         else -> null
     }
 
@@ -272,7 +286,7 @@ class ExcelExporter {
                 setCellValue(header)
                 cellStyle = xssfHeaderStyle
                 // Add description as cell comment
-                getMetricDescription(header)?.let { desc ->
+                (summaryDescription(header) ?: getMetricDescription(header))?.let { desc ->
                     addCellComment(this, desc)
                 }
             }
@@ -411,13 +425,7 @@ class ExcelExporter {
         val sheet = workbook.createSheet("Packages")
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
 
-        val headers = listOf(
-            "Package", "Classes", "Public Classes", "Protected Classes",
-            "Package-Private Classes", "Private Classes", "Internal", "Cohesion",
-            "Avg WMC", "Max WMC", "Avg LCOM4", "Max Method CC",
-            "Total Instructions", "Avg Instructions", "Max Instructions",
-            "Ca", "Ce", "Coupling", "Instability", "Abstractness", "Distance", "Cycles", "Data Class Share"
-        )
+        val headers = PackageRows.HEADERS
 
         val headerRow = sheet.createRow(0)
         headers.forEachIndexed { i, header ->
@@ -432,39 +440,9 @@ class ExcelExporter {
             }
         }
 
-        var rowNum = 1
-        result.packages.forEach { pkg ->
-            val values = result.valuesOf(pkg)
-            val row = sheet.createRow(rowNum++)
-            val cells = listOf(
-                pkg.name,
-                values.int(MetricMetadata.CLASS_COUNT).toString(),
-                values.int(MetricMetadata.PUBLIC_CLASS_COUNT).toString(),
-                values.int(MetricMetadata.PROTECTED_CLASS_COUNT).toString(),
-                values.int(MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT).toString(),
-                values.int(MetricMetadata.PRIVATE_CLASS_COUNT).toString(),
-                values.int(MetricMetadata.INTERNAL_DEPENDENCIES).toString(),
-                formatMetric(values[MetricMetadata.RELATIONAL_COHESION]),
-                formatMetric(values[MetricMetadata.AVG_CLASS_WMC]),
-                values.int(MetricMetadata.MAX_CLASS_WMC).toString(),
-                formatMetric(values[MetricMetadata.AVG_LCOM4]),
-                values.int(MetricMetadata.MAX_METHOD_CC_PKG).toString(),
-                values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG).toString(),
-                formatMetric(values[MetricMetadata.AVG_INSTRUCTION_COUNT_PKG]),
-                values.int(MetricMetadata.MAX_INSTRUCTION_COUNT_PKG).toString(),
-                values.int(MetricMetadata.AFFERENT_COUPLING_PKG).toString(),
-                values.int(MetricMetadata.EFFERENT_COUPLING_PKG).toString(),
-                values.int(MetricMetadata.TOTAL_COUPLING_PKG).toString(),
-                formatMetric(values[MetricMetadata.INSTABILITY_PKG]),
-                formatMetric(values[MetricMetadata.ABSTRACTNESS]),
-                formatMetric(values[MetricMetadata.DISTANCE]),
-                values.int(MetricMetadata.PKG_CYCLE_COUNT).toString(),
-                formatMetric(values[MetricMetadata.DATA_CLASS_SHARE])
-            )
-
-            cells.forEachIndexed { i, value ->
-                row.createCell(i).setCellValue(value)
-            }
+        PackageRows.rows(result).forEachIndexed { rowIndex, cells ->
+            val row = sheet.createRow(rowIndex + 1)
+            cells.forEachIndexed { i, value -> row.createCell(i).setCellValue(value.toString()) }
         }
 
         headers.indices.forEach { sheet.autoSizeColumn(it) }
@@ -472,7 +450,6 @@ class ExcelExporter {
         addAutoFilter(sheet, 0, headers.size)
     }
 
-    @Suppress("LongMethod")
     private fun createClassesSheet(
         workbook: XSSFWorkbook,
         result: AnalysisResult.Success,
@@ -481,17 +458,7 @@ class ExcelExporter {
         val sheet = workbook.createSheet("Classes")
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
 
-        val headers = listOf(
-            "Class", "Package", "Instability", "Afferent Coupling", "Efferent Coupling",
-            "Method Count", "Public Methods", "Protected Methods", "Package-Private Methods",
-            "Private Methods", "WMC", "Avg Method CC", "Max Method CC",
-            "LCOM4", "Avg Params", "Max Params",
-            "Instructions", "Max Stack", "Max Locals", "RFC", "CBO", "TCC",
-            "Internal Coupling", "Visibility", "Type", "DIT", "NOC",
-            "Constructors", "Getters", "Setters", "Factories", "Delegates", "Accessor Ratio", "Delegation Ratio",
-            "ATFD", "ATFD Classes", "Cycles", "Framework Instantiated", "Kind", "Generated Methods",
-            "ATFD Resolved", "ATFD Classes Resolved"
-        )
+        val headers = ClassRows.HEADERS
 
         val headerRow = sheet.createRow(0)
         headers.forEachIndexed { i, header ->
@@ -506,60 +473,9 @@ class ExcelExporter {
             }
         }
 
-        val cycleCounts = result.classCycleCounts
-        var rowNum = 1
-        result.packages.forEach { pkg ->
-            pkg.classes.forEach { cls ->
-                val row = sheet.createRow(rowNum++)
-                val values = listOf(
-                    cls.name,
-                    pkg.name,
-                    formatMetric(result.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS]),
-                    result.valuesOf(cls).int(MetricMetadata.AFFERENT_COUPLING_CLASS).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.EFFERENT_COUPLING_CLASS).toString(),
-                    cls.methods.size.toString(),
-                    result.valuesOf(cls).int(MetricMetadata.PUBLIC_METHOD_COUNT).toString(),
-                    cls.methods.count { it.visibility == Visibility.PROTECTED }.toString(),
-                    cls.methods.count { it.visibility == Visibility.PACKAGE_PRIVATE }.toString(),
-                    cls.methods.count { it.visibility == Visibility.PRIVATE }.toString(),
-                    result.valuesOf(cls).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toString(),
-                    formatMetric(result.valuesOf(cls)[MetricMetadata.AVG_METHOD_COMPLEXITY]),
-                    result.valuesOf(cls).int(MetricMetadata.MAX_METHOD_COMPLEXITY).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.LCOM4).toString(),
-                    formatMetric(result.valuesOf(cls)[MetricMetadata.AVG_METHOD_PARAMETER_COUNT]),
-                    result.valuesOf(cls).int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.MAX_STACK_CLASS).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.MAX_LOCALS_CLASS).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.RESPONSE_FOR_CLASS).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS).toString(),
-                    formatMetric(result.valuesOf(cls)[MetricMetadata.TIGHT_CLASS_COHESION]),
-                    result.valuesOf(cls).int(MetricMetadata.INTERNAL_COUPLING).toString(),
-                    cls.visibility.name,
-                    cls.coarseType.label,
-                    cls.depthOfInheritance.toString(),
-                    cls.numberOfChildren.toString(),
-                    result.valuesOf(cls).int(MetricMetadata.CONSTRUCTOR_COUNT).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.GETTER_COUNT).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.SETTER_COUNT).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.FACTORY_COUNT).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.DELEGATE_COUNT).toString(),
-                    formatMetric(result.valuesOf(cls)[MetricMetadata.ACCESSOR_RATIO]),
-                    formatMetric(result.valuesOf(cls)[MetricMetadata.DELEGATION_RATIO]),
-                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASS).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES).toString(),
-                    cycleCounts.getOrDefault(cls.name, 0).toString(),
-                    cls.frameworkInstantiated.joinToString(";"),
-                    cls.kind.label,
-                    cls.generatedMethodCount.toString(),
-                    result.valuesOf(cls).int(MetricMetadata.ATFD_RESOLVED_CLASS).toString(),
-                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES_RESOLVED).toString()
-                )
-
-                values.forEachIndexed { i, value ->
-                    row.createCell(i).setCellValue(value)
-                }
-            }
+        ClassRows.rows(result).forEachIndexed { rowIndex, cells ->
+            val row = sheet.createRow(rowIndex + 1)
+            cells.forEachIndexed { i, value -> row.createCell(i).setCellValue(value.toString()) }
         }
 
         headers.indices.forEach { sheet.autoSizeColumn(it) }

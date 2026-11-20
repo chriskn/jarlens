@@ -744,7 +744,7 @@ enum class MetricMetadata(
     JAR_CLASSES(
         id = "jarClasses",
         displayName = "Classes",
-        description = "Total number of classes in package",
+        description = "Total number of classes in the JAR",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
         csvHeader = "Classes"
@@ -825,7 +825,7 @@ enum class MetricMetadata(
     JAR_TOTAL_INSTRUCTIONS(
         id = "jarTotalInstructions",
         displayName = "Total Instructions",
-        description = "Total Instructions: Sum of bytecode instructions across all classes in package",
+        description = "Total Instructions: Sum of bytecode instructions across all classes in the JAR",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
         csvHeader = "Total Instructions"
@@ -942,7 +942,7 @@ enum class MetricMetadata(
     JAR_AVG_WMC(
         id = "jarAvgWmc",
         displayName = "Avg WMC",
-        description = "Avg WMC: Average Weighted Methods per Class (sum of cyclomatic complexity) across package. " +
+        description = "Avg WMC: Average Weighted Methods per Class (sum of cyclomatic complexity) across the JAR. " +
             ">50 indicates high complexity",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.JAR,
@@ -952,7 +952,7 @@ enum class MetricMetadata(
     JAR_MAX_WMC(
         id = "jarMaxWmc",
         displayName = "Max WMC",
-        description = "Max WMC: Maximum Weighted Methods per Class in package. >50 indicates high complexity",
+        description = "Max WMC: Maximum Weighted Methods per Class in the JAR. >50 indicates high complexity",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.JAR,
         csvHeader = "Max WMC"
@@ -970,7 +970,7 @@ enum class MetricMetadata(
     JAR_MAX_METHOD_CC(
         id = "jarMaxMethodCc",
         displayName = "Max Method CC",
-        description = "Max Method CC: Highest cyclomatic complexity of any method in package. " +
+        description = "Max Method CC: Highest cyclomatic complexity of any method in the JAR. " +
             ">10 indicates high complexity",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.JAR,
@@ -1056,24 +1056,5 @@ enum class MetricMetadata(
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
         csvHeader = "Modularity"
-    );
-
-    companion object {
-        /**
-         * Find metric by ID.
-         */
-        fun findById(id: String): MetricMetadata? = values().find { it.id == id }
-
-        /**
-         * Get all metrics for a specific level.
-         */
-        fun forLevel(level: MetricLevel): List<MetricMetadata> =
-            values().filter { it.level == level }
-
-        /**
-         * Get all metrics in a category.
-         */
-        fun forCategory(category: MetricCategory): List<MetricMetadata> =
-            values().filter { it.category == category }
-    }
+    )
 }

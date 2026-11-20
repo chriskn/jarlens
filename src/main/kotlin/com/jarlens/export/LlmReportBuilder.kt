@@ -1,5 +1,21 @@
 package com.jarlens.export
 
+import com.jarlens.export.llm.ClassMetrics
+import com.jarlens.export.llm.ClassReport
+import com.jarlens.export.llm.ClassType
+import com.jarlens.export.llm.Cycle
+import com.jarlens.export.llm.CycleReport
+import com.jarlens.export.llm.DependencyEdge
+import com.jarlens.export.llm.DependencyGraph
+import com.jarlens.export.llm.HealthAssessment
+import com.jarlens.export.llm.HealthScore
+import com.jarlens.export.llm.LlmAnalysisReport
+import com.jarlens.export.llm.MethodMetrics
+import com.jarlens.export.llm.MethodReport
+import com.jarlens.export.llm.PackageMetrics
+import com.jarlens.export.llm.PackageReport
+import com.jarlens.export.llm.ReportMetadata
+import com.jarlens.export.llm.toDto
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.CoarseType
@@ -7,24 +23,8 @@ import com.jarlens.model.Method
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.MetricValues
 import com.jarlens.model.cycleLength
-import com.jarlens.model.llm.ClassMetrics
-import com.jarlens.model.llm.ClassReport
-import com.jarlens.model.llm.ClassType
-import com.jarlens.model.llm.Cycle
-import com.jarlens.model.llm.CycleReport
-import com.jarlens.model.llm.DependencyEdge
-import com.jarlens.model.llm.DependencyGraph
-import com.jarlens.model.llm.HealthAssessment
-import com.jarlens.model.llm.HealthScore
-import com.jarlens.model.llm.LlmAnalysisReport
-import com.jarlens.model.llm.MethodMetrics
-import com.jarlens.model.llm.MethodReport
-import com.jarlens.model.llm.PackageMetrics
-import com.jarlens.model.llm.PackageReport
-import com.jarlens.model.llm.ReportMetadata
-import com.jarlens.model.llm.Severity
-import com.jarlens.model.llm.Violation
-import com.jarlens.model.llm.toDto
+import com.jarlens.model.findings.Severity
+import com.jarlens.model.findings.Violation
 import com.jarlens.model.thresholds.ThresholdConfig
 import java.time.LocalDateTime
 
@@ -39,15 +39,11 @@ class LlmReportBuilder {
     /**
      * Build complete LLM analysis report from analysis result.
      */
-    fun build(
-        result: AnalysisResult.Success,
-        jarName: String
-    ): LlmAnalysisReport {
+    fun build(result: AnalysisResult.Success, jarName: String = result.summary.jarName): LlmAnalysisReport {
         thresholds = result.thresholds
 
-        // Calculate derived metrics
-        val summary = JarSummaryCalculator.calculate(result, jarName)
-        val health = HealthScoreCalculator.calculate(summary, result)
+        val summary = result.summary
+        val health = result.health
 
         // The violations of the analysis
         val violations = result.violations
@@ -72,7 +68,7 @@ class LlmReportBuilder {
             ),
             summary = summary.toDto(),
             health = healthAssessment,
-            violations = violations,
+            violations = violations.toDto(),
             packages = packageReports,
             dependencies = dependencyGraph,
             cycles = cycleReport
@@ -169,7 +165,7 @@ class LlmReportBuilder {
             PackageReport(
                 name = pkg.name,
                 metrics = buildPackageMetrics(result.valuesOf(pkg)),
-                violations = packageViolations,
+                violations = packageViolations.map { it.toDto() },
                 classes = pkg.classes.map { clazz ->
                     buildClassReport(
                         pkg.name,
@@ -255,7 +251,7 @@ class LlmReportBuilder {
                 atfdResolved = values.int(MetricMetadata.ATFD_RESOLVED_CLASS),
                 atfdClassesResolved = values.int(MetricMetadata.ATFD_CLASSES_RESOLVED)
             ),
-            violations = classViolations,
+            violations = classViolations.map { it.toDto() },
             methods = clazz.methods.zip(methodValues) { method, values ->
                 buildMethodReport(packageName, clazz, method, values, classViolations)
             }
@@ -310,7 +306,7 @@ class LlmReportBuilder {
                 atfdResolved = values.int(MetricMetadata.ATFD_RESOLVED_METHOD),
                 couplingFactor = values[MetricMetadata.COUPLING_FACTOR].takeUnless { it.isNaN() }
             ),
-            violations = methodViolations
+            violations = methodViolations.map { it.toDto() }
         )
     }
 

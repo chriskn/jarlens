@@ -15,26 +15,6 @@ object TypeConverter {
     }
 
     /**
-     * Converts type descriptor to readable class name.
-     * Examples:
-     * - "Ljava/lang/String;" -> "java.lang.String"
-     * - "[I" -> "int[]"
-     * - "[[Ljava/lang/Object;" -> "java.lang.Object[][]"
-     * - "I" -> "int"
-     */
-    fun descriptorToClassName(descriptor: String): String {
-        val type = Type.getType(descriptor)
-        return when (type.sort) {
-            Type.ARRAY -> {
-                val elementType = getArrayElementType(type)
-                "${elementType.className}${"[]".repeat(type.dimensions)}"
-            }
-            Type.OBJECT -> type.className
-            else -> type.className // Primitives: int, long, etc.
-        }
-    }
-
-    /**
      * Extracts internal names from a Type.
      * Returns:
      * - For OBJECT types: listOf(internalName)

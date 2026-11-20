@@ -1,12 +1,15 @@
 package com.jarlens.model
 
+import com.jarlens.analyzer.HealthScoreCalculator
+import com.jarlens.analyzer.JarSummaryCalculator
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
+import com.jarlens.model.findings.ViolationCatalog
+import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
-import com.jarlens.model.llm.ViolationCatalog
-import com.jarlens.model.llm.ViolationSummary
 import com.jarlens.model.thresholds.ThresholdConfig
+import com.jarlens.testdata.metricsOfLevel
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 
@@ -14,6 +17,9 @@ class AnalysisResultTest : FunSpec({
 
     // Tests build results through the test data builders, which pass every value; this pins the constructor default.
     test("a successful result has no warnings unless given") {
+        val jarValues = MetricValues.Builder(MetricLevel.JAR)
+            .apply { metricsOfLevel(MetricLevel.JAR).forEach { this[it] = 0 } }.build()
+        val summary = JarSummaryCalculator.calculate(jarValues, "a.jar")
         AnalysisResult.Success(
             packages = emptyList(),
             cycles = emptyList(),
@@ -26,10 +32,11 @@ class AnalysisResultTest : FunSpec({
             methodValues = emptyMap(),
             classValues = emptyMap(),
             packageValues = emptyMap(),
-            jarValues = MetricValues.Builder(MetricLevel.JAR)
-                .apply { MetricMetadata.forLevel(MetricLevel.JAR).forEach { this[it] = 0 } }.build(),
+            jarValues = jarValues,
             thresholds = ThresholdConfig(emptyMap()),
-            violations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList())
+            violations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList()),
+            summary = summary,
+            health = HealthScoreCalculator.pending(summary)
         ).warnings.shouldBeEmpty()
     }
 })

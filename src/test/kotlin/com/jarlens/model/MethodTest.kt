@@ -213,42 +213,6 @@ class MethodTest : FunSpec({
         }
     }
 
-    context("isPublic") {
-        test("returns true for PUBLIC visibility") {
-            val method = Method("publicMethod", "()V", visibility = Visibility.PUBLIC)
-            method.isPublic shouldBe true
-        }
-
-        test("returns false for non-PUBLIC visibility") {
-            val privateMethod = Method("privateMethod", "()V", visibility = Visibility.PRIVATE)
-            privateMethod.isPublic shouldBe false
-
-            val protectedMethod = Method("protectedMethod", "()V", visibility = Visibility.PROTECTED)
-            protectedMethod.isPublic shouldBe false
-
-            val packageMethod = Method("packageMethod", "()V", visibility = Visibility.PACKAGE_PRIVATE)
-            packageMethod.isPublic shouldBe false
-        }
-    }
-
-    context("isPrivate") {
-        test("returns true for PRIVATE visibility") {
-            val method = Method("privateMethod", "()V", visibility = Visibility.PRIVATE)
-            method.isPrivate shouldBe true
-        }
-
-        test("returns false for non-PRIVATE visibility") {
-            val publicMethod = Method("publicMethod", "()V", visibility = Visibility.PUBLIC)
-            publicMethod.isPrivate shouldBe false
-
-            val protectedMethod = Method("protectedMethod", "()V", visibility = Visibility.PROTECTED)
-            protectedMethod.isPrivate shouldBe false
-
-            val packageMethod = Method("packageMethod", "()V", visibility = Visibility.PACKAGE_PRIVATE)
-            packageMethod.isPrivate shouldBe false
-        }
-    }
-
     context("maxStack") {
         test("defaults to 0") {
             val method = Method("foo", "()V")

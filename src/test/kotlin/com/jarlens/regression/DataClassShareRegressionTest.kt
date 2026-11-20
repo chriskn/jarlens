@@ -5,6 +5,7 @@ import com.jarlens.classNamed
 import com.jarlens.export.CsvExporter
 import com.jarlens.export.JsonExporter
 import com.jarlens.export.LlmJsonExporter
+import com.jarlens.export.exportWithExcel
 import com.jarlens.testdata.accessorRatio
 import com.jarlens.testdata.packageMetrics
 import io.kotest.core.spec.style.FunSpec
@@ -39,7 +40,7 @@ class DataClassShareRegressionTest : FunSpec({
 
     test("packages.csv and the Packages sheet have Data Class Share after Cycles") {
         val dir = Files.createTempDirectory("datashare").toFile().apply { deleteOnExit() }
-        CsvExporter().export(result, dir.path, "fixture.jar")
+        CsvExporter().exportWithExcel(result, dir.path)
         val lines = File(dir, "packages.csv").readLines()
         val header = lines.first().split(',')
 

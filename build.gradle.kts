@@ -12,7 +12,7 @@ plugins {
     jacoco
 }
 
-version = "0.8.0"
+version = "0.8.1"
 
 repositories {
     mavenCentral()
@@ -58,9 +58,9 @@ dependencies {
 }
 
 /**
- * Mutation testing (PIT), a measurement and not a gate (18-REGRESSION.md section 5): `./gradlew pitest` writes
- * build/reports/pitest/. The normal build never runs it. GoldenOutputTest and ArchitectureTest are left out: they
- * read the unmutated class files (the CLI in its own JVM, ArchUnit from disk), so they cannot kill a mutant.
+ * Mutation testing (PIT), a measurement and not a gate: `./gradlew pitest` writes build/reports/pitest/. The normal
+ * build never runs it. ArchitectureTest is left out: it reads the unmutated class files (ArchUnit from disk), so it
+ * cannot kill a mutant.
  */
 pitest {
     targetClasses.set(listOf("com.jarlens.model.*", "com.jarlens.analyzer.*", "com.jarlens.parser.*"))
@@ -69,7 +69,7 @@ pitest {
     targetTests.set(listOf("com.jarlens.*"))
     // Kotest runs a whole spec, with its setup, for each mutant; the default 4 s would count slow specs as kills
     timeoutConstInMillis.set(20_000)
-    excludedTestClasses.set(listOf("com.jarlens.regression.GoldenOutputTest", "com.jarlens.architecture.ArchitectureTest"))
+    excludedTestClasses.set(listOf("com.jarlens.architecture.ArchitectureTest"))
     avoidCallsTo.set(listOf("kotlin.jvm.internal"))
     threads.set(Runtime.getRuntime().availableProcessors())
     outputFormats.set(listOf("XML", "HTML"))
@@ -93,12 +93,6 @@ application {
 tasks.test {
     useJUnitPlatform()
     finalizedBy(tasks.jacocoTestReport)
-    // regression/GoldenOutputTest runs the CLI in its own JVM on the main runtime classpath and compares every
-    // output with src/test/resources/golden. `-PupdateGolden` writes the golden files that differ.
-    systemProperty("jarlens.golden.dir", layout.projectDirectory.dir("src/test/resources/golden").asFile.path)
-    systemProperty("jarlens.golden.workDir", layout.buildDirectory.dir("golden").get().asFile.path)
-    systemProperty("jarlens.golden.classpath", sourceSets.main.get().runtimeClasspath.asPath)
-    systemProperty("jarlens.golden.update", project.hasProperty("updateGolden"))
 }
 
 tasks.jacocoTestReport {
@@ -241,38 +235,6 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
         xml.required.set(true)
         txt.required.set(true)
     }
-}
-
-/**
- * Builds the frozen fixture JARs used by the phase 18 regression comparison matrix
- * (`tools/compare_reports.py`, `18-REGRESSION.md` section 2). Output defaults to `build/fixtures/`;
- * pass `-PfixtureJarsOut=<dir>` to write elsewhere.
- */
-tasks.register<JavaExec>("fixtureJars") {
-    group = "verification"
-    description = "Builds the frozen fixture JARs for the phase 18 regression matrix."
-    dependsOn(tasks.named("testClasses"))
-    classpath = sourceSets.test.get().runtimeClasspath
-    mainClass.set("com.jarlens.tools.FixtureJarExporterKt")
-    val out = (project.findProperty("fixtureJarsOut") as String?) ?: "build/fixtures"
-    args(out)
-}
-
-/**
- * Prints the duration of every step of the analysis pipeline (18-02 step 6, 18-06): `-PstepTimingsJar=<jar>` (default
- * hibernate-core in the project directory) and `-PstepTimingsRuns=<n>` (default 3), with the heap of the matrix.
- */
-tasks.register<JavaExec>("stepTimings") {
-    group = "verification"
-    description = "Prints the duration of every step of the analysis pipeline."
-    dependsOn(tasks.named("testClasses"))
-    classpath = sourceSets.test.get().runtimeClasspath
-    mainClass.set("com.jarlens.tools.StepTimingsKt")
-    maxHeapSize = "1200m"
-    args(
-        (project.findProperty("stepTimingsJar") as String?) ?: "hibernate-core-7.3.0.CR2.jar",
-        (project.findProperty("stepTimingsRuns") as String?) ?: "3"
-    )
 }
 
 tasks.shadowJar {

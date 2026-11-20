@@ -4,14 +4,14 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.cycleLength
-import com.jarlens.model.llm.Location
-import com.jarlens.model.llm.MetricViolation
-import com.jarlens.model.llm.Severity
-import com.jarlens.model.llm.Violation
-import com.jarlens.model.llm.ViolationCatalog
-import com.jarlens.model.llm.ViolationCategory
-import com.jarlens.model.llm.ViolationSummary
-import com.jarlens.model.llm.ViolationType
+import com.jarlens.model.findings.Location
+import com.jarlens.model.findings.MetricViolation
+import com.jarlens.model.findings.Severity
+import com.jarlens.model.findings.Violation
+import com.jarlens.model.findings.ViolationCatalog
+import com.jarlens.model.findings.ViolationCategory
+import com.jarlens.model.findings.ViolationSummary
+import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.thresholds.Condition
 import com.jarlens.model.thresholds.ThresholdConfig
 
