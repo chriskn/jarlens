@@ -35,7 +35,8 @@ internal object PackageRows {
         MetricMetadata.PKG_CYCLE_COUNT.csvHeader to
             "Number of package-level dependency cycles this package participates in " +
             "(listed in package-cycles.txt). Zero is ideal.",
-        MetricMetadata.DATA_CLASS_SHARE.column()
+        MetricMetadata.DATA_CLASS_SHARE.column(),
+        COMPONENT_COLUMN
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -70,7 +71,8 @@ internal object PackageRows {
                 values[MetricMetadata.ABSTRACTNESS],
                 values[MetricMetadata.DISTANCE],
                 values.int(MetricMetadata.PKG_CYCLE_COUNT),
-                values[MetricMetadata.DATA_CLASS_SHARE]
+                values[MetricMetadata.DATA_CLASS_SHARE],
+                result.cycleComponents.packageComponent(pkg.name)
             )
         }
 }

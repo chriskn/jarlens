@@ -28,8 +28,8 @@ import kotlin.io.path.deleteRecursively
 
 // Identity and owner columns: not metrics and not descriptors of a property or classification.
 private val IDENTITY = mapOf(
-    "packages.csv" to setOf("Package"),
-    "classes.csv" to setOf("Class", "Package"),
+    "packages.csv" to setOf("Package", "Component"),
+    "classes.csv" to setOf("Class", "Package", "Component"),
     "methods.csv" to setOf("Package", "Class", "Method", "Descriptor")
 )
 

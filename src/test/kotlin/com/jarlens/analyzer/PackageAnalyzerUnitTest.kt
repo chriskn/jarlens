@@ -35,7 +35,8 @@ private fun structureOf(packages: List<Package>): AnalysisResult.Success {
         .with(ModelAndStructure.CODE_GRAPH, graph)
         .with(Metrics.THRESHOLDS, ThresholdLoader.defaults())
         .build()
-    val run = PipelineRunner().run(Pipeline(listOf(ModelAndStructure.structure(), Metrics.stage()), input))
+    val stages = listOf(ModelAndStructure.structure(), Metrics.stage(), CycleComponentStage.stage())
+    val run = PipelineRunner().run(Pipeline(stages, input))
     val results = run.shouldBeInstanceOf<PipelineRun.Completed>().results
     return anAnalysisResult(
         packages = packages,
@@ -50,7 +51,8 @@ private fun structureOf(packages: List<Package>): AnalysisResult.Success {
         methodValues = results[Metrics.METHOD_VALUES],
         classValues = results[Metrics.CLASS_VALUES],
         packageValues = results[Metrics.PACKAGE_VALUES],
-        jarValues = results[Metrics.JAR_VALUES]
+        jarValues = results[Metrics.JAR_VALUES],
+        cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS]
     )
 }
 
@@ -344,6 +346,41 @@ class PackageAnalyzerUnitTest : FunSpec({
             success.cycles.shouldHaveSize(1)
             val cycle = success.cycles.first()
             cycle.dropLast(1).toSet() shouldBe setOf("com.a", "com.b")
+        }
+
+        test("a cycle between two packages and two classes is one component on each level") {
+            val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
+            val dep2 = Dependency("com.b.ClassB", "com.a.ClassA", DependencyType.DEPENDENCY)
+            val dep3 = Dependency("com.c.ClassC", "com.a.ClassA", DependencyType.DEPENDENCY)
+            val packages = listOf(
+                Package("com.a", listOf(aClass("com.a.ClassA", emptyList(), setOf(dep2, dep3), setOf(dep1)))),
+                Package("com.b", listOf(aClass("com.b.ClassB", emptyList(), setOf(dep1), setOf(dep2)))),
+                Package("com.c", listOf(aClass("com.c.ClassC", emptyList(), emptySet(), setOf(dep3))))
+            )
+
+            val components = structureOf(packages).cycleComponents
+
+            components.packages.map { it.id } shouldBe listOf("PKGSCC_001")
+            components.packages.single().members shouldBe listOf("com.a", "com.b")
+            components.packages.single().paths shouldBe 1
+            components.packages.single().parentChildOnly shouldBe false
+            components.packageComponent("com.a") shouldBe "PKGSCC_001"
+            components.packageComponent("com.c") shouldBe ""
+            components.classes.single().id shouldBe "CLSSCC_001"
+            components.classes.single().members shouldBe listOf("com.a.ClassA", "com.b.ClassB")
+            components.classComponent("com.b.ClassB") shouldBe "CLSSCC_001"
+            components.classComponent("com.c.ClassC") shouldBe ""
+            components.all().map { it.id } shouldBe listOf("PKGSCC_001", "CLSSCC_001")
+            val hub = components.packages.single().hubs.first()
+            hub.name shouldBe "com.a"
+            hub.inCycles shouldBe 1
+            hub.ca shouldBe 2
+            hub.ce shouldBe 1
+        }
+
+        test("a result without a calculated tangle has no components") {
+            com.jarlens.model.CycleComponents.NONE.all().shouldBeEmpty()
+            com.jarlens.model.CycleComponents.NONE.packageComponent("x") shouldBe ""
         }
     }
 

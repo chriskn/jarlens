@@ -78,6 +78,13 @@ class ExcelExporter {
             ClassDependencyRows.rows(result),
             headerStyle
         )
+        createRowsSheet(
+            workbook,
+            CycleComponentRows.SHEET,
+            CycleComponentRows.COLUMNS,
+            CycleComponentRows.rows(result),
+            headerStyle
+        )
         createRowsSheet(workbook, "Overview", SummaryReport.COLUMNS, SummaryReport.rows(result), headerStyle)
 
         // The Methods sheet has one row per method (Hibernate: 76,000). It is streamed to temporary files
@@ -569,7 +576,7 @@ class ExcelExporter {
                 when (value) {
                     is Int -> row.createCell(i).setCellValue(value.toDouble())
                     is Long -> row.createCell(i).setCellValue(value.toDouble())
-                    else -> row.createCell(i).setCellValue(value.toString())
+                    else -> row.createCell(i).setCellValue(ExcelText.fit(value.toString()))
                 }
             }
         }

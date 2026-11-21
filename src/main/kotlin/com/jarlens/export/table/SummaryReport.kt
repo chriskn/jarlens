@@ -1,6 +1,8 @@
 package com.jarlens.export.table
 
 import com.jarlens.model.AnalysisResult
+import com.jarlens.model.findings.ViolationType
+import com.jarlens.model.summary.CandidateMethod
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -11,6 +13,12 @@ import kotlinx.serialization.json.JsonPrimitive
  * One named value of the summary: a number, a flag, a text, a list of texts, or nothing. The [key] is the name in JSON.
  */
 internal data class SummaryEntry(val name: String, val value: Any?, val key: String = SummaryReport.camel(name))
+
+/** A count of violations as it is: [raw] is every violation of the type, [afterFilter] those not suppressed. */
+internal data class FilteredCount(val raw: Int, val afterFilter: Int)
+
+/** A value that is an object in JSON (its [fields], keyed as in JSON) and one text in the CSV and Excel table. */
+internal data class SummaryObject(val fields: List<Pair<String, Any?>>, val text: String)
 
 /** One entry of a ranked section (top list): its subject (a method, class or package) and its values. */
 internal data class RankedItem(val subject: String, val entries: List<SummaryEntry>)
@@ -23,11 +31,16 @@ internal sealed interface SummarySection {
 /** Named values without a rank: provenance, size, health, counts. */
 internal data class ScalarSection(override val title: String, val entries: List<SummaryEntry>) : SummarySection
 
-/** A ranked list (top methods, largest classes, worst packages); [subjectName] says what the subject is. */
+/**
+ * A ranked list (top methods, largest classes, worst packages); [subjectName] says what the subject is. The subject is
+ * the key column of the CSV; [subjectInJson] false leaves it out of the JSON objects, whose entries already hold the
+ * parts of the subject as fields.
+ */
 internal data class RankedSection(
     override val title: String,
     val subjectName: String,
-    val items: List<RankedItem>
+    val items: List<RankedItem>,
+    val subjectInJson: Boolean = true
 ) : SummarySection
 
 /**
@@ -38,6 +51,12 @@ internal data class RankedSection(
 @Suppress("TooManyFunctions") // one small function per section of the summary
 internal object SummaryReport {
     const val SCHEMA_VERSION = 1
+
+    /** The summary changed its meaning in 0.10.0: the filtered counts are objects of raw and afterFilter. */
+    const val SUMMARY_SCHEMA_VERSION = 2
+
+    /** The violations changed their meaning in 0.10.0: one circular dependency violation per cycle component. */
+    const val VIOLATIONS_SCHEMA_VERSION = 2
 
     /** The columns of the long table: scalars have no rank and subject, ranked entries have both. */
     val HEADERS = listOf("Section", "Rank", "Subject", "Metric", "Value")
@@ -72,6 +91,16 @@ internal object SummaryReport {
             ),
             topMethods(result),
             largestClasses(result),
+            reviewCandidates(result),
+            reviewCandidateCounts(result),
+            listDefinitions(result),
+            ScalarSection(
+                "Suppressed In Top Lists",
+                listOf(
+                    SummaryEntry("Top Methods", report.skipped.topMethods),
+                    SummaryEntry("Largest Classes", report.skipped.largestClasses)
+                )
+            ),
             cycleHubs(result),
             zoneOfPain(result),
             mostDependent(result)
@@ -126,19 +155,36 @@ internal object SummaryReport {
     )
 
     /** The counts behind the health scores, as numbers. */
-    private fun inputsSection(result: AnalysisResult.Success) = ScalarSection(
-        "Judgment Inputs",
-        listOf(
-            SummaryEntry("Package Cycles", result.health.cyclesCount),
-            SummaryEntry("Packages In Cycles", result.summary.packagesInCycles),
-            SummaryEntry("Package Tangle Percent", result.summary.packageTanglePercent),
-            SummaryEntry("Unstable Packages", result.health.unstablePackages),
-            SummaryEntry("Highly Coupled Packages", result.health.highlyCoupledPackages),
-            SummaryEntry("God Classes", result.health.godClasses),
-            SummaryEntry("Complex Methods", result.health.complexMethods),
-            SummaryEntry("Low Cohesion Classes", result.health.lowCohesionClasses)
-        )
+    private fun filtered(result: AnalysisResult.Success, type: ViolationType) = FilteredCount(
+        raw = result.report.violations.byType.getValue(type),
+        afterFilter = result.report.violations.afterFilterByType.getValue(type)
     )
+
+    private fun inputsSection(result: AnalysisResult.Success): ScalarSection {
+        val components = result.cycleComponents
+        return ScalarSection(
+            "Judgment Inputs",
+            listOf(
+                SummaryEntry("Package Cycles", result.health.cyclesCount),
+                SummaryEntry("Packages In Cycles", result.summary.packagesInCycles),
+                SummaryEntry("Package Tangle Percent", result.summary.packageTanglePercent),
+                SummaryEntry("Class Tangle Percent", result.health.classTanglePercent),
+                SummaryEntry("Package Component Percent", result.health.packageComponentPercent),
+                SummaryEntry("Package Components", components.packages.size),
+                SummaryEntry("Class Components", components.classes.size),
+                SummaryEntry("Largest Component", components.packages.maxOfOrNull { it.size } ?: 0),
+                SummaryEntry("Parent Child Only", components.packages.count { it.parentChildOnly }),
+                SummaryEntry("Largest Class Component", components.classes.maxOfOrNull { it.size } ?: 0),
+                SummaryEntry("Nested Only Class Components", components.classes.count { it.parentChildOnly }),
+                SummaryEntry("Unstable Packages", filtered(result, ViolationType.UNSTABLE_PACKAGE)),
+                SummaryEntry("Highly Coupled Packages", result.health.highlyCoupledPackages),
+                SummaryEntry("God Classes", filtered(result, ViolationType.GOD_CLASS)),
+                SummaryEntry("High Coupling Classes", filtered(result, ViolationType.HIGH_COUPLING_CLASS)),
+                SummaryEntry("Complex Methods", filtered(result, ViolationType.HIGH_COMPLEXITY_METHOD)),
+                SummaryEntry("Low Cohesion Classes", filtered(result, ViolationType.LOW_COHESION_CLASS))
+            )
+        )
+    }
 
     private fun topMethods(result: AnalysisResult.Success) = RankedSection(
         "Top Methods",
@@ -147,13 +193,81 @@ internal object SummaryReport {
             RankedItem(
                 "${it.className}.${it.methodName}${it.descriptor}",
                 listOf(
+                    SummaryEntry("Class", it.className),
+                    SummaryEntry("Name", it.methodName),
+                    SummaryEntry("Descriptor", it.descriptor),
+                    SummaryEntry("First Line", it.firstLine),
+                    SummaryEntry("Kind", it.kind),
                     SummaryEntry("Cyclomatic Complexity", it.cyclomaticComplexity),
-                    SummaryEntry("Instructions", it.instructions)
+                    SummaryEntry("Instructions", it.instructions),
+                    SummaryEntry("Declaring Class", it.declaringClass)
+                )
+            )
+        },
+        subjectInJson = false
+    )
+
+    /** How many classes the rules found before the groups are cut, and how many the hotspot filter dropped. */
+    private fun reviewCandidateCounts(result: AnalysisResult.Success) = ScalarSection(
+        "Review Candidate Counts",
+        listOf(
+            SummaryEntry("Dominant Method", result.report.reviewCandidateCounts.dominant),
+            SummaryEntry("Broad", result.report.reviewCandidateCounts.broad),
+            SummaryEntry("Both", result.report.reviewCandidateCounts.both),
+            SummaryEntry("Dropped By Hotspot Filter", result.report.reviewCandidateCounts.droppedByHotspotFilter)
+        )
+    )
+
+    /** The order and the filter of each top list, one object per list. */
+    private fun listDefinitions(result: AnalysisResult.Success) = ScalarSection(
+        "List Definitions",
+        result.report.listDefinitions.map {
+            SummaryEntry(
+                it.list,
+                SummaryObject(listOf("order" to it.order, "filter" to it.filter), "${it.order}; ${it.filter}")
+            )
+        }
+    )
+
+    /** Classes that deserve a human look, by impact; no verdict: the type says what kind of look. */
+    private fun reviewCandidates(result: AnalysisResult.Success) = RankedSection(
+        "Review Candidates",
+        "Class",
+        result.report.reviewCandidates.map {
+            RankedItem(
+                it.className,
+                listOf(
+                    SummaryEntry("Package", it.packageName),
+                    SummaryEntry("Kind", it.kind),
+                    SummaryEntry("Type", it.type),
+                    SummaryEntry("Reasons", it.reasons),
+                    SummaryEntry("Top Method", topMethodOf(it.topMethod)),
+                    SummaryEntry("Ca", it.afferent),
+                    SummaryEntry("CBO", it.cbo),
+                    SummaryEntry("LCOM4", it.lcom4),
+                    SummaryEntry("Framework Instantiated", it.frameworkInstantiated),
+                    SummaryEntry("Impact", it.impact),
+                    SummaryEntry("WMC", it.wmc)
                 )
             )
         }
     )
 
+    private fun topMethodOf(method: CandidateMethod) = SummaryObject(
+        listOf(
+            "name" to method.name,
+            "descriptor" to method.descriptor,
+            "cyclomaticComplexity" to method.cyclomaticComplexity,
+            "firstLine" to method.firstLine,
+            "maxLocals" to method.maxLocals,
+            "declaringClass" to method.declaringClass
+        ),
+        listOfNotNull(
+            "CC ${method.cyclomaticComplexity}",
+            method.firstLine?.let { "line $it" },
+            "${method.maxLocals} locals"
+        ).joinToString(", ", "${method.name}${method.descriptor} (", ")")
+    )
     private fun largestClasses(result: AnalysisResult.Success) = RankedSection(
         "Largest Classes",
         "Class",
@@ -222,7 +336,17 @@ internal object SummaryReport {
     /** The long table: one row per value, with the rank and subject of ranked entries; values as written to CSV. */
     fun rows(result: AnalysisResult.Success): List<List<Any>> = sections(result).flatMap { section ->
         when (section) {
-            is ScalarSection -> section.entries.map { listOf(section.title, "", "", it.name, cell(it.value)) }
+            is ScalarSection -> section.entries.flatMap { entry ->
+                val value = entry.value
+                if (value is FilteredCount) {
+                    listOf(
+                        listOf(section.title, "", "", entry.name, value.raw),
+                        listOf(section.title, "", "", "${entry.name} After Filter", value.afterFilter)
+                    )
+                } else {
+                    listOf(listOf(section.title, "", "", entry.name, cell(entry.value)))
+                }
+            }
             is RankedSection -> section.items.flatMapIndexed { index, item ->
                 item.entries.map { listOf(section.title, index + 1, item.subject, it.name, cell(it.value)) }
             }
@@ -234,12 +358,13 @@ internal object SummaryReport {
         null -> ""
         is Double -> MetricText.format(value)
         is List<*> -> value.joinToString("; ")
+        is SummaryObject -> value.text
         else -> value
     }
 
     /** The summary as a JSON object: scalar sections as objects, ranked sections as arrays; `schemaVersion` first. */
     fun json(result: AnalysisResult.Success): JsonObject = JsonObject(
-        linkedMapOf<String, JsonElement>("schemaVersion" to JsonPrimitive(SCHEMA_VERSION)).apply {
+        linkedMapOf<String, JsonElement>("schemaVersion" to JsonPrimitive(SUMMARY_SCHEMA_VERSION)).apply {
             sections(result).forEach { section ->
                 put(camel(section.title), jsonOf(section))
             }
@@ -251,10 +376,10 @@ internal object SummaryReport {
         is RankedSection -> JsonArray(
             section.items.mapIndexed { index, item ->
                 JsonObject(
-                    linkedMapOf<String, JsonElement>(
-                        "rank" to JsonPrimitive(index + 1),
-                        camel(section.subjectName) to JsonPrimitive(item.subject)
-                    ).apply { item.entries.forEach { put(it.key, jsonValue(it.value)) } }
+                    linkedMapOf<String, JsonElement>("rank" to JsonPrimitive(index + 1)).apply {
+                        if (section.subjectInJson) put(camel(section.subjectName), JsonPrimitive(item.subject))
+                        item.entries.forEach { put(it.key, jsonValue(it.value)) }
+                    }
                 )
             }
         )
@@ -266,6 +391,10 @@ internal object SummaryReport {
         is Number -> JsonPrimitive(value)
         is Boolean -> JsonPrimitive(value)
         is List<*> -> JsonArray(value.map { JsonPrimitive(it.toString()) })
+        is SummaryObject -> JsonObject(value.fields.associate { it.first to jsonValue(it.second) })
+        is FilteredCount -> JsonObject(
+            linkedMapOf("raw" to JsonPrimitive(value.raw), "afterFilter" to JsonPrimitive(value.afterFilter))
+        )
         else -> JsonPrimitive(value.toString())
     }
 

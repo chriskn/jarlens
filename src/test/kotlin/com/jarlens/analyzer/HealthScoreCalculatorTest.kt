@@ -4,6 +4,7 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.JarSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.testdata.aClass
+import com.jarlens.testdata.aDependency
 import com.jarlens.testdata.aJarSummary
 import com.jarlens.testdata.aMethod
 import com.jarlens.testdata.aPackage
@@ -18,6 +19,11 @@ import io.kotest.matchers.shouldBe
 import java.time.LocalDateTime
 
 @Suppress("LargeClass") // One test per threshold band of every score
+
+/** [count] dependencies of [from] on classes of other packages: the class has a CBO of at least [count]. */
+private fun coupledTo(count: Int, from: String) =
+    (1..count).map { aDependency(from, "com.other.Target$it") }.toSet()
+
 class HealthScoreCalculatorTest : FunSpec({
 
     // Helper to create JarSummary with specific coupling/stability metrics
@@ -353,33 +359,6 @@ class HealthScoreCalculatorTest : FunSpec({
 
             health.couplingHealth shouldBe 75 // 50 + 5 + 20
         }
-
-        test("0 cycles returns 20 points") {
-            val summary = createJarSummary(avgInstability = 0.2, avgCBO = 0.0, cycles = 0)
-            val result = createSimpleAnalysisResult()
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.couplingHealth shouldBe 100 // 50 + 30 + 20
-        }
-
-        test("1-2 cycles returns 10 points") {
-            val summary = createJarSummary(avgInstability = 0.2, avgCBO = 0.0, cycles = 2)
-            val result = createSimpleAnalysisResult()
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.couplingHealth shouldBe 90 // 50 + 30 + 10
-        }
-
-        test("3+ cycles returns 0 points") {
-            val summary = createJarSummary(avgInstability = 0.2, avgCBO = 0.0, cycles = 5)
-            val result = createSimpleAnalysisResult()
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.couplingHealth shouldBe 80 // 50 + 30 + 0
-        }
     }
 
     context("Complexity health score") {
@@ -558,44 +537,6 @@ class HealthScoreCalculatorTest : FunSpec({
         }
     }
 
-    context("Design quality health score") {
-        test("0% package tangle returns 40 points") {
-            val summary = createJarSummaryWithDesign(packageTanglePercent = 0.0)
-            val result = createSimpleAnalysisResult()
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.designQualityHealth shouldBe 70 // tangle 40 + distance 30 (no package coupling data)
-        }
-
-        test("< 10% package tangle returns 30 points") {
-            val summary = createJarSummaryWithDesign(packageTanglePercent = 5.0)
-            val result = createSimpleAnalysisResult()
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.designQualityHealth shouldBe 60 // tangle 30 + distance 30 (no package coupling data)
-        }
-
-        test("[10%, 20%) package tangle returns 15 points") {
-            val summary = createJarSummaryWithDesign(packageTanglePercent = 15.0)
-            val result = createSimpleAnalysisResult()
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.designQualityHealth shouldBe 45 // tangle 15 + distance 30 (no package coupling data)
-        }
-
-        test(">= 20% package tangle returns 0 points") {
-            val summary = createJarSummaryWithDesign(packageTanglePercent = 25.0)
-            val result = createSimpleAnalysisResult()
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.designQualityHealth shouldBe 30 // tangle 0 + distance 30 (no package coupling data)
-        }
-    }
-
     context("Overall health calculation") {
         test("perfect metrics returns high overall health") {
             val summary = createCompleteJarSummary(
@@ -685,7 +626,7 @@ class HealthScoreCalculatorTest : FunSpec({
                 name = "com.example.GodClass",
                 methods = methods, // WMC = 60 > 50
                 incomingDependencies = emptySet(),
-                outgoingDependencies = emptySet()
+                outgoingDependencies = coupledTo(16, "com.example.GodClass") // CBO 16: a real finding
             )
             val pkg = aPackage("com.example", listOf(godClass))
             val result = anAnalysisResult(
@@ -701,31 +642,6 @@ class HealthScoreCalculatorTest : FunSpec({
 
             health.godClasses shouldBe 1
             health.highComplexityClasses shouldBe 1
-        }
-    }
-
-    context("violation totals (B17)") {
-        test("each finding is counted once") {
-            // One god class (WMC 60) whose six methods have CC 11 (> 10): 1 god class + 6 complex methods
-            val methods = (1..6).map { i -> aMethod("method$i", "()V", cyclomaticComplexity = 11) }
-            val godClass = aClass("com.example.GodClass", methods, emptySet(), emptySet())
-            val result = anAnalysisResult(
-                packages = listOf(aPackage("com.example", listOf(godClass))),
-                cycles = emptyList(),
-                classCycles = emptyList(),
-                packageDependencies = emptyList(),
-                packageMetrics = emptyMap()
-            )
-            // Two package cycles that involve three packages
-            val summary = createJarSummary(cycles = 2).copy(packagesInCycles = 3)
-
-            val health = HealthScoreCalculator.calculate(summary, result)
-
-            health.complexityViolations shouldBe 7
-            health.structuralViolations shouldBe 2
-            health.totalViolations shouldBe
-                health.structuralViolations + health.couplingViolations +
-                health.complexityViolations + health.cohesionViolations
         }
     }
 

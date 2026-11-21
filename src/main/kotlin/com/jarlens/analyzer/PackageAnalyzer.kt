@@ -63,7 +63,8 @@ class PackageAnalyzer(
                 listOf(
                     ModelAndStructure.model(ResolveAndShape.SHAPED, ReadJar.JAR_PATH, ReadJar.JAR_CONTENTS),
                     ModelAndStructure.structure(),
-                    Metrics.stage()
+                    Metrics.stage(),
+                    CycleComponentStage.stage()
                 ),
             input
         )
@@ -74,10 +75,9 @@ class PackageAnalyzer(
      * they are a second step.
      */
     private fun withJudgment(result: AnalysisResult.Success, excludedClasses: Int): AnalysisResult.Success {
-        val judged = result.copy(
-            violations = ViolationDetector(result.thresholds).detectAll(result),
-            health = HealthScoreCalculator.calculate(result.summary, result)
-        )
+        // The health scores count the violations, so they are calculated after the detector
+        val detected = result.copy(violations = ViolationDetector(result.thresholds).detectAll(result))
+        val judged = detected.copy(health = HealthScoreCalculator.calculate(result.summary, detected))
         val options = RunOptions(
             mergeNested = mergeNested,
             excludePackages = exclusionFilter.packagePrefixes,
@@ -113,6 +113,7 @@ class PackageAnalyzer(
         summary = summary,
         health = HealthScoreCalculator.pending(summary),
         report = ReportSummary.PENDING,
-        warnings = results[ParseClasses.PARSED_JAR].warnings
+        warnings = results[ParseClasses.PARSED_JAR].warnings,
+        cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS]
     )
 }

@@ -4,7 +4,8 @@ import java.time.LocalDateTime
 
 /**
  * Architecture health scores and violation counts.
- * Contains 25 columns of health metrics and threshold-based violations.
+ * Contains 25 columns of health metrics and threshold-based violations. The violation counts are those after the
+ * filter: a violation that is expected for the kind of class (suppressed) is not counted; the summary has both.
  */
 data class HealthScores(
     // Identification (2 columns)
@@ -41,5 +42,13 @@ data class HealthScores(
     val thresholdCBO: Int,
     val thresholdLCOM4: Int,
     val thresholdHMin: Double,
-    val thresholdHMax: Double
+    val thresholdHMax: Double,
+
+    // The input of the coupling score that replaced the path count: the share of the classes that are in class
+    // tangles, without the tangles of an outer class and its nested classes (percent)
+    val classTanglePercent: Double = 0.0,
+
+    // The input of the design score that replaced the share of the packages in cycles: the share of the packages in
+    // package components, without the parent/child ones (percent)
+    val packageComponentPercent: Double = 0.0
 )

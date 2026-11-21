@@ -39,7 +39,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.9.1-all.jar
+# JAR will be at: build/libs/jarlens-0.10.0-all.jar
 ```
 
 ### Basic Usage
@@ -84,6 +84,7 @@ java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 | class dependencies | `class-dependencies.csv` | sheet `Class Dependencies` | `class-dependencies.json` |
 | summary | `summary.csv` | sheets `Overview`, `Summary`, `Health` | `summary.json` |
 | cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
+| cycle components | `cycle-components.csv` | sheet `Cycle Components` | `cycle-components.json` |
 
 Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files. With `--html`: `report.html`.
 
@@ -198,11 +199,52 @@ A rule is a list of steps checked in order; the first step that holds wins. A st
 
 Merge rules: a metric the file does not name keeps its defaults; of a metric the file names, the parts it gives replace the default parts as a whole and the other parts stay. An unknown metric id, an unknown part, a malformed rule, an unknown color or severity, broken YAML or a missing file stops the run with a message that names the file, before any report is written.
 
+#### Suppression (`suppression:`)
+
+A violation that is true but expected for the kind of class is not dropped: it stays in `violations.*` with a reason, and the summary counts it in `raw` but leaves it out of `afterFilter` (see [Suppressed violations](#suppressed-violations)). The rules are data, in a `suppression:` section next to the metric ids. A part you name replaces the default part as a whole; an empty list switches that rule off.
+
+```yaml
+suppression:
+  godClass:
+    kinds: [DataClass, Record, Enum, Annotation, Synthetic, Companion]   # reason kind:<Kind>
+    maxCbo: "<= 15"                  # WMC over its limit but CBO this low: big, not coupled (rule:wmc-cbo)
+  lowCohesionClass:
+    kinds: [DataClass, Record, Enum, Object, Companion, FileFacade, Synthetic]
+    entityAnnotations: [Entity, Embeddable, DynamoDbBean, JsonProperty, Serializable]   # rule:entity-accessors
+  highCouplingClass:
+    kinds: [Synthetic]
+  unstablePackage:
+    afferent: "equals 0"             # a leaf package: nobody depends on it ...
+    efferent: ">= 1"                 # ... and it depends on something (reason leaf-package)
+  dataPackage:
+    share: ">= 0.5"                  # Data Class Share of a data package
+  highComplexityMethod:
+    generatedMethods: true           # a generated method is not reported (reason generated-method)
+```
+
+The class kinds are those of the `Kind` column (see [Class Kinds](#class-kinds)); an unknown kind, rule or part, a wrong shape and a malformed condition stop the run with a message that names the file, the rule and the part. `rule:entity-accessors` also needs the accessor ratio of a data holder (`accessorRatio` above) and one of the `entityAnnotations` among the framework reasons of the class. All values are in-sample (keycloak-services, spring-webmvc, the 110 verified classes), not validated on a holdout.
+
+#### Review candidates (`reviewCandidates:`)
+
+The summary lists classes that deserve a human look: a pre-selection, never a verdict. The rules are data in the thresholds; a part you name replaces the default part.
+
+```yaml
+reviewCandidates:
+  maxMethodCc: ">= 20"        # a dominant method: the most complex method of the class ...
+  hotspotMethodCc: ">= 15"    # ... whose complexity ...
+  hotspotMaxLocals: ">= 16"   # ... and number of local variable slots make it a hotspot
+  wmc: ">= 100"               # a broad class: this many weighted methods ...
+  methodCount: ">= 40"        # ... in this many methods
+  rows: 25                    # how many candidates are listed (1 to 100)
+```
+
+See [Review candidates](#review-candidates). Unknown parts, a malformed condition and a `rows` outside 1 to 100 stop the run with a message that names the file and the part. All values are in-sample (the 110 verified classes of the classification study), not validated on a holdout.
+
 ### View Version
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.7.1
+# Output: 0.10.0
 ```
 
 ### View Help
@@ -280,7 +322,7 @@ The HTML report is a self-contained file (works offline) with these sections:
 
 ### JSON Output (--format json)
 
-`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `violations.json` and `summary.json`. Every file starts with `"schemaVersion": 1`. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [N/A values](#na-values)). They hold one object per line, so a large JAR does not need a large heap:
+`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [N/A values](#na-values)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
@@ -301,23 +343,78 @@ One report with the judgment and the numbers behind it, in every format: `summar
 | Thresholds | the acceptable range of every metric that has one, as used in this run |
 | Size | packages, classes, methods, instructions |
 | Health | the four health scores and the overall score (0 to 100) |
-| Judgment Inputs | the counts behind the scores as numbers: package cycles, packages in cycles, tangle percent, unstable and highly coupled packages, god classes, complex methods, low cohesion classes |
+| Judgment Inputs | the counts behind the scores: package cycles, packages in cycles, tangle percent, the number and size of the cycle components, unstable and highly coupled packages; and `God Classes`, `High Coupling Classes`, `Complex Methods` and `Low Cohesion Classes`, each as `raw` and `afterFilter` (two rows in the CSV, the second ending in `After Filter`) |
 | Violations, Violations by Type, Violations by Severity | counts; every type and severity is present, also with 0 |
 | Classes by Kind, Classes | classes per kind, framework-instantiated classes, generated methods |
-| Top Methods, Largest Classes | the worst `--top` entries by cyclomatic complexity and by WMC |
+| Top Methods, Largest Classes | the worst `--top` entries by cyclomatic complexity (as objects with the fields to join with the entity files) and by WMC, without the suppressed ones |
+| Suppressed In Top Lists | how many suppressed methods and classes the two lists passed over to fill their entries |
+| Review Candidates | up to 25 classes of each group that deserve a human look: a dominant method or both, ranked by impact, then broad classes, ranked by WMC (see [Review candidates](#review-candidates)) |
+| Review Candidate Counts | the classes of each type before the cut, and the classes the hotspot filter dropped |
+| List Definitions | the order and the filter of every top list, with the values of the thresholds of the run |
 | Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
 | Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes, data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
 | Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more, with their cycle count beside it |
 
+### Cycle Components (`cycle-components.*`)
+
+The cycle files list paths; the components say how many separate tangles there are and what to cut. One row per strongly connected component of two or more packages or classes: keycloak-services has 496 package cycles, but they are two tangles of 113 and 2 packages.
+
+`ID, Level, Size, Paths, ParentChildOnly, Hubs, BackEdges, Members`
+
+| Column | Meaning |
+|---|---|
+| `ID` | `PKGSCC_nnn` (package tangle) or `CLSSCC_nnn` (class tangle), largest first; packages come before classes |
+| `Level` | `package` or `class` |
+| `Size` | packages or classes in the tangle |
+| `Paths` | cycles of `package-cycles.txt` / `class-cycles.txt` that lie inside it; every listed cycle lies in exactly one component |
+| `ParentChildOnly` | package level: one hub package with its direct sub-packages, and every dependency inside the tangle touches the hub (no dependency between two children); a package and one sub-package is the smallest case. Class level: all classes belong to one top-level class (the outer class and its nested classes). The cheapest kind of tangle to fix |
+| `Hubs` | the up to 5 members in the most cycles, each as `name [cycles n, ca n, ce n]`, joined with `;` |
+| `BackEdges` | the up to 10 dependencies to cut first, each as `from -> to (class dependencies)`, joined with `;`. They come from a greedy feedback arc set; dependencies where a stable package depends on a less stable one come first, then those with the fewest class dependencies |
+| `Members` | every package or class of the tangle, joined with `;` |
+
+In JSON (`cycle-components.json`, `schemaVersion` and `components`) the hubs (`name, inCycles, ca, ce`), back edges (`from, to, classEdges`) and members are arrays. Excel has a sheet `Cycle Components`; an Excel cell holds at most 32,767 characters, so a tangle with thousands of members is cut after the last whole entry with a marker (the CSV and JSON files keep all of it). The CSV cell can be longer than the 131,072 characters that Python's `csv` module reads by default (hibernate-core: 4,566 classes in one tangle); raise `csv.field_size_limit` or read the JSON.
+
+`packages.csv` and `classes.csv` end with `Component` (the id of the tangle the package or class is in, empty if none). `package-dependencies` and `class-dependencies` end with `Component` and `Cyclic`: `Cyclic` is true when both ends are in the same tangle, so the dependencies inside tangles are a filter on that column. The summary's Judgment Inputs count `Package Components`, `Class Components`, the `Largest Component` (packages) and `Largest Class Component`, and `Parent Child Only` (package tangles) and `Nested Only Class Components`.
+
+### Review candidates
+
+`summary.reviewCandidates` (the section `Review Candidates` of `summary.csv` and of the sheet `Overview`) lists up to 25 classes that deserve a human look. It replaces the verdict "God class" in the summary: classes with one tangled method, or many unrelated ones, are only worth reading first.
+
+| Type | Rule (defaults) |
+|---|---|
+| `dominant method` | the most complex method has a cyclomatic complexity of 20 or more, and its top method is a hotspot: complexity 15 or more with 16 or more local variable slots. The hotspot filter drops the flat switches: a method of CC 197 with 3 locals (`ExcelExporter.getMetricDescription`) is a table, not a tangle |
+| `broad` | WMC of 100 or more in 40 or more methods |
+| `both` | both rules apply |
+
+A class of a kind whose God class violation is expected (data class, record, enum, annotation, synthetic, companion) is skipped. A class that is big but not coupled (suppressed by `rule:wmc-cbo`) stays: that is what the list is for. **Each type is ranked by its own key and cut to its own rows** (the `rows` threshold, 25 by default): the dominant methods and the classes that are both first, by `Impact` (the complexity of the top method times (1 + Ca), so heavily used classes come first), then the broad ones by `WMC`; ties by class name. So at most 50 candidates are listed, and many broad classes cannot push out the dominant ones. The section `Review Candidate Counts` (`reviewCandidateCounts`) says how many classes of each type the rules found before the cut and how many the hotspot filter dropped (a method of the complexity of a dominant method, but neither a hotspot nor a broad class), so the list stays explainable: on checkstyle the filter dropped 149 classes and 60 qualify as dominant method or both.
+
+Fields of a candidate (JSON key in brackets): `Class` (`class`, the join key into `classes.csv`), `Package`, `Kind`, `Type`, `Reasons` (the metrics that fired, such as `maxCc=34`, `topMethodMaxLocals=22`, `wmc=140`, `methodCount=45`), `Top Method` (`topMethod`: an object with `name`, `descriptor`, `cyclomaticComplexity`, `firstLine`, `maxLocals` and `declaringClass`; one text in the CSV), `Ca`, `CBO`, `LCOM4`, `Framework Instantiated`, `Impact` and `WMC` (what ordered the broad classes). The section `List Definitions` (`listDefinitions`) states the order and the filter of every top list, with the values of the thresholds of the run.
+
+The top methods of the summary are objects too: `class` (the join key into `classes.csv`), `name`, `descriptor`, `firstLine`, `kind` (of the class), `cyclomaticComplexity`, `instructions` and `declaringClass`. A host class that merged anonymous classes can hold several methods with the same name and descriptor; `declaringClass` tells them apart, as in `methods.csv`.
+
 ### Violations (`violations.*`)
 
-One row per violation: `ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title, Cycle`. `Cycle` is the closed path of a circular dependency joined with ` -> ` (an array in JSON) and empty for other violations. The entity files carry no violations; join on `Class` and `Method` (and `Descriptor`, which tells overloads apart).
+One row per violation: `ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title, Cycle, Suppressed, Framework Instantiated`. For a circular dependency, `ID` is the id of its [cycle component](#cycle-components-cycle-components) (`PKGSCC_nnn`, `CLSSCC_nnn`), `Value` its size and `Cycle` its hubs (joined with semicolons, an array in JSON; empty for other violations); there is one such violation per component, not one per path, so keycloak-services has 2 instead of 496 (the paths stay in `package-cycles.txt`). Package tangles are CRITICAL from 3 packages, HIGH for 2, MEDIUM for a package with its direct sub-packages; class tangles are MEDIUM within one package, HIGH from 3 classes across packages, never CRITICAL, and an outer class with only its nested classes has none (severities are the thresholds `packageComponentSize`, `packageParentChildComponent`, `classComponentWithinPackage`, `classComponentAcrossPackages`; `violations.json` has `schemaVersion` 2); `Suppressed` is explained below, and `Framework Instantiated` lists how a framework creates the class (joined with semicolons, an array in JSON). The entity files carry no violations; join on `Class` and `Method` (and `Descriptor`, which tells overloads apart).
+
+#### Suppressed violations
+
+`Suppressed` holds the reason a violation is expected for the kind of class, and is empty for a finding:
+
+| Reason | Violation | When |
+|---|---|---|
+| `kind:<Kind>` | `GOD_CLASS`, `LOW_COHESION_CLASS`, `HIGH_COUPLING_CLASS` | the class is of a kind that rule names (a data class, record, enum, ...) |
+| `rule:wmc-cbo` | `GOD_CLASS` | WMC is over its limit but CBO is at most 15: a big class that is not coupled |
+| `rule:entity-accessors` | `LOW_COHESION_CLASS` | a framework entity (`annotation:Entity`, `DynamoDbBean`, ...) with the accessor ratio of a data holder |
+| `generated-method` | `HIGH_COMPLEXITY_METHOD` | the method is generated (data class, record and enum members) |
+| `leaf-package` | `UNSTABLE_PACKAGE` | nobody depends on the package (Ca = 0) and it depends on something (Ce of 1 or more) |
+
+A suppressed violation stays in the file, so nothing is lost and the filter can be audited; only `-ep` and `-ec` remove a class. The summary counts `godClasses`, `highCouplingClasses`, `lowCohesionClasses` and `complexMethods` twice: `raw` is every violation of the type (the count of 0.9.1) and `afterFilter` leaves out the suppressed ones. `largestClasses` and `topMethods` skip a class whose God class violation, or a method whose complexity violation, is suppressed, and the section `suppressedInTopLists` says how many were passed over. On keycloak-services the God classes drop from 139 to 55 (83 by `rule:wmc-cbo`, one enum) and the low cohesion classes from 457 to 381. The rules are the `suppression:` section of the [thresholds](#thresholds).
 
 ### CSV Output (--format csv)
 
 `packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; undefined values are written as `N/A`.
 
-`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
+`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Component`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
 
 `methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
 
@@ -484,12 +581,12 @@ The overall health (0-100) is the average of four component scores (each 0-100):
 
 | Component | Inputs and points |
 |---|---|
-| **Coupling** | average package instability (10-50), average class CBO (5-30), number of package cycles (0, 1-2, 3+: 20/10/0) |
+| **Coupling** | average package instability (10-50), average class CBO (5-30), share of the classes in class tangles, without the tangles of an outer class and its nested classes (under 10 %: 20, under 20 %: 15, under 35 %: 10, under 50 %: 5, else 0). Until 0.9.1 the last input was the number of cycle paths (0, 1-2, 3 or more: 20/10/0), which was 0 for almost every JAR |
 | **Complexity** | average class WMC (10-40), average method CC (10-40), maximum class WMC (<50: 20, <100: 10, else 0) |
 | **Cohesion** | average LCOM4 (10-60), average relational cohesion H (1.5-4.0: 40, 1.0-1.5: 25, <1.0: 10, >4.0: 20) |
-| **Design quality** | share of packages in cycles (0 %: 40, <10 %: 30, <20 %: 15, else 0) + average distance from the main sequence D (<0.2: 60, <0.4: 40, <0.6: 20, else 10; 30 if no package has coupling data) |
+| **Design quality** | share of the packages in package components, without a package and its direct sub-packages (under 10 %: 40, under 40 %: 30, under 60 %: 20, under 80 %: 10, else 0; until 0.9.1 the share of packages in cycles, which was over 20 % and so 0 points for every tangled JAR) + average distance from the main sequence D (<0.2: 60, <0.4: 40, <0.6: 20, else 10; 30 if no package has coupling data) |
 
-Grades: 90+ excellent, 70+ good, 50+ acceptable, below 50 poor. Violation totals count each finding once.
+Grades: 90+ excellent, 70+ good, 50+ acceptable, below 50 poor. Violation totals count each finding once, after the filter: a [suppressed violation](#suppressed-violations) is not counted, and a cycle component is one violation however many paths it holds. The shares are reported as `Class Tangle Percent` and `Package Component Percent` in the summary. The limits are in-sample (the 9 JARs of the check), not validated on a holdout; on those JARs the coupling score of 0.10.0 differs from 0.9.1 by -5 to +15 points, the design score by 0 to +20 and the overall health by -2 to +8.
 
 ### Dependency Types
 
@@ -604,6 +701,19 @@ Notes:
 
 ---
 
+
+## 🆕 Changes in 0.10.0
+
+0.10.0 judges by tangles instead of paths and by kind instead of by count. **Existing metric values, the cycle files and `methods.*` do not change; appended columns and new files do, and so do scores, violations and the summary** (breaking: `summary.json` and `violations.json` have `schemaVersion` 2, and scoring that reads the health scores needs a re-baseline).
+
+- **Cycle components:** `cycle-components.csv/.json` (and a sheet) with one row per tangle of packages or classes, with hubs and the dependencies to cut first; `Component` in `packages` and `classes`, `Component` and `Cyclic` in the dependency reports. keycloak-services: 496 package cycles are two tangles.
+- **One cycle violation per tangle, not per path:** keycloak-services has 2 package violations instead of 496. Package tangles are CRITICAL from 3 packages, class tangles are never CRITICAL, a package with its direct sub-packages and an outer class with its nested classes are the cheap kinds.
+- **Suppressed violations:** a violation that is expected for the kind of class (a data class, a flat entity, a leaf package, a generated method) stays in `violations.*` with a reason in `Suppressed`; the summary counts `raw` and `afterFilter`. The rules are the `suppression:` section of the thresholds.
+- **Scores:** the coupling score follows the share of classes in class tangles and the design score the share of packages in package components, instead of the number of cycle paths (0 points for almost every JAR); coupling changes by -5 to +15, design by 0 to +20, overall by -2 to +8 points on the check JARs. The health violation counts are after the filter.
+- **Top methods are objects, and review candidates:** classes that deserve a human look (a dominant method, a broad class, or both), ranked by type, with the count of classes the hotspot filter dropped; every top list states its order and filter. `summary.json` stays under 50 KB.
+- **New thresholds:** `suppression:`, `reviewCandidates:`, the component severities, `jarClassTanglePercent` and `jarPackageComponentPercent`; removed: `packageCycleLength`, `classCycleLength`, and the points of `jarCycles` and `jarPackageTanglePercent`. All limits are in-sample.
+
+Details are in the CHANGELOG.
 ## 🆕 Changes in 0.9.1
 
 0.9.1 fixes three gaps of 0.9.0. **Metric values do not change.**

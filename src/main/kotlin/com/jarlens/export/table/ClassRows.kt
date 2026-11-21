@@ -54,7 +54,8 @@ internal object ClassRows {
         ValueDescriptor.CLASS_KIND.column(),
         MetricMetadata.GENERATED_METHOD_COUNT.column(),
         MetricMetadata.ATFD_RESOLVED_CLASS.column(),
-        MetricMetadata.ATFD_CLASSES_RESOLVED.column()
+        MetricMetadata.ATFD_CLASSES_RESOLVED.column(),
+        COMPONENT_COLUMN
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -109,7 +110,8 @@ internal object ClassRows {
                     cls.kind.label,
                     cls.generatedMethodCount,
                     result.valuesOf(cls).int(MetricMetadata.ATFD_RESOLVED_CLASS),
-                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES_RESOLVED)
+                    result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES_RESOLVED),
+                    result.cycleComponents.classComponent(cls.name)
                 )
             }
         }

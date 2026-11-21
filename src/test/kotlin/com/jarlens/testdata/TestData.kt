@@ -1,5 +1,6 @@
 package com.jarlens.testdata
 
+import com.jarlens.analyzer.CycleComponentCalculator
 import com.jarlens.analyzer.DsmClusterer
 import com.jarlens.analyzer.DsmPartitioner
 import com.jarlens.analyzer.HealthScoreCalculator
@@ -16,6 +17,7 @@ import com.jarlens.analyzer.metrics.SizeMetrics
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
 import com.jarlens.model.ClassKind
+import com.jarlens.model.CycleComponents
 import com.jarlens.model.Dependency
 import com.jarlens.model.DependencyType
 import com.jarlens.model.Field
@@ -81,19 +83,19 @@ fun anAnalysisResult(
     jarValues: MetricValues =
         Metrics.jarValues(packages, classValues, methodValues, packageValues, cycles, dsmLayers, dsmClusters),
     thresholds: ThresholdConfig = ThresholdLoader.defaults(),
-    violations: ViolationCatalog? = null
+    violations: ViolationCatalog? = null,
+    cycleComponents: CycleComponents =
+        CycleComponentCalculator.calculate(graph, cycles, classCycles, packageValues, classValues)
 ): AnalysisResult.Success {
     val noViolations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList())
     val summary = JarSummaryCalculator.calculate(jarValues, graph.jar.name)
     val result = AnalysisResult.Success(
         packages, cycles, classCycles, graph, dsmLayers, dsmClusters,
         packageCycleCounts, classCycleCounts, methodValues, classValues, packageValues, jarValues, thresholds,
-        noViolations, summary, HealthScoreCalculator.pending(summary), ReportSummary.PENDING, warnings
+        noViolations, summary, HealthScoreCalculator.pending(summary), ReportSummary.PENDING, warnings, cycleComponents
     )
-    val judged = result.copy(
-        violations = violations ?: ViolationDetector(thresholds).detectAll(result),
-        health = HealthScoreCalculator.calculate(summary, result)
-    )
+    val detected = result.copy(violations = violations ?: ViolationDetector(thresholds).detectAll(result))
+    val judged = detected.copy(health = HealthScoreCalculator.calculate(summary, detected))
     return judged.copy(report = ReportSummaryCalculator.calculate(judged, RunInfo("test"), defaultRunOptions(), 0))
 }
 
@@ -587,7 +589,10 @@ fun ViolationThresholds(
             "lcom4" to threshold(lcom4, scaled(lcom4, 3.0)),
             "instabilityPkg" to threshold(instability, listOf("else: MEDIUM")),
             "avgCboPkg" to threshold(cbo, listOf("else: MEDIUM")),
-            "packageCycleLength" to threshold(0, listOf("else: CRITICAL"))
+            "packageComponentSize" to threshold(0, listOf(">= 3: CRITICAL", "else: HIGH")),
+            "packageParentChildComponent" to threshold(0, listOf("else: MEDIUM")),
+            "classComponentWithinPackage" to threshold(0, listOf("else: MEDIUM")),
+            "classComponentAcrossPackages" to threshold(0, listOf(">= 3: HIGH", "else: MEDIUM"))
         )
     )
 }

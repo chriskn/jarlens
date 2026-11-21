@@ -71,10 +71,6 @@ totalCouplingClass:
 instabilityClass:
   colors: ["> 0.8: HIGH", "< 0.3: LOW", "else: MEDIUM", "missing: NONE"]   # red above 0.8
 
-classCycleLength:                          # distinct classes in the cycle
-  acceptable: "<= 0"
-  severity: [">= 5: HIGH", ">= 3: MEDIUM", "else: LOW"]
-
 # --------------------------------------------------------------- package level
 
 avgClassWmc:
@@ -110,12 +106,27 @@ distance:
 totalCouplingPkg:
   colors: [">= 20: HIGH", "<= 5: LOW", "else: MEDIUM"]
 
-packageCycleLength:                        # a package cycle is always critical
+# ------------------------------------------------------------ cycle components: severity of the violation
+# One circular dependency violation per cycle component (a tangle), not per path. The value is the number of members;
+# a tangle is always a violation, the severity says how serious (see cycle-components.csv).
+packageComponentSize:                      # a package tangle that is not a package with its direct sub-packages
   acceptable: "<= 0"
-  severity: ["else: CRITICAL"]
+  severity: [">= 3: CRITICAL", "else: HIGH"]
+
+packageParentChildComponent:               # a package with its direct sub-packages: the cheapest to fix
+  acceptable: "<= 0"
+  severity: ["else: MEDIUM"]
+
+classComponentWithinPackage:               # a class tangle inside one package (an outer class with only its nested
+  acceptable: "<= 0"                       # classes is no violation); class tangles are never CRITICAL
+  severity: ["else: MEDIUM"]
+
+classComponentAcrossPackages:
+  acceptable: "<= 0"
+  severity: [">= 3: HIGH", "else: MEDIUM"]
+
 
 # ------------------------------------------------- colors the JavaScript of the HTML reports decides
-
 instabilityNode:                           # node and cell colors of the DSM and the graph; a missing instability counts as 0.5
   colors: ["< 0.3: LOW", "< 0.8: MEDIUM", "else: HIGH"]   # stable green, balanced yellow, unstable red from 0.8
 
@@ -133,8 +144,8 @@ jarAvgInstability:
 jarAvgCbo:
   healthPoints: ["< 5: 30", "< 10: 25", "< 15: 15", "else: 5"]
 
-jarCycles:
-  healthPoints: ["equals 0: 20", "< 3: 10", "else: 0"]
+jarClassTanglePercent:                     # share of the classes in class tangles, without those of an outer class and
+  healthPoints: ["< 10: 20", "< 20: 15", "< 35: 10", "< 50: 5", "else: 0"]   # its nested classes (PO, 2026-11-21)
 
 jarAvgWmc:
   healthPoints: ["< 15: 40", "< 30: 30", "< 50: 20", "else: 10"]
@@ -151,8 +162,8 @@ jarAvgLcom4:
 jarAvgPackageCohesion:
   healthPoints: ["between 1.5 and 4.0: 40", "< 1.0: 10", "< 1.5: 25", "else: 20"]
 
-jarPackageTanglePercent:
-  healthPoints: ["equals 0: 40", "< 10: 30", "< 20: 15", "else: 0"]
+jarPackageComponentPercent:                # share of the packages in package components, without a package and its
+  healthPoints: ["< 10: 40", "< 40: 30", "< 60: 20", "< 80: 10", "else: 0"]   # direct sub-packages (PO, 2026-11-21)
 
 jarAvgDistance:
   healthPoints: ["missing: 30", "< 0.2: 60", "< 0.4: 40", "< 0.6: 20", "else: 10"]
@@ -173,3 +184,41 @@ cohesionHealth:
 
 designQualityHealth:
   classification: [">= 90: Excellent", ">= 70: Good", ">= 50: Acceptable", "else: Poor"]
+
+# ---------------------------------------------------------------- suppression (0.10.0)
+# A violation that is true but expected for the kind of class stays in violations.* with a reason in the column
+# Suppressed, and is left out of the counts after the filter (summary: raw and afterFilter). These are not metrics:
+# named lists and limits. A part in a --thresholds file replaces the part here as a whole; an empty list switches
+# that rule off. All values are in-sample (keycloak-services, spring-webmvc, the 110 verified classes).
+suppression:
+  godClass:
+    kinds: [DataClass, Record, Enum, Annotation, Synthetic, Companion]   # reason kind:<Kind>
+    maxCbo: "<= 15"                        # WMC over its limit but CBO this low: big, not coupled (rule:wmc-cbo)
+  lowCohesionClass:
+    kinds: [DataClass, Record, Enum, Object, Companion, FileFacade, Synthetic]
+    # With an accessor ratio of a data holder (accessorRatio, above) such a class is an entity (rule:entity-accessors).
+    # Simple names of the framework annotations that make the class entity-like.
+    entityAnnotations: [Entity, Embeddable, DynamoDbBean, JsonProperty, Serializable]
+  highCouplingClass:
+    kinds: [Synthetic]                     # a framework class nobody uses (Ca = 0) keeps its violation: CBO is real
+  unstablePackage:
+    afferent: "equals 0"                   # a leaf package: nobody depends on it ...
+    efferent: ">= 1"                       # ... and it depends on something (reason leaf-package)
+  dataPackage:
+    share: ">= 0.5"                        # Data Class Share: such a package is a data package, not Zone of Pain
+  highComplexityMethod:
+    generatedMethods: true                 # a generated method is not reported (reason generated-method)
+
+# ------------------------------------------------------------ review candidates (0.10.0)
+# The summary lists classes that deserve a human look, not a verdict. A class is a candidate when it has a dominant
+# method (a method of cyclomatic complexity maxMethodCc whose top method is also a hotspot: complexity hotspotMethodCc
+# with hotspotMaxLocals local variable slots) or when it is broad (wmc with methodCount methods). Classes whose God
+# class violation is suppressed are skipped. A part in a --thresholds file replaces the part here. All values are
+# in-sample (jar-analysis CLASSIFICATION_STATUS: 110 verified classes), not validated on a holdout.
+reviewCandidates:
+  maxMethodCc: ">= 20"                     # a dominant method: the most complex method of the class ...
+  hotspotMethodCc: ">= 15"                 # ... and its top method has this complexity ...
+  hotspotMaxLocals: ">= 16"                # ... and this many local variable slots
+  wmc: ">= 100"                            # a broad class: this many weighted methods ...
+  methodCount: ">= 40"                     # ... in this many methods
+  rows: 25                                 # how many candidates the summary lists (1 to 100)

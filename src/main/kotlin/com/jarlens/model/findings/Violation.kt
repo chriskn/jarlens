@@ -15,7 +15,10 @@ data class Violation(
     val impact: String, // What problems this causes
     val suggestion: String? = null, // Actionable recommendation
     val relatedViolations: List<String> = emptyList(), // Related violation IDs
-    val cycle: List<String> = emptyList() // The closed path of a circular dependency; empty for other violations
+    val cycle: List<String> = emptyList(), // The closed path of a circular dependency; empty for other violations
+    // Why the violation is expected for the kind of class (kind:DataClass, rule:wmc-cbo, ...); null if it is a finding
+    val suppressed: String? = null,
+    val frameworkInstantiated: List<String> = emptyList() // How a framework creates the class of the violation
 )
 
 /**

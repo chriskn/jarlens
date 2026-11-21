@@ -1,7 +1,13 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.ClassKind
+import com.jarlens.model.findings.Location
+import com.jarlens.model.findings.MetricViolation
 import com.jarlens.model.findings.Severity
+import com.jarlens.model.findings.Violation
+import com.jarlens.model.findings.ViolationCatalog
+import com.jarlens.model.findings.ViolationCategory
+import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.summary.RunOptions
 import com.jarlens.model.thresholds.Condition
@@ -14,6 +20,7 @@ import com.jarlens.testdata.aPackageLevelMetrics
 import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeSortedBy
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeBlank
@@ -24,7 +31,7 @@ class ReportSummaryCalculatorTest : FunSpec({
         "app.Service",
         listOf(
             aMethod("small", "()V", cyclomaticComplexity = 2, instructionCount = 10),
-            aMethod("big", "(I)V", cyclomaticComplexity = 30, instructionCount = 200),
+            aMethod("big", "(I)V", cyclomaticComplexity = 30, instructionCount = 200, firstLine = 40),
             aMethod("medium", "()I", cyclomaticComplexity = 9, instructionCount = 50)
         ),
         frameworkInstantiated = listOf("bean")
@@ -67,8 +74,35 @@ class ReportSummaryCalculatorTest : FunSpec({
 
         entries.shouldBeSortedBy { it.id }
         entries.forEach { it.acceptable.shouldNotBeBlank() }
-        entries.map { it.id }.toSet() shouldBe
-            result.thresholds.ids.filter { result.thresholds[it]?.acceptable != null }.toSet()
+        entries.map { it.id }.filterNot { it.startsWith("suppression.") || it.startsWith("reviewCandidates.") }
+            .toSet() shouldBe result.thresholds.ids.filter { result.thresholds[it]?.acceptable != null }.toSet()
+    }
+
+    test("the rules of the suppression and of the review candidates are echoed with their values") {
+        val entries = summary().provenance.thresholds.associate { it.id to it.acceptable }
+
+        entries["suppression.godClass.kinds"] shouldBe "DataClass;Record;Enum;Annotation;Synthetic;Companion"
+        entries["suppression.godClass.maxCbo"] shouldBe "<= 15"
+        entries["suppression.unstablePackage.afferent"] shouldBe "= 0"
+        entries["suppression.dataPackage.share"] shouldBe ">= 0.5"
+        entries["suppression.highComplexityMethod.generatedMethods"] shouldBe "true"
+        entries["reviewCandidates.maxMethodCc"] shouldBe ">= 20"
+        entries["reviewCandidates.hotspotMaxLocals"] shouldBe ">= 16"
+        entries["reviewCandidates.wmc"] shouldBe ">= 100"
+        entries["reviewCandidates.rows"] shouldBe "25"
+    }
+
+    test("a custom config echoes only the rules it sets") {
+        val custom = ThresholdLoader.parse(
+            "suppression:\n  godClass:\n    maxCbo: \"<= 20\"\nreviewCandidates:\n  rows: 30\n",
+            "t.yaml"
+        )
+
+        val entries = ReportSummaryCalculator
+            .calculate(result.copy(thresholds = custom), RunInfo(), options, 0).provenance.thresholds
+
+        entries.map { it.id to it.acceptable } shouldBe
+            listOf("reviewCandidates.rows" to "30", "suppression.godClass.maxCbo" to "<= 20")
     }
 
     test("every kind of acceptable range is written as text") {
@@ -103,6 +137,120 @@ class ReportSummaryCalculatorTest : FunSpec({
         counts.bySeverity.values.sum() shouldBe counts.total
     }
 
+    test("the counts after the filter leave out the suppressed violations; the counts by type keep them") {
+        fun violation(id: String, type: ViolationType, suppressed: String?) = Violation(
+            id, type, Severity.HIGH, ViolationCategory.COMPLEXITY, "title", "description", Location("app"),
+            MetricViolation("WMC", 60.0, 50.0), "impact", suppressed = suppressed
+        )
+        val catalog = ViolationCatalog(
+            ViolationSummary(3, 0, 3, 0, 0),
+            mapOf(
+                "COMPLEXITY" to listOf(
+                    violation("a", ViolationType.GOD_CLASS, null),
+                    violation("b", ViolationType.GOD_CLASS, "kind:DataClass"),
+                    violation("c", ViolationType.LOW_COHESION_CLASS, "rule:entity-accessors")
+                )
+            ),
+            emptyMap(),
+            emptyList()
+        )
+        val judged = anAnalysisResult(packages = listOf(aPackage("app", listOf(service))), violations = catalog)
+
+        val counts = ReportSummaryCalculator.calculate(judged, RunInfo("1"), options, 0).violations
+
+        counts.byType[ViolationType.GOD_CLASS] shouldBe 2
+        counts.afterFilterByType[ViolationType.GOD_CLASS] shouldBe 1
+        counts.byType[ViolationType.LOW_COHESION_CLASS] shouldBe 1
+        counts.afterFilterByType[ViolationType.LOW_COHESION_CLASS] shouldBe 0
+        counts.afterFilterByType[ViolationType.HIGH_COUPLING_CLASS] shouldBe 0
+        counts.afterFilterByType.keys shouldBe ViolationType.entries.toSet()
+    }
+
+    test("a suppressed class or method is skipped in the top lists, and the skipped ones are counted") {
+        fun violation(id: String, type: ViolationType, location: Location, suppressed: String?) = Violation(
+            id, type, Severity.HIGH, ViolationCategory.COMPLEXITY, "title", "description", location,
+            MetricViolation("WMC", 60.0, 50.0), "impact", suppressed = suppressed
+        )
+        val catalog = ViolationCatalog(
+            ViolationSummary(3, 0, 3, 0, 0),
+            mapOf(
+                "COMPLEXITY" to listOf(
+                    violation("a", ViolationType.GOD_CLASS, Location("app", "app.Service"), "rule:wmc-cbo"),
+                    violation(
+                        "b",
+                        ViolationType.HIGH_COMPLEXITY_METHOD,
+                        Location("app", "app.Service", "big", "(I)V"),
+                        "generated-method"
+                    ),
+                    violation(
+                        "c",
+                        ViolationType.HIGH_COMPLEXITY_METHOD,
+                        Location("lib", "lib.Api", "call", "()V"),
+                        null
+                    )
+                )
+            ),
+            emptyMap(),
+            emptyList()
+        )
+        val judged = anAnalysisResult(
+            packages = listOf(aPackage("app", listOf(service, dto)), aPackage("lib", listOf(api))),
+            violations = catalog
+        )
+
+        val summary = ReportSummaryCalculator.calculate(judged, RunInfo("9.9.9", top = 2), options, 0)
+
+        summary.topMethods.map { it.methodName } shouldBe listOf("call", "medium")
+        summary.skipped.topMethods shouldBe 1
+        summary.largestClasses.map { it.className } shouldBe listOf("lib.Api", "app.Dto")
+        summary.skipped.largestClasses shouldBe 1
+    }
+
+    test("without suppressed violations nothing is skipped") {
+        summary().skipped.topMethods shouldBe 0
+        summary().skipped.largestClasses shouldBe 0
+    }
+
+    test("every list states its order and its filter") {
+        val definitions = summary(top = 4).listDefinitions.associateBy { it.list }
+
+        definitions.keys.toList() shouldBe listOf(
+            "Top Methods", "Largest Classes", "Review Candidates", "Cycle Hubs", "Zone of Pain", "Most Dependent"
+        )
+        definitions.values.forEach {
+            it.order.shouldNotBeBlank()
+            it.filter.shouldNotBeBlank()
+        }
+        definitions.getValue("Top Methods").order shouldBe
+            "cyclomatic complexity desc, then instructions desc, then class, method, descriptor"
+        definitions.getValue("Top Methods").filter shouldBe
+            "methods with a suppressed complexity violation (generated methods) are skipped; the first 4"
+        definitions.getValue("Largest Classes").order shouldBe "WMC desc, then class"
+        definitions.getValue("Most Dependent").filter shouldBe "at least 3 classes and Ce above 0; the first 4"
+    }
+
+    test("the filter of the review candidates names the rules of the thresholds, and the number of rows") {
+        val filter = summary().listDefinitions.first { it.list == "Review Candidates" }.filter
+
+        filter shouldBe "a dominant method (max method CC >= 20 with a top method of CC >= 15 and >= 16 local slots) " +
+            "or a broad class (WMC >= 100 with >= 40 methods); classes of the kinds DataClass, Record, Enum, " +
+            "Annotation, Synthetic, Companion are skipped; the first 25 of each group"
+        summary().listDefinitions.first { it.list == "Review Candidates" }.order shouldBe
+            "dominant method and both first, by impact desc (impact = complexity of the top method x (1 + Ca)), " +
+            "then class; then broad, by WMC desc, then class"
+    }
+
+    test("a changed rule changes the filter text") {
+        val custom = ThresholdLoader.defaults()
+            .overriddenBy(ThresholdLoader.parse("reviewCandidates:\n  maxMethodCc: \">= 30\"\n  rows: 7\n", "t.yaml"))
+
+        val filter = ReportSummaryCalculator.calculate(result.copy(thresholds = custom), RunInfo(), options, 0)
+            .listDefinitions.first { it.list == "Review Candidates" }.filter
+
+        filter.contains("max method CC >= 30") shouldBe true
+        filter.endsWith("the first 7 of each group") shouldBe true
+    }
+
     test("classes are counted by kind, in the order of the kinds, with the framework and generated counts") {
         val counts = summary().classes
 
@@ -122,6 +270,29 @@ class ReportSummaryCalculatorTest : FunSpec({
         top.first().descriptor shouldBe "(I)V"
         summary(top = 1).topMethods shouldHaveSize 1
         summary(top = 100).topMethods shouldHaveSize 5
+    }
+
+    test("a top method carries its first line and the kind of its class, and the class is the join key") {
+        val top = summary(top = 3).topMethods
+
+        top.first().firstLine shouldBe 40
+        top.first().kind shouldBe "Class"
+        top.first().className shouldBe "app.Service"
+        top[1].methodName shouldBe "call"
+        top[1].kind shouldBe "Interface"
+        top[1].firstLine shouldBe null // no debug info: no line
+        top.first().declaringClass shouldBe "app.Service"
+    }
+
+    test("a method of a merged class names the class it was compiled into") {
+        val merged = aClass(
+            "app.Host",
+            listOf(aMethod("run", cyclomaticComplexity = 99, declaringClass = "app.Host\$1"))
+        )
+        val judged = anAnalysisResult(packages = listOf(aPackage("app", listOf(merged))))
+
+        ReportSummaryCalculator.calculate(judged, RunInfo(), options, 0).topMethods.first().declaringClass shouldBe
+            "app.Host\$1"
     }
 
     test("the largest classes are ordered by WMC and carry kind, CBO and LCOM4") {
@@ -192,6 +363,18 @@ class ReportSummaryCalculatorTest : FunSpec({
             zone.first().distance shouldBe 0.9
             zone.first().afferent shouldBe 10
             zone.first().classes shouldBe 6
+        }
+
+        test("the data package limit is a threshold: a package under a raised limit is not a data package") {
+            val raised = ThresholdLoader.parse("suppression:\n  dataPackage:\n    share: \">= 0.8\"\n", "t.yaml")
+            val lenient = anAnalysisResult(
+                packages = packages,
+                packageMetrics = metrics,
+                thresholds = ThresholdLoader.defaults().overriddenBy(raised)
+            )
+
+            ReportSummaryCalculator.calculate(lenient, RunInfo("1"), options, 0)
+                .zoneOfPain.map { it.packageName } shouldContain "c.dto"
         }
 
         test("most dependent ranks by Ce among packages of at least three classes, with the cycles beside it") {

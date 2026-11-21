@@ -3,6 +3,7 @@ package com.jarlens.analyzer
 import com.jarlens.FixtureJar
 import com.jarlens.model.DependencyType
 import com.jarlens.model.graph.JarInfo
+import com.jarlens.parser.InnerClassInfo
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ResolveAndShape
 import com.jarlens.parser.TypeConverter
@@ -87,6 +88,33 @@ class CodeGraphsTest : FunSpec({
         )
         val packages = DomainModel.build(shaped)
         val handMade = CodeGraphs.build(packages, shaped, JarInfo("hand.jar", emptySet()))
+
+        test("a nested class is nested in its outer class, also when the outer class was an anonymous class") {
+            fun nested(name: String, outer: String?) = ParsedClass(
+                name,
+                null,
+                emptyList(),
+                emptyList(),
+                emptySet(),
+                emptyMap(),
+                InnerClassInfo(outer, name.substringAfterLast('$'), isAnonymous = false, isLocal = outer == null)
+            )
+
+            val classes = listOf(
+                parsed("com/a/Outer"),
+                nested("com/a/Outer\$Inner", "com/a/Outer"),
+                nested("com/a/Outer\$Inner\$Deep", "com/a/Outer\$Inner"),
+                // The anonymous class Outer$1 is merged into Outer, so its member class has no outer node of its own.
+                nested("com/a/Outer\$1\$Member", "com/a/Outer\$1"),
+                parsed("com/a/Other")
+            )
+            val nesting = CodeGraphs.build(DomainModel.build(classes), classes, JarInfo("nest.jar", emptySet()))
+
+            nesting.outermostClassName("com.a.Outer\$Inner") shouldBe "com.a.Outer"
+            nesting.outermostClassName("com.a.Outer\$Inner\$Deep") shouldBe "com.a.Outer"
+            nesting.outermostClassName("com.a.Outer\$1\$Member") shouldBe "com.a.Outer"
+            nesting.outermostClassName("com.a.Other") shouldBe "com.a.Other"
+        }
 
         test("a class depends on classes of the JAR other than itself, not on classes outside the JAR") {
             handMade.dependenciesOf("com.a.A") shouldBe

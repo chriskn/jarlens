@@ -27,7 +27,8 @@ sealed class AnalysisResult {
         val summary: JarSummary, // The JAR values under the names of the summary columns
         val health: HealthScores, // The health scores and violation counts the thresholds give
         val report: ReportSummary, // Provenance, violation and class counts, the worst methods, classes, packages
-        val warnings: List<String> = emptyList()
+        val warnings: List<String> = emptyList(),
+        val cycleComponents: CycleComponents = CycleComponents.NONE // The tangles of the packages and the classes
     ) : AnalysisResult() {
         /** The class metrics of [cls], from the Metrics stage. */
         fun valuesOf(cls: Class): MetricValues = classValues.getValue(cls.name)

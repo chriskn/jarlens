@@ -29,9 +29,17 @@ internal object CodeGraphs {
         }
         fun node(internalName: String): ClassNode? = classes[TypeConverter.internalToClassName(internalName)]
 
+        /**
+         * The node of [internalName], or, for an anonymous or local class that was merged into its host, the longest
+         * `$` prefix of its name that is a class of the JAR (`Outer$1` is merged into `Outer`).
+         */
+        fun hostNode(internalName: String): ClassNode? =
+            generateSequence(internalName) { name -> name.substringBeforeLast('$').takeIf { it != name } }
+                .firstNotNullOfOrNull(::node)
+
         shaped.forEach { parsed ->
             val cls = node(parsed.name) ?: return@forEach
-            val outer = parsed.innerClassInfo?.outerName?.let(::node)
+            val outer = parsed.innerClassInfo?.outerName?.let(::hostNode)
             val superclass = parsed.superName?.let(::node)
             outer?.let { builder.nests(it, cls) }
             superclass?.let { builder.inherits(cls, it, InheritanceKind.EXTENDS) }

@@ -7,6 +7,7 @@ import com.jarlens.analyzer.RunInfo
 import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.ClassRows
 import com.jarlens.export.table.CsvExporter
+import com.jarlens.export.table.CycleComponentRows
 import com.jarlens.export.table.MethodRows
 import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.SummaryReport
@@ -101,18 +102,30 @@ class SummaryAndViolationsExportTest : FunSpec({
 
     test("summary.json starts with its schema version and nests the sections") {
         summaryJson.keys.first() shouldBe "schemaVersion"
-        summaryJson["schemaVersion"]!!.jsonPrimitive.int shouldBe SummaryReport.SCHEMA_VERSION
+        summaryJson["schemaVersion"]!!.jsonPrimitive.int shouldBe SummaryReport.SUMMARY_SCHEMA_VERSION
+        SummaryReport.SUMMARY_SCHEMA_VERSION shouldBe 2
         summaryJson.keys.toList() shouldBe listOf("schemaVersion") + SummaryReport.sections(result)
             .map { SummaryReport.camel(it.title) }
         val first = summaryJson["topMethods"]!!.jsonArray.first().jsonObject
         first["rank"]!!.jsonPrimitive.int shouldBe 1
-        first.keys.toList() shouldBe listOf("rank", "method", "cyclomaticComplexity", "instructions")
+        first.keys.toList() shouldBe listOf(
+            "rank", "class", "name", "descriptor", "firstLine", "kind", "cyclomaticComplexity", "instructions",
+            "declaringClass"
+        )
+        val expected = result.report.topMethods.first()
+        first["class"]!!.jsonPrimitive.content shouldBe expected.className
+        first["name"]!!.jsonPrimitive.content shouldBe expected.methodName
+        first["descriptor"]!!.jsonPrimitive.content shouldBe expected.descriptor
+        first["kind"]!!.jsonPrimitive.content shouldBe expected.kind
+        first["declaringClass"]!!.jsonPrimitive.content shouldBe expected.declaringClass
+        first["cyclomaticComplexity"]!!.jsonPrimitive.int shouldBe expected.cyclomaticComplexity
         summaryJson["topMethods"]!!.jsonArray shouldHaveSize 3
         summaryJson["violationsByType"]!!.jsonObject.keys shouldBe ViolationType.entries.map { it.name }.toSet()
     }
 
     test("violations.json has the schema version and one object per violation with the CSV values") {
-        violationsJson["schemaVersion"]!!.jsonPrimitive.int shouldBe SummaryReport.SCHEMA_VERSION
+        violationsJson["schemaVersion"]!!.jsonPrimitive.int shouldBe SummaryReport.VIOLATIONS_SCHEMA_VERSION
+        SummaryReport.VIOLATIONS_SCHEMA_VERSION shouldBe 2
         val violations = violationsJson["violations"]!!.jsonArray
         violations shouldHaveSize result.violations.summary.total
         val csvRows = csv(dir, "violations.csv").drop(1)
@@ -125,20 +138,28 @@ class SummaryAndViolationsExportTest : FunSpec({
         }
     }
 
-    test("a cycle violation carries its whole path, in CSV and in JSON") {
-        (result.cycles.isNotEmpty()) shouldBe true
+    test("a cycle violation is one per component and carries its hubs, in CSV and in JSON") {
+        val components = result.cycleComponents.packages +
+            result.cycleComponents.classes.filterNot { it.parentChildOnly }
+        components.isNotEmpty() shouldBe true
         val rows = csv(dir, "violations.csv")
         val cycleColumn = rows.first().indexOf("Cycle")
         val typeColumn = rows.first().indexOf("Type")
+        val valueColumn = rows.first().indexOf("Value")
         val cycleRows = rows.drop(1).filter { it[typeColumn] == "CIRCULAR_DEPENDENCY" }
 
-        rows.first().last() shouldBe "Cycle"
-        cycleRows.map { it[cycleColumn] } shouldBe result.cycles.map { it.joinToString(" -> ") }
+        rows.first().takeLast(3) shouldBe listOf("Cycle", "Suppressed", "Framework Instantiated")
+        cycleRows.associate { it[0] to it[cycleColumn] } shouldBe
+            components.associate { c -> c.id to c.hubs.joinToString(";") { it.name } }
+        cycleRows.associate { it[0] to it[valueColumn] } shouldBe components.associate { it.id to it.size.toString() }
         rows.drop(1).filter { it[typeColumn] != "CIRCULAR_DEPENDENCY" }.forEach { it[cycleColumn] shouldBe "" }
 
         val json = violationsJson["violations"]!!.jsonArray.map { it.jsonObject }
         json.filter { it["type"]!!.jsonPrimitive.content == "CIRCULAR_DEPENDENCY" }
-            .map { v -> v["cycle"]!!.jsonArray.map { it.jsonPrimitive.content } } shouldBe result.cycles
+            .associate { v ->
+                v["id"]!!.jsonPrimitive.content to v["cycle"]!!.jsonArray.map { it.jsonPrimitive.content }
+            } shouldBe
+            components.associate { c -> c.id to c.hubs.map { it.name } }
         json.filter { it["type"]!!.jsonPrimitive.content != "CIRCULAR_DEPENDENCY" }
             .forEach { it["cycle"] shouldBe JsonNull }
     }
@@ -216,12 +237,12 @@ class SummaryAndViolationsExportTest : FunSpec({
         (packageEdges.isNotEmpty() && classEdges > 0) shouldBe true
 
         val packageCsv = csv(dir, "package-dependencies.csv")
-        packageCsv.first() shouldBe listOf("From", "To", "Classes")
+        packageCsv.first() shouldBe listOf("From", "To", "Classes", "Component", "Cyclic")
         packageCsv.drop(1).map { Triple(it[0], it[1], it[2].toInt()) } shouldBe
             packageEdges.map { Triple(it.from, it.to, it.classCount) }
 
         val classCsv = csv(dir, "class-dependencies.csv")
-        classCsv.first() shouldBe listOf("From", "To", "Type")
+        classCsv.first() shouldBe listOf("From", "To", "Type", "Component", "Cyclic")
         classCsv.drop(1) shouldHaveSize classEdges
         classCsv.drop(1).forEach { it[2] shouldBe result.graph.dependenciesOf(it[0])[it[1]]!!.name }
 
@@ -229,10 +250,10 @@ class SummaryAndViolationsExportTest : FunSpec({
         packageJson.keys.toList() shouldBe listOf("schemaVersion", "dependencies")
         packageJson["dependencies"]!!.jsonArray shouldHaveSize packageEdges.size
         packageJson["dependencies"]!!.jsonArray.first().jsonObject.keys.toList() shouldBe
-            listOf("from", "to", "classes")
+            listOf("from", "to", "classes", "component", "cyclic")
         val classJson = entities("class-dependencies")["dependencies"]!!.jsonArray
         classJson shouldHaveSize classEdges
-        classJson.first().jsonObject.keys.toList() shouldBe listOf("from", "to", "type")
+        classJson.first().jsonObject.keys.toList() shouldBe listOf("from", "to", "type", "component", "cyclic")
 
         XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use { workbook ->
             workbook.getSheet("Package Dependencies").lastRowNum shouldBe packageEdges.size
@@ -240,12 +261,189 @@ class SummaryAndViolationsExportTest : FunSpec({
         }
     }
 
+    test("the judgment inputs count the cycle components, the largest package and class tangle, and the cheap ones") {
+        val components = result.cycleComponents
+        val expected = mapOf(
+            "packageComponents" to components.packages.size,
+            "classComponents" to components.classes.size,
+            "largestComponent" to components.packages.maxOf { it.size },
+            "parentChildOnly" to components.packages.count { it.parentChildOnly },
+            "largestClassComponent" to components.classes.maxOf { it.size },
+            "nestedOnlyClassComponents" to components.classes.count { it.parentChildOnly }
+        )
+
+        val inputs = summaryJson["judgmentInputs"]!!.jsonObject
+        expected.forEach { (key, value) -> inputs[key]!!.jsonPrimitive.int shouldBe value }
+        inputs["classTanglePercent"]!!.jsonPrimitive.double shouldBe
+            (result.health.classTanglePercent plusOrMinus 0.0005)
+        inputs["packageComponentPercent"]!!.jsonPrimitive.double shouldBe
+            (result.health.packageComponentPercent plusOrMinus 0.0005)
+
+        val csvInputs = csv(dir, "summary.csv").filter { it[0] == "Judgment Inputs" }.associate { it[3] to it[4] }
+        csvInputs["Package Components"] shouldBe expected.getValue("packageComponents").toString()
+        csvInputs["Class Components"] shouldBe expected.getValue("classComponents").toString()
+        csvInputs["Largest Component"] shouldBe expected.getValue("largestComponent").toString()
+        csvInputs["Parent Child Only"] shouldBe expected.getValue("parentChildOnly").toString()
+    }
+
+    test("the filtered counts are raw and afterFilter: raw is the count of the violations, nothing is lost") {
+        val violations = result.violations.byCategory.values.flatten()
+        val inputs = summaryJson["judgmentInputs"]!!.jsonObject
+        val csvInputs = csv(dir, "summary.csv").filter { it[0] == "Judgment Inputs" }.associate { it[3] to it[4] }
+
+        mapOf(
+            "unstablePackages" to
+                Triple(ViolationType.UNSTABLE_PACKAGE, "Unstable Packages", result.health.unstablePackages),
+            "godClasses" to Triple(ViolationType.GOD_CLASS, "God Classes", result.health.godClasses),
+            "highCouplingClasses" to Triple(ViolationType.HIGH_COUPLING_CLASS, "High Coupling Classes", null),
+            "lowCohesionClasses" to
+                Triple(ViolationType.LOW_COHESION_CLASS, "Low Cohesion Classes", result.health.lowCohesionClasses),
+            "complexMethods" to
+                Triple(ViolationType.HIGH_COMPLEXITY_METHOD, "Complex Methods", result.health.complexMethods)
+        ).forEach { (key, expected) ->
+            val (type, label, legacy) = expected
+            val rows = violations.filter { it.type == type }
+            val count = inputs[key]!!.jsonObject
+
+            count.keys.toList() shouldBe listOf("raw", "afterFilter")
+            count["raw"]!!.jsonPrimitive.int shouldBe rows.size
+            count["afterFilter"]!!.jsonPrimitive.int shouldBe rows.count { it.suppressed == null }
+            legacy?.let { count["afterFilter"]!!.jsonPrimitive.int shouldBe it } // the health counts are filtered
+            csvInputs[label] shouldBe rows.size.toString()
+            csvInputs["$label After Filter"] shouldBe rows.count { it.suppressed == null }.toString()
+        }
+    }
+
+    test("the list definitions are an object per list with its order and filter, in JSON and in the CSV") {
+        val definitions = summaryJson["listDefinitions"]!!.jsonObject
+
+        definitions.keys.toList() shouldBe listOf(
+            "topMethods", "largestClasses", "reviewCandidates", "cycleHubs", "zoneOfPain", "mostDependent"
+        )
+        definitions.values.forEach { it.jsonObject.keys.toList() shouldBe listOf("order", "filter") }
+        val expected = result.report.listDefinitions.first { it.list == "Top Methods" }
+        definitions["topMethods"]!!.jsonObject["order"]!!.jsonPrimitive.content shouldBe expected.order
+        val csvRow = csv(dir, "summary.csv").first { it[0] == "List Definitions" && it[3] == "Top Methods" }
+        csvRow[4] shouldBe "${expected.order}; ${expected.filter}"
+    }
+
+    test("the summary says how many suppressed methods and classes the top lists passed over") {
+        val skipped = summaryJson["suppressedInTopLists"]!!.jsonObject
+
+        skipped.keys.toList() shouldBe listOf("topMethods", "largestClasses")
+        skipped["topMethods"]!!.jsonPrimitive.int shouldBe result.report.skipped.topMethods
+        skipped["largestClasses"]!!.jsonPrimitive.int shouldBe result.report.skipped.largestClasses
+        val csvRows = csv(dir, "summary.csv").filter { it[0] == "Suppressed In Top Lists" }.associate { it[3] to it[4] }
+        csvRows["Top Methods"] shouldBe result.report.skipped.topMethods.toString()
+        csvRows["Largest Classes"] shouldBe result.report.skipped.largestClasses.toString()
+    }
+
+    test("the fixture has a package tangle, or the component checks prove nothing") {
+        result.cycleComponents.packages.isNotEmpty() shouldBe true
+        result.cycleComponents.classes.isNotEmpty() shouldBe true
+    }
+
+    test("cycle-components.csv has one row per component, packages first, under the documented columns") {
+        val rows = csv(dir, "cycle-components.csv")
+        val components = result.cycleComponents.all()
+
+        rows.first() shouldBe CycleComponentRows.HEADERS
+        rows.drop(1) shouldHaveSize components.size
+        rows.drop(1).zip(components).forEach { (row, component) ->
+            row[0] shouldBe component.id
+            row[1] shouldBe component.level.label
+            row[2].toInt() shouldBe component.size
+            row[3].toInt() shouldBe component.paths
+            row[4] shouldBe component.parentChildOnly.toString()
+            row[5] shouldBe
+                component.hubs.joinToString(";") { "${it.name} [cycles ${it.inCycles}, ca ${it.ca}, ce ${it.ce}]" }
+            row[6] shouldBe component.backEdges.joinToString(";") { "${it.from} -> ${it.to} (${it.classEdges})" }
+            row[7] shouldBe component.members.joinToString(";")
+        }
+    }
+
+    test("cycle-components.json has the arrays of the CSV strings, and the Excel sheet the same rows") {
+        val json = entities("cycle-components")
+        val components = result.cycleComponents.all()
+
+        json.keys.toList() shouldBe listOf("schemaVersion", "components")
+        val objects = json["components"]!!.jsonArray.map { it.jsonObject }
+        objects.map { it["id"]!!.jsonPrimitive.content } shouldBe components.map { it.id }
+        objects.first().keys.toList() shouldBe
+            listOf("id", "level", "size", "paths", "parentChildOnly", "hubs", "backEdges", "members")
+        objects.zip(components).forEach { (obj, component) ->
+            obj["members"]!!.jsonArray.map { it.jsonPrimitive.content } shouldBe component.members
+            obj["hubs"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content } shouldBe
+                component.hubs.map { it.name }
+            obj["hubs"]!!.jsonArray.firstOrNull()?.jsonObject?.keys?.toList()?.shouldBe(
+                listOf("name", "inCycles", "ca", "ce")
+            )
+            obj["backEdges"]!!.jsonArray.firstOrNull()?.jsonObject?.keys?.toList()?.shouldBe(
+                listOf("from", "to", "classEdges")
+            )
+            obj["parentChildOnly"]!!.jsonPrimitive.boolean shouldBe component.parentChildOnly
+        }
+        XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use { workbook ->
+            workbook.getSheet("Cycle Components").lastRowNum shouldBe components.size
+        }
+    }
+
+    test("packages and classes name their component in an appended column, empty outside a tangle") {
+        val packageRows = csv(dir, "packages.csv")
+        packageRows.first().last() shouldBe "Component"
+        packageRows.drop(1).forEach { it.last() shouldBe result.cycleComponents.packageComponent(it[0]) }
+        packageRows.drop(1).any { it.last().isNotEmpty() } shouldBe true
+        packageRows.drop(1).any { it.last().isEmpty() } shouldBe true
+
+        val classRows = csv(dir, "classes.csv")
+        classRows.first().last() shouldBe "Component"
+        classRows.drop(1).forEach { it.last() shouldBe result.cycleComponents.classComponent(it[0]) }
+
+        val packageJson = entities("packages")["packages"]!!.jsonArray.map { it.jsonObject }
+        packageJson.forEach {
+            it["component"]!!.jsonPrimitive.content shouldBe
+                result.cycleComponents.packageComponent(it["package"]!!.jsonPrimitive.content)
+        }
+    }
+
+    test("a dependency is cyclic when both ends are in the same component, and names that component") {
+        val packageRows = csv(dir, "package-dependencies.csv").drop(1)
+        val cyclic = packageRows.filter { it[4] == "true" }
+        cyclic.isNotEmpty() shouldBe true
+        packageRows.forEach { row ->
+            val from = result.cycleComponents.packageComponent(row[0])
+            val same = from.isNotEmpty() && from == result.cycleComponents.packageComponent(row[1])
+            row[3] shouldBe (if (same) from else "")
+            row[4] shouldBe same.toString()
+        }
+
+        val classRows = csv(dir, "class-dependencies.csv").drop(1)
+        classRows.forEach { row ->
+            val from = result.cycleComponents.classComponent(row[0])
+            val same = from.isNotEmpty() && from == result.cycleComponents.classComponent(row[1])
+            row[3] shouldBe (if (same) from else "")
+            row[4] shouldBe same.toString()
+        }
+        entities("package-dependencies")["dependencies"]!!.jsonArray.map { it.jsonObject }
+            .count { it["cyclic"]!!.jsonPrimitive.boolean } shouldBe cyclic.size
+    }
+
+    test("the legend describes the columns of cycle-components.csv and the appended Component columns") {
+        val legend = csv(dir, CsvExporter.LEGEND_FILE).drop(1)
+
+        legend.filter { it[0] == "cycle-components.csv" }.map { it[1] } shouldBe CycleComponentRows.HEADERS
+        legend.filter { it[0] == "packages.csv" }.last()[1] shouldBe "Component"
+        legend.filter { it[0] == "classes.csv" }.last()[1] shouldBe "Component"
+    }
+
     test("the legend describes the columns of violations.csv and summary.csv") {
         val legend = csv(dir, CsvExporter.LEGEND_FILE).drop(1)
 
         legend.filter { it[0] == "violations.csv" }.map { it[1] } shouldBe ViolationRows.HEADERS
         legend.filter { it[0] == "summary.csv" }.map { it[1] } shouldBe SummaryReport.HEADERS
-        legend.filter { it[0] == "package-dependencies.csv" }.map { it[1] } shouldBe listOf("From", "To", "Classes")
-        legend.filter { it[0] == "class-dependencies.csv" }.map { it[1] } shouldBe listOf("From", "To", "Type")
+        legend.filter { it[0] == "package-dependencies.csv" }.map { it[1] } shouldBe
+            listOf("From", "To", "Classes", "Component", "Cyclic")
+        legend.filter { it[0] == "class-dependencies.csv" }.map { it[1] } shouldBe
+            listOf("From", "To", "Type", "Component", "Cyclic")
     }
 })

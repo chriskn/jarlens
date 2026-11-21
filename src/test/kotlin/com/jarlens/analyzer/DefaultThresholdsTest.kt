@@ -1,8 +1,13 @@
 package com.jarlens.analyzer
 
+import com.jarlens.model.AnalysisResult
+import com.jarlens.model.CycleComponent
+import com.jarlens.model.CycleComponents
+import com.jarlens.model.CycleLevel
 import com.jarlens.model.JarSummary
 import com.jarlens.model.thresholds.ThresholdColor
 import com.jarlens.model.thresholds.ThresholdSeverity
+import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aPackage
 import com.jarlens.testdata.aPackageLevelMetrics
 import com.jarlens.testdata.anAnalysisResult
@@ -201,23 +206,29 @@ class DefaultThresholdsTest : FunSpec({
         }
     }
 
-    context("cycles") {
-        test("a package cycle is a violation and CRITICAL, whatever its length") {
-            (1..8).forEach {
-                config.evaluate("packageCycleLength", it.toDouble()).let { r ->
+    context("cycle components") {
+        test("a tangle is always a violation; a package tangle is CRITICAL from 3 packages, otherwise HIGH") {
+            (2..10).forEach { size ->
+                config.evaluate("packageComponentSize", size.toDouble()).let { r ->
                     r.acceptable shouldBe false
-                    r.severity shouldBe ThresholdSeverity.CRITICAL
+                    r.severity shouldBe if (size >= 3) ThresholdSeverity.CRITICAL else ThresholdSeverity.HIGH
                 }
             }
         }
 
-        test("a class cycle: HIGH from 5 classes, MEDIUM from 3, otherwise LOW") {
-            (1..10).forEach { size ->
-                config.evaluate("classCycleLength", size.toDouble()).severity shouldBe when {
-                    size >= 5 -> ThresholdSeverity.HIGH
-                    size >= 3 -> ThresholdSeverity.MEDIUM
-                    else -> ThresholdSeverity.LOW
-                }
+        test("a package with its direct sub-packages is MEDIUM, the cheapest to fix, whatever the size") {
+            (2..10).forEach { size ->
+                config.evaluate("packageParentChildComponent", size.toDouble()).severity shouldBe
+                    ThresholdSeverity.MEDIUM
+            }
+        }
+
+        test("a class tangle inside one package is MEDIUM; across packages HIGH from 3 classes; never CRITICAL") {
+            (2..500).forEach { size ->
+                config.evaluate("classComponentWithinPackage", size.toDouble()).severity shouldBe
+                    ThresholdSeverity.MEDIUM
+                config.evaluate("classComponentAcrossPackages", size.toDouble()).severity shouldBe
+                    if (size >= 3) ThresholdSeverity.HIGH else ThresholdSeverity.MEDIUM
             }
         }
     }
@@ -278,17 +289,34 @@ class DefaultThresholdsTest : FunSpec({
             listOf(0.0, 1.0, 2.0, 2.9, 3.0, 4.9, 5.0, 9.9, 10.0, 14.9, 15.0, 29.9, 30.0, 49.9, 50.0, 99.0, 100.0)
         val none = resultWithDistance(null)
 
-        test("coupling: instability, CBO and cycles") {
+        fun resultWithTangle(tangled: Int): AnalysisResult.Success {
+            val names = (1..200).map { "p.C$it" }
+            val tangle =
+                CycleComponent("CLSSCC_001", CycleLevel.CLASS, names.take(tangled), 1, false, emptyList(), emptyList())
+            return anAnalysisResult(
+                packages = listOf(aPackage("p", names.map { aClass(it) })),
+                cycleComponents = CycleComponents(emptyList(), listOf(tangle).filter { tangled > 0 })
+            )
+        }
+
+        test("coupling: instability, CBO and the share of classes in class tangles") {
             (values + Double.NaN + listOf(0.3, 0.5, 0.7, 0.8, 0.9)).forEach { i ->
                 listOf(0.0, 5.0, 10.0, 15.0, 20.0).forEach { cbo ->
-                    listOf(0, 1, 2, 3, 9).forEach { cycles ->
-                        HealthScoreCalculator.calculate(summary(instability = i, cbo = cbo, cycles = cycles), none)
+                    listOf(0, 19, 20, 39, 40, 69, 70, 99, 100, 200).forEach { tangled ->
+                        HealthScoreCalculator.calculate(summary(instability = i, cbo = cbo), resultWithTangle(tangled))
                             .couplingHealth shouldBe
                             points("jarAvgInstability", i) + points("jarAvgCbo", cbo) +
-                            points("jarCycles", cycles.toDouble())
+                            points("jarClassTanglePercent", 100.0 * tangled / 200)
                     }
                 }
             }
+        }
+
+        test("the class tangle bands: under 10 % 20 points, then 15, 10, 5 from 10, 20 and 35 %, 0 from 50 %") {
+            listOf(0.0, 9.9, 10.0, 19.9, 20.0, 34.9, 35.0, 49.9, 50.0, 100.0).zip(
+                listOf(20, 20, 15, 15, 10, 10, 5, 5, 0, 0)
+            )
+                .forEach { (share, expected) -> points("jarClassTanglePercent", share) shouldBe expected }
         }
 
         test("complexity: WMC, method CC and the biggest class") {
@@ -313,14 +341,36 @@ class DefaultThresholdsTest : FunSpec({
             }
         }
 
-        test("design quality: package tangle and average distance") {
-            listOf(0.0, 5.0, 9.9, 10.0, 19.9, 20.0, 50.0).forEach { tangle ->
-                (listOf<Double?>(null) + listOf(0.0, 0.19, 0.2, 0.39, 0.4, 0.59, 0.6, 0.9)).forEach { d ->
-                    HealthScoreCalculator.calculate(summary(tangle = tangle), resultWithDistance(d))
-                        .designQualityHealth shouldBe
-                        points("jarPackageTanglePercent", tangle) + points("jarAvgDistance", d ?: Double.NaN)
-                }
+        test("design quality: the average distance, with the full package component points when nothing is tangled") {
+            (listOf<Double?>(null) + listOf(0.0, 0.19, 0.2, 0.39, 0.4, 0.59, 0.6, 0.9)).forEach { d ->
+                HealthScoreCalculator.calculate(summary(), resultWithDistance(d)).designQualityHealth shouldBe
+                    points("jarPackageComponentPercent", 0.0) + points("jarAvgDistance", d ?: Double.NaN)
             }
+        }
+
+        test("design quality: the share of packages in a package component, without parent/child ones") {
+            fun tangledResult(share: Double): AnalysisResult.Success {
+                val names = (1..200).map { "p$it" }
+                val members = names.take((share * 2).toInt())
+                val tangle =
+                    CycleComponent("PKGSCC_001", CycleLevel.PACKAGE, members, 1, false, emptyList(), emptyList())
+                return anAnalysisResult(
+                    packages = names.map { aPackage(it) },
+                    cycleComponents = CycleComponents(listOf(tangle).filter { share > 0 }, emptyList())
+                )
+            }
+            val full = HealthScoreCalculator.calculate(summary(), tangledResult(0.0)).designQualityHealth
+
+            listOf(0.0, 5.0, 9.5, 10.0, 39.5, 40.0, 59.5, 60.0, 79.5, 80.0, 100.0).forEach { share ->
+                HealthScoreCalculator.calculate(summary(), tangledResult(share)).designQualityHealth - full shouldBe
+                    points("jarPackageComponentPercent", share) - points("jarPackageComponentPercent", 0.0)
+            }
+        }
+
+        test("the package component bands: under 10 % 40 points, 30 under 40 %, 20 under 60 %, 10 under 80 %, else 0") {
+            listOf(0.0, 9.9, 10.0, 39.9, 40.0, 59.9, 60.0, 79.9, 80.0, 100.0)
+                .zip(listOf(40, 40, 30, 30, 20, 20, 10, 10, 0, 0))
+                .forEach { (share, expected) -> points("jarPackageComponentPercent", share) shouldBe expected }
         }
     }
 })

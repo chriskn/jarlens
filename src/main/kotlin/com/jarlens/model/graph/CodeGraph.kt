@@ -75,6 +75,18 @@ class CodeGraph private constructor(private val graph: Graph<CodeNode, CodeEdge>
     fun dependenciesOf(className: String): Map<String, DependencyType> =
         classNamed(className)?.let { cls -> dependenciesOf(cls).mapKeys { it.key.name } }.orEmpty()
 
+    /**
+     * The name of the top-level class that holds the class named [className]: the class itself, or the outermost class
+     * it is nested in (following the `Nests` edges). An unknown class is its own outermost class.
+     */
+    fun outermostClassName(className: String): String {
+        var current = classNamed(className) ?: return className
+        while (true) {
+            val outer = graph.incomingEdgesOf(current).firstOrNull { it is Nests } ?: return current.name
+            current = graph.getEdgeSource(outer) as ClassNode
+        }
+    }
+
     /** The classes that depend on [cls], with the strength of each dependency. */
     fun dependentsOf(cls: ClassNode): Map<ClassNode, DependencyType> =
         graph.incomingEdgesOf(cls).filterIsInstance<DependsOn>()

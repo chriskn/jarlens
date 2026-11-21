@@ -3,6 +3,7 @@ package com.jarlens.export.json
 import com.jarlens.export.ReportWriter
 import com.jarlens.export.table.ClassDependencyRows
 import com.jarlens.export.table.ClassRows
+import com.jarlens.export.table.CycleComponentRows
 import com.jarlens.export.table.MethodRows
 import com.jarlens.export.table.PackageDependencyRows
 import com.jarlens.export.table.PackageRows
@@ -10,6 +11,7 @@ import com.jarlens.export.table.SummaryReport
 import com.jarlens.export.table.ViolationRows
 import com.jarlens.model.AnalysisResult
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -28,8 +30,9 @@ class JsonReportWriter : ReportWriter {
     private val compact = Json
 
     override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
-        write(outputDir, "summary.json", SummaryReport.json(result))
+        writeSummary(outputDir, SummaryReport.json(result))
         write(outputDir, "violations.json", ViolationRows.json(result))
+        write(outputDir, "cycle-components.json", CycleComponentRows.json(result))
         writeTable(outputDir, "packages", "packages", PackageRows.HEADERS, PackageRows.rows(result))
         writeTable(outputDir, "classes", "classes", ClassRows.HEADERS, ClassRows.rows(result))
         writeTable(outputDir, "methods", "methods", MethodRows.HEADERS, MethodRows.rows(result))
@@ -50,6 +53,31 @@ class JsonReportWriter : ReportWriter {
         return FILES
     }
 
+    /**
+     * summary.json: the scalar sections are indented as usual; a ranked list has one compact object per line, so the
+     * file stays under 50 KB with up to 25 review candidates of each group on a large JAR.
+     */
+    private fun writeSummary(dir: File, content: JsonObject) {
+        File(dir, "summary.json").bufferedWriter(Charsets.UTF_8).use { out ->
+            out.write("{\n")
+            content.entries.forEachIndexed { index, (key, value) ->
+                out.write("  ${compact.encodeToString(JsonElement.serializer(), JsonPrimitive(key))}: ")
+                out.write(if (value is JsonArray) rankedRows(value) else indented(value))
+                out.write(if (index < content.size - 1) ",\n" else "\n")
+            }
+            out.write("}\n")
+        }
+    }
+
+    private fun rankedRows(rows: JsonArray): String =
+        if (rows.isEmpty()) {
+            "[]"
+        } else {
+            rows.joinToString(",\n", "[\n", "\n  ]") { "    " + compact.encodeToString(JsonElement.serializer(), it) }
+        }
+
+    private fun indented(value: JsonElement): String =
+        json.encodeToString(JsonElement.serializer(), value).replace("\n", "\n  ")
     private fun write(dir: File, name: String, content: JsonObject) {
         File(dir, name).writeText(json.encodeToString(JsonObject.serializer(), content), Charsets.UTF_8)
     }
@@ -90,7 +118,8 @@ class JsonReportWriter : ReportWriter {
             "classes.json",
             "methods.json",
             "package-dependencies.json",
-            "class-dependencies.json"
+            "class-dependencies.json",
+            "cycle-components.json"
         )
     }
 }

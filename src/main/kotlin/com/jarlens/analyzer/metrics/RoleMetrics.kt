@@ -16,8 +16,6 @@ import com.jarlens.model.thresholds.ThresholdConfig
 
 /** ROLE: what the methods of a class do (constructor, getter, setter, factory, delegate) and the data class share. */
 internal object RoleMetrics {
-    private const val DATA_HOLDER = "DATA_HOLDER" // the classification of a class that holds data
-
     fun cls(input: ClassInput, out: MetricValues.Builder) {
         val cls = input.cls
         val getters = count(cls, MethodKind.GETTER)
@@ -46,7 +44,7 @@ internal object RoleMetrics {
     private fun holdsData(cls: Class, values: MetricValues, thresholds: ThresholdConfig): Boolean {
         val accessorRatio = values[ACCESSOR_RATIO]
         return cls.kind == ClassKind.DATA_CLASS || cls.kind == ClassKind.RECORD ||
-            thresholds.evaluate("accessorRatio", accessorRatio).classification == DATA_HOLDER
+            thresholds.isDataHolder(accessorRatio)
     }
 
     private fun count(cls: Class, kind: MethodKind): Int =

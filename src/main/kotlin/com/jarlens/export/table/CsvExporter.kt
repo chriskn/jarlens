@@ -24,6 +24,7 @@ class CsvExporter : ReportWriter {
             "violations.csv",
             "package-dependencies.csv",
             "class-dependencies.csv",
+            "cycle-components.csv",
             "summary.csv",
             LEGEND_FILE,
             "package-cycles.txt",
@@ -73,6 +74,7 @@ class CsvExporter : ReportWriter {
             Table("violations.csv", ViolationRows.COLUMNS, ViolationRows.rows(result)),
             Table("package-dependencies.csv", PackageDependencyRows.COLUMNS, PackageDependencyRows.rows(result)),
             Table("class-dependencies.csv", ClassDependencyRows.COLUMNS, ClassDependencyRows.rows(result)),
+            Table("cycle-components.csv", CycleComponentRows.COLUMNS, CycleComponentRows.rows(result)),
             Table("summary.csv", SummaryReport.COLUMNS, SummaryReport.rows(result))
         )
         val paths = tables.associate { it.file to writeTable(dir, it) }

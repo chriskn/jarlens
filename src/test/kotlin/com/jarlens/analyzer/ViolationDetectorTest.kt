@@ -2,6 +2,8 @@ package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.ClassKind
+import com.jarlens.model.CycleComponents
+import com.jarlens.model.CycleLevel
 import com.jarlens.model.DependencyType
 import com.jarlens.model.JarSummary
 import com.jarlens.model.Package
@@ -24,6 +26,20 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.time.LocalDateTime
+
+/** The package tangles the cycle paths imply: the dependencies along each path, as the pipeline would find them. */
+private fun tanglesOf(cycles: List<List<String>>) = CycleComponents(
+    CycleComponentCalculator.components(
+        CycleLevel.PACKAGE,
+        cycles.flatMap { cycle ->
+            (cycle + cycle.first()).zipWithNext { from, to -> CycleComponentCalculator.Edge(from, to, 1) }
+        },
+        cycles,
+        { CycleComponentCalculator.Stats(0, 0, Double.NaN) },
+        CycleComponentCalculator::parentChildPackages
+    ),
+    emptyList()
+)
 
 class ViolationDetectorTest : FunSpec({
     val detector = ViolationDetector()
@@ -53,6 +69,7 @@ class ViolationDetectorTest : FunSpec({
             packages = packages,
             cycles = cycles,
             classCycles = emptyList(),
+            cycleComponents = tanglesOf(cycles),
             packageDependencies = emptyList(),
             packageMetrics = packageMetrics
         )
@@ -70,7 +87,7 @@ class ViolationDetectorTest : FunSpec({
 
         test("single cycle creates CRITICAL violation") {
             val result = createAnalysisResult(
-                cycles = listOf(listOf("com.example.a", "com.example.b"))
+                cycles = listOf(listOf("com.example.a", "com.example.b", "com.example.c", "com.example.a"))
             )
             val summary = createSimpleJarSummary()
 
@@ -79,16 +96,6 @@ class ViolationDetectorTest : FunSpec({
             catalog.summary.critical shouldBe 1
             catalog.topCritical.first().severity shouldBe Severity.CRITICAL
             catalog.topCritical.first().type shouldBe ViolationType.CIRCULAR_DEPENDENCY
-        }
-
-        test("cycle length counts distinct packages of a closed path (B18)") {
-            val result = createAnalysisResult(
-                cycles = listOf(listOf("com.example.a", "com.example.b", "com.example.a"))
-            )
-
-            val catalog = detector.detectAll(result, createSimpleJarSummary())
-
-            catalog.topCritical.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.metric.value shouldBe 2.0
         }
 
         test("unstable package over threshold creates MEDIUM violation") {
@@ -316,7 +323,7 @@ class ViolationDetectorTest : FunSpec({
         }
 
         test("multiple violations sorted correctly") {
-            val cycle = listOf("com.example.a", "com.example.b")
+            val cycle = listOf("com.example.a", "com.example.b", "com.example.c", "com.example.a")
             val methods = (1..10).map { i ->
                 aMethod("method$i", "()V", cyclomaticComplexity = 10)
             }

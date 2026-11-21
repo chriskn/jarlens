@@ -1,9 +1,14 @@
 package com.jarlens.model.thresholds
 
 /**
- * The thresholds of an analysis, by metric id. A metric the config does not name is not judged.
+ * The thresholds of an analysis, by metric id, the [suppression] rules and the [reviewCandidates] rules. A metric the
+ * config does not name is not judged.
  */
-class ThresholdConfig(private val thresholds: Map<String, Threshold>) {
+class ThresholdConfig(
+    private val thresholds: Map<String, Threshold>,
+    val suppression: SuppressionRules = SuppressionRules(),
+    val reviewCandidates: ReviewCandidateRules = ReviewCandidateRules()
+) {
     /** The ids this config holds a threshold for. */
     val ids: Set<String> get() = thresholds.keys
 
@@ -28,8 +33,14 @@ class ThresholdConfig(private val thresholds: Map<String, Threshold>) {
                     classification = override.classification ?: base.classification
                 )
             } ?: override
-        }
+        },
+        suppression.overriddenBy(overrides.suppression),
+        reviewCandidates.overriddenBy(overrides.reviewCandidates)
     )
+
+    /** True if [accessorRatio] is that of a class that holds data (the `accessorRatio` classification DATA_HOLDER). */
+    fun isDataHolder(accessorRatio: Double): Boolean =
+        evaluate("accessorRatio", accessorRatio).classification == DATA_HOLDER
 
     /** The number of the [step]-th step of the color rule of [metricId], for the limits the reports write out. */
     fun colorLimit(metricId: String, step: Int): Double =
@@ -41,13 +52,20 @@ class ThresholdConfig(private val thresholds: Map<String, Threshold>) {
         checkNotNull(thresholds[metricId]?.acceptable) { "No acceptable range for $metricId" }.limit
 
     companion object {
+        /** The classification of a class that holds data (`accessorRatio` in the thresholds). */
+        const val DATA_HOLDER = "DATA_HOLDER"
+
         /**
-         * Ids of judgments that are not metrics of the registry: the length of a cycle, the health scores
+         * Ids of judgments that are not metrics of the registry: the severity of a cycle component, the health scores
          * (HEALTH metrics, calculated in the Judgment stage) and the node colors of the DSM and graph by instability.
          */
         val EXTRA_IDS: Set<String> = setOf(
-            "packageCycleLength",
-            "classCycleLength",
+            "jarClassTanglePercent",
+            "jarPackageComponentPercent",
+            "packageComponentSize",
+            "packageParentChildComponent",
+            "classComponentWithinPackage",
+            "classComponentAcrossPackages",
             "overallHealth",
             "couplingHealth",
             "complexityHealth",

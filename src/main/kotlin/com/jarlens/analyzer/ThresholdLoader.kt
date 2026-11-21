@@ -3,10 +3,18 @@ package com.jarlens.analyzer
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.YamlException
+import com.charleskorn.kaml.YamlList
+import com.charleskorn.kaml.YamlMap
+import com.charleskorn.kaml.YamlNode
+import com.charleskorn.kaml.YamlScalar
+import com.jarlens.model.ClassKind
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.ValueDescriptor
+import com.jarlens.model.thresholds.Condition
+import com.jarlens.model.thresholds.ReviewCandidateRules
 import com.jarlens.model.thresholds.RuleSyntax
 import com.jarlens.model.thresholds.RuleSyntaxException
+import com.jarlens.model.thresholds.SuppressionRules
 import com.jarlens.model.thresholds.Threshold
 import com.jarlens.model.thresholds.ThresholdConfig
 import kotlinx.serialization.Serializable
@@ -34,6 +42,9 @@ private class RawThreshold {
  */
 object ThresholdLoader {
     const val DEFAULTS_RESOURCE = "default-thresholds.yaml"
+    private const val SUPPRESSION = "suppression"
+    private const val REVIEW_CANDIDATES = "reviewCandidates"
+    private val SECTIONS = setOf(SUPPRESSION, REVIEW_CANDIDATES)
 
     private val yaml = Yaml(configuration = YamlConfiguration(strictMode = true))
     private val serializer = MapSerializer(String.serializer(), RawThreshold.serializer())
@@ -65,12 +76,26 @@ object ThresholdLoader {
 
     /** The thresholds written in [text]; [source] names the file in error messages. */
     fun parse(text: String, source: String): ThresholdConfig {
-        val raw = try {
-            yaml.decodeFromString(serializer, text)
+        val (raw, sections) = try {
+            split(text)
         } catch (e: YamlException) {
             throw ThresholdConfigException("$source: ${e.message}", e)
         }
-        return ThresholdConfig(raw.mapValues { (id, parts) -> threshold(id, parts, source) })
+        return ThresholdConfig(
+            raw.mapValues { (id, parts) -> threshold(id, parts, source) },
+            sections[SUPPRESSION]?.let { SectionReader(source, SUPPRESSION).suppression(it) } ?: SuppressionRules(),
+            sections[REVIEW_CANDIDATES]?.let { SectionReader(source, REVIEW_CANDIDATES).reviewCandidates(it) }
+                ?: ReviewCandidateRules()
+        )
+    }
+
+    /** The metric entries, and the sections that are not metrics (`suppression:`, `reviewCandidates:`) by name. */
+    private fun split(text: String): Pair<Map<String, RawThreshold>, Map<String, YamlNode>> {
+        val node = yaml.parseToYamlNode(text)
+        if (node !is YamlMap) return yaml.decodeFromString(serializer, text) to emptyMap()
+        val metrics = YamlMap(node.entries.filterKeys { it.content !in SECTIONS }, node.path)
+        val sections = node.entries.filterKeys { it.content in SECTIONS }.mapKeys { it.key.content }
+        return yaml.decodeFromYamlNode(serializer, metrics) to sections
     }
 
     private fun threshold(id: String, raw: RawThreshold, source: String): Threshold {
@@ -91,5 +116,136 @@ object ThresholdLoader {
                 part("classification") { RuleSyntax.parseRule(it, RuleSyntax::parseLabel) }
             }
         )
+    }
+
+    /**
+     * Reads the `suppression:` section of a thresholds file (see `default-thresholds.yaml`) into [SuppressionRules].
+     * A rule or a part the section does not know, a value of the wrong shape, an unknown class kind and a malformed
+     * condition stop the run with a [ThresholdConfigException] that names the file, the rule and the part.
+     */
+    private class SectionReader(private val source: String, private val section: String) {
+        fun suppression(node: YamlNode): SuppressionRules {
+            val groups = map(node, null, RULES.keys)
+
+            fun group(name: String): Group? = groups[name]?.let { Group(name, map(it, name, RULES.getValue(name))) }
+
+            val godClass = group("godClass")
+            val lowCohesion = group("lowCohesionClass")
+            val highCoupling = group("highCouplingClass")
+            val unstable = group("unstablePackage")
+            val dataPackage = group("dataPackage")
+            val complexity = group("highComplexityMethod")
+            return SuppressionRules(
+                godClassKinds = godClass?.kinds(),
+                godClassMaxCbo = godClass?.condition("maxCbo"),
+                lowCohesionKinds = lowCohesion?.kinds(),
+                entityAnnotations = lowCohesion?.names("entityAnnotations"),
+                highCouplingKinds = highCoupling?.kinds(),
+                leafAfferent = unstable?.condition("afferent"),
+                leafEfferent = unstable?.condition("efferent"),
+                dataPackageShare = dataPackage?.condition("share"),
+                generatedMethods = complexity?.flag("generatedMethods")
+            )
+        }
+
+        fun reviewCandidates(node: YamlNode): ReviewCandidateRules {
+            val parts = Group(null, map(node, null, REVIEW_PARTS, flat = true))
+            return ReviewCandidateRules(
+                maxMethodCc = parts.condition("maxMethodCc"),
+                hotspotMethodCc = parts.condition("hotspotMethodCc"),
+                hotspotMaxLocals = parts.condition("hotspotMaxLocals"),
+                wmc = parts.condition("wmc"),
+                methodCount = parts.condition("methodCount"),
+                rows = parts.number("rows", ReviewCandidateRules.MAX_ROWS)
+            )
+        }
+        private fun failure(
+            rule: String?,
+            part: String?,
+            message: String,
+            cause: Throwable? = null
+        ): ThresholdConfigException {
+            val where = listOfNotNull(rule?.let { "rule '$it'" }, part?.let { "part '$it'" }).joinToString(", ")
+            return ThresholdConfigException(
+                "$source: $section${if (where.isEmpty()) "" else ", $where"}: $message",
+                cause
+            )
+        }
+
+        /** The entries of [node], a map whose keys must be in [known]: the rules, or the parts of a [rule]. */
+        private fun map(
+            node: YamlNode,
+            rule: String?,
+            known: Set<String>,
+            flat: Boolean = false
+        ): Map<String, YamlNode> {
+            if (node !is YamlMap) throw failure(rule, null, "expected a map, found ${node.javaClass.simpleName}")
+            return node.entries.entries.associate { (key, value) ->
+                val name = key.content
+                if (name !in known) {
+                    throw if (rule == null && !flat) {
+                        failure(name, null, "unknown rule, known: ${known.joinToString()}")
+                    } else {
+                        failure(rule, name, "unknown part, known: ${known.joinToString()}")
+                    }
+                }
+                name to value
+            }
+        }
+
+        private inner class Group(private val rule: String?, private val parts: Map<String, YamlNode>) {
+            fun kinds(): Set<ClassKind>? = parts["kinds"]?.let { node ->
+                strings(node, "kinds").map { name ->
+                    ClassKind.entries.firstOrNull { it.label == name } ?: throw failure(
+                        rule,
+                        "kinds",
+                        "unknown class kind '$name', known: ${ClassKind.entries.joinToString(", ") { it.label }}"
+                    )
+                }.toSet()
+            }
+
+            fun names(part: String): Set<String>? = parts[part]?.let { strings(it, part).toSet() }
+
+            fun condition(part: String): Condition? = parts[part]?.let { node ->
+                val text = (node as? YamlScalar)?.content
+                    ?: throw failure(rule, part, "expected a condition such as \"<= 15\"")
+                try {
+                    RuleSyntax.parseCondition(text)
+                } catch (e: RuleSyntaxException) {
+                    throw failure(rule, part, e.message.orEmpty(), e)
+                }
+            }
+
+            fun number(part: String, max: Int): Int? = parts[part]?.let { node ->
+                (node as? YamlScalar)?.content?.toIntOrNull()?.takeIf { it in 1..max }
+                    ?: throw failure(rule, part, "expected a whole number from 1 to $max")
+            }
+
+            fun flag(part: String): Boolean? = parts[part]?.let { node ->
+                (node as? YamlScalar)?.content?.toBooleanStrictOrNull()
+                    ?: throw failure(rule, part, "expected true or false")
+            }
+
+            private fun strings(node: YamlNode, part: String): List<String> {
+                if (node !is YamlList) throw failure(rule, part, "expected a list")
+                return node.items.map { item ->
+                    (item as? YamlScalar)?.content ?: throw failure(rule, part, "expected a list of names")
+                }
+            }
+        }
+
+        private companion object {
+            val REVIEW_PARTS = setOf("maxMethodCc", "hotspotMethodCc", "hotspotMaxLocals", "wmc", "methodCount", "rows")
+
+            /** The rules of the section and the parts each may have. */
+            val RULES: Map<String, Set<String>> = mapOf(
+                "godClass" to setOf("kinds", "maxCbo"),
+                "lowCohesionClass" to setOf("kinds", "entityAnnotations"),
+                "highCouplingClass" to setOf("kinds"),
+                "unstablePackage" to setOf("afferent", "efferent"),
+                "dataPackage" to setOf("share"),
+                "highComplexityMethod" to setOf("generatedMethods")
+            )
+        }
     }
 }

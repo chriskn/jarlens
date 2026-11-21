@@ -20,7 +20,7 @@ internal object ViolationRows {
             "UNSTABLE_PACKAGE, HIGH_COUPLING_CLASS or HIGH_COUPLING_PACKAGE",
         "Severity" to "CRITICAL, HIGH, MEDIUM or LOW, from the thresholds",
         "Category" to "STRUCTURAL, COUPLING, COMPLEXITY or COHESION",
-        "Package" to "Package of the finding; for a cycle, its first package",
+        "Package" to "Package of the finding; for a circular dependency, the package of its first hub",
         "Class" to "Fully qualified class name; empty for package violations",
         "Method" to "Method name; empty for class and package violations",
         "Descriptor" to "JVM descriptor of the method (tells overloads apart); empty for other violations",
@@ -32,8 +32,13 @@ internal object ViolationRows {
         "Threshold" to "The limit of the metric that the value breaks",
         "Unit" to "Unit of the value, if it has one",
         "Title" to "One-line summary of the finding",
-        "Cycle" to "The packages of a circular dependency as a closed path (the first package is repeated at the " +
-            "end), joined with \" -> \"; empty for other violations"
+        "Cycle" to "For a circular dependency, the hubs of its cycle component (cycle-components): the up to 5 " +
+            "packages or classes in most cycles, joined with semicolons; empty for other violations",
+        "Suppressed" to "Why the violation is expected for the kind of class: kind:<Kind>, rule:wmc-cbo, " +
+            "rule:entity-accessors, generated-method or leaf-package; empty for a finding. A suppressed violation " +
+            "stays in this file; the summary counts it in raw and leaves it out of afterFilter",
+        "Framework Instantiated" to "How a framework creates the class of the violation (services, spi-factory, " +
+            "bean, annotation:<Name>), joined with semicolons; empty if it is not or the violation has no class"
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -59,14 +64,16 @@ internal object ViolationRows {
             MetricText.number(v.metric.threshold),
             v.metric.unit.orEmpty(),
             v.title,
-            v.cycle.joinToString(" -> ")
+            v.cycle.joinToString(";"),
+            v.suppressed.orEmpty(),
+            v.frameworkInstantiated.joinToString(";")
         )
     }
 
-    /** `{ "schemaVersion": 1, "violations": [ ... ] }`; absent parts are null, values are numbers. */
+    /** `{ "schemaVersion": 2, "violations": [ ... ] }`; absent parts are null, values are numbers. */
     fun json(result: AnalysisResult.Success): JsonObject = JsonObject(
         mapOf(
-            "schemaVersion" to JsonPrimitive(SummaryReport.SCHEMA_VERSION),
+            "schemaVersion" to JsonPrimitive(SummaryReport.VIOLATIONS_SCHEMA_VERSION),
             "violations" to JsonArray(
                 violations(result).map { v ->
                     JsonObject(
@@ -86,7 +93,9 @@ internal object ViolationRows {
                             "threshold" to JsonPrimitive(v.metric.threshold),
                             "unit" to text(v.metric.unit),
                             "title" to JsonPrimitive(v.title),
-                            "cycle" to cycle(v.cycle)
+                            "cycle" to cycle(v.cycle),
+                            "suppressed" to text(v.suppressed),
+                            "frameworkInstantiated" to JsonArray(v.frameworkInstantiated.map { JsonPrimitive(it) })
                         )
                     )
                 }
@@ -96,7 +105,7 @@ internal object ViolationRows {
 
     private fun text(value: String?): JsonElement = value?.let { JsonPrimitive(it) } ?: JsonNull
 
-    /** The path as an array of package names; null for a violation that is no cycle. */
+    /** The hubs of a circular dependency as an array of names; null for a violation that is no cycle. */
     private fun cycle(path: List<String>): JsonElement =
         if (path.isEmpty()) JsonNull else JsonArray(path.map { JsonPrimitive(it) })
 }

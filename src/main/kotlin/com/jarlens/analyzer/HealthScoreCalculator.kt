@@ -4,6 +4,7 @@ import com.jarlens.model.AnalysisResult
 import com.jarlens.model.HealthScores
 import com.jarlens.model.JarSummary
 import com.jarlens.model.MetricMetadata
+import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.thresholds.ThresholdConfig
 
 /**
@@ -32,42 +33,34 @@ object HealthScoreCalculator {
     @Suppress("LongMethod") // one straight-line pass: counts, then the HealthScores constructor
     fun calculate(summary: JarSummary, result: AnalysisResult.Success): HealthScores {
         val thresholds = result.thresholds
-        val allClasses = result.packages.flatMap { it.classes }
-        val allMethods = allClasses.flatMap { it.methods }
 
         // Calculate health scores (0-100)
-        val couplingHealth = calculateCouplingHealth(summary, thresholds)
+        val classTanglePercent = classTanglePercent(result)
+        val couplingHealth = calculateCouplingHealth(summary, classTanglePercent, thresholds)
         val complexityHealth = calculateComplexityHealth(summary, thresholds)
         val cohesionHealth = calculateCohesionHealth(summary, thresholds)
-        val designHealth = calculateDesignQualityHealth(summary, averageDistance(result), thresholds)
+        val packageComponentPercent = packageComponentPercent(result)
+        val designHealth = calculateDesignQualityHealth(packageComponentPercent, averageDistance(result), thresholds)
         val overallHealth = (
             couplingHealth + complexityHealth + cohesionHealth + designHealth
             ) / HEALTH_COMPONENTS_COUNT
-
-        // Count violations
-        val cyclesCount = summary.cycles
-        fun violation(id: String, value: Double) = !thresholds.evaluate(id, value).acceptable
-        val unstablePackages = result.packageValues.values.count {
-            violation("instabilityPkg", it[MetricMetadata.INSTABILITY_PKG])
-        }
-        val highlyCoupledPackages = result.packages.count {
-            violation("avgCboPkg", result.valuesOf(it)[MetricMetadata.AVG_CBO_PKG])
-        }
-        val godClasses = allClasses.count {
-            violation(
-                "weightedMethodsPerClass",
-                result.valuesOf(it).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble()
-            )
-        }
+        // Count the violations after the filter: one that is expected for the kind of class (suppressed) is not
+        // counted;
+        // the catalog and the summary keep every violation, so the raw counts are not lost
+        val cyclesCount = summary.cycles // the paths of package-cycles.txt, as information
+        val counts = result.violations.byCategory.values.flatten().filter { it.suppressed == null }
+            .groupingBy { it.type }.eachCount()
+        fun found(type: ViolationType) = counts[type] ?: 0
+        val unstablePackages = found(ViolationType.UNSTABLE_PACKAGE)
+        val highlyCoupledPackages = found(ViolationType.HIGH_COUPLING_PACKAGE)
+        val godClasses = found(ViolationType.GOD_CLASS)
         val highComplexityClasses = godClasses // Same threshold; reported, but not added to the totals
-        val lowCohesionClasses = allClasses.count {
-            violation("lcom4", result.valuesOf(it).int(MetricMetadata.LCOM4).toDouble())
-        }
-        val complexMethods = allMethods.count { violation("cyclomaticComplexity", it.cyclomaticComplexity.toDouble()) }
+        val lowCohesionClasses = found(ViolationType.LOW_COHESION_CLASS)
+        val complexMethods = found(ViolationType.HIGH_COMPLEXITY_METHOD)
 
-        // Each finding counts once: packages in cycles are part of the cycles, and high-complexity
-        // classes are the god classes (same threshold)
-        val structuralViolations = cyclesCount
+        // Each finding counts once: a tangle (cycle component) is one violation however many paths it holds, and
+        // high-complexity classes are the god classes (same threshold)
+        val structuralViolations = found(ViolationType.CIRCULAR_DEPENDENCY)
         val couplingViolations = unstablePackages + highlyCoupledPackages
         val complexityViolations = godClasses + complexMethods
         val cohesionViolations = lowCohesionClasses
@@ -101,15 +94,30 @@ object HealthScoreCalculator {
             thresholdCBO = thresholds.acceptableLimit("couplingBetweenObjects").toInt(),
             thresholdLCOM4 = thresholds.acceptableLimit("lcom4").toInt(),
             thresholdHMin = thresholds.colorLimit("relationalCohesion", 0),
-            thresholdHMax = thresholds.colorLimit("relationalCohesion", 1)
+            thresholdHMax = thresholds.colorLimit("relationalCohesion", 1),
+            classTanglePercent = classTanglePercent,
+            packageComponentPercent = packageComponentPercent
         )
     }
 
-    /** Coupling health (0-100): the points of the average instability, the average CBO and the cycles. */
-    private fun calculateCouplingHealth(summary: JarSummary, thresholds: ThresholdConfig): Int =
-        points(thresholds, "jarAvgInstability", summary.avgInstability) +
-            points(thresholds, "jarAvgCbo", summary.avgCBO) +
-            points(thresholds, "jarCycles", summary.cycles.toDouble())
+    /**
+     * Coupling health (0-100): the points of the average instability, the average CBO and the share of the classes in
+     * class tangles (without the tangles of an outer class and its nested classes), which replaced the path count.
+     */
+    private fun calculateCouplingHealth(
+        summary: JarSummary,
+        classTanglePercent: Double,
+        thresholds: ThresholdConfig
+    ): Int = points(thresholds, "jarAvgInstability", summary.avgInstability) +
+        points(thresholds, "jarAvgCbo", summary.avgCBO) +
+        points(thresholds, "jarClassTanglePercent", classTanglePercent)
+
+    /** The share (percent) of the classes in a class tangle that is not an outer class with its nested classes. */
+    private fun classTanglePercent(result: AnalysisResult.Success): Double {
+        val classes = result.packages.sumOf { it.classes.size }
+        val tangled = result.cycleComponents.classes.filterNot { it.parentChildOnly }.sumOf { it.size }
+        return if (classes == 0) 0.0 else 100.0 * tangled / classes
+    }
 
     /** Complexity health (0-100): the points of the average WMC, the average method CC and the biggest class. */
     private fun calculateComplexityHealth(summary: JarSummary, thresholds: ThresholdConfig): Int =
@@ -122,13 +130,23 @@ object HealthScoreCalculator {
         points(thresholds, "jarAvgLcom4", summary.avgLCOM4) +
             points(thresholds, "jarAvgPackageCohesion", summary.avgPackageCohesion)
 
-    /** Design quality health (0-100): the points of the package tangle and the average distance. */
+    /**
+     * Design quality health (0-100): the points of the share of the packages in package components (without the parent
+     * and child ones), which replaced the share of the packages in cycles, and the average distance.
+     */
     private fun calculateDesignQualityHealth(
-        summary: JarSummary,
+        packageComponentPercent: Double,
         averageDistance: Double,
         thresholds: ThresholdConfig
-    ): Int = points(thresholds, "jarPackageTanglePercent", summary.packageTanglePercent) +
+    ): Int = points(thresholds, "jarPackageComponentPercent", packageComponentPercent) +
         points(thresholds, "jarAvgDistance", averageDistance)
+
+    /** The share (percent) of the packages in a package component that is not a package with its sub-packages. */
+    private fun packageComponentPercent(result: AnalysisResult.Success): Double {
+        val packages = result.packages.size
+        val tangled = result.cycleComponents.packages.filterNot { it.parentChildOnly }.sumOf { it.size }
+        return if (packages == 0) 0.0 else 100.0 * tangled / packages
+    }
 
     private fun points(thresholds: ThresholdConfig, id: String, value: Double): Int =
         checkNotNull(thresholds.evaluate(id, value).healthPoints) { "No health points for $id" }

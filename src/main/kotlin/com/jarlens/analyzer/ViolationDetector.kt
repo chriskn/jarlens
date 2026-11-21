@@ -2,8 +2,9 @@ package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.Class
+import com.jarlens.model.CycleComponent
+import com.jarlens.model.CycleLevel
 import com.jarlens.model.MetricMetadata
-import com.jarlens.model.cycleLength
 import com.jarlens.model.findings.Location
 import com.jarlens.model.findings.MetricViolation
 import com.jarlens.model.findings.Severity
@@ -23,6 +24,7 @@ class ViolationDetector(
     private val thresholds: ThresholdConfig = ThresholdLoader.defaults()
 ) {
     private var violationCounter = 0
+    private val suppression = ViolationSuppression(thresholds.suppression, thresholds::isDataHolder)
 
     private fun isAcceptable(id: String, value: Double) = thresholds.evaluate(id, value).acceptable
 
@@ -50,7 +52,7 @@ class ViolationDetector(
         violations.addAll(detectComplexityViolations(result))
         violations.addAll(detectCohesionViolations(result))
 
-        return buildCatalog(violations)
+        return buildCatalog(suppression.mark(result, violations))
     }
 
     /**
@@ -59,28 +61,11 @@ class ViolationDetector(
     private fun detectStructuralViolations(result: AnalysisResult.Success): List<Violation> {
         val violations = mutableListOf<Violation>()
 
-        // Package cycles
-        result.cycles.forEachIndexed { index, cycle ->
+        // Cycle components: one violation per tangle, not per path; an outer class with only its nested classes has none
+        result.cycleComponents.packages.forEach { violations.add(componentViolation(it)) }
+        result.cycleComponents.classes.filterNot { it.parentChildOnly }.forEach {
             violations.add(
-                Violation(
-                    id = "CYCLE_PKG_${String.format(java.util.Locale.US, "%03d", index + 1)}",
-                    type = ViolationType.CIRCULAR_DEPENDENCY,
-                    severity = severityOf("packageCycleLength", cycle.cycleLength().toDouble()),
-                    category = ViolationCategory.STRUCTURAL,
-                    title = "Circular dependency between packages",
-                    description = "Packages ${cycle.joinToString(" → ")} form a circular dependency",
-                    location = Location(`package` = cycle.first()),
-                    metric = MetricViolation(
-                        name = "Cycle Length",
-                        value = cycle.cycleLength().toDouble(),
-                        threshold = limitOf("packageCycleLength"),
-                        unit = "packages"
-                    ),
-                    impact = "Makes packages hard to test independently, prevents modularization, increases coupling",
-                    suggestion = "Introduce a shared interface package or use dependency inversion to break the cycle",
-                    relatedViolations = emptyList(),
-                    cycle = cycle
-                )
+                componentViolation(it)
             )
         }
 
@@ -362,6 +347,44 @@ class ViolationDetector(
         Severity.LOW -> 3
     }
 
+    /**
+     * The circular dependency violation of one cycle component. Its value is the size of the component, its cycle the
+     * hubs; the threshold that gives its severity depends on the level, on the kind of tangle (a package with its
+     * direct sub-packages is the cheapest to fix) and, for classes, on whether the classes share a package.
+     */
+    private fun componentViolation(component: CycleComponent): Violation {
+        val packages = component.level == CycleLevel.PACKAGE
+        val unit = if (packages) "packages" else "classes"
+        val thresholdId = when {
+            packages && component.parentChildOnly -> "packageParentChildComponent"
+            packages -> "packageComponentSize"
+            component.members.map(::packageOf).distinct().size == 1 -> "classComponentWithinPackage"
+            else -> "classComponentAcrossPackages"
+        }
+        val hubs = component.hubs.map { it.name }
+        return Violation(
+            id = component.id,
+            type = ViolationType.CIRCULAR_DEPENDENCY,
+            severity = severityOf(thresholdId, component.size.toDouble()),
+            category = ViolationCategory.STRUCTURAL,
+            title = "Circular dependency between ${component.size} $unit",
+            description = "${component.size} $unit form a tangle of ${component.paths} cycles; " +
+                "the hubs are ${hubs.joinToString(", ")}",
+            location = Location(`package` = hubs.firstOrNull()?.let { if (packages) it else packageOf(it) }.orEmpty()),
+            metric = MetricViolation(
+                name = "Component Size",
+                value = component.size.toDouble(),
+                threshold = limitOf(thresholdId),
+                unit = unit
+            ),
+            impact = "Makes the $unit hard to test independently, prevents modularization, increases coupling",
+            suggestion = "Cut the back edges of the component in cycle-components first; introduce a shared " +
+                "interface package or use dependency inversion",
+            cycle = hubs
+        )
+    }
+
+    private fun packageOf(className: String): String = className.substringBeforeLast('.', "")
     private fun nextId(prefix: String): String {
         violationCounter++
         return "${prefix}_${String.format(java.util.Locale.US, "%03d", violationCounter)}"

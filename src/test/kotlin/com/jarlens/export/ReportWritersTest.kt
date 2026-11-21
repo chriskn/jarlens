@@ -23,14 +23,15 @@ class ReportWritersTest : FunSpec({
         mapOf(
             CsvExporter() to listOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "package-dependencies.csv",
-                "class-dependencies.csv", "summary.csv", "metrics-legend.csv", "package-cycles.txt",
+                "class-dependencies.csv", "cycle-components.csv", "summary.csv", "metrics-legend.csv",
+                "package-cycles.txt",
                 "class-cycles.txt"
             ),
             XlsxReportWriter() to listOf("metrics.xlsx"),
             HtmlReportGenerator() to listOf("report.html"),
             JsonReportWriter() to listOf(
                 "summary.json", "violations.json", "packages.json", "classes.json", "methods.json",
-                "package-dependencies.json", "class-dependencies.json"
+                "package-dependencies.json", "class-dependencies.json", "cycle-components.json"
             )
         ).forEach { (writer, names) ->
             val (files, dir) = written(writer)
