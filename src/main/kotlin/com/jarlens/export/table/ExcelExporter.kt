@@ -86,6 +86,7 @@ class ExcelExporter {
             headerStyle
         )
         createRowsSheet(workbook, "Overview", SummaryReport.COLUMNS, SummaryReport.rows(result), headerStyle)
+        createRowsSheet(workbook, ReportLegend.SHEET, ReportLegend.EXCEL_COLUMNS, ReportLegend.excelRows(), headerStyle)
 
         // The Methods sheet has one row per method (Hibernate: 76,000). It is streamed to temporary files
         // instead of held in memory, which would double the heap needed for the workbook.
@@ -260,22 +261,22 @@ class ExcelExporter {
 
             // Health sheet metrics
             "Overall Health" -> "Composite architecture health score (0-100). 90-100=Excellent, 70-89=Good, 50-69=Acceptable, <50=Poor. Average of the coupling, complexity, cohesion and design quality scores"
-            "Coupling Health" -> "Coupling health score (0-100). Evaluates: average instability, CBO, cycles. Higher = less coupled"
+            "Coupling Health" -> "Coupling health score (0-100). Evaluates: average instability, CBO, and the share of classes in class tangles (not counting an outer class with its nested classes). Higher = less coupled"
             "Complexity Health" -> "Complexity health score (0-100). Evaluates: WMC, cyclomatic complexity. Higher = less complex"
             "Cohesion Health" -> "Cohesion health score (0-100). Evaluates: LCOM4, package cohesion H. Higher = more cohesive"
-            "Design Quality Health" -> "Design quality score (0-100). Evaluates: package tangle and average distance from the main sequence. Higher = better design"
-            "Total Violations" -> "Sum of all threshold violations (Structural + Coupling + Complexity + Cohesion)"
-            "Structural Violations" -> "Count of structural violations: package cycles"
+            "Design Quality Health" -> "Design quality score (0-100). Evaluates: the share of packages in package components (not counting a package with its direct sub-packages) and the average distance from the main sequence. Higher = better design"
+            "Total Violations" -> "Sum of the counted violations (Structural + Coupling + Complexity + Cohesion), after the filter: a violation that is expected for the kind of class (suppressed) is not counted; violations.csv has all of them"
+            "Structural Violations" -> "Count of cycle component violations: one per tangle of packages or classes, however many cycle paths it holds (an outer class with only its nested classes has none)"
             "Coupling Violations" -> "Count of coupling violations: unstable packages + highly coupled packages"
             "Complexity Violations" -> "Count of complexity violations: god classes + complex methods"
             "Cohesion Violations" -> "Count of cohesion violations: low cohesion classes"
-            "Cycles Count" -> "Number of circular dependency cycles (target: 0)"
-            "Unstable Packages" -> "Number of packages with Instability > threshold (too unstable)"
+            "Cycle Paths" -> "Number of cycle paths listed in package-cycles.txt, for information (the coupling score no longer uses it); the structural violations count the components, not the paths"
+            "Unstable Packages" -> "Number of packages with Instability > threshold (too unstable), after the filter: leaf packages are not counted"
             "Highly Coupled Packages" -> "Number of packages with average CBO > threshold"
-            "God Classes" -> "Number of classes with WMC > threshold (too many responsibilities)"
+            "God Classes" -> "Number of classes with WMC > threshold (too many responsibilities), after the filter: suppressed ones are not counted"
             "High Complexity Classes" -> "Number of classes with WMC > threshold (high complexity)"
-            "Low Cohesion Classes" -> "Number of classes with LCOM4 > threshold (should be split)"
-            "Complex Methods" -> "Number of methods with cyclomatic complexity > threshold (hard to test)"
+            "Low Cohesion Classes" -> "Number of classes with LCOM4 > threshold (should be split), after the filter: suppressed ones are not counted"
+            "Complex Methods" -> "Number of methods with cyclomatic complexity > threshold (hard to test), after the filter: suppressed ones are not counted"
 
             else -> null
         }
@@ -382,7 +383,7 @@ class ExcelExporter {
             "Design Quality Health",
             "Total Violations", "Structural Violations", "Coupling Violations",
             "Complexity Violations", "Cohesion Violations",
-            "Cycles Count", "Unstable Packages", "Highly Coupled Packages", "God Classes",
+            "Cycle Paths", "Unstable Packages", "Highly Coupled Packages", "God Classes",
             "High Complexity Classes", "Low Cohesion Classes", "Complex Methods",
             "Threshold WMC", "Threshold CC", "Threshold I", "Threshold CBO",
             "Threshold LCOM4", "Threshold H Min", "Threshold H Max"

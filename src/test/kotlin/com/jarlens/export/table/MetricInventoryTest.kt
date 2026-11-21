@@ -51,7 +51,7 @@ private val HEALTH_IDENTITY = listOf("JAR", "Analysis Date")
 private val HEALTH_VALUES = listOf(
     "Overall Health", "Coupling Health", "Complexity Health", "Cohesion Health", "Design Quality Health",
     "Total Violations", "Structural Violations", "Coupling Violations", "Complexity Violations", "Cohesion Violations",
-    "Cycles Count", "Unstable Packages", "Highly Coupled Packages", "God Classes",
+    "Cycle Paths", "Unstable Packages", "Highly Coupled Packages", "God Classes",
     "High Complexity Classes", "Low Cohesion Classes", "Complex Methods",
     "Threshold WMC", "Threshold CC", "Threshold I", "Threshold CBO", "Threshold LCOM4",
     "Threshold H Min", "Threshold H Max"

@@ -1,5 +1,13 @@
 # Changelog
 
+
+## 0.10.1 – Excel workbook: Cycle Paths and the Legend sheet
+
+Fix release: no metric, violation, score or file other than `metrics.xlsx` changes.
+
+- **Fixed: the Health sheet column `Cycles Count` is `Cycle Paths`.** It held the number of paths of `package-cycles.txt` (496 on keycloak-services) next to a structural violation count of the components (19), which looked like a mismatch. The comment now says it is the path count for information and that the structural violations count the components. The other comments of the sheet follow the 0.10.0 meaning: the coupling and design scores (class tangles, package components) and the counts after the filter (God classes, low cohesion classes, complex methods, unstable packages, total violations).
+- **New: the sheet `Legend`** (last sheet) describes every column of the sheets Packages, Classes, Methods, Violations, Package Dependencies, Class Dependencies, Cycle Components and Overview, with the sheet name, the column and the description: the same rows as `metrics-legend.csv`, from one shared definition.
+
 ## 0.10.0 – Cycle components, suppressed violations, component-based health and review candidates
 
 Phase 20: judgement by tangles and kinds. **Breaking:** `summary.json` and `violations.json` have `schemaVersion` 2; cycle violations are per component, the coupling and design scores and the health violation counts change (scoring that reads them needs a re-baseline); thresholds `packageCycleLength` and `classCycleLength` are removed. **Unchanged:** `packages`, `classes` and `methods` values (CSV and JSON), the cycle files, the dependency files apart from their appended columns, and `report.html`. Every limit is in-sample.

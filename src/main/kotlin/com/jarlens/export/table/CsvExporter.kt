@@ -81,10 +81,8 @@ class CsvExporter : ReportWriter {
 
         // The column descriptions of every table
         csvWriter().open(File(dir, LEGEND_FILE).absolutePath) {
-            writeRow("File", "Column", "Description")
-            tables.forEach { table ->
-                table.columns.forEach { (column, description) -> writeRow(table.file, column, description) }
-            }
+            writeRow(ReportLegend.CSV_COLUMNS.map { it.first })
+            ReportLegend.csvRows().forEach { writeRow(it) }
         }
 
         val packageCyclesPath = File(dir, "package-cycles.txt").absolutePath

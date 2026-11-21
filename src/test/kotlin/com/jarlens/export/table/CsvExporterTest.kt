@@ -572,9 +572,12 @@ class CsvExporterTest : FunSpec({
 
             comments.getValue("Overall Health") shouldContain
                 "Average of the coupling, complexity, cohesion and design quality scores"
-            comments.getValue("Design Quality Health") shouldBe "Design quality score (0-100). " +
-                "Evaluates: package tangle and average distance from the main sequence. Higher = better design"
-            comments.getValue("Structural Violations") shouldBe "Count of structural violations: package cycles"
+            comments.getValue("Design Quality Health") shouldBe "Design quality score (0-100). Evaluates: the share " +
+                "of packages in package components (not counting a package with its direct sub-packages) and the " +
+                "average distance from the main sequence. Higher = better design"
+            comments.getValue("Structural Violations") shouldBe "Count of cycle component violations: one per tangle " +
+                "of packages or classes, however many cycle paths it holds (an outer class with only its nested " +
+                "classes has none)"
             comments.getValue("Coupling Violations") shouldBe
                 "Count of coupling violations: unstable packages + highly coupled packages"
             comments.getValue("Complexity Violations") shouldBe

@@ -16,7 +16,10 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 - 📊 **Package & Class Metrics** - Coupling (Ca/Ce), Instability, Distance from Main Sequence, Abstractness
 - 🔄 **Cycle Detection** - Find circular dependencies at package and class level
 - 🗺️ **Interactive Visualizations** - DSM (Dependency Structure Matrix), graph views, treemaps, scatter plots
-- 📈 **Health Scores** - LCOM4 cohesion, complexity metrics, inheritance depth (DIT/NOC)
+- 🧩 **Cycle components** - the tangles behind the cycle paths: one row per strongly connected component of packages or classes, with the hubs and the dependencies to cut first (keycloak-services: 496 package cycles are two tangles)
+- ⚖️ **Judgement by kind** - a violation that is expected for a data class, an entity, a leaf package or a generated method stays in the report with a reason and is counted raw and after the filter, so a God class count is not inflated by DTOs
+- 🔎 **Review candidates** - classes that deserve a human look (a dominant method, a broad class, or both), a pre-selection and never a verdict
+- 📈 **Health scores** - coupling, complexity, cohesion and design from thresholds you can change (LCOM4 cohesion, complexity metrics, inheritance depth DIT/NOC, the share of classes and packages in tangles)
 - 📤 **Three report formats** - CSV, Excel and JSON, with the same reports in each; HTML (interactive) as an extra
 
 **Perfect for:**
@@ -39,7 +42,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.10.0-all.jar
+# JAR will be at: build/libs/jarlens-0.10.1-all.jar
 ```
 
 ### Basic Usage
@@ -86,7 +89,7 @@ java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 | cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
 | cycle components | `cycle-components.csv` | sheet `Cycle Components` | `cycle-components.json` |
 
-Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files. With `--html`: `report.html`.
+Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `--html`: `report.html`.
 
 ### Filter Unwanted Code
 
@@ -168,7 +171,7 @@ bean com/acme/wiring/Produces
 
 ### Thresholds
 
-Every judgment in the reports (colors, violations and their severity, health points, grades, the data holder rule) comes from a threshold of a metric. The defaults are the values of JarLens 0.7.1; `src/main/resources/default-thresholds.yaml` lists them with comments. Override some of them with `--thresholds`:
+Every judgment in the reports (colors, violations and their severity, health points, grades, the data holder rule, which violations are expected for a kind of class, which classes are review candidates) comes from a threshold. The defaults are bundled in the JAR; `src/main/resources/default-thresholds.yaml` lists them with comments. Most limits are the values of JarLens 0.7.1; the cycle component severities, the coupling and design bands (0.10.0) and the `suppression:` and `reviewCandidates:` sections are newer, and all of them are in-sample (set by looking at a handful of JARs), not validated on a holdout. Override some of them with `--thresholds`:
 
 ```bash
 java -jar jarlens.jar -i myapp.jar --thresholds my-thresholds.yaml -o reports/
@@ -244,7 +247,7 @@ See [Review candidates](#review-candidates). Unknown parts, a malformed conditio
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.10.0
+# Output: 0.10.1
 ```
 
 ### View Help
@@ -422,13 +425,14 @@ A suppressed violation stays in the file, so nothing is lost and the filter can 
 
 One workbook with every report in its own sheet:
 - **Summary** - the 35 JAR columns
-- **Health** - the health scores, the counts behind them and the thresholds they were counted with
+- **Health** - the health scores, the counts behind them (after the filter) and the thresholds they were counted with. `Cycle Paths` is the number of paths of `package-cycles.txt`, for information; `Structural Violations` counts the cycle components
 - **Packages**, **Classes** - package and class metrics
 - **Methods** - One row per method, with numeric metric cells, an autofilter and a frozen header row
 - **Package Cycles**, **Class Cycles** - the cycles
 - **Violations** - one row per violation
 - **Package Dependencies**, **Class Dependencies** - the edges of the dependency graphs
 - **Overview** - the [summary](#summary-summary) as a long table
+- **Legend** - the description of every column of the sheets Packages, Classes, Methods, Violations, the two dependency sheets, Cycle Components and Overview, as `metrics-legend.csv` has it (with the sheet name instead of the file name)
 
 ### Text Output (--format csv → package-cycles.txt, class-cycles.txt)
 
