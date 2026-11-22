@@ -13,7 +13,6 @@ import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationCategory
 import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.findings.ViolationType
-import com.jarlens.model.thresholds.Condition
 import com.jarlens.model.thresholds.ThresholdConfig
 
 /**
@@ -32,9 +31,9 @@ class ViolationDetector(
     private fun severityOf(id: String, value: Double): Severity =
         thresholds.evaluate(id, value).severity?.let { Severity.valueOf(it.name) } ?: Severity.LOW
 
-    /** The upper end of the acceptable range of [id]: the limit the violation texts name. */
+    /** The number the acceptable range of [id] compares with (`<` and `<=` alike): the limit the violation texts name. */
     private fun limitOf(id: String): Double =
-        (thresholds[id]?.acceptable as Condition.LessOrEqual).limit
+        checkNotNull(thresholds[id]?.acceptable) { "No acceptable range for $id" }.limit
 
     private fun limitText(id: String): String =
         limitOf(id).let { if (it == it.toInt().toDouble()) it.toInt().toString() else it.toString() }

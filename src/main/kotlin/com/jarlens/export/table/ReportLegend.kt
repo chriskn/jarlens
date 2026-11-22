@@ -16,7 +16,7 @@ internal object ReportLegend {
         Entry("package-dependencies.csv", "Package Dependencies", PackageDependencyRows.COLUMNS),
         Entry("class-dependencies.csv", "Class Dependencies", ClassDependencyRows.COLUMNS),
         Entry("cycle-components.csv", CycleComponentRows.SHEET, CycleComponentRows.COLUMNS),
-        Entry("summary.csv", "Overview", SummaryReport.COLUMNS)
+        Entry("summary.csv", "Overview", SummaryReport.COLUMNS + SummaryReport.DISTRIBUTION_COLUMNS)
     )
 
     const val SHEET = "Legend"

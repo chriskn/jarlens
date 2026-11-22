@@ -3,6 +3,8 @@ package com.jarlens.export.table
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.summary.CandidateMethod
+import com.jarlens.model.summary.MetricDistribution
+import com.jarlens.model.summary.Percentile
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -44,6 +46,17 @@ internal data class RankedSection(
 ) : SummarySection
 
 /**
+ * The distributions of the class and method metrics. [population] and [settings] are written under their own names;
+ * each of [groups] (`class`, `method`) holds the metrics of one level, by key (`wmc`, `cc`), with their statistics.
+ */
+internal data class DistributionSection(
+    override val title: String,
+    val population: List<SummaryEntry>,
+    val settings: List<SummaryEntry>,
+    val groups: List<Pair<String, List<Pair<String, List<SummaryEntry>>>>>
+) : SummarySection
+
+/**
  * The summary report: provenance, judgment and counts as numbers, and the worst methods, classes and packages. It is
  * defined once, here, from what the pipeline attached to the result; the CSV and Excel writers flatten it to the long
  * table [HEADERS], the JSON writer nests it.
@@ -67,6 +80,27 @@ internal object SummaryReport {
         "Subject" to "Method, class or package of a top list entry; empty for the other sections",
         "Metric" to "Name of the value",
         "Value" to "The value; a list is joined with semicolons, N/A when undefined"
+    )
+
+    private val PERCENTILE_NAME = Regex("p[0-9]+")
+
+    /** What the rows of the section Distributions mean: the subject names the population or the metric. */
+    val DISTRIBUTION_COLUMNS: List<Pair<String, String>> = listOf(
+        "Subject: population" to "Which classes and methods the distributions are taken over, and how many",
+        "Subject: settings" to "Percentile Method (how a percentile is interpolated), Confidence (level of every " +
+            "interval, from the thresholds file), Min N (a population below this is flagged Low N)",
+        "Subject: class.wmc, class.cbo, class.ce" to "WMC, CBO and Ce over the logic classes",
+        "Subject: method.cc" to "Cyclomatic complexity over the methods of the population (Method Rule); no p50",
+        "N" to "Number of entities the statistics are over; 0 gives empty statistics, never an error",
+        "Low N" to "true if N is below Min N: the numbers are weak. Everything is in-sample on a small corpus",
+        "p50, p75, p90" to "Percentile of the metric, linear interpolation (type 7); empty for N 0",
+        "p50 Lo, p50 Hi" to "95 % (or Confidence) interval of the percentile from order statistics, no model",
+        "p50 Lo Open, p50 Hi Open" to "true if the sample cannot bound the percentile on that side: the end is the " +
+            "sample minimum or maximum. Expected for p90 on small JARs",
+        "Max" to "Largest value",
+        "Limit" to "The acceptable limit of the metric in the thresholds of the run; empty if it has none",
+        "Share Above" to "Percent of the entities above the Limit; empty without a limit",
+        "Instruction Share Above" to "Percent of the instructions of the population in entities above the Limit"
     )
 
     fun sections(result: AnalysisResult.Success): List<SummarySection> {
@@ -93,6 +127,7 @@ internal object SummaryReport {
             largestClasses(result),
             reviewCandidates(result),
             reviewCandidateCounts(result),
+            distributions(result),
             listDefinitions(result),
             ScalarSection(
                 "Suppressed In Top Lists",
@@ -217,6 +252,43 @@ internal object SummaryReport {
             SummaryEntry("Dropped By Hotspot Filter", result.report.reviewCandidateCounts.droppedByHotspotFilter)
         )
     )
+
+    /** The shape of the class and method metrics: percentiles with intervals and the share above the limits. */
+    private fun distributions(result: AnalysisResult.Success): DistributionSection {
+        val distributions = result.report.distributions
+        val population = distributions.population
+        return DistributionSection(
+            "Distributions",
+            population = listOf(
+                SummaryEntry("Logic Kinds", population.logicKinds),
+                SummaryEntry("Classes", population.classes),
+                SummaryEntry("Logic Classes", population.logicClasses),
+                SummaryEntry("Instructions", population.instructions),
+                SummaryEntry("Logic Instructions", population.logicInstructions),
+                SummaryEntry("Methods", population.methods),
+                SummaryEntry("Method Rule", population.methodRule)
+            ),
+            settings = listOf(
+                SummaryEntry("Percentile Method", distributions.percentileMethod),
+                SummaryEntry("Confidence", distributions.confidence),
+                SummaryEntry("Min N", distributions.minN)
+            ),
+            groups = listOf(
+                "class" to distributions.classMetrics.map { (key, metric) -> key to metricEntries(metric) },
+                "method" to distributions.methodMetrics.map { (key, metric) -> key to metricEntries(metric) }
+            )
+        )
+    }
+
+    private fun metricEntries(metric: MetricDistribution): List<SummaryEntry> =
+        listOf(SummaryEntry("N", metric.n), SummaryEntry("Low N", metric.lowN)) +
+            metric.percentiles.map { (name, percentile) -> SummaryEntry(name, percentile) } +
+            listOf(
+                SummaryEntry("Max", metric.max),
+                SummaryEntry("Limit", metric.limit),
+                SummaryEntry("Share Above", metric.shareAbove),
+                SummaryEntry("Instruction Share Above", metric.instructionShareAbove)
+            )
 
     /** The order and the filter of each top list, one object per list. */
     private fun listDefinitions(result: AnalysisResult.Success) = ScalarSection(
@@ -350,8 +422,36 @@ internal object SummaryReport {
             is RankedSection -> section.items.flatMapIndexed { index, item ->
                 item.entries.map { listOf(section.title, index + 1, item.subject, it.name, cell(it.value)) }
             }
+            is DistributionSection -> distributionRows(section)
         }
     }
+
+    /** One row per value; the subject is `population`, `settings` or the metric (`class.wmc`). */
+    private fun distributionRows(section: DistributionSection): List<List<Any>> {
+        val subjects = listOf("population" to section.population, "settings" to section.settings) +
+            section.groups.flatMap { (group, metrics) -> metrics.map { (key, entries) -> "$group.$key" to entries } }
+        return subjects.flatMap { (subject, entries) ->
+            entries.flatMap { entry ->
+                val value = entry.value
+                if (value is Percentile || (value == null && PERCENTILE_NAME.matches(entry.name))) {
+                    percentileCells(value).map { (suffix, cell) ->
+                        listOf(section.title, "", subject, "${entry.name}$suffix", cell)
+                    }
+                } else {
+                    listOf(listOf(section.title, "", subject, entry.name, cell(value)))
+                }
+            }
+        }
+    }
+
+    /** A percentile as the cells it has: the value and the interval with its open flags. */
+    private fun percentileCells(percentile: Percentile?): List<Pair<String, Any>> = listOf(
+        "" to cell(percentile?.value),
+        " Lo" to cell(percentile?.interval?.lo),
+        " Hi" to cell(percentile?.interval?.hi),
+        " Lo Open" to cell(percentile?.interval?.loOpen),
+        " Hi Open" to cell(percentile?.interval?.hiOpen)
+    )
 
     /** A value as a cell of the long table: numbers stay numbers (ratios as text), lists are joined. */
     private fun cell(value: Any?): Any = when (value) {
@@ -373,6 +473,7 @@ internal object SummaryReport {
 
     private fun jsonOf(section: SummarySection): JsonElement = when (section) {
         is ScalarSection -> JsonObject(section.entries.associate { it.key to jsonValue(it.value) })
+        is DistributionSection -> distributionsJson(section)
         is RankedSection -> JsonArray(
             section.items.mapIndexed { index, item ->
                 JsonObject(
@@ -385,6 +486,24 @@ internal object SummaryReport {
         )
     }
 
+    private fun distributionsJson(section: DistributionSection) = JsonObject(
+        linkedMapOf<String, JsonElement>(
+            "population" to JsonObject(section.population.associate { it.key to jsonValue(it.value) })
+        ).apply {
+            section.settings.forEach { put(it.key, jsonValue(it.value)) }
+            section.groups.forEach { (group, metrics) ->
+                put(
+                    group,
+                    JsonObject(
+                        metrics.associate { (key, entries) ->
+                            key to JsonObject(entries.associate { it.key to jsonValue(it.value) })
+                        }
+                    )
+                )
+            }
+        }
+    )
+
     private fun jsonValue(value: Any?): JsonElement = when (value) {
         null -> JsonNull
         is Double -> if (value.isNaN()) JsonNull else JsonPrimitive(value)
@@ -392,6 +511,15 @@ internal object SummaryReport {
         is Boolean -> JsonPrimitive(value)
         is List<*> -> JsonArray(value.map { JsonPrimitive(it.toString()) })
         is SummaryObject -> JsonObject(value.fields.associate { it.first to jsonValue(it.second) })
+        is Percentile -> JsonObject(
+            linkedMapOf(
+                "value" to jsonValue(value.value),
+                "lo" to jsonValue(value.interval.lo),
+                "hi" to jsonValue(value.interval.hi),
+                "loOpen" to JsonPrimitive(value.interval.loOpen),
+                "hiOpen" to JsonPrimitive(value.interval.hiOpen)
+            )
+        )
         is FilteredCount -> JsonObject(
             linkedMapOf("raw" to JsonPrimitive(value.raw), "afterFilter" to JsonPrimitive(value.afterFilter))
         )

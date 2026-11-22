@@ -19,6 +19,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 - 🧩 **Cycle components** - the tangles behind the cycle paths: one row per strongly connected component of packages or classes, with the hubs and the dependencies to cut first (keycloak-services: 496 package cycles are two tangles)
 - ⚖️ **Judgement by kind** - a violation that is expected for a data class, an entity, a leaf package or a generated method stays in the report with a reason and is counted raw and after the filter, so a God class count is not inflated by DTOs
 - 🔎 **Review candidates** - classes that deserve a human look (a dominant method, a broad class, or both), a pre-selection and never a verdict
+- 📐 **Distributions** - the shape of the class and method metrics of one JAR in a few comparable numbers: p50, p75, p90 and max of WMC, CBO and Ce over the logic classes and of the cyclomatic complexity over their methods, each percentile with a distribution-free 95 % interval, and the share of classes and of instructions above the limit. No ranking, no score
 - 📈 **Health scores** - coupling, complexity, cohesion and design from thresholds you can change (LCOM4 cohesion, complexity metrics, inheritance depth DIT/NOC, the share of classes and packages in tangles)
 - 📤 **Three report formats** - CSV, Excel and JSON, with the same reports in each; HTML (interactive) as an extra
 
@@ -42,7 +43,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.10.1-all.jar
+# JAR will be at: build/libs/jarlens-0.11.0-all.jar
 ```
 
 ### Basic Usage
@@ -243,11 +244,25 @@ reviewCandidates:
 
 See [Review candidates](#review-candidates). Unknown parts, a malformed condition and a `rows` outside 1 to 100 stop the run with a message that names the file and the part. All values are in-sample (the 110 verified classes of the classification study), not validated on a holdout.
 
+#### Distributions (`distributions:`)
+
+The percentiles of the summary and their population. A part you name replaces the default part.
+
+```yaml
+distributions:
+  logicKinds: [Class, Object, FileFacade, Abstract]   # the classes the class metrics are taken over
+  methodExclude: [lambda, generated, getter, setter, bodiless]   # kept out of the method population
+  minN: 30            # fewer entities than this: the population is flagged small (lowN)
+  confidence: 0.95    # level of every interval, above 0 and below 1
+```
+
+`methodExclude` takes `lambda`, `generated`, `bodiless` (abstract and native), `constructor`, `getter`, `setter`, `factory` and `delegate`; the default keeps constructors. The limit of a metric is the `acceptable` range of `weightedMethodsPerClass`, `couplingBetweenObjects` and `cyclomaticComplexity`; remove it and the metric has no limit and no shares. An unknown kind or method type, a `minN` below 1 and a `confidence` outside 0 to 1 stop the run with a message that names the file and the part. See [Distributions](#distributions). The defaults are in-sample (22 services, 22 to 473 classes); `minN` 30 is a convenience, not a statistical limit.
+
 ### View Version
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.10.1
+# Output: 0.11.0
 ```
 
 ### View Help
@@ -353,6 +368,7 @@ One report with the judgment and the numbers behind it, in every format: `summar
 | Suppressed In Top Lists | how many suppressed methods and classes the two lists passed over to fill their entries |
 | Review Candidates | up to 25 classes of each group that deserve a human look: a dominant method or both, ranked by impact, then broad classes, ranked by WMC (see [Review candidates](#review-candidates)) |
 | Review Candidate Counts | the classes of each type before the cut, and the classes the hotspot filter dropped |
+| Distributions | percentiles with intervals and the share above the limit of WMC, CBO, Ce and the method complexity (see [Distributions](#distributions)) |
 | List Definitions | the order and the filter of every top list, with the values of the thresholds of the run |
 | Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
 | Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes, data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
@@ -394,6 +410,16 @@ A class of a kind whose God class violation is expected (data class, record, enu
 Fields of a candidate (JSON key in brackets): `Class` (`class`, the join key into `classes.csv`), `Package`, `Kind`, `Type`, `Reasons` (the metrics that fired, such as `maxCc=34`, `topMethodMaxLocals=22`, `wmc=140`, `methodCount=45`), `Top Method` (`topMethod`: an object with `name`, `descriptor`, `cyclomaticComplexity`, `firstLine`, `maxLocals` and `declaringClass`; one text in the CSV), `Ca`, `CBO`, `LCOM4`, `Framework Instantiated`, `Impact` and `WMC` (what ordered the broad classes). The section `List Definitions` (`listDefinitions`) states the order and the filter of every top list, with the values of the thresholds of the run.
 
 The top methods of the summary are objects too: `class` (the join key into `classes.csv`), `name`, `descriptor`, `firstLine`, `kind` (of the class), `cyclomaticComplexity`, `instructions` and `declaringClass`. A host class that merged anonymous classes can hold several methods with the same name and descriptor; `declaringClass` tells them apart, as in `methods.csv`.
+
+### Distributions
+
+`summary.distributions` (the section `Distributions` of `summary.csv` and of the sheet `Overview`) describes the shape of the class and method metrics of one JAR with numbers that compare across JARs without a corpus. It has no mean, ranking, score, corpus percentile or size adjustment.
+
+- **Population:** the logic classes (`Class`, `Object`, `FileFacade`, `Abstract`, so data classes, interfaces, enums, records and annotations are out) for WMC, CBO and Ce, and the methods of those classes for the cyclomatic complexity, without lambdas, generated, accessor and bodiless methods (constructors stay in). `population` gives the counts, the instructions and `methodRule`, the rule in words as it was applied.
+- **Statistics:** `n`, `lowN` (true below `minN`), p50, p75 and p90 (linear interpolation, type 7; the method complexity has no p50, it is 1 for nearly every JAR), and `max`. Each percentile has `lo` and `hi`, a distribution-free interval from order statistics at `confidence`, and the flags `loOpen` and `hiOpen`: true if the sample cannot bound the percentile on that side and the end is the sample minimum or maximum. Expect `hiOpen` for p90 on small JARs.
+- **Limits:** `limit` is the effective limit of the metric from the thresholds, `shareAbove` the percent of the entities above it and `instructionShareAbove` the percent of the instructions that sit in them. Without a limit (Ce has none) they are empty.
+- **In `summary.csv`** the block is one row per value: the subject is `population`, `settings` or the metric (`class.wmc`, `method.cc`), the metric is the statistic (`p90`, `p90 Lo`, `p90 Hi Open`, `Share Above`). The `Legend` describes every field.
+- **Read it with care:** everything was set on 22 services and is in-sample; the intervals at another `confidence` are not comparable with those at 0.95; the method rule has the largest effect on the method percentiles. `--merge-nested` is honoured: classes and methods are those of the merged view.
 
 ### Violations (`violations.*`)
 
@@ -705,6 +731,17 @@ Notes:
 
 ---
 
+
+## 🆕 Changes in 0.11.0
+
+0.11.0 adds the section `distributions` to the summary. **Nothing else changes:** every other file is byte-identical to 0.10.1 (checked on 9 JARs, among them the 8 of Iteration 16 and JarLens itself); `summary.json`, `summary.csv`, the sheet `Overview` and the legend gain rows, and `summary.thresholds` echoes the four `distributions.*` settings. `schemaVersion` of `summary.json` stays 2 (a key was added).
+
+- **Distributions:** p50, p75, p90 and max of WMC, CBO and Ce over the logic classes and of the cyclomatic complexity over their methods, each percentile with a 95 % order-statistic interval, `lowN`, and the share of entities and of instructions above the limit. See [Distributions](#distributions).
+- **New thresholds section `distributions:`** (`logicKinds`, `methodExclude`, `minN`, `confidence`); all values are in-sample.
+
+Details are in the CHANGELOG.
+
+---
 
 ## 🆕 Changes in 0.10.0
 

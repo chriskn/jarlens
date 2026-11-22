@@ -11,6 +11,8 @@ import com.jarlens.model.ClassKind
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.ValueDescriptor
 import com.jarlens.model.thresholds.Condition
+import com.jarlens.model.thresholds.DistributionRules
+import com.jarlens.model.thresholds.ExcludedMethod
 import com.jarlens.model.thresholds.ReviewCandidateRules
 import com.jarlens.model.thresholds.RuleSyntax
 import com.jarlens.model.thresholds.RuleSyntaxException
@@ -44,7 +46,8 @@ object ThresholdLoader {
     const val DEFAULTS_RESOURCE = "default-thresholds.yaml"
     private const val SUPPRESSION = "suppression"
     private const val REVIEW_CANDIDATES = "reviewCandidates"
-    private val SECTIONS = setOf(SUPPRESSION, REVIEW_CANDIDATES)
+    private const val DISTRIBUTIONS = "distributions"
+    private val SECTIONS = setOf(SUPPRESSION, REVIEW_CANDIDATES, DISTRIBUTIONS)
 
     private val yaml = Yaml(configuration = YamlConfiguration(strictMode = true))
     private val serializer = MapSerializer(String.serializer(), RawThreshold.serializer())
@@ -85,11 +88,13 @@ object ThresholdLoader {
             raw.mapValues { (id, parts) -> threshold(id, parts, source) },
             sections[SUPPRESSION]?.let { SectionReader(source, SUPPRESSION).suppression(it) } ?: SuppressionRules(),
             sections[REVIEW_CANDIDATES]?.let { SectionReader(source, REVIEW_CANDIDATES).reviewCandidates(it) }
-                ?: ReviewCandidateRules()
+                ?: ReviewCandidateRules(),
+            sections[DISTRIBUTIONS]?.let { SectionReader(source, DISTRIBUTIONS).distributions(it) }
+                ?: DistributionRules()
         )
     }
 
-    /** The metric entries, and the sections that are not metrics (`suppression:`, `reviewCandidates:`) by name. */
+    /** The metric entries, and the sections that are not metrics (suppression, reviewCandidates, distributions). */
     private fun split(text: String): Pair<Map<String, RawThreshold>, Map<String, YamlNode>> {
         val node = yaml.parseToYamlNode(text)
         if (node !is YamlMap) return yaml.decodeFromString(serializer, text) to emptyMap()
@@ -159,6 +164,17 @@ object ThresholdLoader {
                 rows = parts.number("rows", ReviewCandidateRules.MAX_ROWS)
             )
         }
+
+        fun distributions(node: YamlNode): DistributionRules {
+            val parts = Group(null, map(node, null, DISTRIBUTION_PARTS, flat = true))
+            return DistributionRules(
+                logicKinds = parts.kinds("logicKinds", nonEmpty = true),
+                methodExclude = parts.methodTypes("methodExclude"),
+                minN = parts.number("minN", DistributionRules.MAX_MIN_N),
+                confidence = parts.fraction("confidence")
+            )
+        }
+
         private fun failure(
             rule: String?,
             part: String?,
@@ -194,14 +210,31 @@ object ThresholdLoader {
         }
 
         private inner class Group(private val rule: String?, private val parts: Map<String, YamlNode>) {
-            fun kinds(): Set<ClassKind>? = parts["kinds"]?.let { node ->
-                strings(node, "kinds").map { name ->
+            fun kinds(part: String = "kinds", nonEmpty: Boolean = false): Set<ClassKind>? = parts[part]?.let { node ->
+                val names = strings(node, part)
+                if (nonEmpty && names.isEmpty()) throw failure(rule, part, "expected at least one class kind")
+                names.map { name ->
                     ClassKind.entries.firstOrNull { it.label == name } ?: throw failure(
                         rule,
-                        "kinds",
+                        part,
                         "unknown class kind '$name', known: ${ClassKind.entries.joinToString(", ") { it.label }}"
                     )
                 }.toSet()
+            }
+
+            fun methodTypes(part: String): Set<ExcludedMethod>? = parts[part]?.let { node ->
+                strings(node, part).map { name ->
+                    ExcludedMethod.entries.firstOrNull { it.label == name } ?: throw failure(
+                        rule,
+                        part,
+                        "unknown method type '$name', known: ${ExcludedMethod.entries.joinToString(", ") { it.label }}"
+                    )
+                }.toSet()
+            }
+
+            fun fraction(part: String): Double? = parts[part]?.let { node ->
+                (node as? YamlScalar)?.content?.toDoubleOrNull()?.takeIf { it > 0.0 && it < 1.0 }
+                    ?: throw failure(rule, part, "expected a number above 0 and below 1")
             }
 
             fun names(part: String): Set<String>? = parts[part]?.let { strings(it, part).toSet() }
@@ -236,6 +269,7 @@ object ThresholdLoader {
 
         private companion object {
             val REVIEW_PARTS = setOf("maxMethodCc", "hotspotMethodCc", "hotspotMaxLocals", "wmc", "methodCount", "rows")
+            val DISTRIBUTION_PARTS = setOf("logicKinds", "methodExclude", "minN", "confidence")
 
             /** The rules of the section and the parts each may have. */
             val RULES: Map<String, Set<String>> = mapOf(

@@ -222,3 +222,11 @@ reviewCandidates:
   wmc: ">= 100"                            # a broad class: this many weighted methods ...
   methodCount: ">= 40"                     # ... in this many methods
   rows: 25                                 # how many candidates the summary lists (1 to 100)
+
+# The distributions of the summary: the shape of the class and method metrics of one JAR. In-sample on 22 services
+# (jar-analysis Iterations 22 and 24); minN 30 is a convenience, not a statistical limit.
+distributions:
+  logicKinds: [Class, Object, FileFacade, Abstract]   # the classes the class metrics are taken over
+  methodExclude: [lambda, generated, getter, setter, bodiless]   # kept out of the method population; constructors stay in
+  minN: 30                                 # fewer entities than this: the population is flagged small (lowN)
+  confidence: 0.95                         # level of the interval around each percentile, above 0 and below 1

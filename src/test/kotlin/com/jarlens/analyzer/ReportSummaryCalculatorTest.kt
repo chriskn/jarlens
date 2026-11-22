@@ -69,12 +69,19 @@ class ReportSummaryCalculatorTest : FunSpec({
         provenance.dataQuality.warnings shouldBe listOf("skipped a/Broken.class")
     }
 
+    test("the distributions are those the calculator gives for the result") {
+        summary().distributions shouldBe DistributionCalculator.calculate(result)
+    }
+
     test("the effective thresholds are listed by id with their acceptable range") {
         val entries = summary().provenance.thresholds
 
         entries.shouldBeSortedBy { it.id }
         entries.forEach { it.acceptable.shouldNotBeBlank() }
-        entries.map { it.id }.filterNot { it.startsWith("suppression.") || it.startsWith("reviewCandidates.") }
+        entries.map { it.id }.filterNot {
+            it.startsWith("suppression.") || it.startsWith("reviewCandidates.") ||
+                it.startsWith("distributions.")
+        }
             .toSet() shouldBe result.thresholds.ids.filter { result.thresholds[it]?.acceptable != null }.toSet()
     }
 
@@ -90,11 +97,16 @@ class ReportSummaryCalculatorTest : FunSpec({
         entries["reviewCandidates.hotspotMaxLocals"] shouldBe ">= 16"
         entries["reviewCandidates.wmc"] shouldBe ">= 100"
         entries["reviewCandidates.rows"] shouldBe "25"
+        entries["distributions.logicKinds"] shouldBe "Class;Object;FileFacade;Abstract"
+        entries["distributions.methodExclude"] shouldBe "lambda;generated;getter;setter;bodiless"
+        entries["distributions.minN"] shouldBe "30"
+        entries["distributions.confidence"] shouldBe "0.95"
     }
 
     test("a custom config echoes only the rules it sets") {
         val custom = ThresholdLoader.parse(
-            "suppression:\n  godClass:\n    maxCbo: \"<= 20\"\nreviewCandidates:\n  rows: 30\n",
+            "suppression:\n  godClass:\n    maxCbo: \"<= 20\"\nreviewCandidates:\n  rows: 30\n" +
+                "distributions:\n  minN: 40\n",
             "t.yaml"
         )
 
@@ -102,7 +114,11 @@ class ReportSummaryCalculatorTest : FunSpec({
             .calculate(result.copy(thresholds = custom), RunInfo(), options, 0).provenance.thresholds
 
         entries.map { it.id to it.acceptable } shouldBe
-            listOf("reviewCandidates.rows" to "30", "suppression.godClass.maxCbo" to "<= 20")
+            listOf(
+                "distributions.minN" to "40",
+                "reviewCandidates.rows" to "30",
+                "suppression.godClass.maxCbo" to "<= 20"
+            )
     }
 
     test("every kind of acceptable range is written as text") {

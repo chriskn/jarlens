@@ -21,7 +21,8 @@ data class ReportSummary(
     val skipped: SkippedInTopLists,
     val reviewCandidates: List<ReviewCandidate> = emptyList(),
     val listDefinitions: List<ListDefinition> = emptyList(),
-    val reviewCandidateCounts: ReviewCandidateCounts = ReviewCandidateCounts(0, 0, 0, 0)
+    val reviewCandidateCounts: ReviewCandidateCounts = ReviewCandidateCounts(0, 0, 0, 0),
+    val distributions: Distributions
 ) {
     companion object {
         /** The summary before it is calculated, for the result the calculator itself reads. */
@@ -41,7 +42,8 @@ data class ReportSummary(
             emptyList(),
             emptyList(),
             emptyList(),
-            SkippedInTopLists(0, 0)
+            SkippedInTopLists(0, 0),
+            distributions = Distributions.PENDING
         )
     }
 }

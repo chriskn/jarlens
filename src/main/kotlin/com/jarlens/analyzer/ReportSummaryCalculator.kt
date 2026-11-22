@@ -59,7 +59,8 @@ object ReportSummaryCalculator {
             skipped = SkippedInTopLists(skippedMethods, skippedClasses),
             reviewCandidates = ReviewCandidateCalculator.calculate(result),
             listDefinitions = listDefinitions(result, info.top),
-            reviewCandidateCounts = ReviewCandidateCalculator.counts(result)
+            reviewCandidateCounts = ReviewCandidateCalculator.counts(result),
+            distributions = DistributionCalculator.calculate(result)
         )
     }
 
@@ -69,7 +70,8 @@ object ReportSummaryCalculator {
             result.thresholds[id]?.acceptable?.let { ThresholdEntry(id, describe(it)) }
         }
         val rules = (
-            result.thresholds.suppression.entries(::describe) + result.thresholds.reviewCandidates.entries(::describe)
+            result.thresholds.suppression.entries(::describe) + result.thresholds.reviewCandidates.entries(::describe) +
+                result.thresholds.distributions.entries()
             ).map { (id, text) -> ThresholdEntry(id, text) }
         return (metrics + rules).sortedBy { it.id }
     }

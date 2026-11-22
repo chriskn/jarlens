@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 – Distributions in the summary
+
+Feature release: one new section in the summary. Every other file is byte-identical to 0.10.1 on 9 JARs (the 8 of Iteration 16, with ckjm_ext, and JarLens itself); the three files that change only gain rows. `summary.json` keeps `schemaVersion` 2 (an added key).
+
+- **New: `summary.distributions`** (the section `Distributions` of `summary.csv` and of the sheet `Overview`). Over the logic classes (`Class`, `Object`, `FileFacade`, `Abstract`): `wmc`, `cbo` and `ce`; over their methods without lambdas, generated, accessor and bodiless methods (constructors stay in): `cc`. Each metric has `n`, `lowN`, p50 (not for `cc`), p75, p90 and `max`; each percentile has its value (type 7 interpolation), a distribution-free interval at the confidence level (`lo`, `hi`) and the flags `loOpen` and `hiOpen` for a sample that cannot bound it. With a limit (the `acceptable` range of `weightedMethodsPerClass`, `couplingBetweenObjects` and `cyclomaticComplexity`): `limit`, `shareAbove` (percent of the entities) and `instructionShareAbove` (percent of the instructions). `population` states the counts and `methodRule`, the rule as applied. An empty population gives `n` 0 and null statistics, never an error. No mean, ranking, score or size adjustment.
+- **New thresholds section `distributions:`:** `logicKinds`, `methodExclude` (`lambda`, `generated`, `bodiless`, `constructor`, `getter`, `setter`, `factory`, `delegate`), `minN` (30) and `confidence` (0.95); `--thresholds` can change each part, an invalid value stops the run before any report is written. The four settings are echoed in `summary.thresholds`.
+- **Legend:** every field of the block is described in `metrics-legend.csv` and the sheet `Legend`.
+- **Verified** by `verify_distributions.py` (`.planning/phases/21-distributions/`), an independent recomputation from `classes.csv`, `methods.csv` and the thresholds: 9 JARs with the defaults and two other settings agree (counts, limits, order statistics and flags exact, percentiles within 0.05).
+- **Caveat:** all numbers and defaults come from 22 services and are in-sample; `minN` 30 is a convenience, not a statistical limit; the p90 interval often reaches the sample maximum on small JARs (`hiOpen`); intervals at another `confidence` are not comparable with those at 0.95.
+- **Fixed:** a thresholds file that writes the limit of `weightedMethodsPerClass`, `couplingBetweenObjects`, `cyclomaticComplexity`, `lcom4`, `instabilityPkg` or `avgCboPkg` with `<` (for example `"< 30"`) stopped the run with a `ClassCastException` in the violation detector (since 0.10.0, when the violation texts began to read the limit from the thresholds). The detector now reads the number of any condition; the violation names it as written (`< 30` names 30).
+
 
 ## 0.10.1 – Excel workbook: Cycle Paths and the Legend sheet
 

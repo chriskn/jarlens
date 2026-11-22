@@ -440,7 +440,8 @@ class SummaryAndViolationsExportTest : FunSpec({
         val legend = csv(dir, CsvExporter.LEGEND_FILE).drop(1)
 
         legend.filter { it[0] == "violations.csv" }.map { it[1] } shouldBe ViolationRows.HEADERS
-        legend.filter { it[0] == "summary.csv" }.map { it[1] } shouldBe SummaryReport.HEADERS
+        legend.filter { it[0] == "summary.csv" }.map { it[1] } shouldBe
+            (SummaryReport.HEADERS + SummaryReport.DISTRIBUTION_COLUMNS.map { it.first })
         legend.filter { it[0] == "package-dependencies.csv" }.map { it[1] } shouldBe
             listOf("From", "To", "Classes", "Component", "Cyclic")
         legend.filter { it[0] == "class-dependencies.csv" }.map { it[1] } shouldBe
