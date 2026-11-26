@@ -43,7 +43,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.11.1-all.jar
+# JAR will be at: build/libs/jarlens-0.12.0-all.jar
 ```
 
 ### Basic Usage
@@ -211,7 +211,7 @@ A violation that is true but expected for the kind of class is not dropped: it s
 suppression:
   godClass:
     kinds: [DataClass, Record, Enum, Annotation, Synthetic, Companion]   # reason kind:<Kind>
-    maxCbo: "<= 15"                  # WMC over its limit but CBO this low: big, not coupled (rule:wmc-cbo)
+    maxCbo: "<= -1"                  # rule:wmc-cbo, off since 0.12.0; "<= 15" suppresses a big class with CBO of 15 or less
   lowCohesionClass:
     kinds: [DataClass, Record, Enum, Object, Companion, FileFacade, Synthetic]
     entityAnnotations: [Entity, Embeddable, DynamoDbBean, JsonProperty, Serializable]   # rule:entity-accessors
@@ -262,7 +262,7 @@ distributions:
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.11.1
+# Output: 0.12.0
 ```
 
 ### View Help
@@ -432,7 +432,7 @@ One row per violation: `ID, Type, Severity, Category, Package, Class, Method, De
 | Reason | Violation | When |
 |---|---|---|
 | `kind:<Kind>` | `GOD_CLASS`, `LOW_COHESION_CLASS`, `HIGH_COUPLING_CLASS` | the class is of a kind that rule names (a data class, record, enum, ...) |
-| `rule:wmc-cbo` | `GOD_CLASS` | WMC is over its limit but CBO is at most 15: a big class that is not coupled |
+| `rule:wmc-cbo` | `GOD_CLASS` | WMC is over its limit but CBO is at most `maxCbo`: a big class that is not coupled. Off by default since 0.12.0 (`maxCbo: "<= -1"`) |
 | `rule:entity-accessors` | `LOW_COHESION_CLASS` | a framework entity (`annotation:Entity`, `DynamoDbBean`, ...) with the accessor ratio of a data holder |
 | `generated-method` | `HIGH_COMPLEXITY_METHOD` | the method is generated (data class, record and enum members) |
 | `leaf-package` | `UNSTABLE_PACKAGE` | nobody depends on the package (Ca = 0) and it depends on something (Ce of 1 or more) |
@@ -530,7 +530,7 @@ The **Main Sequence** is the ideal balance between abstractness and stability:
 | **Kind** | Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class. See [Class Kinds](#class-kinds). The `Type` column is unchanged | - | - |
 | **Generated Methods** | compiler-generated methods, including synthetic ones that are not in Method Count. See [Generated Methods](#generated-methods) | - | - |
 | **Framework Instantiated** | how a framework creates the class, e.g. `services;spi-factory`, `annotation:Path`. Empty if not detected. See [Framework Instantiated](#framework-instantiated) | - | set with Ca = 0 = used by the framework, not unused |
-| **WMC** | Weighted Methods per Class - sum of cyclomatic complexity of the class's methods (compiler-generated bridge/synthetic methods excluded, lambda bodies included) | <50 | >50 = complex class |
+| **WMC** | Weighted Methods per Class - sum of cyclomatic complexity of the class's methods (compiler-generated bridge/synthetic methods excluded, lambda bodies included) | <=100 | >100 = god class (limit 50 before 0.12.0) |
 
 #### Class Kinds
 
@@ -711,7 +711,7 @@ Notes:
 - **ATFD Classes** counts the classes declaring those fields. With `--merge-nested`, a foreign nested class counts as its top-level class.
 - Classes removed with `--exclude` do not count, as for Ce.
 - Kotlin extension functions in a file facade (`*Kt`) read their receiver's properties, which counts as foreign data.
-- Lanza & Marinescu flag a God Class when `ATFD > 5`, `WMC ≥ 47` and `TCC < 1/3`. The rule can be applied with `ATFD` or with `ATFD Resolved`. The JarLens God Class violation is still `WMC > 50`.
+- Lanza & Marinescu flag a God Class when `ATFD > 5`, `WMC ≥ 47` and `TCC < 1/3`. The rule can be applied with `ATFD` or with `ATFD Resolved`. The JarLens God Class violation is `WMC > 100` (50 before 0.12.0).
 
 #### ATFD Resolved
 
@@ -732,7 +732,11 @@ Notes:
 ---
 
 
-## 🆕 Changes in 0.11.1
+## 🆕 Changes in 0.12.0
+
+0.12.0 changes the default limits to the evidence of 232 judged classes of 17 projects: a God class is WMC above 100 (was 50), a complex method CC above 15 (was 10), CBO and LCOM4 findings are informational (severity LOW), and the suppression rule `wmc-cbo` is off. **No metric value and no health score changes; the violations do** (fewer visible God classes and complex methods, far fewer HIGH ones). A thresholds file can restore every old value. See the CHANGELOG.
+
+## Changes in 0.11.1
 
 0.11.1 writes numbers and undefined values the same way in every format. **No metric, violation or score changes.** Excel holds real numbers (whole numbers with the format `0`, ratios with `0.000`), so every column sorts by its values. CSV, Excel, HTML and JSON round a ratio to three decimals. An undefined value is an empty field in CSV and Excel (before: `N/A`), `null` in JSON and a dash (–) in HTML. See [Undefined Values](#undefined-values) and the CHANGELOG.
 

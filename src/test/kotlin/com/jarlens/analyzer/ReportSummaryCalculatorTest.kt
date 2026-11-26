@@ -89,7 +89,7 @@ class ReportSummaryCalculatorTest : FunSpec({
         val entries = summary().provenance.thresholds.associate { it.id to it.acceptable }
 
         entries["suppression.godClass.kinds"] shouldBe "DataClass;Record;Enum;Annotation;Synthetic;Companion"
-        entries["suppression.godClass.maxCbo"] shouldBe "<= 15"
+        entries["suppression.godClass.maxCbo"] shouldBe "<= -1"
         entries["suppression.unstablePackage.afferent"] shouldBe "= 0"
         entries["suppression.dataPackage.share"] shouldBe ">= 0.5"
         entries["suppression.highComplexityMethod.generatedMethods"] shouldBe "true"

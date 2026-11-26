@@ -36,7 +36,7 @@ class MethodIdentityRegressionTest : FunSpec({
     JsonReportWriter().write(result, dir)
 
     // run()V of the anonymous class with CC 12 and of the one with CC 1, by declaring class
-    val expectedRuns = mapOf("$HOST\$1" to 12, "$HOST\$2" to 1)
+    val expectedRuns = mapOf("$HOST\$1" to 17, "$HOST\$2" to 1)
 
     test("merged methods keep the class they were compiled into") {
         val host = result.classNamed(HOST)

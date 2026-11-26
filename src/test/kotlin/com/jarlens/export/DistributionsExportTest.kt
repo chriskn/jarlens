@@ -80,7 +80,7 @@ class DistributionsExportTest : FunSpec({
         cell("class.wmc", "N") shouldBe wmc.n.toString()
         cell("class.wmc", "Low N") shouldBe wmc.lowN.toString()
         cell("class.wmc", "p50 Hi Open") shouldBe checkNotNull(wmc.percentiles["p50"]).interval.hiOpen.toString()
-        cell("class.wmc", "Limit") shouldBe com.jarlens.export.table.MetricText.format(50.0)
+        cell("class.wmc", "Limit") shouldBe com.jarlens.export.table.MetricText.format(100.0)
         cell("method.cc", "p75 Lo") shouldBe
             com.jarlens.export.table.MetricText.format(
                 checkNotNull(distributions.methodMetrics.getValue("cc").percentiles["p75"]).interval.lo

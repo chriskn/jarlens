@@ -23,16 +23,16 @@ parameterCount:
   colors: ["> 5: HIGH", "> 3: MEDIUM", "else: LOW", "missing: NONE"]
 
 cyclomaticComplexity:
-  colors: ["> 10: HIGH", "> 5: MEDIUM", "else: LOW", "missing: NONE"]
-  acceptable: "<= 10"                      # above: complex method (violation and health count)
-  severity: [">= 20: HIGH", ">= 15: MEDIUM", "else: LOW"]
+  colors: ["> 15: HIGH", "> 10: MEDIUM", "else: LOW", "missing: NONE"]   # 0.12.0: red above 15 (was 10)
+  acceptable: "<= 15"                      # above: complex method (violation and health count); was 10 before 0.12.0
+  severity: [">= 30: HIGH", ">= 20: MEDIUM", "else: LOW"]
 
 # ----------------------------------------------------------------- class level
 
 weightedMethodsPerClass:
-  colors: ["> 50: HIGH", "> 20: MEDIUM", "else: LOW", "missing: NONE"]
-  acceptable: "<= 50"                      # above: god class
-  severity: [">= 100: HIGH", ">= 75: MEDIUM", "else: LOW"]
+  colors: ["> 100: HIGH", "> 50: MEDIUM", "else: LOW", "missing: NONE"]   # 0.12.0: red above 100 (was 50)
+  acceptable: "<= 100"                     # above: god class; was 50 before 0.12.0
+  severity: [">= 300: HIGH", ">= 150: MEDIUM", "else: LOW"]
 
 avgMethodComplexity:
   colors: ["> 10: HIGH", "> 5: MEDIUM", "else: LOW", "missing: NONE"]
@@ -49,12 +49,12 @@ responseForClass:
 couplingBetweenObjects:
   colors: ["> 10: HIGH", "> 4: MEDIUM", "else: LOW", "missing: NONE"]   # red above 10, as the violation
   acceptable: "<= 10"
-  severity: [">= 20: HIGH", ">= 15: MEDIUM", "else: LOW"]
+  severity: ["else: LOW"]                  # 0.12.0: informational; CBO above 10 is not better than the base rate
 
 lcom4:
   colors: ["> 2: HIGH", "> 1: MEDIUM", "else: LOW", "missing: NONE"]   # red above 2, as the violation
   acceptable: "<= 2"                       # above: low cohesion
-  severity: [">= 6: HIGH", ">= 3: MEDIUM", "else: LOW"]
+  severity: ["else: LOW"]                  # 0.12.0: informational; LCOM4 above 2 is not better than the base rate
 
 tightClassCohesion:                        # higher is better: the bands run from the bottom
   colors: ["< 0.2: HIGH", "< 0.5: MEDIUM", "else: LOW", "missing: NONE"]
@@ -193,7 +193,8 @@ designQualityHealth:
 suppression:
   godClass:
     kinds: [DataClass, Record, Enum, Annotation, Synthetic, Companion]   # reason kind:<Kind>
-    maxCbo: "<= 15"                        # WMC over its limit but CBO this low: big, not coupled (rule:wmc-cbo)
+    maxCbo: "<= -1"                        # rule:wmc-cbo off since 0.12.0: with the limit at 100 the hidden classes were MAJOR as often as the visible ones
+    # (it was "<= 15": WMC over its limit but CBO this low, big and not coupled)
   lowCohesionClass:
     kinds: [DataClass, Record, Enum, Object, Companion, FileFacade, Synthetic]
     # With an accessor ratio of a data holder (accessorRatio, above) such a class is an entity (rule:entity-accessors).

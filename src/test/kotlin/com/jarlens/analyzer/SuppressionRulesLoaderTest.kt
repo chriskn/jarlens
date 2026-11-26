@@ -17,13 +17,13 @@ class SuppressionRulesLoaderTest : FunSpec({
     context("the bundled defaults") {
         val rules = ThresholdLoader.defaults().suppression
 
-        test("a God class is not reported for a data kind, nor when it is big but not coupled") {
+        test("a God class is not reported for a data kind; the rule for a big class with low CBO is off") {
             rules.godClassKinds shouldBe setOf(
                 ClassKind.DATA_CLASS, ClassKind.RECORD, ClassKind.ENUM, ClassKind.ANNOTATION, ClassKind.SYNTHETIC,
                 ClassKind.COMPANION
             )
-            rules.godClassMaxCbo!!.test(15.0) shouldBe true
-            rules.godClassMaxCbo!!.test(16.0) shouldBe false
+            rules.godClassMaxCbo!!.test(0.0) shouldBe false
+            rules.godClassMaxCbo!!.test(15.0) shouldBe false
         }
 
         test("low cohesion is not reported for the data kinds, nor for an entity with accessors") {
@@ -57,7 +57,7 @@ class SuppressionRulesLoaderTest : FunSpec({
                 .toMap()
 
             entries["suppression.godClass.kinds"] shouldBe "DataClass;Record;Enum;Annotation;Synthetic;Companion"
-            entries["suppression.godClass.maxCbo"] shouldBe "15.0"
+            entries["suppression.godClass.maxCbo"] shouldBe "-1.0"
             entries["suppression.lowCohesionClass.entityAnnotations"] shouldBe
                 "Entity;Embeddable;DynamoDbBean;JsonProperty;Serializable"
             entries["suppression.highComplexityMethod.generatedMethods"] shouldBe "true"

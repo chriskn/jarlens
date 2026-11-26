@@ -89,7 +89,7 @@ class HealthScoreInputsTest : FunSpec({
     context("the counts are after the filter: a suppressed violation is expected, not counted") {
         fun godClass(name: String, kind: ClassKind, couplings: Int) = aClass(
             name = name,
-            methods = (1..6).map { aMethod("method$it", "()V", cyclomaticComplexity = 11) },
+            methods = (1..7).map { aMethod("method$it", "()V", cyclomaticComplexity = 16) },
             outgoingDependencies = coupledTo(couplings, name),
             kind = kind
         )
@@ -100,7 +100,11 @@ class HealthScoreInputsTest : FunSpec({
                     "com.example",
                     listOf(
                         godClass("com.example.Dto", ClassKind.DATA_CLASS, 20), // kind:DataClass
-                        godClass("com.example.Big", ClassKind.CLASS, 3), // rule:wmc-cbo
+                        godClass(
+                            "com.example.Big",
+                            ClassKind.CLASS,
+                            3
+                        ), // a finding too: rule:wmc-cbo is off since 0.12.0
                         godClass("com.example.Service", ClassKind.CLASS, 20) // a finding
                     )
                 )
@@ -108,17 +112,17 @@ class HealthScoreInputsTest : FunSpec({
         )
         val health = HealthScoreCalculator.calculate(summary, result)
 
-        test("a God class that is expected for its kind or not coupled is not counted") {
-            health.godClasses shouldBe 1
-            health.highComplexityClasses shouldBe 1
+        test("a God class that is expected for its kind is not counted, a big one with low CBO is") {
+            health.godClasses shouldBe 2
+            health.highComplexityClasses shouldBe 2
         }
 
         test("complex methods are counted as before: nothing suppressed them") {
-            health.complexMethods shouldBe 18
+            health.complexMethods shouldBe 21
         }
 
         test("the totals follow the filtered counts") {
-            health.complexityViolations shouldBe 1 + 18
+            health.complexityViolations shouldBe 2 + 21
         }
 
         test("the raw counts stay in the violations of the result") {
@@ -131,8 +135,8 @@ class HealthScoreInputsTest : FunSpec({
             CycleComponent(id, CycleLevel.PACKAGE, members.toList(), 1, false, emptyList(), emptyList())
 
         test("each finding is counted once: a tangle is one violation however many paths it holds") {
-            // One god class (WMC 66, CBO 16) whose six methods have CC 11 (> 10): 1 god class + 6 complex methods
-            val methods = (1..6).map { i -> aMethod("method$i", "()V", cyclomaticComplexity = 11) }
+            // One god class (WMC 112, CBO 16) whose seven methods have CC 16 (> 15): 1 god class + 7 complex methods
+            val methods = (1..7).map { i -> aMethod("method$i", "()V", cyclomaticComplexity = 16) }
             val godClass = aClass("com.example.GodClass", methods, emptySet(), coupledTo(16, "com.example.GodClass"))
             val result = anAnalysisResult(
                 packages = listOf(aPackage("com.example", listOf(godClass))),
@@ -146,7 +150,7 @@ class HealthScoreInputsTest : FunSpec({
 
             val health = HealthScoreCalculator.calculate(withPaths, result)
 
-            health.complexityViolations shouldBe 7
+            health.complexityViolations shouldBe 8
             health.structuralViolations shouldBe 2
             health.cyclesCount shouldBe 40
             health.totalViolations shouldBe

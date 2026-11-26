@@ -148,11 +148,11 @@ class ViolationDetectorTest : FunSpec({
     context("Complexity violations") {
         test("god class with high WMC creates violation") {
             // Create class with methods that sum to high WMC
-            val methods = (1..5).map { i ->
+            val methods = (1..20).map { i ->
                 aMethod(
                     name = "method$i",
                     descriptor = "()V",
-                    cyclomaticComplexity = 15 // Total WMC = 75 > 50 threshold
+                    cyclomaticComplexity = 15 // Total WMC = 300, HIGH above the limit of 100
                 )
             }
 
@@ -172,7 +172,7 @@ class ViolationDetectorTest : FunSpec({
         }
 
         test("class and method violations show the class kind; package violations have none") {
-            val methods = (1..5).map { i -> aMethod(name = "method$i", descriptor = "()V", cyclomaticComplexity = 15) }
+            val methods = (1..20).map { i -> aMethod(name = "method$i", descriptor = "()V", cyclomaticComplexity = 16) }
             val facade = aClass(
                 name = "com.example.RoutingKt",
                 methods = methods,
@@ -195,8 +195,8 @@ class ViolationDetectorTest : FunSpec({
 
         test("method violations carry the method descriptor; class and package violations have none (bug 4)") {
             val overloads = listOf(
-                aMethod(name = "m", descriptor = "(I)V", cyclomaticComplexity = 30),
-                aMethod(name = "m", descriptor = "(Ljava/lang/String;)V", cyclomaticComplexity = 30),
+                aMethod(name = "m", descriptor = "(I)V", cyclomaticComplexity = 60),
+                aMethod(name = "m", descriptor = "(Ljava/lang/String;)V", cyclomaticComplexity = 60),
                 aMethod(name = "m", descriptor = "()V", cyclomaticComplexity = 1)
             )
             val clazz = aClass(
@@ -224,13 +224,13 @@ class ViolationDetectorTest : FunSpec({
                 aMethod(
                     name = "run",
                     descriptor = "()V",
-                    cyclomaticComplexity = 30,
+                    cyclomaticComplexity = 60,
                     declaringClass = "com.example.Host$1"
                 ),
                 aMethod(
                     name = "run",
                     descriptor = "()V",
-                    cyclomaticComplexity = 30,
+                    cyclomaticComplexity = 60,
                     declaringClass = "com.example.Host$2"
                 )
             )
@@ -258,7 +258,7 @@ class ViolationDetectorTest : FunSpec({
             val method = aMethod(
                 name = "complexMethod",
                 descriptor = "()V",
-                cyclomaticComplexity = 15 // > 10 threshold
+                cyclomaticComplexity = 30 // HIGH from 30, above the limit of 15
             )
 
             val clazz = aClass(
@@ -352,7 +352,7 @@ class ViolationDetectorTest : FunSpec({
             val cycle = listOf("com.example.a", "com.example.b")
             val godClass = aClass(
                 name = "com.example.God",
-                methods = (1..10).map { aMethod("m$it", "()V", cyclomaticComplexity = 10) },
+                methods = (1..10).map { aMethod("m$it", "()V", cyclomaticComplexity = 11) },
                 incomingDependencies = emptySet(),
                 outgoingDependencies = emptySet()
             )

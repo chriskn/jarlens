@@ -619,12 +619,12 @@ class HealthScoreCalculatorTest : FunSpec({
         }
 
         test("counts god classes correctly") {
-            val methods = (1..6).map { i ->
+            val methods = (1..11).map { i ->
                 aMethod("method$i", "()V", cyclomaticComplexity = 10)
             }
             val godClass = aClass(
                 name = "com.example.GodClass",
-                methods = methods, // WMC = 60 > 50
+                methods = methods, // WMC = 110 > 100
                 incomingDependencies = emptySet(),
                 outgoingDependencies = coupledTo(16, "com.example.GodClass") // CBO 16: a real finding
             )

@@ -80,9 +80,9 @@ class ThresholdLoaderTest : FunSpec({
     test("the limits of a config are what the reports write out") {
         val defaults = ThresholdLoader.defaults()
 
-        defaults.colorLimit("cyclomaticComplexity", 0) shouldBe 10.0
-        defaults.colorLimit("cyclomaticComplexity", 1) shouldBe 5.0
-        defaults.acceptableLimit("weightedMethodsPerClass") shouldBe 50.0
+        defaults.colorLimit("cyclomaticComplexity", 0) shouldBe 15.0
+        defaults.colorLimit("cyclomaticComplexity", 1) shouldBe 10.0
+        defaults.acceptableLimit("weightedMethodsPerClass") shouldBe 100.0
         shouldThrow<IllegalStateException> { defaults.colorLimit("cyclomaticComplexity", 9) }
         shouldThrow<IllegalStateException> { defaults.acceptableLimit("instabilityNode") }
         shouldThrow<IllegalStateException> { defaults.colorLimit("nonsense", 0) }
@@ -124,7 +124,7 @@ class ThresholdLoaderTest : FunSpec({
             val merged = ThresholdLoader.withOverrides(file.path)
 
             merged.evaluate("lcom4", 9.0).acceptable shouldBe true
-            merged.evaluate("weightedMethodsPerClass", 51.0).acceptable shouldBe false
+            merged.evaluate("weightedMethodsPerClass", 101.0).acceptable shouldBe false
         }
     }
 })

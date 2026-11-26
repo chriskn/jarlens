@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0 – Limits from the reviewed projects
+
+**Breaking for anyone who compares violation counts.** The default limits follow the evidence of the Iterations 27 to 29 (232 classes of 17 projects, judged by a developer who saw only the source; `owner-proposal-v2.yaml`). No metric value, health score or review candidate changes; the violations do.
+
+- **`weightedMethodsPerClass`:** acceptable up to 100 (was 50); red above 100, medium above 50; severity HIGH from 300, MEDIUM from 150.
+- **`cyclomaticComplexity`:** acceptable up to 15 (was 10); red above 15, medium above 10; severity HIGH from 30, MEDIUM from 20.
+- **`couplingBetweenObjects` and `lcom4`:** severity is always LOW (informational); the limits (10 and 2) stay. Neither separated the judged classes better than the base rate.
+- **`suppression.godClass.maxCbo`:** `<= -1`, so the rule `wmc-cbo` is off. With the limit at 100 the classes it hid were as often a real concern as the visible ones. A thresholds file can switch it back on (`"<= 15"`).
+- **Framework annotations:** the Jackson 3 line `tools/jackson/databind/annotation/JsonDeserialize` (the Jackson 2 line was there already).
+- Effect on 22 services, 11 + 6 open-source JARs: visible God classes and complex methods fall on most projects (services 14 to 5 and 89 to 32 in total; 6 JARs of Iteration 28: 182 to 148 and 738 to 297); HIGH violations fall by 70 to 95 %. A project can gain visible God classes where `wmc-cbo` hid them before (commons-lang 6 to 26).
+
 ## 0.11.1 – One way to write a number
 
 Fix release. **Output change in every format**, no metric, violation or score changes. The reports write numbers and undefined values the same way:

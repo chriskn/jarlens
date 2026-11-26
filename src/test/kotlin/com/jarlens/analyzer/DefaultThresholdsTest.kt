@@ -31,9 +31,9 @@ class DefaultThresholdsTest : FunSpec({
     // in step 6 (red from above 10 and above 2): id to (high, medium, inverted: higher is better)
     val bands = mapOf(
         "parameterCount" to Triple(5.0, 3.0, false),
-        "cyclomaticComplexity" to Triple(10.0, 5.0, false),
+        "cyclomaticComplexity" to Triple(15.0, 10.0, false),
         "maxMethodParameterCount" to Triple(5.0, 3.0, false),
-        "weightedMethodsPerClass" to Triple(50.0, 20.0, false),
+        "weightedMethodsPerClass" to Triple(100.0, 50.0, false),
         "avgMethodComplexity" to Triple(10.0, 5.0, false),
         "maxMethodComplexity" to Triple(10.0, 5.0, false),
         "couplingBetweenObjects" to Triple(10.0, 4.0, false),
@@ -158,33 +158,32 @@ class DefaultThresholdsTest : FunSpec({
     context("violations: the limit and the fixed severity of 0.7.1") {
         // The violation limits of 0.7.1 (the ViolationThresholds defaults, which went with the detector's literals)
         val limits = object {
-            val wmc = 50
-            val cc = 10
+            val wmc = 100
+            val cc = 15
             val instability = 0.8
             val cbo = 10
             val lcom4 = 2
         }
 
-        // The severity function of ViolationDetector: from the critical value HIGH, from 1.5 x the limit MEDIUM
-        fun severityOf(value: Double, limit: Double, critical: Double) = when {
-            value >= critical -> ThresholdSeverity.HIGH
-            value >= limit * 1.5 -> ThresholdSeverity.MEDIUM
+        // Severity bands of 0.12.0: id to (limit, from HIGH, from MEDIUM); CBO and LCOM4 are informational (always LOW)
+        fun severityOf(value: Double, high: Double?, medium: Double?) = when {
+            high != null && value >= high -> ThresholdSeverity.HIGH
+            medium != null && value >= medium -> ThresholdSeverity.MEDIUM
             else -> ThresholdSeverity.LOW
         }
 
         mapOf(
-            "weightedMethodsPerClass" to (limits.wmc to 2.0),
-            "cyclomaticComplexity" to (limits.cc to 2.0),
-            "couplingBetweenObjects" to (limits.cbo to 2.0),
-            "lcom4" to (limits.lcom4 to 3.0)
-        ).forEach { (id, limitAndFactor) ->
+            "weightedMethodsPerClass" to Triple(limits.wmc, 300.0, 150.0),
+            "cyclomaticComplexity" to Triple(limits.cc, 30.0, 20.0),
+            "couplingBetweenObjects" to Triple(limits.cbo, null, null),
+            "lcom4" to Triple(limits.lcom4, null, null)
+        ).forEach { (id, band) ->
             test(id) {
-                val (limit, factor) = limitAndFactor
-                (0..250).forEach { v ->
+                val (limit, high, medium) = band
+                (0..400).forEach { v ->
                     val result = config.evaluate(id, v.toDouble())
                     result.acceptable shouldBe (v <= limit)
-                    result.severity shouldBe
-                        (if (v <= limit) null else severityOf(v.toDouble(), limit.toDouble(), limit * factor))
+                    result.severity shouldBe (if (v <= limit) null else severityOf(v.toDouble(), high, medium))
                 }
             }
         }

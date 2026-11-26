@@ -70,6 +70,7 @@ class com/fasterxml/jackson/annotation/JsonTypeName
 class com/fasterxml/jackson/annotation/JsonTypeInfo
 class com/fasterxml/jackson/annotation/JsonAutoDetect
 class com/fasterxml/jackson/databind/annotation/JsonDeserialize
+class tools/jackson/databind/annotation/JsonDeserialize
 method com/fasterxml/jackson/annotation/JsonCreator
 field com/fasterxml/jackson/annotation/JsonProperty
 class org/apache/avro/specific/AvroGenerated

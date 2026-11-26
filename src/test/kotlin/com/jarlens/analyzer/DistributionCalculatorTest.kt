@@ -211,9 +211,9 @@ class DistributionCalculatorTest : FunSpec({
         test("the limits are the acceptable ranges of the thresholds") {
             val result = distributions()
 
-            result.cls("wmc").limit shouldBe 50.0
+            result.cls("wmc").limit shouldBe 100.0
             result.cls("cbo").limit shouldBe 10.0
-            result.methodMetrics.getValue("cc").limit shouldBe 10.0
+            result.methodMetrics.getValue("cc").limit shouldBe 15.0
         }
 
         test("Ce has no limit, so no shares") {
@@ -231,8 +231,8 @@ class DistributionCalculatorTest : FunSpec({
             wmc.instructionShareAbove shouldBe 0.0
         }
 
-        test("method CC above 10: 12 and 20 are 2 of 6 methods and 180 of 295 instructions") {
-            val cc = distributions().methodMetrics.getValue("cc")
+        test("method CC above a limit of 10: 12 and 20 are 2 of 6 methods and 180 of 295 instructions") {
+            val cc = distributions("cyclomaticComplexity:\n  acceptable: \"<= 10\"\n").methodMetrics.getValue("cc")
 
             cc.shareAbove!! shouldBe (100.0 * 2 / 6 plusOrMinus tolerance)
             cc.instructionShareAbove!! shouldBe (100.0 * 180 / 295 plusOrMinus tolerance)
@@ -246,7 +246,7 @@ class DistributionCalculatorTest : FunSpec({
             wmc.limit shouldBe 15.0
             wmc.shareAbove!! shouldBe (25.0 plusOrMinus tolerance)
             wmc.instructionShareAbove!! shouldBe (100.0 * 84 / 329 plusOrMinus tolerance)
-            wmc.copy(limit = 50.0, shareAbove = 0.0, instructionShareAbove = 0.0) shouldBe before.cls("wmc")
+            wmc.copy(limit = 100.0, shareAbove = 0.0, instructionShareAbove = 0.0) shouldBe before.cls("wmc")
             after.copy(classMetrics = before.classMetrics) shouldBe before
         }
 
@@ -319,7 +319,7 @@ class DistributionCalculatorTest : FunSpec({
                 metric.instructionShareAbove shouldBe null
             }
             result.methodMetrics.getValue("cc").n shouldBe 0
-            result.cls("wmc").limit shouldBe 50.0
+            result.cls("wmc").limit shouldBe 100.0
         }
 
         test("a JAR without classes") {

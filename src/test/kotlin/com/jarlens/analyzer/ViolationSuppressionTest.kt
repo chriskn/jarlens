@@ -20,6 +20,10 @@ import io.kotest.matchers.shouldBe
 class ViolationSuppressionTest : FunSpec({
     val suppression = ViolationSuppression(ThresholdLoader.defaults().suppression)
 
+    // The rule for a big class with low CBO is off in the defaults since 0.12.0; a config can switch it on
+    val withCboRule = ThresholdLoader.parse("suppression:\n  godClass:\n    maxCbo: \"<= 15\"\n", "t.yaml")
+    val cboRule = ViolationSuppression(withCboRule.suppression)
+
     fun facts(
         kind: ClassKind = ClassKind.CLASS,
         cbo: Double = 20.0,
@@ -36,13 +40,14 @@ class ViolationSuppressionTest : FunSpec({
                 "kind:Companion"
         }
 
-        test("big but not coupled (CBO at most 15) is expected: rule:wmc-cbo") {
-            suppression.classReason(ViolationType.GOD_CLASS, facts(cbo = 15.0)) shouldBe "rule:wmc-cbo"
-            suppression.classReason(ViolationType.GOD_CLASS, facts(cbo = 0.0)) shouldBe "rule:wmc-cbo"
+        test("big but not coupled (CBO at most 15) is expected when the rule is on: rule:wmc-cbo") {
+            cboRule.classReason(ViolationType.GOD_CLASS, facts(cbo = 15.0)) shouldBe "rule:wmc-cbo"
+            cboRule.classReason(ViolationType.GOD_CLASS, facts(cbo = 0.0)) shouldBe "rule:wmc-cbo"
+            suppression.classReason(ViolationType.GOD_CLASS, facts(cbo = 0.0)) shouldBe null // off by default
         }
 
         test("big and coupled is a real finding") {
-            suppression.classReason(ViolationType.GOD_CLASS, facts(cbo = 16.0)) shouldBe null
+            cboRule.classReason(ViolationType.GOD_CLASS, facts(cbo = 16.0)) shouldBe null
         }
 
         test("the kind wins over the CBO rule") {
@@ -128,7 +133,7 @@ class ViolationSuppressionTest : FunSpec({
 
         test("an empty list switches one rule off, the others stay") {
             val noGodKinds = ViolationSuppression(
-                ThresholdLoader.defaults().suppression.copy(godClassKinds = emptySet())
+                withCboRule.suppression.copy(godClassKinds = emptySet())
             )
 
             val dataClass = facts(kind = ClassKind.DATA_CLASS, cbo = 20.0)
@@ -144,7 +149,7 @@ class ViolationSuppressionTest : FunSpec({
         fun godClass(name: String, kind: ClassKind, couplings: Int, frameworkInstantiated: List<String> = emptyList()) =
             aClass(
                 name = name,
-                methods = (1..5).map { aMethod(name = "method$it", cyclomaticComplexity = 15) },
+                methods = (1..7).map { aMethod(name = "method$it", cyclomaticComplexity = 16) },
                 outgoingDependencies = (1..couplings).map {
                     aDependency(name, "com.other.Target$it", DependencyType.DEPENDENCY)
                 }.toSet(),
@@ -157,7 +162,7 @@ class ViolationSuppressionTest : FunSpec({
             return detector.detectAll(result).byCategory.values.flatten()
         }
 
-        test("the same violation is suppressed for a data class and kept for a coupled class") {
+        test("the same violation is suppressed for a data class and kept for a class of another kind") {
             val found = violations(
                 godClass("com.example.Dto", ClassKind.DATA_CLASS, couplings = 20),
                 godClass("com.example.Facade", ClassKind.FILE_FACADE, couplings = 2),
@@ -166,7 +171,7 @@ class ViolationSuppressionTest : FunSpec({
 
             found shouldBe mapOf(
                 "com.example.Dto" to "kind:DataClass",
-                "com.example.Facade" to "rule:wmc-cbo",
+                "com.example.Facade" to null,
                 "com.example.Service" to null
             )
         }
@@ -194,8 +199,8 @@ class ViolationSuppressionTest : FunSpec({
             val cls = aClass(
                 name = "com.example.Generated",
                 methods = listOf(
-                    aMethod(name = "copy", cyclomaticComplexity = 15, isGenerated = true),
-                    aMethod(name = "work", cyclomaticComplexity = 15)
+                    aMethod(name = "copy", cyclomaticComplexity = 16, isGenerated = true),
+                    aMethod(name = "work", cyclomaticComplexity = 16)
                 )
             )
 
