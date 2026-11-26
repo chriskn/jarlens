@@ -35,7 +35,7 @@ class ThresholdConfigIntegrationTest : FunSpec({
     /** One CLI run with all formats; [yaml] is written to a file and passed as --thresholds. */
     fun run(yaml: String?): Pair<Int, File> {
         val out = File(work, "run-${counter++}")
-        val args = mutableListOf("--input", jar.path, "--output-dir", out.path, "--format", "csv,excel,json", "--html")
+        val args = mutableListOf("--input", jar.path, "--output-dir", out.path, "--format", "csv,excel,json,html")
         if (yaml != null) {
             val file = File(work, "thresholds-$counter.yaml").apply { writeText(yaml) }
             args += listOf("--thresholds", file.path)

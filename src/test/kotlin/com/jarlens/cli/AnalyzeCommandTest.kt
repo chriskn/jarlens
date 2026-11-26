@@ -7,6 +7,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
@@ -49,7 +50,8 @@ class AnalyzeCommandTest : FunSpec({
 
             result.output shouldContain "--format"
             result.output shouldContain "excel"
-            result.output shouldContain "--html"
+            result.output shouldContain "html"
+            result.output shouldNotContain "--html"
             result.output shouldContain "--top"
             result.output shouldNotContain "--for-all"
             result.output shouldNotContain "--server"
@@ -178,7 +180,7 @@ class AnalyzeCommandTest : FunSpec({
             AnalyzeCommand().test("-f JSON --help").statusCode shouldBe 0
         }
 
-        test("without options the CSV and JSON reports are written, with the cycles and the legend") {
+        test("without options the CSV files and the HTML report are written, with the cycles and the legend") {
             val out = outputDir()
 
             val result = run("", out)
@@ -187,9 +189,7 @@ class AnalyzeCommandTest : FunSpec({
             files(out) shouldBe setOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
                 "package-dependencies.csv", "class-dependencies.csv", "cycle-components.csv", "package-cycles.txt",
-                "class-cycles.txt",
-                "summary.json", "violations.json", "packages.json", "classes.json", "methods.json",
-                "package-dependencies.json", "class-dependencies.json", "cycle-components.json"
+                "class-cycles.txt", "report.html"
             )
             out.deleteRecursively()
         }
@@ -213,24 +213,33 @@ class AnalyzeCommandTest : FunSpec({
             out.deleteRecursively()
         }
 
-        test("excel and html are extra") {
+        test("excel, json and html are chosen with --format") {
             val out = outputDir()
 
-            val result = run("--format excel --html", out)
+            val result = run("--format excel,html", out)
 
             result.statusCode shouldBe 0
             files(out) shouldBe setOf("metrics.xlsx", "report.html")
             out.deleteRecursively()
         }
 
-        test("--html with the default formats adds only the report") {
+        test("--html is no longer an option") {
             val out = outputDir()
 
-            run("--html", out).statusCode shouldBe 0
+            run("--html", out).statusCode shouldNotBe 0
 
-            files(out) shouldContain "report.html"
+            files(out) shouldBe emptySet()
+            out.deleteRecursively()
+        }
+
+        test("json is a format of its own, no longer a default") {
+            val out = outputDir()
+
+            run("--format json", out).statusCode shouldBe 0
+
             files(out) shouldContain "summary.json"
-            files(out) shouldNotContainElement "metrics.xlsx"
+            files(out) shouldNotContainElement "packages.csv"
+            files(out) shouldNotContainElement "report.html"
             out.deleteRecursively()
         }
 

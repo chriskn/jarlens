@@ -62,15 +62,10 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
     private val formats by option(
         "--format",
         "-f",
-        help = "Report formats, separated by commas: csv, excel, json (default: csv,json)"
+        help = "Report formats, separated by commas: csv, excel, json, html (default: csv,html)"
     )
         .split(",")
-        .default(listOf(FORMAT_CSV, FORMAT_JSON))
-
-    private val html by option(
-        "--html",
-        help = "Also write the HTML report (report.html)"
-    ).flag(default = false)
+        .default(listOf(FORMAT_CSV, FORMAT_HTML))
 
     private val top by option(
         "--top",
@@ -211,29 +206,27 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         val requested = formats.map { it.trim().lowercase() }
         val unknown = requested.firstOrNull { it !in ALL_FORMATS }
         if (unknown != null) {
-            throw UsageError("Invalid value for --format: '$unknown' (use csv, excel or json)")
+            throw UsageError("Invalid value for --format: '$unknown' (use csv, excel, json or html)")
         }
         return ALL_FORMATS.filter { it in requested }
     }
 
     /**
-     * Writes the reports of the selected formats and the HTML report if asked for.
+     * Writes the reports of the selected formats.
      * @return the names of the files written
      */
     private fun export(result: AnalysisResult.Success, selected: List<String>): List<String> {
         outputDir.mkdirs()
-        val writers = selected.map {
-            it to writerOf(it)
-        } + listOfNotNull(if (html) FORMAT_HTML to HtmlReportGenerator() else null)
-        return writers.flatMap { (format, writer) ->
+        return selected.flatMap { format ->
             progress.reportExportStart(format)
-            writer.write(result, outputDir)
+            writerOf(format).write(result, outputDir)
         }
     }
 
     private fun writerOf(format: String): ReportWriter = when (format) {
         FORMAT_CSV -> CsvExporter()
         FORMAT_EXCEL -> XlsxReportWriter()
+        FORMAT_HTML -> HtmlReportGenerator()
         else -> JsonReportWriter()
     }
 
@@ -251,6 +244,6 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         const val FORMAT_EXCEL = "excel"
         const val FORMAT_JSON = "json"
         const val FORMAT_HTML = "html"
-        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON)
+        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON, FORMAT_HTML)
     }
 }

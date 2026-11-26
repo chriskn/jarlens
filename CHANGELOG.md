@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 – html is a format
+
+**Breaking for scripts.**
+
+- **CLI (output contract):** `html` is a value of `--format`; the option `--html` is removed (a run with it stops with a usage error). The default is `csv,html`, no longer `csv,json`: `json` and `excel` are written only when asked for (`--format csv,json,html` gives the old files and the report).
+
 ## 0.12.0 – Limits from the reviewed projects
 
 **Breaking for anyone who compares violation counts.** The default limits follow the evidence of the Iterations 27 to 29 (232 classes of 17 projects, judged by a developer who saw only the source; `owner-proposal-v2.yaml`). No metric value, health score or review candidate changes; the violations do.

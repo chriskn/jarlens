@@ -43,17 +43,17 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.12.0-all.jar
+# JAR will be at: build/libs/jarlens-0.13.0-all.jar
 ```
 
 ### Basic Usage
 
 ```bash
-# Analyze a JAR: CSV and JSON reports in output/
+# Analyze a JAR: CSV files and the interactive HTML report in output/
 java -jar jarlens.jar -i myapp.jar -o output/
 
-# Also the Excel workbook and the interactive HTML report
-java -jar jarlens.jar -i myapp.jar -o output/ --format csv,excel,json --html
+# Also the Excel workbook and the JSON files
+java -jar jarlens.jar -i myapp.jar -o output/ --format csv,excel,json,html
 
 # Open output/report.html in your browser to explore the interactive report
 ```
@@ -63,20 +63,20 @@ java -jar jarlens.jar -i myapp.jar -o output/ --format csv,excel,json --html
 ### Choose the Reports
 
 ```bash
-# CSV and JSON (the default)
+# CSV and the HTML report (the default)
 java -jar jarlens.jar -i myapp.jar -o reports/
 
 # Only the Excel workbook
 java -jar jarlens.jar -i myapp.jar -o reports/ --format excel
 
-# Everything, with the interactive HTML report
-java -jar jarlens.jar -i myapp.jar -o reports/ --format csv,excel,json --html
+# Everything
+java -jar jarlens.jar -i myapp.jar -o reports/ --format csv,excel,json,html
 
 # Longer top lists in the summary (1 to 100, default 10)
 java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 ```
 
-`--format` takes `csv`, `excel` and `json`, separated by commas. `--html` adds `report.html`. All files go to one directory.
+`--format` takes `csv`, `excel`, `json` and `html`, separated by commas (default `csv,html`). `html` writes `report.html`. All files go to one directory.
 
 | Report | CSV | Excel (`metrics.xlsx`, one workbook) | JSON |
 |---|---|---|---|
@@ -262,7 +262,7 @@ distributions:
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.12.0
+# Output: 0.13.0
 ```
 
 ### View Help
@@ -732,7 +732,11 @@ Notes:
 ---
 
 
-## 🆕 Changes in 0.12.0
+## 🆕 Changes in 0.13.0
+
+0.13.0 makes `html` a value of `--format` and removes the option `--html`. The default is `csv,html` (was `csv,json`); `json` and `excel` are written only when asked for, for example `--format csv,json,html`. Nothing else changes.
+
+## Changes in 0.12.0
 
 0.12.0 changes the default limits to the evidence of 232 judged classes of 17 projects: a God class is WMC above 100 (was 50), a complex method CC above 15 (was 10), CBO and LCOM4 findings are informational (severity LOW), and the suppression rule `wmc-cbo` is off. **No metric value and no health score changes; the violations do** (fewer visible God classes and complex methods, far fewer HIGH ones). A thresholds file can restore every old value. See the CHANGELOG.
 
@@ -775,7 +779,7 @@ Details are in the CHANGELOG.
 
 0.9.0 changes the reports and the command line. **Metric values do not change**; `packages.csv`, `classes.csv` and `methods.csv` keep their columns and values.
 
-- **`--format csv,excel,json` and `--html`** replace `--for`, `-f human|app|llm`, `--for-all` and `--server`. Default: CSV and JSON. `--top <1-100>` sets the length of the top lists of the summary.
+- **`--format csv,excel,json,html`** replaces `--for`, `-f human|app|llm`, `--for-all` and `--server`. Default: CSV and HTML (JSON and Excel on request; `--html` was an option until 0.12.0). `--top <1-100>` sets the length of the top lists of the summary.
 - **JSON is split** into `packages.json`, `classes.json`, `methods.json`, `violations.json` and `summary.json`, each with a `schemaVersion`. `app-data.json`, `analysis.json` and the `--server` report are gone.
 - **New: summary and violations** in CSV, Excel and JSON (see above). The summary holds the judgment that was only in the LLM report, with the counts as numbers.
 - **Excel** has two more sheets, `Violations` and `Overview`.
