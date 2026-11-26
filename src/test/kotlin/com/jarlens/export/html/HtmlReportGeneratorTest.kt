@@ -194,7 +194,7 @@ class HtmlReportGeneratorTest : FunSpec({
             html shouldContain ">2<" // Class count
         }
 
-        test("NaN instability displays as N/A") {
+        test("NaN instability displays as a dash") {
             val cls = createClass("com.example.Isolated") // No dependencies
             val pkg = createPackage("com.example", listOf(cls))
             val result = anAnalysisResult(
@@ -207,8 +207,8 @@ class HtmlReportGeneratorTest : FunSpec({
 
             val html = generator.reportHtml(result)
 
-            html shouldContain "N/A"
-            html shouldContain "metric-na"
+            html shouldContain "<span class=\"metric-na\">–</span>"
+            html shouldNotContain "N/A"
         }
 
         test("numeric instability formatted to 3 decimal places") {
@@ -879,13 +879,13 @@ class HtmlReportGeneratorTest : FunSpec({
             html shouldContain "function compareText(a, b, ascending)"
         }
 
-        test("compareNumeric handles N/A values") {
+        test("compareNumeric handles undefined values") {
             val result = createSimpleAnalysisResult()
             val html = generator.reportHtml(result)
 
-            // Check that compareNumeric checks for 'N/A'
-            html shouldContain "a === 'N/A'"
-            html shouldContain "b === 'N/A'"
+            // Check that compareNumeric checks for the dash of an undefined value
+            html shouldContain "a === '–'"
+            html shouldContain "b === '–'"
         }
 
         test("package table sorting initialized on DOMContentLoaded") {

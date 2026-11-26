@@ -13,6 +13,7 @@ import com.jarlens.testdata.aMethod
 import com.jarlens.testdata.aMethodCall
 import com.jarlens.testdata.aPackage
 import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.shown
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -127,14 +128,14 @@ class MethodExportTest : FunSpec({
             run["Declaring Class"] shouldBe "com.example.Service$1"
         }
 
-        test("methods.csv marks lambda bodies and writes N/A for undefined coupling") {
+        test("methods.csv marks lambda bodies and writes an empty field for undefined coupling") {
             val exportResult = exporter.exportWithExcel(methodResult(), File(tempDir, "out").absolutePath)
 
             val lambda = csvReader().readAllWithHeader(File(exportResult.methodsPath))
                 .single { it["Method"] == "lambda\$run\$0" }
             lambda["Is Lambda"] shouldBe "true"
             lambda["Kind"] shouldBe "OTHER"
-            lambda["Coupling"] shouldBe "N/A"
+            lambda["Coupling"] shouldBe ""
             lambda["Is Static"] shouldBe "true"
             lambda["Enclosing Method"] shouldBe "run(I)V"
             lambda["First Line"] shouldBe "" // no debug info
@@ -168,7 +169,7 @@ class MethodExportTest : FunSpec({
                     run.getCell(6).stringCellValue shouldBe "DELEGATE"
                     run.getCell(7).numericCellValue shouldBe 12.0
                     run.getCell(11).numericCellValue shouldBe 3.0
-                    sheet.getRow(2).getCell(17).stringCellValue shouldBe "N/A"
+                    sheet.getRow(2).getCell(17).shown() shouldBe ""
                     run.getCell(header.indexOf("ATFD")).numericCellValue shouldBe 2.0
                     run.getCell(header.indexOf("Has Body")).booleanCellValue shouldBe true
                     run.getCell(header.indexOf("First Line")).numericCellValue shouldBe 17.0

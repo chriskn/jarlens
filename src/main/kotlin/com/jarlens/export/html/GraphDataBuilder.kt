@@ -1,5 +1,6 @@
 package com.jarlens.export.html
 
+import com.jarlens.export.table.MetricText
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.Package
@@ -286,12 +287,6 @@ private fun extractShortName(fqn: String): String {
 
 /**
  * Format instability value for display.
- * Returns "N/A" if NaN, otherwise formats to 3 decimal places using US locale.
+ * Returns a dash if undefined, otherwise the value with three decimals.
  */
-private fun formatInstability(value: Double): String {
-    return if (value.isNaN()) {
-        "N/A"
-    } else {
-        String.format(Locale.US, "%.3f", value)
-    }
-}
+private fun formatInstability(value: Double): String = MetricText.format(value).ifEmpty { "–" }

@@ -79,7 +79,7 @@ internal object SummaryReport {
         "Rank" to "Position in a top list; empty for the other sections",
         "Subject" to "Method, class or package of a top list entry; empty for the other sections",
         "Metric" to "Name of the value",
-        "Value" to "The value; a list is joined with semicolons, N/A when undefined"
+        "Value" to "The value; a list is joined with semicolons, empty when undefined"
     )
 
     private val PERCENTILE_NAME = Regex("p[0-9]+")
@@ -453,10 +453,9 @@ internal object SummaryReport {
         " Hi Open" to cell(percentile?.interval?.hiOpen)
     )
 
-    /** A value as a cell of the long table: numbers stay numbers (ratios as text), lists are joined. */
+    /** A value as a cell of the long table: numbers stay numbers (an undefined ratio is NaN), lists are joined. */
     private fun cell(value: Any?): Any = when (value) {
         null -> ""
-        is Double -> MetricText.format(value)
         is List<*> -> value.joinToString("; ")
         is SummaryObject -> value.text
         else -> value
@@ -506,7 +505,7 @@ internal object SummaryReport {
 
     private fun jsonValue(value: Any?): JsonElement = when (value) {
         null -> JsonNull
-        is Double -> if (value.isNaN()) JsonNull else JsonPrimitive(value)
+        is Double -> MetricText.json(value)
         is Number -> JsonPrimitive(value)
         is Boolean -> JsonPrimitive(value)
         is List<*> -> JsonArray(value.map { JsonPrimitive(it.toString()) })

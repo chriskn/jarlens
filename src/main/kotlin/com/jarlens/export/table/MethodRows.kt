@@ -13,8 +13,6 @@ import com.jarlens.model.ValueDescriptor
  * Defines columns and values once, so both formats stay identical.
  */
 internal object MethodRows {
-    const val NOT_AVAILABLE = "N/A"
-
     /** Column header to description, in output order. Descriptions feed metrics-legend.csv and Excel comments. */
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Package" to "Package of the declaring class",
@@ -60,7 +58,7 @@ internal object MethodRows {
         }
 
     /**
-     * Values in [COLUMNS] order: Int, Boolean, String, or Double (coupling; [NOT_AVAILABLE] when undefined).
+     * Values in [COLUMNS] order: Int, Boolean, String, or Double (coupling; NaN when undefined).
      * Enclosing method and first line are empty strings when unknown.
      */
     private fun row(pkg: Package, cls: Class, method: Method, values: MetricValues): List<Any> = listOf(
@@ -81,7 +79,7 @@ internal object MethodRows {
         values.int(MetricMetadata.PARAMETER_COUNT),
         values.int(MetricMetadata.FAN_IN),
         values.int(MetricMetadata.FAN_OUT),
-        values[MetricMetadata.COUPLING_FACTOR].let { if (it.isNaN()) NOT_AVAILABLE else it },
+        values[MetricMetadata.COUPLING_FACTOR],
         values.int(MetricMetadata.DISTINCT_CALLED_CLASSES),
         values.int(MetricMetadata.ATFD_METHOD),
         values.int(MetricMetadata.ATFD_RESOLVED_METHOD),

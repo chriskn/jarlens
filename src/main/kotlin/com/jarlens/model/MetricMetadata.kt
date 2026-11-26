@@ -163,7 +163,7 @@ enum class MetricMetadata(
         id = "couplingFactor",
         displayName = "Coupling",
         description = "Method coupling factor: Fan-Out / (Fan-In + Fan-Out), 0.0 to 1.0. " +
-            "N/A for methods without calls",
+            "Undefined for methods without calls",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
         csvHeader = "Coupling"
@@ -337,7 +337,7 @@ enum class MetricMetadata(
         displayName = "TCC",
         description = "Tight Class Cohesion (0.0-1.0, higher = more cohesive). " +
             "Share of method pairs using a common instance field. " +
-            "N/A without instance fields or with fewer than 2 methods",
+            "Undefined without instance fields or with fewer than 2 methods",
         category = MetricCategory.COHESION,
         level = MetricLevel.CLASS,
         csvHeader = "TCC"
@@ -406,7 +406,7 @@ enum class MetricMetadata(
         id = "accessorRatio",
         displayName = "Accessor Ratio",
         description = "Share of behavioural methods that are plain getters or setters (0.0-1.0). " +
-            "Close to 1 = data holder. $BEHAVIOURAL_METHODS. N/A without behavioural methods",
+            "Close to 1 = data holder. $BEHAVIOURAL_METHODS. Undefined without behavioural methods",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
         csvHeader = "Accessor Ratio"
@@ -415,7 +415,7 @@ enum class MetricMetadata(
         id = "delegationRatio",
         displayName = "Delegation Ratio",
         description = "Share of behavioural methods that only forward to another class of the JAR (0.0-1.0). " +
-            "Close to 1 = facade or wrapper. $BEHAVIOURAL_METHODS. N/A without behavioural methods",
+            "Close to 1 = facade or wrapper. $BEHAVIOURAL_METHODS. Undefined without behavioural methods",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
         csvHeader = "Delegation Ratio"
@@ -479,7 +479,7 @@ enum class MetricMetadata(
         description = "Share of the package's classes that hold data (0.0-1.0): Kotlin data classes, records and " +
             "classes with Accessor Ratio >= 0.5, each class once. Interfaces count in the denominator. A stable, " +
             "concrete package with a high share is a data package (DTOs, domain model), for which a large " +
-            "Distance towards the Zone of Pain is expected. N/A for an empty package",
+            "Distance towards the Zone of Pain is expected. Undefined for an empty package",
         category = MetricCategory.ROLE,
         level = MetricLevel.PACKAGE,
         csvHeader = "Data Class Share"

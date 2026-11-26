@@ -4,6 +4,7 @@ package com.jarlens.export.html
 
 import com.jarlens.export.ReportWriter
 import com.jarlens.export.dsm.buildDsmAnalysis
+import com.jarlens.export.table.MetricText
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.MetricValues
@@ -17,7 +18,9 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+
+/** What a cell shows for a value that is not defined (NaN); the other formats write an empty field or null. */
+private const val NOT_DEFINED = "–"
 
 /**
  * Generates self-contained HTML reports from analysis results.
@@ -1549,7 +1552,7 @@ class HtmlReportGenerator : ReportWriter {
                                     val maxWMC = pkg.classes.maxOfOrNull {
                                         classValues.getValue(it.name).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
                                     } ?: 0
-                                    val (value, cssClass) = formatComplexity(maxWMC.toDouble())
+                                    val (value, cssClass) = formatComplexity(maxWMC.toDouble(), whole = true)
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
@@ -1584,7 +1587,7 @@ class HtmlReportGenerator : ReportWriter {
                                         ).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS)
                                     }
                                     val avgInst = if (instructionCounts.isEmpty()) 0.0 else instructionCounts.average()
-                                    +"%.0f".format(Locale.US, avgInst)
+                                    +MetricText.format(avgInst)
                                 }
                                 td {
                                     val maxInst = pkg.classes.maxOfOrNull {
@@ -1975,7 +1978,8 @@ class HtmlReportGenerator : ReportWriter {
                                         val (value, cssClass) = formatComplexity(
                                             classValues.getValue(
                                                 cls.name
-                                            ).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble()
+                                            ).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble(),
+                                            whole = true
                                         )
                                         span(classes = cssClass) { +value }
                                     }
@@ -1995,7 +1999,8 @@ class HtmlReportGenerator : ReportWriter {
                                     }
                                     td {
                                         val (value, cssClass) = formatLCOM4(
-                                            classValues.getValue(cls.name).int(MetricMetadata.LCOM4).toDouble()
+                                            classValues.getValue(cls.name).int(MetricMetadata.LCOM4).toDouble(),
+                                            whole = true
                                         )
                                         span(classes = cssClass) { +value }
                                     }
@@ -2009,7 +2014,8 @@ class HtmlReportGenerator : ReportWriter {
                                         val (value, cssClass) = formatParameterCount(
                                             classValues.getValue(
                                                 cls.name
-                                            ).int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT).toDouble()
+                                            ).int(MetricMetadata.MAX_METHOD_PARAMETER_COUNT).toDouble(),
+                                            whole = true
                                         )
                                         span(classes = cssClass) { +value }
                                     }
@@ -3401,6 +3407,11 @@ class HtmlReportGenerator : ReportWriter {
                         }
                     });
 
+                    // A dash marks a value that is not defined for the row
+                    document.querySelectorAll('.metric-na').forEach(function(cell) {
+                        if (cell.textContent === '–') cell.title = 'Not defined for this entity';
+                    });
+
                     // Collapse/expand classes section
                     document.getElementById('collapse-classes-btn').addEventListener('click', function() {
                         const content = document.getElementById('classes-content');
@@ -3492,8 +3503,8 @@ class HtmlReportGenerator : ReportWriter {
                         const aVal = parseFloat(a);
                         const bVal = parseFloat(b);
 
-                        const aIsNA = isNaN(aVal) || a === 'N/A';
-                        const bIsNA = isNaN(bVal) || b === 'N/A';
+                        const aIsNA = isNaN(aVal) || a === '–';
+                        const bIsNA = isNaN(bVal) || b === '–';
 
                         if (aIsNA && bIsNA) return 0;
                         if (aIsNA) return 1;
@@ -6261,10 +6272,10 @@ class HtmlReportGenerator : ReportWriter {
      * @return Pair of (display string, CSS class)
      */
     private fun formatMetric(metricId: String, value: Double): Pair<String, String> {
-        return if (value.isNaN()) {
-            "N/A" to "metric-na"
+        return if (MetricText.undefined(value)) {
+            NOT_DEFINED to "metric-na"
         } else {
-            "%.3f".format(Locale.US, value) to thresholds.cssClass(metricId, value)
+            MetricText.format(value) to thresholds.cssClass(metricId, value)
         }
     }
 
@@ -6300,8 +6311,10 @@ class HtmlReportGenerator : ReportWriter {
         return index
     }
 
-    private fun formatRelationalCohesion(value: Double): Pair<String, String> =
-        "%.2f".format(Locale.US, value) to thresholds.cssClass("relationalCohesion", value)
+    private fun formatRelationalCohesion(value: Double): Pair<String, String> = formatMetric(
+        "relationalCohesion",
+        value
+    )
 
     /**
      * Format distance from main sequence for display with appropriate CSS class.
@@ -6311,10 +6324,10 @@ class HtmlReportGenerator : ReportWriter {
      * @return Pair of (display string, CSS class)
      */
     private fun formatDistance(value: Double): Pair<String, String> {
-        return if (value.isNaN()) {
-            "N/A" to "metric-na"
+        return if (MetricText.undefined(value)) {
+            NOT_DEFINED to "metric-na"
         } else {
-            "%.3f".format(Locale.US, value) to thresholds.cssClass("distance", value)
+            MetricText.format(value) to thresholds.cssClass("distance", value)
         }
     }
 
@@ -6336,16 +6349,12 @@ class HtmlReportGenerator : ReportWriter {
     private fun formatWithThresholds(
         value: Double,
         metadata: MetricMetadata,
-        decimalPlaces: Int = 1,
-        forceInteger: Boolean = false
+        whole: Boolean = false
     ): Pair<String, String> {
-        if (value.isNaN()) return "N/A" to "metric-na"
+        if (MetricText.undefined(value)) return NOT_DEFINED to "metric-na"
 
-        val formatted = if (forceInteger && value == value.toInt().toDouble()) {
-            value.toInt().toString()
-        } else {
-            "%.${decimalPlaces}f".format(Locale.US, value)
-        }
+        // A count is a whole number as in the other formats, a ratio or an average has three decimals
+        val formatted = if (whole) value.toLong().toString() else MetricText.format(value)
 
         return formatted to thresholds.cssClass(metadata.id, value)
     }
@@ -6354,29 +6363,29 @@ class HtmlReportGenerator : ReportWriter {
      * Format cyclomatic complexity with color coding.
      */
     private fun formatCyclomaticComplexity(value: Double): Pair<String, String> =
-        formatWithThresholds(value, MetricMetadata.CYCLOMATIC_COMPLEXITY)
+        formatWithThresholds(value, MetricMetadata.CYCLOMATIC_COMPLEXITY, whole = true)
 
     /**
      * Format generic complexity metric (WMC, avg complexity).
      */
-    private fun formatComplexity(value: Double): Pair<String, String> =
-        formatWithThresholds(value, MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
+    private fun formatComplexity(value: Double, whole: Boolean = false): Pair<String, String> =
+        formatWithThresholds(value, MetricMetadata.WEIGHTED_METHODS_PER_CLASS, whole)
 
     /**
      * Format LCOM4 metric with color coding.
      */
-    private fun formatLCOM4(value: Double): Pair<String, String> =
-        formatWithThresholds(value, MetricMetadata.LCOM4)
+    private fun formatLCOM4(value: Double, whole: Boolean = false): Pair<String, String> =
+        formatWithThresholds(value, MetricMetadata.LCOM4, whole)
 
-    private fun formatParameterCount(value: Double): Pair<String, String> =
-        formatWithThresholds(value, MetricMetadata.MAX_METHOD_PARAMETER_COUNT, decimalPlaces = 2, forceInteger = true)
+    private fun formatParameterCount(value: Double, whole: Boolean = false): Pair<String, String> =
+        formatWithThresholds(value, MetricMetadata.MAX_METHOD_PARAMETER_COUNT, whole)
 
     private fun formatRFC(value: Double): Pair<String, String> =
-        formatWithThresholds(value, MetricMetadata.RESPONSE_FOR_CLASS, decimalPlaces = 0, forceInteger = true)
+        formatWithThresholds(value, MetricMetadata.RESPONSE_FOR_CLASS, whole = true)
 
     private fun formatCBO(value: Double): Pair<String, String> =
-        formatWithThresholds(value, MetricMetadata.COUPLING_BETWEEN_OBJECTS, decimalPlaces = 0, forceInteger = true)
+        formatWithThresholds(value, MetricMetadata.COUPLING_BETWEEN_OBJECTS, whole = true)
 
     private fun formatTCC(value: Double): Pair<String, String> =
-        formatWithThresholds(value, MetricMetadata.TIGHT_CLASS_COHESION, decimalPlaces = 3)
+        formatWithThresholds(value, MetricMetadata.TIGHT_CLASS_COHESION)
 }

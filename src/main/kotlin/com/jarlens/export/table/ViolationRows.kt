@@ -46,7 +46,7 @@ internal object ViolationRows {
     /** The violations of the result, in the order of the catalog (by category, then as detected). */
     fun violations(result: AnalysisResult.Success): List<Violation> = result.violations.byCategory.values.flatten()
 
-    /** Values in [COLUMNS] order; Strings, with "" for what a violation does not have. */
+    /** Values in [COLUMNS] order: Strings ("" for what a violation does not have), value and threshold as numbers. */
     fun rows(result: AnalysisResult.Success): List<List<Any>> = violations(result).map { v ->
         listOf(
             v.id,
@@ -89,8 +89,8 @@ internal object ViolationRows {
                             "declaringClass" to text(v.location.declaringClass),
                             "classKind" to text(v.location.classKind),
                             "metric" to JsonPrimitive(v.metric.name),
-                            "value" to JsonPrimitive(v.metric.value),
-                            "threshold" to JsonPrimitive(v.metric.threshold),
+                            "value" to MetricText.json(v.metric.value),
+                            "threshold" to MetricText.json(v.metric.threshold),
                             "unit" to text(v.metric.unit),
                             "title" to JsonPrimitive(v.title),
                             "cycle" to cycle(v.cycle),

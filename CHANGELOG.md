@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.1 – One way to write a number
+
+Fix release. **Output change in every format**, no metric, violation or score changes. The reports write numbers and undefined values the same way:
+
+- **Excel:** every number is a real number cell with a format: counts and flags of the sheets Summary, Health, Packages, Classes, Methods, Violations, Overview and the others as whole numbers (`0`), ratios and averages rounded to three decimals (`0.000`). Before, Summary and Health held text only, Packages and Classes held ratios as text, and some counts had no cell style, so the autofilter sorted them as text. Violations: `Value` and `Threshold` are numbers.
+- **Undefined values:** empty field in CSV, empty cell in Excel (before: the text `N/A`), `null` in JSON (unchanged), a dash (–) with a tooltip in HTML (before: `N/A`). `N/A` no longer appears in any report, also not in the Coupling column of `methods.csv`.
+- **Three decimals:** CSV, Excel, HTML and JSON round a ratio half up to three decimals. JSON had the raw value (`0.3333333333`, now `0.333`), HTML had one or two decimals in some columns (now three; counts stay whole numbers).
+
 ## 0.11.0 – Distributions in the summary
 
 Feature release: one new section in the summary. Every other file is byte-identical to 0.10.1 on 9 JARs (the 8 of Iteration 16, with ckjm_ext, and JarLens itself); the three files that change only gain rows. `summary.json` keeps `schemaVersion` 2 (an added key).

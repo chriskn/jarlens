@@ -62,6 +62,6 @@ class DataClassShareRegressionTest : FunSpec({
         val shares = ReportJson.table(result, "packages").map { it.getValue("dataClassShare").jsonPrimitive.double }
 
         shares.any { it == 0.0 } shouldBe true
-        shares.any { it > 0.6666 && it < 0.6667 } shouldBe true
+        shares.any { it == 0.667 } shouldBe true
     }
 })

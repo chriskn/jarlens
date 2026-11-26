@@ -6,6 +6,7 @@ import com.jarlens.export.exportWithExcel
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.CsvExporter
+import com.jarlens.testdata.shown
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -37,7 +38,9 @@ import java.util.Locale
  * showed could silently diverge.
  */
 private const val DECIMALS = 3
-private const val NOT_AVAILABLE = "N/A"
+
+/** An undefined value is an empty field in CSV and Excel and null in JSON. */
+private const val NOT_AVAILABLE = ""
 
 class CrossFormatConsistencyTest : FunSpec({
 
@@ -210,7 +213,7 @@ private fun indexSheetByColumn(sheet: org.apache.poi.ss.usermodel.Sheet, keyColu
 private fun textOf(row: Row, sheet: org.apache.poi.ss.usermodel.Sheet, column: String): String {
     val header = sheet.getRow(0)
     val index = (0 until header.lastCellNum).first { header.getCell(it).stringCellValue == column }
-    return row.getCell(index).toString()
+    return row.getCell(index).shown()
 }
 
 // --- JSON helpers ----------------------------------------------------------------------------

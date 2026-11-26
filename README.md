@@ -43,7 +43,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.11.0-all.jar
+# JAR will be at: build/libs/jarlens-0.11.1-all.jar
 ```
 
 ### Basic Usage
@@ -199,7 +199,7 @@ A threshold has up to five parts, all optional:
 | `healthPoints` | the points a value adds to a health score |
 | `classification` | a label: a grade, or `DATA_HOLDER` |
 
-A rule is a list of steps checked in order; the first step that holds wins. A step is `"<condition>: <outcome>"` with the condition `> n`, `>= n`, `< n`, `<= n`, `between a and b` (both ends included), `equals n` or `else`; `"missing: <outcome>"` covers a value that is N/A. `acceptable` is one condition without an outcome.
+A rule is a list of steps checked in order; the first step that holds wins. A step is `"<condition>: <outcome>"` with the condition `> n`, `>= n`, `< n`, `<= n`, `between a and b` (both ends included), `equals n` or `else`; `"missing: <outcome>"` covers a value that is undefined. `acceptable` is one condition without an outcome.
 
 Merge rules: a metric the file does not name keeps its defaults; of a metric the file names, the parts it gives replace the default parts as a whole and the other parts stay. An unknown metric id, an unknown part, a malformed rule, an unknown color or severity, broken YAML or a missing file stops the run with a message that names the file, before any report is written.
 
@@ -262,7 +262,7 @@ distributions:
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.11.0
+# Output: 0.11.1
 ```
 
 ### View Help
@@ -340,7 +340,7 @@ The HTML report is a self-contained file (works offline) with these sections:
 
 ### JSON Output (--format json)
 
-`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [N/A values](#na-values)). They hold one object per line, so a large JAR does not need a large heap:
+`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](#undefined-values)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
@@ -441,7 +441,7 @@ A suppressed violation stays in the file, so nothing is lost and the filter can 
 
 ### CSV Output (--format csv)
 
-`packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; undefined values are written as `N/A`.
+`packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; ratios have three decimals, counts none; undefined values are empty fields.
 
 `packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Component`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
 
@@ -519,11 +519,11 @@ The **Main Sequence** is the ideal balance between abstractness and stability:
 | **NOC** | Number of Children - direct subclasses | 0-10 | >10 = god class or over-abstraction |
 | **CBO** | Coupling Between Objects - distinct classes this class uses **or** is used by (union of Ca and Ce). The outgoing-only count is the `Ce` column | <20 | >20 = high coupling, fragile |
 | **LCOM4** | Lack of Cohesion in Methods v4 - connected components of methods linked by shared instance fields or calls | 1-3 | 1 = perfect cohesion, >4 = split class |
-| **TCC** | Tight Class Cohesion - share of method pairs using a common instance field. N/A without instance fields or with fewer than 2 methods | >0.5 | <0.2 = low cohesion |
+| **TCC** | Tight Class Cohesion - share of method pairs using a common instance field. Undefined without instance fields or with fewer than 2 methods | >0.5 | <0.2 = low cohesion |
 | **RFC** | Response For Class - total methods that can be called | <50 | >50 = complex, hard to test |
 | **Constructors / Getters / Setters / Factories / Delegates** | Number of methods of each [kind](#method-kinds). Kotlin data class `componentN` and `copy` are not counted | - | - |
-| **Accessor Ratio** | Getters + setters over behavioural methods: methods with a body, without constructors, `<clinit>`, lambdas and [generated methods](#generated-methods). N/A without behavioural methods | - | close to 1 = data holder |
-| **Delegation Ratio** | Delegates over behavioural methods. N/A without behavioural methods | - | close to 1 = facade or wrapper |
+| **Accessor Ratio** | Getters + setters over behavioural methods: methods with a body, without constructors, `<clinit>`, lambdas and [generated methods](#generated-methods). Undefined without behavioural methods | - | close to 1 = data holder |
+| **Delegation Ratio** | Delegates over behavioural methods. Undefined without behavioural methods | - | close to 1 = facade or wrapper |
 | **ATFD** | Access To Foreign Data - distinct fields of unrelated classes of the JAR that the class reads or writes, directly or through getters and setters. See [ATFD](#atfd) | ≤5 | >5 with WMC ≥ 47 and TCC < 1/3 = God Class (Lanza & Marinescu) |
 | **ATFD Classes** | distinct classes whose fields make up ATFD | - | - |
 | **ATFD Resolved / ATFD Classes Resolved** | ATFD plus data reached through interface or abstract accessors whose implementations are all plain. See [ATFD Resolved](#atfd-resolved) | - | ≥ ATFD |
@@ -635,14 +635,14 @@ Only classes inside the analyzed JAR count; dependencies on the JDK and third-pa
 
 Cycles are derived from the strongly connected components ("tangles") of the dependency graph. For every edge inside a tangle, the shortest cycle through that edge is reported, so every cyclic edge and every package or class in a tangle appears in at least one listed cycle. The result doesn't depend on the order of classes in the JAR. Each cycle is a closed path starting at its alphabetically first node, e.g. `a -> b -> a`; its length is the number of distinct nodes.
 
-### N/A Values
+### Undefined Values
 
-Some metrics are undefined for some classes or packages. They are written as `N/A` in CSV, Excel and HTML and as `null` in JSON:
+Some metrics are undefined for some classes or packages. They are an empty field in CSV, an empty cell in Excel, `null` in JSON and a dash (–) in HTML. Every format writes a number the same way: counts as whole numbers, ratios and averages rounded to three decimals (in Excel real numbers with the formats `0` and `0.000`, so a column sorts by its values):
 
 - **Instability** when Ca = Ce = 0 (nothing depends on it and it depends on nothing inside the JAR)
 - **TCC** when the class has no instance fields or fewer than 2 methods
 - **Accessor Ratio** and **Delegation Ratio** when the class has no behavioural methods (interfaces with only abstract methods, classes with only constructors, enums with only `values` and `valueOf`)
-- **Distance from the main sequence** when instability is N/A
+- **Distance from the main sequence** when instability is undefined
 - **Data Class Share** for a package without classes
 
 `Enclosing Method` and `First Line` are empty when unknown (`null` in JSON): `First Line` without debug info, for methods without a body, and for code the Kotlin compiler generates without line numbers.
@@ -732,7 +732,11 @@ Notes:
 ---
 
 
-## 🆕 Changes in 0.11.0
+## 🆕 Changes in 0.11.1
+
+0.11.1 writes numbers and undefined values the same way in every format. **No metric, violation or score changes.** Excel holds real numbers (whole numbers with the format `0`, ratios with `0.000`), so every column sorts by its values. CSV, Excel, HTML and JSON round a ratio to three decimals. An undefined value is an empty field in CSV and Excel (before: `N/A`), `null` in JSON and a dash (–) in HTML. See [Undefined Values](#undefined-values) and the CHANGELOG.
+
+## Changes in 0.11.0
 
 0.11.0 adds the section `distributions` to the summary. **Nothing else changes:** every other file is byte-identical to 0.10.1 (checked on 9 JARs, among them the 8 of Iteration 16 and JarLens itself); `summary.json`, `summary.csv`, the sheet `Overview` and the legend gain rows, and `summary.thresholds` echoes the four `distributions.*` settings. `schemaVersion` of `summary.json` stays 2 (a key was added).
 
@@ -829,7 +833,7 @@ Details are in the CHANGELOG.
 - Package Ca/Ce/I are identical in every output format.
 - Instruction count includes calls, field access and object creation; cyclomatic complexity no longer counts `finally`/`synchronized` handlers or switch gaps.
 - Bridge, accessor and other compiler-generated methods are no longer counted in method counts, WMC and RFC; calls to inherited methods are kept.
-- LCOM4 links methods that call each other; TCC is N/A without instance fields; static fields don't count for cohesion.
+- LCOM4 links methods that call each other; TCC is undefined without instance fields; static fields don't count for cohesion.
 - `maxNestingDepth` is replaced by `loopCount` and `maxLoopNestingDepth`.
 - CSV descriptions moved to `metrics-legend.csv`; the health score has no placeholder points.
 

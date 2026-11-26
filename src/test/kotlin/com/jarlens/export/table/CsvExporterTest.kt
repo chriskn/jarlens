@@ -14,6 +14,7 @@ import com.jarlens.testdata.aMethod
 import com.jarlens.testdata.aPackage
 import com.jarlens.testdata.aPackageLevelMetrics
 import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.shown
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -130,7 +131,7 @@ class CsvExporterTest : FunSpec({
             content shouldContain ",2"
         }
 
-        test("formats NaN as N/A") {
+        test("writes an undefined ratio as an empty field") {
             // Package with no dependencies produces NaN instability
             val pkg = aPackage("com.isolated", emptyList())
             val result = anAnalysisResult(
@@ -144,8 +145,9 @@ class CsvExporterTest : FunSpec({
             val exportResult = exporter.exportWithExcel(result, basePath)
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
-            content shouldContain "N/A"
+            content shouldNotContain "N/A"
             content shouldNotContain "NaN"
+            csvReader().readAllWithHeader(File(exportResult.packagesPath)).single()["Instability"] shouldBe ""
         }
 
         test("formats numeric values with 3 decimal places") {
@@ -755,7 +757,7 @@ class CsvExporterTest : FunSpec({
                 // Packages sheet: col 0=Package, col 1=Classes
                 val dataRow = workbook.getSheet("Packages").getRow(1)
                 dataRow.getCell(0).stringCellValue shouldBe "com.example"
-                dataRow.getCell(1).stringCellValue shouldBe "1"
+                dataRow.getCell(1).shown() shouldBe "1"
                 workbook.close()
             }
         }
@@ -781,7 +783,7 @@ class CsvExporterTest : FunSpec({
                 // Classes sheet: col 0=Class, col 10=WMC
                 val dataRow = workbook.getSheet("Classes").getRow(1)
                 dataRow.getCell(0).stringCellValue shouldBe "com.example.Service"
-                dataRow.getCell(10).stringCellValue shouldBe "8" // WMC = 3 + 5
+                dataRow.getCell(10).shown() shouldBe "8" // WMC = 3 + 5
                 workbook.close()
             }
         }
@@ -817,8 +819,8 @@ class CsvExporterTest : FunSpec({
             fooRow["Accessor Ratio"] shouldBe "0.500"
             fooRow["Delegation Ratio"] shouldBe "0.250"
             val apiRow = rows.single { it["Class"] == "com.example.Api" }
-            apiRow["Accessor Ratio"] shouldBe "N/A"
-            apiRow["Delegation Ratio"] shouldBe "N/A"
+            apiRow["Accessor Ratio"] shouldBe ""
+            apiRow["Delegation Ratio"] shouldBe ""
 
             FileInputStream(exportResult.excelPath).use { fis ->
                 XSSFWorkbook(fis).use { workbook ->
@@ -831,9 +833,9 @@ class CsvExporterTest : FunSpec({
                         "Accessor Ratio", "Delegation Ratio"
                     )
                     val fooCells = sheet.getRow(1)
-                    fooCells.getCell(header.indexOf("Getters")).stringCellValue shouldBe "1"
-                    fooCells.getCell(header.indexOf("Accessor Ratio")).stringCellValue shouldBe "0.500"
-                    sheet.getRow(2).getCell(header.indexOf("Delegation Ratio")).stringCellValue shouldBe "N/A"
+                    fooCells.getCell(header.indexOf("Getters")).shown() shouldBe "1"
+                    fooCells.getCell(header.indexOf("Accessor Ratio")).shown() shouldBe "0.500"
+                    sheet.getRow(2).getCell(header.indexOf("Delegation Ratio")).shown() shouldBe ""
                 }
             }
         }
@@ -870,8 +872,8 @@ class CsvExporterTest : FunSpec({
                     val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
                     val first = header.indexOf("ATFD")
                     header.subList(first, first + 2) shouldBe listOf("ATFD", "ATFD Classes")
-                    sheet.getRow(1).getCell(header.indexOf("ATFD")).stringCellValue shouldBe "3"
-                    sheet.getRow(1).getCell(header.indexOf("ATFD Classes")).stringCellValue shouldBe "2"
+                    sheet.getRow(1).getCell(header.indexOf("ATFD")).shown() shouldBe "3"
+                    sheet.getRow(1).getCell(header.indexOf("ATFD Classes")).shown() shouldBe "2"
                 }
             }
         }
@@ -897,7 +899,7 @@ class CsvExporterTest : FunSpec({
             val rows = csvReader().readAllWithHeader(File(exportResult.packagesPath)).associateBy { it["Package"] }
             rows.mapValues { (_, row) -> listOf(row["Abstractness"], row["Distance"], row["Cycles"]) } shouldBe mapOf(
                 "com.a" to listOf("0.500", "0.250", "1"),
-                "com.b" to listOf("0.000", "N/A", "1"),
+                "com.b" to listOf("0.000", "", "1"),
                 "com.c" to listOf("1.000", "0.750", "0")
             )
 
@@ -913,12 +915,12 @@ class CsvExporterTest : FunSpec({
                     val cells = (1..3).associate { r ->
                         val row = sheet.getRow(r)
                         row.getCell(0).stringCellValue to listOf("Abstractness", "Distance", "Cycles").map {
-                            row.getCell(header.indexOf(it)).stringCellValue
+                            row.getCell(header.indexOf(it)).shown()
                         }
                     }
                     cells shouldBe mapOf(
                         "com.a" to listOf("0.500", "0.250", "1"),
-                        "com.b" to listOf("0.000", "N/A", "1"),
+                        "com.b" to listOf("0.000", "", "1"),
                         "com.c" to listOf("1.000", "0.750", "0")
                     )
                     headerRow.getCell(header.indexOf("Cycles")).cellComment.string.string shouldContain
@@ -960,7 +962,7 @@ class CsvExporterTest : FunSpec({
                     header[header.indexOf("ATFD Classes") + 1] shouldBe "Cycles"
                     (1..4).associate { r ->
                         sheet.getRow(r).getCell(0).stringCellValue to
-                            sheet.getRow(r).getCell(header.indexOf("Cycles")).stringCellValue
+                            sheet.getRow(r).getCell(header.indexOf("Cycles")).shown()
                     } shouldBe mapOf("com.a.A" to "2", "com.a.B" to "1", "com.a.C" to "1", "com.a.D" to "0")
                     headerRow.getCell(header.indexOf("Cycles")).cellComment.string.string shouldContain
                         "this class"
@@ -987,8 +989,8 @@ class CsvExporterTest : FunSpec({
                 val workbook = XSSFWorkbook(fis)
                 // Classes sheet: col 17=Max Stack, col 18=Max Locals
                 val dataRow = workbook.getSheet("Classes").getRow(1)
-                dataRow.getCell(17).stringCellValue shouldBe "9"
-                dataRow.getCell(18).stringCellValue shouldBe "6"
+                dataRow.getCell(17).shown() shouldBe "9"
+                dataRow.getCell(18).shown() shouldBe "6"
                 workbook.close()
             }
         }

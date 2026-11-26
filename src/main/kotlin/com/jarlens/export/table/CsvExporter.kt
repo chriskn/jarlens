@@ -9,7 +9,7 @@ import java.io.IOException
 /**
  * Exports analysis results to CSV and TXT formats.
  * Creates the CSV files (packages, classes, methods, legend) and the TXT files of the cycles.
- * NaN values are formatted as "N/A" for spreadsheet compatibility.
+ * Ratios are written with three decimals; an undefined value (NaN) is an empty field.
  */
 class CsvExporter : ReportWriter {
     companion object {
@@ -112,7 +112,7 @@ class CsvExporter : ReportWriter {
         return path
     }
 
-    /** A ratio is written with three decimals, N/A when undefined; everything else as it is. */
+    /** A ratio is written with three decimals, empty when undefined; everything else as it is. */
     private fun csvValue(value: Any): Any = if (value is Double) MetricText.format(value) else value
 
     /**

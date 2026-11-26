@@ -87,7 +87,10 @@ private val RULES: Map<String, ArchRule> = mapOf(
     "rule 4c: kaml only in the threshold loader" to
         library("com.charleskorn.kaml..", ".*\\.ThresholdLoader(Kt)?(\\$.*)?"),
     "rule 4d: POI only in the Excel writer" to
-        library("org.apache.poi..", compiled("com.jarlens.export.table.ExcelExporter")),
+        library(
+            "org.apache.poi..",
+            compiled("com.jarlens.export.table.ExcelExporter", "com.jarlens.export.table.ExcelCells")
+        ),
     "rule 4e: kotlinx.html only in the HTML writers" to
         library(
             "kotlinx.html..",

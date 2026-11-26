@@ -5,6 +5,7 @@ import com.jarlens.export.table.ClassDependencyRows
 import com.jarlens.export.table.ClassRows
 import com.jarlens.export.table.CycleComponentRows
 import com.jarlens.export.table.MethodRows
+import com.jarlens.export.table.MetricText
 import com.jarlens.export.table.PackageDependencyRows
 import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.SummaryReport
@@ -13,7 +14,6 @@ import com.jarlens.model.AnalysisResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -23,7 +23,7 @@ import java.io.Writer
  * The JSON reports: `summary.json`, `violations.json`, the entity files `packages.json`, `classes.json` and
  * `methods.json`, and the dependency files `package-dependencies.json` and `class-dependencies.json`. Every file starts
  * with its `schemaVersion`. The entity and dependency files carry every column of their CSV under the camel-case name
- * of the column, with numbers as numbers and an undefined ratio as null.
+ * of the column, with numbers as numbers, ratios rounded to three decimals, and an undefined ratio as null.
  */
 class JsonReportWriter : ReportWriter {
     private val json = Json { prettyPrint = true }
@@ -103,10 +103,9 @@ class JsonReportWriter : ReportWriter {
     }
 
     private fun value(cell: Any): JsonElement = when {
-        cell is Double -> if (cell.isNaN()) JsonNull else JsonPrimitive(cell)
+        cell is Double -> MetricText.json(cell)
         cell is Number -> JsonPrimitive(cell)
         cell is Boolean -> JsonPrimitive(cell)
-        cell == MethodRows.NOT_AVAILABLE -> JsonNull
         else -> JsonPrimitive(cell.toString())
     }
 

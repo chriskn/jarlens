@@ -219,11 +219,11 @@ class SummaryAndViolationsExportTest : FunSpec({
             csvClasses[1][header.indexOf("Method Count")].toInt()
         classes.forEachIndexed { i, obj ->
             val text = csvClasses[i + 1][tccColumn]
-            if (text == "N/A") {
+            if (text.isEmpty()) {
                 obj["tcc"] shouldBe JsonNull
             } else {
-                // the CSV rounds to three decimals, the JSON keeps the value
-                obj["tcc"]!!.jsonPrimitive.double shouldBe (text.toDouble() plusOrMinus 0.0005)
+                // CSV and JSON round to three decimals
+                obj["tcc"]!!.jsonPrimitive.double shouldBe text.toDouble()
             }
         }
         (classes.any { it["tcc"] == JsonNull }) shouldBe true

@@ -8,6 +8,7 @@ import com.jarlens.model.CycleLevel
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aPackage
 import com.jarlens.testdata.anAnalysisResult
+import com.jarlens.testdata.shown
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -51,8 +52,8 @@ class ExcelLegendAndHealthTest : FunSpec({
             val column = health.header().indexOf("Cycle Paths")
             val structural = health.header().indexOf("Structural Violations")
 
-            health.getRow(1).getCell(column).stringCellValue shouldBe result.health.cyclesCount.toString()
-            health.getRow(1).getCell(structural).stringCellValue shouldBe result.health.structuralViolations.toString()
+            health.getRow(1).getCell(column).shown() shouldBe result.health.cyclesCount.toString()
+            health.getRow(1).getCell(structural).shown() shouldBe result.health.structuralViolations.toString()
         }
 
         test("the header comments say what is counted: paths, components, and counts after the filter") {

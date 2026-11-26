@@ -88,7 +88,7 @@ class ThresholdConfigIntegrationTest : FunSpec({
         XSSFWorkbook(FileInputStream(File(strict, "metrics.xlsx"))).use { workbook ->
             val health = workbook.getSheet("Health")
             val header = health.getRow(0).map { it.stringCellValue }
-            health.getRow(1).getCell(header.indexOf("Threshold WMC")).stringCellValue shouldBe "1"
+            health.getRow(1).getCell(header.indexOf("Threshold WMC")).numericCellValue shouldBe 1.0
         }
         // the CSV files do not judge, so they stay
         listOf("packages.csv", "classes.csv", "methods.csv").forEach {
@@ -208,7 +208,7 @@ private fun defaultCboPoints(dir: File): Int {
     val avgCbo = XSSFWorkbook(FileInputStream(File(dir, "metrics.xlsx"))).use { workbook ->
         val sheet = workbook.getSheet("Summary")
         val header = sheet.getRow(0).map { it.stringCellValue }
-        sheet.getRow(1).getCell(header.indexOf("Avg CBO")).stringCellValue.toDouble()
+        sheet.getRow(1).getCell(header.indexOf("Avg CBO")).numericCellValue
     }
     return checkNotNull(config.evaluate("jarAvgCbo", avgCbo).healthPoints)
 }

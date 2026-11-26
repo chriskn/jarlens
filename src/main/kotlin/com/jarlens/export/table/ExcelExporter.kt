@@ -18,7 +18,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
 import java.io.FileOutputStream
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Exports analysis results to Excel (.xlsx) format with multiple sheets.
@@ -56,42 +55,28 @@ class ExcelExporter {
             setFont(font)
         }
 
+        val cells = ExcelCells(workbook)
+
         // Create sheets
-        createSummarySheet(workbook, summary, headerStyle)
-        createHealthSheet(workbook, health, headerStyle)
-        createPackagesSheet(workbook, result, headerStyle)
-        createClassesSheet(workbook, result, headerStyle)
+        createSummarySheet(workbook, summary, headerStyle, cells)
+        createHealthSheet(workbook, health, headerStyle, cells)
+        createPackagesSheet(workbook, result, headerStyle, cells)
+        createClassesSheet(workbook, result, headerStyle, cells)
         createPackageCyclesSheet(workbook, result, headerStyle)
         createClassCyclesSheet(workbook, result, headerStyle)
-        createRowsSheet(workbook, "Violations", ViolationRows.COLUMNS, ViolationRows.rows(result), headerStyle)
-        createRowsSheet(
-            workbook,
-            "Package Dependencies",
-            PackageDependencyRows.COLUMNS,
-            PackageDependencyRows.rows(result),
-            headerStyle
-        )
-        createRowsSheet(
-            workbook,
-            "Class Dependencies",
-            ClassDependencyRows.COLUMNS,
-            ClassDependencyRows.rows(result),
-            headerStyle
-        )
-        createRowsSheet(
-            workbook,
-            CycleComponentRows.SHEET,
-            CycleComponentRows.COLUMNS,
-            CycleComponentRows.rows(result),
-            headerStyle
-        )
-        createRowsSheet(workbook, "Overview", SummaryReport.COLUMNS, SummaryReport.rows(result), headerStyle)
-        createRowsSheet(workbook, ReportLegend.SHEET, ReportLegend.EXCEL_COLUMNS, ReportLegend.excelRows(), headerStyle)
+        listOf(
+            SheetData("Violations", ViolationRows.COLUMNS, ViolationRows.rows(result)),
+            SheetData("Package Dependencies", PackageDependencyRows.COLUMNS, PackageDependencyRows.rows(result)),
+            SheetData("Class Dependencies", ClassDependencyRows.COLUMNS, ClassDependencyRows.rows(result)),
+            SheetData(CycleComponentRows.SHEET, CycleComponentRows.COLUMNS, CycleComponentRows.rows(result)),
+            SheetData("Overview", SummaryReport.COLUMNS, SummaryReport.rows(result)),
+            SheetData(ReportLegend.SHEET, ReportLegend.EXCEL_COLUMNS, ReportLegend.excelRows())
+        ).forEach { createRowsSheet(workbook, it, headerStyle, cells) }
 
         // The Methods sheet has one row per method (Hibernate: 76,000). It is streamed to temporary files
         // instead of held in memory, which would double the heap needed for the workbook.
         val streaming = SXSSFWorkbook(workbook, STREAMING_WINDOW_ROWS)
-        createMethodsSheet(streaming, result, headerStyle)
+        createMethodsSheet(streaming, result, headerStyle, cells)
         streaming.setSheetOrder("Methods", METHODS_SHEET_INDEX)
 
         // Write to file
@@ -286,7 +271,8 @@ class ExcelExporter {
     private fun createSummarySheet(
         workbook: XSSFWorkbook,
         summary: JarSummary,
-        headerStyle: CellStyle
+        headerStyle: CellStyle,
+        cells: ExcelCells
     ) {
         val sheet = workbook.createSheet("Summary")
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
@@ -321,44 +307,42 @@ class ExcelExporter {
         val values = listOf(
             summary.jarName,
             summary.analysisDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
-            summary.packages.toString(),
-            summary.classes.toString(),
-            summary.abstractClasses.toString(),
-            summary.interfaces.toString(),
-            summary.enums.toString(),
-            summary.methods.toString(),
-            summary.publicMethods.toString(),
-            summary.protectedMethods.toString(),
-            summary.packagePrivateMethods.toString(),
-            summary.privateMethods.toString(),
-            summary.totalInstructions.toString(),
-            formatMetric(summary.avgInstructionsPerClass),
-            summary.maxInstructionsPerClass.toString(),
-            summary.cycles.toString(),
-            summary.packagesInCycles.toString(),
-            formatMetric(summary.packageTanglePercent),
-            formatMetric(summary.avgCa),
-            summary.maxCa.toString(),
-            formatMetric(summary.avgCe),
-            summary.maxCe.toString(),
-            formatMetric(summary.avgInstability),
-            formatMetric(summary.minInstability),
-            formatMetric(summary.maxInstability),
-            formatMetric(summary.avgWMC),
-            summary.maxWMC.toString(),
-            formatMetric(summary.avgMethodCC),
-            summary.maxMethodCC.toString(),
-            formatMetric(summary.avgLCOM4),
-            summary.maxLCOM4.toString(),
-            formatMetric(summary.avgPackageCohesion),
-            formatMetric(summary.avgCBO),
-            summary.maxCBO.toString(),
-            formatMetric(summary.publicClassesPercent)
+            summary.packages,
+            summary.classes,
+            summary.abstractClasses,
+            summary.interfaces,
+            summary.enums,
+            summary.methods,
+            summary.publicMethods,
+            summary.protectedMethods,
+            summary.packagePrivateMethods,
+            summary.privateMethods,
+            summary.totalInstructions,
+            summary.avgInstructionsPerClass,
+            summary.maxInstructionsPerClass,
+            summary.cycles,
+            summary.packagesInCycles,
+            summary.packageTanglePercent,
+            summary.avgCa,
+            summary.maxCa,
+            summary.avgCe,
+            summary.maxCe,
+            summary.avgInstability,
+            summary.minInstability,
+            summary.maxInstability,
+            summary.avgWMC,
+            summary.maxWMC,
+            summary.avgMethodCC,
+            summary.maxMethodCC,
+            summary.avgLCOM4,
+            summary.maxLCOM4,
+            summary.avgPackageCohesion,
+            summary.avgCBO,
+            summary.maxCBO,
+            summary.publicClassesPercent
         )
 
-        values.forEachIndexed { i, value ->
-            dataRow.createCell(i).setCellValue(value)
-        }
+        values.forEachIndexed { i, value -> cells.write(dataRow, i, value) }
 
         // Auto-size columns
         headers.indices.forEach { sheet.autoSizeColumn(it) }
@@ -372,7 +356,8 @@ class ExcelExporter {
     private fun createHealthSheet(
         workbook: XSSFWorkbook,
         health: HealthScores,
-        headerStyle: CellStyle
+        headerStyle: CellStyle,
+        cells: ExcelCells
     ) {
         val sheet = workbook.createSheet("Health")
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
@@ -405,35 +390,33 @@ class ExcelExporter {
         val values = listOf(
             health.jarName,
             health.analysisDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
-            health.overallHealth.toString(),
-            health.couplingHealth.toString(),
-            health.complexityHealth.toString(),
-            health.cohesionHealth.toString(),
-            health.designQualityHealth.toString(),
-            health.totalViolations.toString(),
-            health.structuralViolations.toString(),
-            health.couplingViolations.toString(),
-            health.complexityViolations.toString(),
-            health.cohesionViolations.toString(),
-            health.cyclesCount.toString(),
-            health.unstablePackages.toString(),
-            health.highlyCoupledPackages.toString(),
-            health.godClasses.toString(),
-            health.highComplexityClasses.toString(),
-            health.lowCohesionClasses.toString(),
-            health.complexMethods.toString(),
-            health.thresholdWMC.toString(),
-            health.thresholdCC.toString(),
-            formatMetric(health.thresholdI),
-            health.thresholdCBO.toString(),
-            health.thresholdLCOM4.toString(),
-            formatMetric(health.thresholdHMin),
-            formatMetric(health.thresholdHMax)
+            health.overallHealth,
+            health.couplingHealth,
+            health.complexityHealth,
+            health.cohesionHealth,
+            health.designQualityHealth,
+            health.totalViolations,
+            health.structuralViolations,
+            health.couplingViolations,
+            health.complexityViolations,
+            health.cohesionViolations,
+            health.cyclesCount,
+            health.unstablePackages,
+            health.highlyCoupledPackages,
+            health.godClasses,
+            health.highComplexityClasses,
+            health.lowCohesionClasses,
+            health.complexMethods,
+            health.thresholdWMC,
+            health.thresholdCC,
+            health.thresholdI,
+            health.thresholdCBO,
+            health.thresholdLCOM4,
+            health.thresholdHMin,
+            health.thresholdHMax
         )
 
-        values.forEachIndexed { i, value ->
-            dataRow.createCell(i).setCellValue(value)
-        }
+        values.forEachIndexed { i, value -> cells.write(dataRow, i, value) }
 
         headers.indices.forEach { sheet.autoSizeColumn(it) }
         sheet.createFreezePane(0, 1)
@@ -444,7 +427,8 @@ class ExcelExporter {
     private fun createPackagesSheet(
         workbook: XSSFWorkbook,
         result: AnalysisResult.Success,
-        headerStyle: CellStyle
+        headerStyle: CellStyle,
+        cells: ExcelCells
     ) {
         val sheet = workbook.createSheet("Packages")
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
@@ -464,10 +448,10 @@ class ExcelExporter {
             }
         }
 
-        PackageRows.rows(result).forEachIndexed { rowIndex, cells ->
+        PackageRows.rows(result).forEachIndexed { rowIndex, values ->
             val row = sheet.createRow(rowIndex + 1)
-            cells.forEachIndexed { i, value ->
-                row.createCell(i).setCellValue(if (value is Double) MetricText.format(value) else value.toString())
+            values.forEachIndexed { i, value ->
+                cells.write(row, i, value)
             }
         }
 
@@ -479,7 +463,8 @@ class ExcelExporter {
     private fun createClassesSheet(
         workbook: XSSFWorkbook,
         result: AnalysisResult.Success,
-        headerStyle: CellStyle
+        headerStyle: CellStyle,
+        cells: ExcelCells
     ) {
         val sheet = workbook.createSheet("Classes")
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
@@ -499,10 +484,10 @@ class ExcelExporter {
             }
         }
 
-        ClassRows.rows(result).forEachIndexed { rowIndex, cells ->
+        ClassRows.rows(result).forEachIndexed { rowIndex, values ->
             val row = sheet.createRow(rowIndex + 1)
-            cells.forEachIndexed { i, value ->
-                row.createCell(i).setCellValue(if (value is Double) MetricText.format(value) else value.toString())
+            values.forEachIndexed { i, value ->
+                cells.write(row, i, value)
             }
         }
 
@@ -513,12 +498,13 @@ class ExcelExporter {
 
     /**
      * One row per method. Metric cells are numeric (not text) so the autofilter sorts them correctly;
-     * undefined coupling stays the text "N/A".
+     * undefined coupling is an empty cell.
      */
     private fun createMethodsSheet(
         workbook: SXSSFWorkbook,
         result: AnalysisResult.Success,
-        headerStyle: CellStyle
+        headerStyle: CellStyle,
+        cells: ExcelCells
     ) {
         val sheet = workbook.createSheet("Methods")
 
@@ -537,13 +523,7 @@ class ExcelExporter {
         MethodRows.rows(result).forEachIndexed { index, values ->
             val row = sheet.createRow(index + 1)
             values.forEachIndexed { i, value ->
-                val cell = row.createCell(i)
-                when (value) {
-                    is Int -> cell.setCellValue(value.toDouble())
-                    is Double -> cell.setCellValue(value)
-                    is Boolean -> cell.setCellValue(value)
-                    else -> cell.setCellValue(value.toString())
-                }
+                cells.write(row, i, value)
                 widths[i] = maxOf(widths[i], value.toString().length)
             }
         }
@@ -553,14 +533,21 @@ class ExcelExporter {
         addAutoFilter(sheet, 0, MethodRows.HEADERS.size)
     }
 
-    /** A sheet with one row per entry of [rows]; numbers are numeric cells, everything else text. */
+    /** A sheet made of rows: its name, its columns (header and description) and the values under them. */
+    private data class SheetData(
+        val name: String,
+        val columns: List<Pair<String, String>>,
+        val rows: List<List<Any>>
+    )
+
+    /** A sheet of [SheetData]: one row per entry; numbers are numeric cells, text is text, undefined is empty. */
     private fun createRowsSheet(
         workbook: XSSFWorkbook,
-        name: String,
-        columns: List<Pair<String, String>>,
-        rows: List<List<Any>>,
-        headerStyle: CellStyle
+        data: SheetData,
+        headerStyle: CellStyle,
+        cells: ExcelCells
     ) {
+        val (name, columns, rows) = data
         val sheet = workbook.createSheet(name)
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
         val headerRow = sheet.createRow(0)
@@ -573,13 +560,7 @@ class ExcelExporter {
         }
         rows.forEachIndexed { index, values ->
             val row = sheet.createRow(index + 1)
-            values.forEachIndexed { i, value ->
-                when (value) {
-                    is Int -> row.createCell(i).setCellValue(value.toDouble())
-                    is Long -> row.createCell(i).setCellValue(value.toDouble())
-                    else -> row.createCell(i).setCellValue(ExcelText.fit(value.toString()))
-                }
-            }
+            values.forEachIndexed { i, value -> cells.write(row, i, value) }
         }
         columns.indices.forEach { sheet.autoSizeColumn(it) }
         sheet.createFreezePane(0, 1)
@@ -653,9 +634,6 @@ class ExcelExporter {
             addAutoFilter(sheet, 0, 1)
         }
     }
-
-    private fun formatMetric(value: Double): String =
-        if (value.isNaN()) "N/A" else "%.3f".format(Locale.US, value)
 
     private companion object {
         const val CHAR_WIDTH = 256 // Excel column width unit: 1/256 of a character
