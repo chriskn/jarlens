@@ -32,6 +32,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     private var kotlinKind: Int? = null
     private var outerMethod: String? = null // EnclosingMethod attribute: name + descriptor
     private var classVisibility: Visibility = Visibility.PUBLIC
+    private var sourceFile: String = ""
 
     private data class MethodInfo(
         val signature: String,
@@ -186,6 +187,10 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
         TypeConverter.extractInternalNames(type).forEach { addClassDependency(it, depType) }
     }
 
+    override fun visitSource(source: String?, debug: String?) {
+        sourceFile = source.orEmpty()
+    }
+
     // EnclosingMethod attribute: present for local and anonymous classes only
     override fun visitOuterClass(owner: String, name: String?, descriptor: String?) {
         enclosingClass = owner
@@ -252,7 +257,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
             annotations = classAnnotations.toList(),
             isAnnotation = isAnnotation,
             isSynthetic = isSyntheticClass,
-            kotlinKind = kotlinKind
+            kotlinKind = kotlinKind,
+            sourceFile = sourceFile
         )
     }
 

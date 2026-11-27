@@ -309,6 +309,26 @@ class ClassInfoVisitorTest : FunSpec({
         }
     }
 
+    context("source file") {
+        fun parse(sourceFile: String?): ParsedClass {
+            val writer = ClassWriter(0)
+            writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/Foo", null, "java/lang/Object", null)
+            if (sourceFile != null) writer.visitSource(sourceFile, null)
+            writer.visitEnd()
+            val visitor = ClassInfoVisitor()
+            ClassReader(writer.toByteArray()).accept(visitor, ClassReader.SKIP_FRAMES)
+            return visitor.toParseResult()
+        }
+
+        test("the file name comes from the SourceFile attribute") {
+            parse("Foo.kt").sourceFile shouldBe "Foo.kt"
+        }
+
+        test("a class without the attribute has an empty source file") {
+            parse(null).sourceFile shouldBe ""
+        }
+    }
+
     context("class kind facts") {
         /** Parses a class written with ASM: [access] flags and, if [kotlinKind] is set, kotlin.Metadata with `k`. */
         fun parse(access: Int, kotlinKind: Int? = null): ParsedClass {

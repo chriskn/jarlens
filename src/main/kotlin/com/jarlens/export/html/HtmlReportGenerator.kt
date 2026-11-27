@@ -1932,6 +1932,14 @@ class HtmlReportGenerator : ReportWriter {
                                     attributes["aria-hidden"] = "true"
                                 }
                             }
+                            th {
+                                attributes["data-sort"] = "text"
+                                title = ValueDescriptor.SOURCE_FILE.description
+                                +ValueDescriptor.SOURCE_FILE.displayName
+                                span(classes = "sort-indicator") {
+                                    attributes["aria-hidden"] = "true"
+                                }
+                            }
                         }
                     }
                     tbody {
@@ -2090,6 +2098,7 @@ class HtmlReportGenerator : ReportWriter {
                                         }
                                     }
                                     td { +cls.kind.label }
+                                    td { +cls.sourceFile }
                                 }
                             }
                         }

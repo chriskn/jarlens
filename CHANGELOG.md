@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 – Source File per class
+
+- **Output contract (additive):** new last column `Source File` in `classes.csv`, the Classes sheet, `classes.json` (`sourceFile`) and the HTML class table: the SourceFile attribute of the class (`Foo.kt`), empty if absent. Joins a class with its source file (Package + Source File). No other value changes.
+
 ## 0.13.0 – html is a format
 
 **Breaking for scripts.**

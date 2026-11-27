@@ -55,6 +55,6 @@ class MetricMetadataTest : FunSpec({
         ValueDescriptor.IS_LAMBDA.kind shouldBe DescriptorKind.CLASSIFICATION
         ValueDescriptor.IS_STATIC.kind shouldBe DescriptorKind.PROPERTY
         ValueDescriptor.ENCLOSING_METHOD.kind shouldBe DescriptorKind.RELATION
-        ValueDescriptor.entries.size shouldBe 13
+        ValueDescriptor.entries.size shouldBe 14
     }
 })

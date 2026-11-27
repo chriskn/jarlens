@@ -95,8 +95,8 @@ class AtfdResolvedRegressionTest : FunSpec({
             CsvExporter().exportWithExcel(result, dir.path)
 
             val classes = File(dir, "classes.csv").readLines()
-            classes.first().split(',').dropLast(1).takeLast(2) shouldBe listOf("ATFD Resolved", "ATFD Classes Resolved")
-            classes.single { it.startsWith("$P.Report,") }.split(',').dropLast(1).takeLast(2) shouldBe listOf("4", "3")
+            classes.first().split(",").dropLast(2).takeLast(2) shouldBe listOf("ATFD Resolved", "ATFD Classes Resolved")
+            classes.single { it.startsWith("$P.Report,") }.split(",").dropLast(2).takeLast(2) shouldBe listOf("4", "3")
 
             val methods = File(dir, "methods.csv").readLines()
             val header = methods.first().split(',')

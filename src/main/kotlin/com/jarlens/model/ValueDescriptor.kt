@@ -125,6 +125,16 @@ enum class ValueDescriptor(
         level = MetricLevel.CLASS,
         csvHeader = "Kind"
     ),
+    SOURCE_FILE(
+        id = "sourceFile",
+        displayName = "Source File",
+        description = "File the class was compiled from (SourceFile attribute, e.g. Foo.kt). With Package it " +
+            "names the source file, the fallback key to join with a source tree when Class does not match " +
+            "(Kotlin FooKt facades, several classes per file). Empty if the compiler left the attribute out",
+        kind = DescriptorKind.PROPERTY,
+        level = MetricLevel.CLASS,
+        csvHeader = "Source File"
+    ),
     CLASS_VISIBILITY(
         id = "classVisibility",
         displayName = "Visibility",

@@ -65,7 +65,8 @@ internal object DomainModel {
             fields = extractFields(parsed),
             frameworkInstantiated = parsed.frameworkReasons,
             kind = parsed.kind,
-            generatedMethodCount = parsed.methods.count { it.isGenerated } // Before synthetic methods are dropped
+            generatedMethodCount = parsed.methods.count { it.isGenerated }, // Before synthetic methods are dropped
+            sourceFile = parsed.sourceFile
         )
     }
 

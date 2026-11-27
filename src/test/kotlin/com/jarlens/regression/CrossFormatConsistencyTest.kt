@@ -241,8 +241,8 @@ private fun cellText(cell: String): String = TAG_RE.replace(cell, "").trim()
  * Class, Package, Afferent Coupling, Efferent Coupling, Method Count, Public Methods, WMC,
  * Avg Method CC, Max Method CC, LCOM4, Avg Params, Max Params, Instructions, Max Stack, Max
  * Locals, RFC, CBO, TCC, Internal Coupling, Ca+Ce (Coupling), Instability, DIT, NOC, Cycles,
- * Kind — Cycles is second-to-last, Kind last (both plain, unformatted text, unlike the metric
- * cells before them which carry a `<span class="metric-...">` wrapper).
+ * Kind, Source File — Cycles is third-to-last, Kind second-to-last, Source File last (all plain, unformatted
+ * text, unlike the metric cells before them which carry a `<span class="metric-...">` wrapper).
  */
 private fun parseHtmlClassRows(html: String): Map<String, HtmlClassRow> {
     val sectionStart = html.indexOf("id=\"classes-content\"")
@@ -254,7 +254,7 @@ private fun parseHtmlClassRows(html: String): Map<String, HtmlClassRow> {
     return rowRe.findAll(body).associate { row ->
         val cells = cellRe.findAll(row.groupValues[1]).map { cellText(it.groupValues[1]) }.toList()
         val name = cells.first()
-        name to HtmlClassRow(cycles = cells[cells.size - 2].toInt(), kind = cells.last())
+        name to HtmlClassRow(cycles = cells[cells.size - 3].toInt(), kind = cells[cells.size - 2])
     }
 }
 

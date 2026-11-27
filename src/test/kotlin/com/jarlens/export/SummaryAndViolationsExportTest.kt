@@ -396,8 +396,9 @@ class SummaryAndViolationsExportTest : FunSpec({
         packageRows.drop(1).any { it.last().isEmpty() } shouldBe true
 
         val classRows = csv(dir, "classes.csv")
-        classRows.first().last() shouldBe "Component"
-        classRows.drop(1).forEach { it.last() shouldBe result.cycleComponents.classComponent(it[0]) }
+        classRows.first()[classRows.first().size - 2] shouldBe "Component"
+        classRows.first().last() shouldBe "Source File"
+        classRows.drop(1).forEach { it[it.size - 2] shouldBe result.cycleComponents.classComponent(it[0]) }
 
         val packageJson = entities("packages")["packages"]!!.jsonArray.map { it.jsonObject }
         packageJson.forEach {
@@ -428,12 +429,14 @@ class SummaryAndViolationsExportTest : FunSpec({
             .count { it["cyclic"]!!.jsonPrimitive.boolean } shouldBe cyclic.size
     }
 
-    test("the legend describes the columns of cycle-components.csv and the appended Component columns") {
+    test(
+        "the legend describes the columns of cycle-components.csv and the appended Component columns and Source File"
+    ) {
         val legend = csv(dir, CsvExporter.LEGEND_FILE).drop(1)
 
         legend.filter { it[0] == "cycle-components.csv" }.map { it[1] } shouldBe CycleComponentRows.HEADERS
         legend.filter { it[0] == "packages.csv" }.last()[1] shouldBe "Component"
-        legend.filter { it[0] == "classes.csv" }.last()[1] shouldBe "Component"
+        legend.filter { it[0] == "classes.csv" }.takeLast(2).map { it[1] } shouldBe listOf("Component", "Source File")
     }
 
     test("the legend describes the columns of violations.csv and summary.csv") {

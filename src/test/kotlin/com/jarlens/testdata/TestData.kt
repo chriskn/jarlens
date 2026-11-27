@@ -360,7 +360,8 @@ fun aClass(
     fields: List<Field> = emptyList(),
     frameworkInstantiated: List<String> = emptyList(),
     kind: ClassKind = ClassKind.CLASS,
-    generatedMethodCount: Int = 0
+    generatedMethodCount: Int = 0,
+    sourceFile: String = ""
 ): Class = Class(
     name = name,
     methods = methods,
@@ -374,7 +375,8 @@ fun aClass(
     fields = fields,
     frameworkInstantiated = frameworkInstantiated,
     kind = kind,
-    generatedMethodCount = generatedMethodCount
+    generatedMethodCount = generatedMethodCount,
+    sourceFile = sourceFile
 ).also {
     declaredDependencies[it] = incomingDependencies to outgoingDependencies
 }

@@ -19,7 +19,8 @@ data class Class(
     val frameworkInstantiated: List<String> = emptyList(),
     val kind: ClassKind = ClassKind.CLASS, // From flags, supertype and kotlin.Metadata; finer than the Type column
     // Compiler-generated methods, including synthetic ones that are not in [methods] (Generated Methods)
-    val generatedMethodCount: Int = 0
+    val generatedMethodCount: Int = 0,
+    val sourceFile: String = "" // File name from the SourceFile attribute (Foo.kt); the fallback key to a source tree
 ) {
     /** The Type column (Interface, Abstract, Enum, Class), the one rule every output uses. */
     val coarseType: CoarseType

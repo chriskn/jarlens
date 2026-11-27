@@ -217,6 +217,7 @@ class ExcelExporter {
             "ATFD Classes" -> MetricMetadata.ATFD_CLASSES.description
             "Framework Instantiated" -> ValueDescriptor.FRAMEWORK_INSTANTIATED.description
             "Kind" -> ValueDescriptor.CLASS_KIND.description
+            "Source File" -> ValueDescriptor.SOURCE_FILE.description
             "Generated Methods" -> MetricMetadata.GENERATED_METHOD_COUNT.description
             "ATFD Resolved" -> MetricMetadata.ATFD_RESOLVED_CLASS.description
             "ATFD Classes Resolved" -> MetricMetadata.ATFD_CLASSES_RESOLVED.description

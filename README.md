@@ -43,7 +43,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.13.0-all.jar
+# JAR will be at: build/libs/jarlens-0.14.0-all.jar
 ```
 
 ### Basic Usage
@@ -262,7 +262,7 @@ distributions:
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.13.0
+# Output: 0.14.0
 ```
 
 ### View Help
@@ -443,7 +443,7 @@ A suppressed violation stays in the file, so nothing is lost and the filter can 
 
 `packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; ratios have three decimals, counts none; undefined values are empty fields.
 
-`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Component`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
+`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Component, Source File`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
 
 `methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
 
@@ -732,7 +732,11 @@ Notes:
 ---
 
 
-## 🆕 Changes in 0.13.0
+## 🆕 Changes in 0.14.0
+
+`classes.csv` (and the Classes sheet, `classes.json` as `sourceFile`, and the class table of the HTML report) gets the column `Source File`: the file the class was compiled from, read from the SourceFile attribute (for example `Foo.kt`, empty if the compiler left it out). `Package` and `Source File` name the source file, so a class joins with a source tree (for example the class table of gitlens) even where `Class` does not match: Kotlin `FooKt` facades and several classes per file. Nothing else changes.
+
+## Changes in 0.13.0
 
 0.13.0 makes `html` a value of `--format` and removes the option `--html`. The default is `csv,html` (was `csv,json`); `json` and `excel` are written only when asked for, for example `--format csv,json,html`. Nothing else changes.
 
