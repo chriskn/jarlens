@@ -1,0 +1,37 @@
+package com.jarlens.analyzer
+
+import com.jarlens.model.ExternalDependency
+import com.jarlens.model.Package
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.TypeConverter
+
+/**
+ * The ExternalDependencies step of the Model stage: the dependencies of the classes of the result on classes that are
+ * not in the JAR, class by class in the order of the domain model. A class of the JAR that the analysis leaves out
+ * (an `--exclude` class, a Kotlin artifact) is not external.
+ */
+internal object ExternalDependencies {
+
+    fun build(
+        packages: List<Package>,
+        shaped: List<ParsedClass>,
+        jarClasses: List<ParsedClass>
+    ): List<ExternalDependency> {
+        val inJar = jarClasses.mapTo(HashSet()) { it.name }
+        val parsedByName = shaped.associateBy { TypeConverter.internalToClassName(it.name) }
+        return packages.flatMap { it.classes }.flatMap { cls ->
+            val parsed = parsedByName.getValue(cls.name)
+            parsed.typedDependencies.filterKeys { it !in inJar }.map { (internalName, type) ->
+                val to = TypeConverter.internalToClassName(internalName)
+                ExternalDependency(
+                    from = cls.name,
+                    to = to,
+                    toPackage = to.substringBeforeLast('.', ""),
+                    type = type,
+                    weight = parsed.dependencyWeights[internalName]?.coerceAtLeast(1) ?: 1,
+                    jdk = ExternalDependency.isJdk(to)
+                )
+            }
+        }
+    }
+}

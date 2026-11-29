@@ -81,7 +81,8 @@ object ClassMerger {
             methods = rewriteInvokes(host.methods + embedded.flatMap { it.methods }, mergeTargets),
             fields = host.fields + embedded.flatMap { it.fields },
             dependencies = mergeDependencies(group, mergeTargets),
-            typedDependencies = mergeTypedDependencies(group, mergeTargets)
+            typedDependencies = mergeTypedDependencies(group, mergeTargets),
+            dependencyWeights = DependencyWeights.merge(group, mergeTargets, hostName)
         )
     }
 
@@ -113,7 +114,8 @@ object ClassMerger {
                 else -> group.single().copy(
                     methods = rewriteInvokes(group.single().methods, renamed),
                     dependencies = mergeDependencies(group, renamed),
-                    typedDependencies = mergeTypedDependencies(group, renamed)
+                    typedDependencies = mergeTypedDependencies(group, renamed),
+                    dependencyWeights = DependencyWeights.merge(group, renamed, group.single().name)
                 )
             }
         }
@@ -165,6 +167,7 @@ object ClassMerger {
             fields = allFields,
             dependencies = mergedDependencies,
             typedDependencies = mergedTypedDependencies,
+            dependencyWeights = DependencyWeights.merge(group, parentMap, parentMap[parent.name] ?: parent.name),
             frameworkReasons = FrameworkResolver.merge((listOf(parent) + nested).map { it.frameworkReasons })
         )
     }

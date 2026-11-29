@@ -26,7 +26,9 @@ data class ParsedClass(
     val isSynthetic: Boolean = false, // ACC_SYNTHETIC on the class
     val kotlinKind: Int? = null, // `k` of kotlin.Metadata (1 class, 2 file facade, 3 synthetic, 4/5 multi-file)
     val kind: ClassKind = ClassKind.CLASS, // Set by ClassKindResolver
-    val sourceFile: String = "" // SourceFile attribute (Foo.kt); empty if the compiler left it out
+    val sourceFile: String = "", // SourceFile attribute (Foo.kt); empty if the compiler left it out
+    // Per dependency: the members (header, fields, methods) of this class that name the target; empty if not parsed
+    val dependencyWeights: Map<String, Int> = emptyMap()
 )
 
 /**

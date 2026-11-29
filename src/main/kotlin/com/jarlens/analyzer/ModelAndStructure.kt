@@ -1,5 +1,6 @@
 package com.jarlens.analyzer
 
+import com.jarlens.model.ExternalDependency
 import com.jarlens.model.JarContents
 import com.jarlens.model.Package
 import com.jarlens.model.dsm.DsmClusters
@@ -38,6 +39,9 @@ object ModelAndStructure {
     /** The packages of the analysis: the result of the Model stage. */
     val PACKAGES = ResultKey<List<Package>>("packages")
 
+    /** The dependencies of the classes on classes outside the JAR. */
+    val EXTERNAL_DEPENDENCIES = ResultKey<List<ExternalDependency>>("externalDependencies")
+
     /** The code graph of packages and classes. */
     val CODE_GRAPH = ResultKey<CodeGraph>("codeGraph")
 
@@ -49,11 +53,13 @@ object ModelAndStructure {
     val DSM_CLUSTERS = ResultKey<DsmClusters>("dsmClusters")
 
     /**
-     * The Model stage; it reads the shaped classes under [shaped], and the path ([jarPath]) and contents
-     * ([contents]) of the JAR for the code graph.
+     * The Model stage; it reads the shaped classes under [shaped], all parsed classes of the JAR under [jarClasses]
+     * (what is outside the JAR is external), and the path ([jarPath]) and contents ([contents]) of the JAR for the
+     * code graph.
      */
     fun model(
         shaped: ResultKey<List<ParsedClass>>,
+        jarClasses: ResultKey<List<ParsedClass>>,
         jarPath: ResultKey<String>,
         contents: ResultKey<JarContents>
     ): Stage =
@@ -73,6 +79,9 @@ object ModelAndStructure {
                         it[shaped],
                         JarInfo(File(it[jarPath]).name, it[contents].serviceEntries)
                     )
+                },
+                AnalysisStep("ExternalDependencies", EXTERNAL_DEPENDENCIES, setOf(PACKAGES, shaped, jarClasses)) {
+                    ExternalDependencies.build(it[PACKAGES], it[shaped], it[jarClasses])
                 }
             )
         )

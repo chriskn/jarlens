@@ -95,7 +95,8 @@ class ExcelLegendAndHealthTest : FunSpec({
             rows.map { it[0] }.toSet().all { it in sheets } shouldBe true
             rows.map { it[0] }.toSet() shouldBe setOf(
                 "Packages", "Classes", "Methods", "Violations", "Package Dependencies", "Class Dependencies",
-                "Cycle Components", "Overview"
+                "Cycle Components", "Cycle Members", "Cycle Back Edges", "External Dependencies", "Nodes",
+                "Overview"
             )
         }
 

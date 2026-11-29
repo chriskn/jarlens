@@ -188,7 +188,8 @@ class AnalyzeCommandTest : FunSpec({
             result.statusCode shouldBe 0
             files(out) shouldBe setOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
-                "package-dependencies.csv", "class-dependencies.csv", "cycle-components.csv", "package-cycles.txt",
+                "package-dependencies.csv", "class-dependencies.csv", "cycle-components.csv", "cycle-members.csv",
+                "cycle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "package-cycles.txt",
                 "class-cycles.txt", "report.html"
             )
             out.deleteRecursively()

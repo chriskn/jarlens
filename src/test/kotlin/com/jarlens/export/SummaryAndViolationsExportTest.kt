@@ -19,6 +19,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -242,9 +243,11 @@ class SummaryAndViolationsExportTest : FunSpec({
             packageEdges.map { Triple(it.from, it.to, it.classCount) }
 
         val classCsv = csv(dir, "class-dependencies.csv")
-        classCsv.first() shouldBe listOf("From", "To", "Type", "Component", "Cyclic")
+        classCsv.first() shouldBe listOf("From", "To", "Type", "Component", "Cyclic", "Weight")
         classCsv.drop(1) shouldHaveSize classEdges
         classCsv.drop(1).forEach { it[2] shouldBe result.graph.dependenciesOf(it[0])[it[1]]!!.name }
+        classCsv.drop(1).forEach { it[5].toInt() shouldBe result.graph.weightOf(it[0], it[1]) }
+        classCsv.drop(1).all { it[5].toInt() >= 1 } shouldBe true
 
         val packageJson = entities("package-dependencies")
         packageJson.keys.toList() shouldBe listOf("schemaVersion", "dependencies")
@@ -253,7 +256,9 @@ class SummaryAndViolationsExportTest : FunSpec({
             listOf("from", "to", "classes", "component", "cyclic")
         val classJson = entities("class-dependencies")["dependencies"]!!.jsonArray
         classJson shouldHaveSize classEdges
-        classJson.first().jsonObject.keys.toList() shouldBe listOf("from", "to", "type", "component", "cyclic")
+        classJson.first().jsonObject.keys.toList() shouldBe
+            listOf("from", "to", "type", "component", "cyclic", "weight")
+        classJson.map { it.jsonObject["weight"]!!.jsonPrimitive.int } shouldBe classCsv.drop(1).map { it[5].toInt() }
 
         XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use { workbook ->
             workbook.getSheet("Package Dependencies").lastRowNum shouldBe packageEdges.size
@@ -362,6 +367,122 @@ class SummaryAndViolationsExportTest : FunSpec({
         }
     }
 
+    test("cycle-members.csv has one row per member of every component, and the same rows are in JSON and Excel") {
+        val components = result.cycleComponents.all()
+        (components.isNotEmpty()) shouldBe true
+        val rows = csv(dir, "cycle-members.csv")
+
+        rows.first() shouldBe listOf("Component", "Member")
+        rows.drop(1) shouldBe components.flatMap { c -> c.members.map { listOf(c.id, it) } }
+        components.forEach { c -> rows.drop(1).count { it[0] == c.id } shouldBe c.size }
+        entities("cycle-members")["members"]!!.jsonArray.map {
+            it.jsonObject["component"]!!.jsonPrimitive.content to it.jsonObject["member"]!!.jsonPrimitive.content
+        } shouldBe rows.drop(1).map { it[0] to it[1] }
+        XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use {
+            it.getSheet("Cycle Members").lastRowNum shouldBe rows.size - 1
+        }
+    }
+
+    test("cycle-back-edges.csv has one row per back edge of every component, with the class edges as Count") {
+        val components = result.cycleComponents.all()
+        val rows = csv(dir, "cycle-back-edges.csv")
+
+        rows.first() shouldBe listOf("Component", "From", "To", "Count")
+        rows.drop(1) shouldBe components.flatMap { c ->
+            c.backEdges.map { listOf(c.id, it.from, it.to, it.classEdges.toString()) }
+        }
+        (rows.size > 1) shouldBe true
+        components.forEach { c -> rows.drop(1).count { it[0] == c.id } shouldBe c.backEdges.size }
+        val backEdgesJson = entities("cycle-back-edges")["backEdges"]!!.jsonArray
+        backEdgesJson.map { it.jsonObject["count"]!!.jsonPrimitive.int } shouldBe rows.drop(1).map { it[3].toInt() }
+        XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use {
+            it.getSheet("Cycle Back Edges").lastRowNum shouldBe rows.size - 1
+        }
+    }
+
+    test("external-dependencies.csv lists every dependency outside the JAR, and JSON and Excel hold the same rows") {
+        val rows = csv(dir, "external-dependencies.csv")
+
+        rows.first() shouldBe listOf("From", "To", "To Package", "Type", "Weight", "JDK")
+        (rows.size > 1) shouldBe true
+        rows.drop(1) shouldHaveSize result.externalDependencies.size
+        rows.drop(1).forEach { row ->
+            result.graph.classNamed(row[0]) shouldNotBe null
+            result.graph.classNamed(row[1]) shouldBe null
+            (row[4].toInt() >= 1) shouldBe true
+            row[5] shouldBe (row[1].startsWith("java.") || row[1].startsWith("javax.")).toString()
+        }
+        val json = entities("external-dependencies")["dependencies"]!!.jsonArray
+        json.first().jsonObject.keys.toList() shouldBe listOf("from", "to", "toPackage", "type", "weight", "jdk")
+        json.map { it.jsonObject["to"]!!.jsonPrimitive.content } shouldBe rows.drop(1).map { it[1] }
+        XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use {
+            it.getSheet("External Dependencies").lastRowNum shouldBe rows.size - 1
+        }
+    }
+
+    test("nodes.csv has one row per package, per class and per external class, and the other files join to it") {
+        val rows = csv(dir, "nodes.csv")
+
+        rows.first() shouldBe listOf("Name", "Level", "Kind", "Package", "External")
+        val packageRows = rows.drop(1).filter { it[1] == "package" }
+        val classRows = rows.drop(1).filter { it[1] == "class" }
+        val externalRows = rows.drop(1).filter { it[1] == "external" }
+        packageRows.map { it[0] } shouldBe csv(dir, "packages.csv").drop(1).map { it[0] }
+        classRows.map { it[0] } shouldBe csv(dir, "classes.csv").drop(1).map { it[0] }
+        classRows.map { it[3] } shouldBe csv(dir, "classes.csv").drop(1).map { it[1] }
+        externalRows.map { it[0] } shouldBe result.externalDependencies.map { it.to }.distinct()
+        rows.drop(1).map { it[4] } shouldBe
+            rows.drop(1).map { (it[1] == "external").toString() }
+        rows.drop(1).map { it[0] to it[1] }.distinct() shouldHaveSize rows.size - 1
+        val names = classRows.map { it[0] }.toSet() + externalRows.map { it[0] }
+        csv(dir, "class-dependencies.csv").drop(1).forEach { (it[0] in names) shouldBe true }
+        csv(dir, "external-dependencies.csv").drop(1).forEach { (it[1] in names) shouldBe true }
+        entities("nodes")["nodes"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content } shouldBe
+            rows.drop(1).map { it[0] }
+        XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use {
+            it.getSheet("Nodes").lastRowNum shouldBe rows.size - 1
+        }
+    }
+
+    test("the new columns follow the formatting rules of the other fields in every format") {
+        // whole numbers are numeric cells with the format 0 and JSON numbers; flags are booleans in Excel and JSON
+        val numbers = mapOf(
+            "class-dependencies" to ("Class Dependencies" to listOf(5 to "weight")),
+            "external-dependencies" to ("External Dependencies" to listOf(4 to "weight")),
+            "cycle-back-edges" to ("Cycle Back Edges" to listOf(3 to "count"))
+        )
+        val flags = mapOf(
+            "external-dependencies" to ("External Dependencies" to (5 to "jdk")),
+            "nodes" to ("Nodes" to (4 to "external"))
+        )
+        XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use { workbook ->
+            numbers.forEach { (file, spec) ->
+                val sheet = workbook.getSheet(spec.first)
+                val array = entities(file).values.first { it is kotlinx.serialization.json.JsonArray }.jsonArray
+                (array.size > 0) shouldBe true
+                spec.second.forEach { (column, field) ->
+                    (1..sheet.lastRowNum).forEach { r ->
+                        val cell = sheet.getRow(r).getCell(column)
+                        cell.cellType shouldBe org.apache.poi.ss.usermodel.CellType.NUMERIC
+                        cell.cellStyle.dataFormatString shouldBe "0"
+                        array[r - 1].jsonObject[field]!!.jsonPrimitive.isString shouldBe false
+                        array[r - 1].jsonObject[field]!!.jsonPrimitive.int shouldBe cell.numericCellValue.toInt()
+                    }
+                }
+            }
+            flags.forEach { (file, spec) ->
+                val sheet = workbook.getSheet(spec.first)
+                val array = entities(file).values.first { it is kotlinx.serialization.json.JsonArray }.jsonArray
+                val (column, field) = spec.second
+                (1..sheet.lastRowNum).forEach { r ->
+                    val cell = sheet.getRow(r).getCell(column)
+                    cell.cellType shouldBe org.apache.poi.ss.usermodel.CellType.BOOLEAN
+                    array[r - 1].jsonObject[field]!!.jsonPrimitive.boolean shouldBe cell.booleanCellValue
+                }
+            }
+        }
+    }
+
     test("cycle-components.json has the arrays of the CSV strings, and the Excel sheet the same rows") {
         val json = entities("cycle-components")
         val components = result.cycleComponents.all()
@@ -435,6 +556,9 @@ class SummaryAndViolationsExportTest : FunSpec({
         val legend = csv(dir, CsvExporter.LEGEND_FILE).drop(1)
 
         legend.filter { it[0] == "cycle-components.csv" }.map { it[1] } shouldBe CycleComponentRows.HEADERS
+        legend.filter { it[0] == "cycle-members.csv" }.map { it[1] } shouldBe listOf("Component", "Member")
+        legend.filter { it[0] == "cycle-back-edges.csv" }.map { it[1] } shouldBe
+            listOf("Component", "From", "To", "Count")
         legend.filter { it[0] == "packages.csv" }.last()[1] shouldBe "Component"
         legend.filter { it[0] == "classes.csv" }.takeLast(2).map { it[1] } shouldBe listOf("Component", "Source File")
     }
@@ -448,6 +572,6 @@ class SummaryAndViolationsExportTest : FunSpec({
         legend.filter { it[0] == "package-dependencies.csv" }.map { it[1] } shouldBe
             listOf("From", "To", "Classes", "Component", "Cyclic")
         legend.filter { it[0] == "class-dependencies.csv" }.map { it[1] } shouldBe
-            listOf("From", "To", "Type", "Component", "Cyclic")
+            listOf("From", "To", "Type", "Component", "Cyclic", "Weight")
     }
 })

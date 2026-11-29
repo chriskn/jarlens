@@ -1,5 +1,6 @@
 package com.jarlens.analyzer
 
+import com.jarlens.model.DependencyType
 import com.jarlens.model.Package
 import com.jarlens.model.graph.ClassNode
 import com.jarlens.model.graph.CodeGraph
@@ -61,11 +62,18 @@ internal object CodeGraphs {
         val edges = packages.flatMap { it.classes }.flatMap { cls ->
             parsedByName.getValue(cls.name).typedDependencies.mapNotNull { (internalName, type) ->
                 val target = classes[TypeConverter.internalToClassName(internalName)]?.takeIf { it.name != cls.name }
-                target?.let { Triple(cls.name, it, type) }
+                target?.let {
+                    DependencyEdge(
+                        cls.name,
+                        it,
+                        type,
+                        weightOf(parsedByName.getValue(cls.name), internalName)
+                    )
+                }
             }
         }
-        edges.forEach { (from, to, type) -> builder.dependsOn(classes.getValue(from), to, type) }
-        edges.map { (from, to, _) -> packageOf(from) to packageOf(to.name) }
+        edges.forEach { builder.dependsOn(classes.getValue(it.from), it.to, it.type, it.weight) }
+        edges.map { packageOf(it.from) to packageOf(it.to.name) }
             .filter { (from, to) -> from != to && to.isNotEmpty() }
             .groupingBy { it }.eachCount()
             .forEach { (key, count) ->
@@ -76,6 +84,12 @@ internal object CodeGraphs {
                 )
             }
     }
+
+    private class DependencyEdge(val from: String, val to: ClassNode, val type: DependencyType, val weight: Int)
+
+    /** The weight the parser counted; 1 for a class that carries none (every edge weighs at least 1). */
+    private fun weightOf(parsed: ParsedClass, internalName: String): Int =
+        parsed.dependencyWeights[internalName]?.coerceAtLeast(1) ?: 1
 
     private fun packageOf(className: String): String = className.substringBeforeLast('.', "")
 }

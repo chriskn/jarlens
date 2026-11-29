@@ -61,7 +61,12 @@ class PackageAnalyzer(
             ) +
                 ResolveAndShape.stages(ParseClasses.PARSED_JAR, ReadJar.JAR_CONTENTS) +
                 listOf(
-                    ModelAndStructure.model(ResolveAndShape.SHAPED, ReadJar.JAR_PATH, ReadJar.JAR_CONTENTS),
+                    ModelAndStructure.model(
+                        ResolveAndShape.SHAPED,
+                        ResolveAndShape.CLASS_KINDS,
+                        ReadJar.JAR_PATH,
+                        ReadJar.JAR_CONTENTS
+                    ),
                     ModelAndStructure.structure(),
                     Metrics.stage(),
                     CycleComponentStage.stage()
@@ -114,6 +119,7 @@ class PackageAnalyzer(
         health = HealthScoreCalculator.pending(summary),
         report = ReportSummary.PENDING,
         warnings = results[ParseClasses.PARSED_JAR].warnings,
-        cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS]
+        cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS],
+        externalDependencies = results[ModelAndStructure.EXTERNAL_DEPENDENCIES]
     )
 }

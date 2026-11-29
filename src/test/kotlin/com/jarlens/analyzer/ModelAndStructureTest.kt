@@ -21,18 +21,22 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 private val SHAPED = ResultKey<List<ParsedClass>>("shaped")
+private val JAR_CLASSES = ResultKey<List<ParsedClass>>("jarClasses")
 private val JAR_PATH = ResultKey<String>("jarPath")
 private val CONTENTS = ResultKey<JarContents>("contents")
 
 class ModelAndStructureTest : FunSpec({
 
     test("the Model and Structure stages run their steps one after another, in this order") {
-        val stages = listOf(ModelAndStructure.model(SHAPED, JAR_PATH, CONTENTS), ModelAndStructure.structure())
+        val stages = listOf(
+            ModelAndStructure.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS),
+            ModelAndStructure.structure()
+        )
 
         stages.map { it.name } shouldBe listOf("Model", "Structure")
         stages.map { it.mode } shouldBe listOf(StageMode.SEQUENTIAL, StageMode.SEQUENTIAL)
         stages.map { stage -> stage.steps.map { it.name } } shouldBe listOf(
-            listOf("BuildDomainModel", "Inheritance", "CallGraph", "BuildCodeGraph"),
+            listOf("BuildDomainModel", "Inheritance", "CallGraph", "BuildCodeGraph", "ExternalDependencies"),
             listOf(
                 "PackageCycles", "ClassCycles", "PackageCycleCounts", "ClassCycleCounts",
                 "DsmLayers", "DsmClusters"
@@ -53,11 +57,14 @@ class ModelAndStructureTest : FunSpec({
         )
         val input = PipelineInput.Builder()
             .with(SHAPED, shaped)
+            .with(JAR_CLASSES, shaped)
             .with(JAR_PATH, "a.jar")
             .with(CONTENTS, JarContents(emptyMap(), emptySet()))
             .build()
 
-        val run = PipelineRunner().run(Pipeline(listOf(ModelAndStructure.model(SHAPED, JAR_PATH, CONTENTS)), input))
+        val run = PipelineRunner().run(
+            Pipeline(listOf(ModelAndStructure.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
+        )
 
         val method = run.shouldBeInstanceOf<PipelineRun.Completed>().results[ModelAndStructure.PACKAGES]
             .single().classes.single().methods.single()
@@ -91,11 +98,14 @@ class ModelAndStructureTest : FunSpec({
         )
         val input = PipelineInput.Builder()
             .with(SHAPED, shaped)
+            .with(JAR_CLASSES, shaped)
             .with(JAR_PATH, "a.jar")
             .with(CONTENTS, JarContents(emptyMap(), emptySet()))
             .build()
 
-        val run = PipelineRunner().run(Pipeline(listOf(ModelAndStructure.model(SHAPED, JAR_PATH, CONTENTS)), input))
+        val run = PipelineRunner().run(
+            Pipeline(listOf(ModelAndStructure.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
+        )
 
         val packages = run.shouldBeInstanceOf<PipelineRun.Completed>().results[ModelAndStructure.PACKAGES]
         val classes = packages.single().classes.associateBy { it.name }

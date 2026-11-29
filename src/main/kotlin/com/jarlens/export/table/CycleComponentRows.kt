@@ -87,6 +87,48 @@ internal object CycleComponentRows {
     )
 }
 
+/**
+ * The members of the cycle components for cycle-members.csv, the Excel sheet `Cycle Members` and cycle-members.json:
+ * one row per package or class of every tangle, in the order of cycle-components.csv. The same data as the packed
+ * `Members` cell, one value per row.
+ */
+internal object CycleMemberRows {
+    const val SHEET = "Cycle Members"
+
+    val COLUMNS: List<Pair<String, String>> = listOf(
+        "Component" to "Id of the cycle component (cycle-components.csv)",
+        "Member" to "Package or class of the tangle"
+    )
+
+    val HEADERS: List<String> = COLUMNS.map { it.first }
+
+    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+        result.cycleComponents.all().flatMap { component -> component.members.map { listOf(component.id, it) } }
+}
+
+/**
+ * The back edges of the cycle components for cycle-back-edges.csv, the Excel sheet `Cycle Back Edges` and
+ * cycle-back-edges.json: one row per dependency to cut first (up to 10 per tangle), in the order of the packed
+ * `BackEdges` cell of cycle-components.csv.
+ */
+internal object CycleBackEdgeRows {
+    const val SHEET = "Cycle Back Edges"
+
+    val COLUMNS: List<Pair<String, String>> = listOf(
+        "Component" to "Id of the cycle component (cycle-components.csv)",
+        "From" to "Package or class that depends on the other",
+        "To" to "Package or class it depends on",
+        "Count" to "Class dependencies of the back edge (1 for a dependency between two classes)"
+    )
+
+    val HEADERS: List<String> = COLUMNS.map { it.first }
+
+    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+        result.cycleComponents.all().flatMap { component ->
+            component.backEdges.map { listOf(component.id, it.from, it.to, it.classEdges) }
+        }
+}
+
 /** The appended column of packages.csv and classes.csv (and their sheets and JSON files). */
 internal val COMPONENT_COLUMN: Pair<String, String> =
     "Component" to "Id of the cycle component (cycle-components.csv) the package or class is in; empty if it is in none"

@@ -40,8 +40,11 @@ class Inherits(val kind: InheritanceKind) : CodeEdge()
 
 enum class InheritanceKind { EXTENDS, IMPLEMENTS }
 
-/** Class to class: one edge per class pair, with the strongest dependency type. */
-class DependsOn(val strength: DependencyType) : CodeEdge()
+/**
+ * Class to class: one edge per class pair, with the strongest dependency type and the [weight]: the number of members
+ * of the first class (header, fields, methods) that name the second.
+ */
+class DependsOn(val strength: DependencyType, val weight: Int = 1) : CodeEdge()
 
 /** Package to package: [count] class dependencies cross from one package to the other. */
 class PackageDependsOn(val count: Int) : CodeEdge()
@@ -70,6 +73,18 @@ class CodeGraph private constructor(private val graph: Graph<CodeNode, CodeEdge>
     fun dependenciesOf(cls: ClassNode): Map<ClassNode, DependencyType> =
         graph.outgoingEdgesOf(cls).filterIsInstance<DependsOn>()
             .associate { graph.getEdgeTarget(it) as ClassNode to it.strength }
+
+    /** The weight of the dependency of the class named [from] on the class named [to]; 0 if there is none. */
+    fun weightOf(from: String, to: String): Int {
+        val source = classNamed(from) ?: return 0
+        return graph.outgoingEdgesOf(source).filterIsInstance<DependsOn>()
+            .firstOrNull { (graph.getEdgeTarget(it) as ClassNode).name == to }?.weight ?: 0
+    }
+
+    /** The weight of each dependency of [cls], in the order of [dependenciesOf]. */
+    fun weightsOf(cls: ClassNode): Map<ClassNode, Int> =
+        graph.outgoingEdgesOf(cls).filterIsInstance<DependsOn>()
+            .associate { graph.getEdgeTarget(it) as ClassNode to it.weight }
 
     /** The classes the class named [className] depends on, by name, with the strength; empty for an unknown class. */
     fun dependenciesOf(className: String): Map<String, DependencyType> =
@@ -131,8 +146,8 @@ class CodeGraph private constructor(private val graph: Graph<CodeNode, CodeEdge>
         fun inherits(cls: ClassNode, supertype: ClassNode, kind: InheritanceKind): Builder =
             apply { graph.addEdge(cls, supertype, Inherits(kind)) }
 
-        fun dependsOn(from: ClassNode, to: ClassNode, strength: DependencyType): Builder =
-            apply { graph.addEdge(from, to, DependsOn(strength)) }
+        fun dependsOn(from: ClassNode, to: ClassNode, strength: DependencyType, weight: Int = 1): Builder =
+            apply { graph.addEdge(from, to, DependsOn(strength, weight)) }
 
         fun packageDependsOn(from: PackageNode, to: PackageNode, count: Int): Builder =
             apply { graph.addEdge(from, to, PackageDependsOn(count)) }

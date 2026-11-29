@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.0 – The graph as tables
+
+**Output contract (additive).** No metric, violation or score changes. Every new table is written as CSV, as an Excel sheet and as JSON, and described in `metrics-legend.csv` and the sheet `Legend`.
+
+- **`class-dependencies`:** new last column `Weight`: the members of the `From` class (header, fields, methods including lambda bodies) that name the `To` class; a member counts once per target. Merged nested classes sum their weights.
+- **`external-dependencies`:** `From, To, To Package, Type, Weight, JDK`: the classes outside the JAR a class depends on; JDK classes are listed and marked, `--exclude` classes are left out. Cycles, Ca and Ce still count only classes of the JAR.
+- **`nodes`:** `Name, Level, Kind, Package, External`: one row per package, class and external class; metrics join by `Name`.
+- **`cycle-members` and `cycle-back-edges`:** `Component, Member` and `Component, From, To, Count`: the members and the dependencies to cut first of every tangle as rows. The packed columns of `cycle-components` stay.
+- **Excel memory:** every row sheet is streamed, not only `Methods`, and its rows are built when it is written. hibernate-core with `--format csv,excel,json,html` runs under `-Xmx1200m` (about 49 s) although the new sheets are added; without it, the new sheets made the Excel export run out of memory at 1200 MB. The workbook holds the same cells; only the XML differs (`&gt;` escaped, `bestFit` missing on the column widths).
+- **Checked:** `.planning/phases/22-corpus-wishes/verify_graph_files.py` on spring-webmvc, kafka-clients, keycloak-services, ktor-server-core-jvm, exposed-core, checkstyle, hibernate-core and JarLens: every invariant holds; two runs give identical files.
+
 ## 0.14.2 – `$`-names under `--merge-nested`
 
 - **Fix:** a class whose simple name starts with `$` (Micronaut `$Foo$Definition`, shaded runtimes) is merged into `$Foo`, no longer into a pseudo class named `<package>.`. The parent is the name cut at the first `$` after the first character of the simple name (`NestNames`); `ClassMerger`, the graph's host lookup, the foreign-data resolver and the exclusion by parent use the same rule. A JAR without such names gives the same output as 0.14.1.

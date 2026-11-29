@@ -19,6 +19,10 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     private val methods = mutableListOf<ParsedMethod>()
     private val classDependencies = mutableSetOf<String>()
     private val classTypedDependencies = mutableMapOf<String, DependencyType>()
+
+    // The classes each member names: the header (supertypes, signature, class annotations) and every field
+    private val headerTargets = mutableSetOf<String>()
+    private val fieldTargets = mutableListOf<MutableSet<String>>()
     private var innerClassInfo: InnerClassInfo? = null
     private var enclosingClass: String? = null
     private val methodVisitors = mutableListOf<MethodInfo>()
@@ -37,6 +41,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     private data class MethodInfo(
         val signature: String,
         val visitor: DependencyVisitor,
+        val signatureTargets: Set<String>,
         val visibility: Visibility,
         val isSynthetic: Boolean,
         val isStatic: Boolean,
@@ -61,16 +66,17 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
         this.classVisibility = extractVisibility(access)
 
         // Supertypes are inheritance; type arguments in the generic signature are plain dependencies
-        superName?.let { addClassDependency(it, DependencyType.INHERITANCE) }
-        interfaces?.forEach { addClassDependency(it, DependencyType.INHERITANCE) }
-        SignatureTypes.referencedClasses(signature).forEach { addClassDependency(it, DependencyType.DEPENDENCY) }
+        superName?.let { addClassDependency(it, DependencyType.INHERITANCE, headerTargets) }
+        interfaces?.forEach { addClassDependency(it, DependencyType.INHERITANCE, headerTargets) }
+        SignatureTypes.referencedClasses(signature)
+            .forEach { addClassDependency(it, DependencyType.DEPENDENCY, headerTargets) }
         this.interfaces.addAll(interfaces ?: emptyArray())
     }
 
     // Visible and invisible (CLASS retention) annotations are both compile-time dependencies.
     // ASM visits the visible ones first, so the recorded order is visible, then invisible.
     override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
-        addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
+        addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION, headerTargets)
         classAnnotations.add(descriptor)
         if (descriptor != KOTLIN_METADATA) return null // Only need presence, not annotation values
 
@@ -106,11 +112,13 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
 
         // The method's own signature: parameter, return, throws and generic types
         val methodType = Type.getMethodType(descriptor)
+        val signatureTargets = mutableSetOf<String>()
         (methodType.argumentTypes + methodType.returnType).forEach {
-            addClassTypeDependency(it, DependencyType.DEPENDENCY)
+            addClassTypeDependency(it, DependencyType.DEPENDENCY, signatureTargets)
         }
-        exceptions?.forEach { addClassDependency(it, DependencyType.DEPENDENCY) }
-        SignatureTypes.referencedClasses(signature).forEach { addClassDependency(it, DependencyType.DEPENDENCY) }
+        exceptions?.forEach { addClassDependency(it, DependencyType.DEPENDENCY, signatureTargets) }
+        SignatureTypes.referencedClasses(signature)
+            .forEach { addClassDependency(it, DependencyType.DEPENDENCY, signatureTargets) }
 
         val isStatic = (access and Opcodes.ACC_STATIC) != 0
         val methodVisitor = DependencyVisitor(className, methodSignature)
@@ -118,6 +126,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
             MethodInfo(
                 signature = methodSignature,
                 visitor = methodVisitor,
+                signatureTargets = signatureTargets,
                 visibility = visibility,
                 isSynthetic = isSynthetic || isBridge,
                 isStatic = isStatic,
@@ -150,15 +159,16 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
             )
 
             // Field type and generic type arguments are COMPOSITION dependencies (has-a relationship)
-            addClassTypeDependency(Type.getType(descriptor), DependencyType.COMPOSITION)
+            val targets = mutableSetOf<String>().also { fieldTargets.add(it) }
+            addClassTypeDependency(Type.getType(descriptor), DependencyType.COMPOSITION, targets)
             SignatureTypes.referencedClasses(signature).forEach {
-                addClassDependency(it, DependencyType.COMPOSITION)
+                addClassDependency(it, DependencyType.COMPOSITION, targets)
             }
             // Records the field's annotations, and each as an ANNOTATION dependency
             val index = parsedFields.lastIndex
             return object : FieldVisitor(Opcodes.ASM9) {
                 override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
-                    addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION)
+                    addClassTypeDependency(Type.getType(descriptor), DependencyType.ANNOTATION, targets)
                     val field = parsedFields[index]
                     parsedFields[index] = field.copy(annotations = field.annotations + descriptor)
                     return null
@@ -173,8 +183,9 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
      * Records a class-level dependency, keeping the highest-priority type per target.
      * Priority: INHERITANCE > COMPOSITION > ANNOTATION > DEPENDENCY. Self-references are ignored.
      */
-    private fun addClassDependency(internalName: String, type: DependencyType) {
+    private fun addClassDependency(internalName: String, type: DependencyType, member: MutableSet<String>) {
         if (internalName == className) return
+        member.add(internalName)
         classDependencies.add(internalName)
         val currentType = classTypedDependencies[internalName]
         if (currentType == null || type.priority > currentType.priority) {
@@ -183,8 +194,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     }
 
     /** Records the class referenced by a type (element type for arrays; primitives are ignored). */
-    private fun addClassTypeDependency(type: Type, depType: DependencyType) {
-        TypeConverter.extractInternalNames(type).forEach { addClassDependency(it, depType) }
+    private fun addClassTypeDependency(type: Type, depType: DependencyType, member: MutableSet<String>) {
+        TypeConverter.extractInternalNames(type).forEach { addClassDependency(it, depType, member) }
     }
 
     override fun visitSource(source: String?, debug: String?) {
@@ -247,6 +258,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
             methods = parsedMethods,
             dependencies = allDependencies,
             typedDependencies = allTypedDependencies,
+            dependencyWeights = dependencyWeights(),
             innerClassInfo = innerClassInfo,
             isAbstract = isAbstract,
             isInterface = isInterface,
@@ -260,6 +272,19 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
             kotlinKind = kotlinKind,
             sourceFile = sourceFile
         )
+    }
+
+    /**
+     * The weight of each dependency: the members of this class that name the target, the header as one member,
+     * each field and each method (lambda bodies are methods) once however often it names the target.
+     */
+    private fun dependencyWeights(): Map<String, Int> {
+        val weights = mutableMapOf<String, Int>()
+        val members = listOf(headerTargets) + fieldTargets + methodVisitors.map {
+            it.signatureTargets + it.visitor.dependencies
+        }
+        members.forEach { targets -> targets.forEach { weights.merge(it, 1, Int::plus) } }
+        return weights
     }
 
     /** The methods with their dependencies, metrics and the method that creates each lambda body. */

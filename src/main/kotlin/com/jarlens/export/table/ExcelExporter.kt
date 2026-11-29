@@ -64,18 +64,26 @@ class ExcelExporter {
         createClassesSheet(workbook, result, headerStyle, cells)
         createPackageCyclesSheet(workbook, result, headerStyle)
         createClassCyclesSheet(workbook, result, headerStyle)
-        listOf(
-            SheetData("Violations", ViolationRows.COLUMNS, ViolationRows.rows(result)),
-            SheetData("Package Dependencies", PackageDependencyRows.COLUMNS, PackageDependencyRows.rows(result)),
-            SheetData("Class Dependencies", ClassDependencyRows.COLUMNS, ClassDependencyRows.rows(result)),
-            SheetData(CycleComponentRows.SHEET, CycleComponentRows.COLUMNS, CycleComponentRows.rows(result)),
-            SheetData("Overview", SummaryReport.COLUMNS, SummaryReport.rows(result)),
-            SheetData(ReportLegend.SHEET, ReportLegend.EXCEL_COLUMNS, ReportLegend.excelRows())
-        ).forEach { createRowsSheet(workbook, it, headerStyle, cells) }
 
-        // The Methods sheet has one row per method (Hibernate: 76,000). It is streamed to temporary files
-        // instead of held in memory, which would double the heap needed for the workbook.
+        // The row sheets (Methods, class and external dependencies: some 100,000 rows on Hibernate) are streamed to
+        // temporary files instead of held in memory, which would double the heap needed for the workbook.
         val streaming = SXSSFWorkbook(workbook, STREAMING_WINDOW_ROWS)
+        listOf(
+            SheetData("Violations", ViolationRows.COLUMNS, { ViolationRows.rows(result) }),
+            SheetData("Package Dependencies", PackageDependencyRows.COLUMNS, { PackageDependencyRows.rows(result) }),
+            SheetData("Class Dependencies", ClassDependencyRows.COLUMNS, { ClassDependencyRows.rows(result) }),
+            SheetData(CycleComponentRows.SHEET, CycleComponentRows.COLUMNS, { CycleComponentRows.rows(result) }),
+            SheetData(CycleMemberRows.SHEET, CycleMemberRows.COLUMNS, { CycleMemberRows.rows(result) }),
+            SheetData(CycleBackEdgeRows.SHEET, CycleBackEdgeRows.COLUMNS, { CycleBackEdgeRows.rows(result) }),
+            SheetData(
+                ExternalDependencyRows.SHEET,
+                ExternalDependencyRows.COLUMNS,
+                { ExternalDependencyRows.rows(result) }
+            ),
+            SheetData(NodeRows.SHEET, NodeRows.COLUMNS, { NodeRows.rows(result) }),
+            SheetData("Overview", SummaryReport.COLUMNS, { SummaryReport.rows(result) }),
+            SheetData(ReportLegend.SHEET, ReportLegend.EXCEL_COLUMNS, { ReportLegend.excelRows() })
+        ).forEach { createRowsSheet(streaming, it, headerStyle, cells) }
         createMethodsSheet(streaming, result, headerStyle, cells)
         streaming.setSheetOrder("Methods", METHODS_SHEET_INDEX)
 
@@ -538,28 +546,28 @@ class ExcelExporter {
     private data class SheetData(
         val name: String,
         val columns: List<Pair<String, String>>,
-        val rows: List<List<Any>>
+        val rows: () -> List<List<Any>>
     )
 
     /** A sheet of [SheetData]: one row per entry; numbers are numeric cells, text is text, undefined is empty. */
     private fun createRowsSheet(
-        workbook: XSSFWorkbook,
+        workbook: SXSSFWorkbook,
         data: SheetData,
         headerStyle: CellStyle,
         cells: ExcelCells
     ) {
         val (name, columns, rows) = data
         val sheet = workbook.createSheet(name)
-        val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
+        sheet.trackAllColumnsForAutoSizing()
         val headerRow = sheet.createRow(0)
         columns.forEachIndexed { i, (header, description) ->
             headerRow.createCell(i).apply {
                 setCellValue(header)
-                cellStyle = xssfHeaderStyle
+                cellStyle = headerStyle
                 addCellComment(this, description)
             }
         }
-        rows.forEachIndexed { index, values ->
+        rows().forEachIndexed { index, values ->
             val row = sheet.createRow(index + 1)
             values.forEachIndexed { i, value -> cells.write(row, i, value) }
         }

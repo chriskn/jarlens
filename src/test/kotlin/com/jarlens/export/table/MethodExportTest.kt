@@ -186,8 +186,8 @@ class MethodExportTest : FunSpec({
                 XSSFWorkbook(fis).use { workbook ->
                     (0 until workbook.numberOfSheets).map { workbook.getSheetName(it) } shouldBe listOf(
                         "Summary", "Health", "Packages", "Classes", "Methods", "Package Cycles", "Class Cycles",
-                        "Violations", "Package Dependencies", "Class Dependencies", "Cycle Components", "Overview",
-                        "Legend"
+                        "Violations", "Package Dependencies", "Class Dependencies", "Cycle Components", "Cycle Members",
+                        "Cycle Back Edges", "External Dependencies", "Nodes", "Overview", "Legend"
                     )
                 }
             }

@@ -47,7 +47,9 @@ internal object ClassDependencyRows {
         "Type" to "Strongest dependency from the first class to the second: INHERITANCE, COMPOSITION, ANNOTATION or " +
             "DEPENDENCY",
         COMPONENT_OF_EDGE,
-        CYCLIC
+        CYCLIC,
+        "Weight" to "Members of the first class (class header, each field, each method incl. lambda bodies) that " +
+            "name the second class; a member counts once however often it names it"
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -55,9 +57,35 @@ internal object ClassDependencyRows {
     /** The edges of the class graph, class by class in the order of the code graph. */
     fun rows(result: AnalysisResult.Success): List<List<Any>> =
         result.graph.classes().flatMap { cls ->
+            val weights = result.graph.weightsOf(cls)
             result.graph.dependenciesOf(cls).map { (target, type) ->
                 val component = sharedComponent(cls.name, target.name, result.cycleComponents::classComponent)
-                listOf(cls.name, target.name, type.name, component, component.isNotEmpty())
+                listOf(cls.name, target.name, type.name, component, component.isNotEmpty(), weights.getValue(target))
             }
         }
+}
+
+/**
+ * The dependencies on classes outside the JAR for external-dependencies.csv, the Excel sheet `External Dependencies`
+ * and external-dependencies.json: one row per class of the JAR and class it depends on outside the JAR.
+ */
+internal object ExternalDependencyRows {
+    const val SHEET = "External Dependencies"
+
+    val COLUMNS: List<Pair<String, String>> = listOf(
+        "From" to "Class of the JAR that depends on the other",
+        "To" to "Class outside the JAR it depends on (a nested class keeps the $ of its bytecode name)",
+        "To Package" to "Package of the class outside the JAR",
+        "Type" to "Strongest dependency from the first class to the second: INHERITANCE, COMPOSITION, ANNOTATION or " +
+            "DEPENDENCY",
+        "Weight" to "Members of the first class (class header, each field, each method incl. lambda bodies) that " +
+            "name the second class; a member counts once however often it names it",
+        "JDK" to "true if the second class is in java., javax., jdk. or sun."
+    )
+
+    val HEADERS: List<String> = COLUMNS.map { it.first }
+
+    /** The dependencies in the order of the classes of classes.csv. */
+    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+        result.externalDependencies.map { listOf(it.from, it.to, it.toPackage, it.type.name, it.weight, it.jdk) }
 }

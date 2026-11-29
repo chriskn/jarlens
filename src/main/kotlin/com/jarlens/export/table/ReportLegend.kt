@@ -16,6 +16,10 @@ internal object ReportLegend {
         Entry("package-dependencies.csv", "Package Dependencies", PackageDependencyRows.COLUMNS),
         Entry("class-dependencies.csv", "Class Dependencies", ClassDependencyRows.COLUMNS),
         Entry("cycle-components.csv", CycleComponentRows.SHEET, CycleComponentRows.COLUMNS),
+        Entry("cycle-members.csv", CycleMemberRows.SHEET, CycleMemberRows.COLUMNS),
+        Entry("cycle-back-edges.csv", CycleBackEdgeRows.SHEET, CycleBackEdgeRows.COLUMNS),
+        Entry("external-dependencies.csv", ExternalDependencyRows.SHEET, ExternalDependencyRows.COLUMNS),
+        Entry("nodes.csv", NodeRows.SHEET, NodeRows.COLUMNS),
         Entry("summary.csv", "Overview", SummaryReport.COLUMNS + SummaryReport.DISTRIBUTION_COLUMNS)
     )
 

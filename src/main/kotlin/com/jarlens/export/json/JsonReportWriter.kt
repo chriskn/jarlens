@@ -3,9 +3,13 @@ package com.jarlens.export.json
 import com.jarlens.export.ReportWriter
 import com.jarlens.export.table.ClassDependencyRows
 import com.jarlens.export.table.ClassRows
+import com.jarlens.export.table.CycleBackEdgeRows
 import com.jarlens.export.table.CycleComponentRows
+import com.jarlens.export.table.CycleMemberRows
+import com.jarlens.export.table.ExternalDependencyRows
 import com.jarlens.export.table.MethodRows
 import com.jarlens.export.table.MetricText
+import com.jarlens.export.table.NodeRows
 import com.jarlens.export.table.PackageDependencyRows
 import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.SummaryReport
@@ -50,6 +54,22 @@ class JsonReportWriter : ReportWriter {
             ClassDependencyRows.HEADERS,
             ClassDependencyRows.rows(result)
         )
+        writeTable(outputDir, "cycle-members", "members", CycleMemberRows.HEADERS, CycleMemberRows.rows(result))
+        writeTable(
+            outputDir,
+            "cycle-back-edges",
+            "backEdges",
+            CycleBackEdgeRows.HEADERS,
+            CycleBackEdgeRows.rows(result)
+        )
+        writeTable(
+            outputDir,
+            "external-dependencies",
+            "dependencies",
+            ExternalDependencyRows.HEADERS,
+            ExternalDependencyRows.rows(result)
+        )
+        writeTable(outputDir, "nodes", "nodes", NodeRows.HEADERS, NodeRows.rows(result))
         return FILES
     }
 
@@ -118,7 +138,11 @@ class JsonReportWriter : ReportWriter {
             "methods.json",
             "package-dependencies.json",
             "class-dependencies.json",
-            "cycle-components.json"
+            "cycle-components.json",
+            "cycle-members.json",
+            "cycle-back-edges.json",
+            "external-dependencies.json",
+            "nodes.json"
         )
     }
 }

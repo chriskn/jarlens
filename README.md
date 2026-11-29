@@ -43,7 +43,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.14.2-all.jar
+# JAR will be at: build/libs/jarlens-0.15.0-all.jar
 ```
 
 ### Basic Usage
@@ -89,6 +89,10 @@ java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 | summary | `summary.csv` | sheets `Overview`, `Summary`, `Health` | `summary.json` |
 | cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
 | cycle components | `cycle-components.csv` | sheet `Cycle Components` | `cycle-components.json` |
+| cycle members | `cycle-members.csv` | sheet `Cycle Members` | `cycle-members.json` |
+| cycle back edges | `cycle-back-edges.csv` | sheet `Cycle Back Edges` | `cycle-back-edges.json` |
+| external dependencies | `external-dependencies.csv` | sheet `External Dependencies` | `external-dependencies.json` |
+| nodes | `nodes.csv` | sheet `Nodes` | `nodes.json` |
 
 Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `--html`: `report.html`.
 
@@ -262,7 +266,7 @@ distributions:
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.14.2
+# Output: 0.15.0
 ```
 
 ### View Help
@@ -340,7 +344,7 @@ The HTML report is a self-contained file (works offline) with these sections:
 
 ### JSON Output (--format json)
 
-`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](#undefined-values)). They hold one object per line, so a large JAR does not need a large heap:
+`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](#undefined-values)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
@@ -373,6 +377,23 @@ One report with the judgment and the numbers behind it, in every format: `summar
 | Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
 | Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes, data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
 | Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more, with their cycle count beside it |
+
+### Graph Files (`class-dependencies`, `external-dependencies`, `nodes`, `cycle-members`, `cycle-back-edges`)
+
+The dependency graph as tables, so a graph tool or a script loads it without parsing text cells. Every table is written as CSV, as a sheet and as JSON; numbers are numeric cells, flags are booleans.
+
+| File | Columns | Rows |
+|---|---|---|
+| `class-dependencies` | `From, To, Type, Component, Cyclic, Weight` | one per pair of classes |
+| `external-dependencies` | `From, To, To Package, Type, Weight, JDK` | one per class of the JAR and class outside the JAR it depends on |
+| `nodes` | `Name, Level, Kind, Package, External` | one per package (`package`), per class (`class`, with its kind) and per external class (`external`) |
+| `cycle-members` | `Component, Member` | one per member of a tangle (the rows of a component equal its `Size`) |
+| `cycle-back-edges` | `Component, From, To, Count` | one per dependency to cut first (as the packed `BackEdges` cell, up to 10 per tangle); `Count` is its class dependencies |
+
+- **`Weight`** is the number of members of the `From` class (class header, each field, each method including lambda bodies) that name the `To` class. A member counts once however often it names the target, so a method that calls it ten times weighs 1. The weight is at least 1. Under `--merge-nested` the weights of the merged classes are summed.
+- **External dependencies** are the classes the JAR uses but does not contain. `JDK` is true for the packages `java.`, `javax.`, `jdk.` and `sun.` (the Kotlin standard library is not marked). Classes of `--exclude` are left out. The graph itself stays inside the JAR: cycles, Ca and Ce do not count external classes. A nested external class keeps the `$` of its bytecode name.
+- **Nodes** carry no metrics: join by `Name` to `packages.csv` and `classes.csv`. An isolated class is a node without an edge.
+- An Excel sheet holds at most 1,048,575 rows and JarLens does not cut a table to fit; `external-dependencies` is the largest (hibernate-core: 252,066 rows). Use the CSV or JSON beyond the limit.
 
 ### Cycle Components (`cycle-components.*`)
 
