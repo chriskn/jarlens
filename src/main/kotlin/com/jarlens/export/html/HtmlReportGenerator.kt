@@ -2488,7 +2488,7 @@ class HtmlReportGenerator : ReportWriter {
                                         'label': 'data(label)',
                                         'font-size': 14,
                                         'font-weight': 'bold',
-                                        'color': '#fff',
+                                        'color': '#000',
                                         'text-opacity': 1,
                                         'width': 120,
                                         'height': 60
@@ -2499,7 +2499,7 @@ class HtmlReportGenerator : ReportWriter {
                                     selector: 'node.cy-expand-collapse-collapsed-node[color]',
                                     style: {
                                         'background-color': 'data(color)',
-                                        'color': '#fff'
+                                        'color': '#000'
                                     }
                                 },
                                 // Highlighted collapsed nodes

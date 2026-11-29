@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.3.0"
-asm = "9.9.1"
+asm = "9.11.1"
 clikt = "5.1.0"
 kotlinx-html = "0.12.0"
 kotlinx-serialization = "1.8.1"

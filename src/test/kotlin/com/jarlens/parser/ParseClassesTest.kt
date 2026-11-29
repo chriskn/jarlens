@@ -61,7 +61,7 @@ class ParseClassesTest : FunSpec({
 
         parsed.classes shouldBe emptyList()
         parsed.warnings.single() shouldBe
-            "skipping 'fixtures/cycles/zeta/Z.class': Unsupported class file major version 32639"
+            "skipping 'fixtures/cycles/zeta/Z.class': Unsupported class file version 32639.0"
     }
 
     test("a truncated class file is reported as truncated") {

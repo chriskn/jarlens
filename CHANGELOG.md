@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1 – ASM 9.11.1
+
+- **Dependency:** ASM 9.9.1 → 9.11.1. No metric value or file changes. Only the warning for a class file of an unsupported version reads differently (ASM's wording: `Unsupported class file version 32639.0`).
+
 ## 0.14.0 – Source File per class
 
 - **Output contract (additive):** new last column `Source File` in `classes.csv`, the Classes sheet, `classes.json` (`sourceFile`) and the HTML class table: the SourceFile attribute of the class (`Foo.kt`), empty if absent. Joins a class with its source file (Package + Source File). No other value changes.
