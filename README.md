@@ -43,7 +43,7 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 git clone https://github.com/yourusername/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.14.1-all.jar
+# JAR will be at: build/libs/jarlens-0.14.2-all.jar
 ```
 
 ### Basic Usage
@@ -262,7 +262,7 @@ distributions:
 
 ```bash
 java -jar jarlens.jar --version
-# Output: 0.14.1
+# Output: 0.14.2
 ```
 
 ### View Help

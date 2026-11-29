@@ -6,6 +6,7 @@ import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.InheritanceKind
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.model.graph.PackageNode
+import com.jarlens.parser.NestNames
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.TypeConverter
 
@@ -34,7 +35,7 @@ internal object CodeGraphs {
          * `$` prefix of its name that is a class of the JAR (`Outer$1` is merged into `Outer`).
          */
         fun hostNode(internalName: String): ClassNode? =
-            generateSequence(internalName) { name -> name.substringBeforeLast('$').takeIf { it != name } }
+            generateSequence(internalName) { name -> NestNames.enclosing(name).takeIf { it != name } }
                 .firstNotNullOfOrNull(::node)
 
         shaped.forEach { parsed ->

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.2 – `$`-names under `--merge-nested`
+
+- **Fix:** a class whose simple name starts with `$` (Micronaut `$Foo$Definition`, shaded runtimes) is merged into `$Foo`, no longer into a pseudo class named `<package>.`. The parent is the name cut at the first `$` after the first character of the simple name (`NestNames`); `ClassMerger`, the graph's host lookup, the foreign-data resolver and the exclusion by parent use the same rule. A JAR without such names gives the same output as 0.14.1.
+- **Checked:** `helidon-webserver` 27.0.2 (class file version 71, Java 27) is read by 0.14.1 and 0.14.2: 344 classes, 7 packages, 0 skipped classes, no warnings.
+
 ## 0.14.1 – ASM 9.11.1
 
 - **Dependency:** ASM 9.9.1 → 9.11.1. No metric value or file changes. Only the warning for a class file of an unsupported version reads differently (ASM's wording: `Unsupported class file version 32639.0`).

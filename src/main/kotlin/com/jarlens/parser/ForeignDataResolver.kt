@@ -178,7 +178,7 @@ object ForeignDataResolver {
             return if (declared.isStatic && declared.isFinal) null else FieldRef(declaringClass, field.name)
         }
 
-        private fun nestOf(className: String) = className.substringBefore('$')
+        private fun nestOf(className: String) = NestNames.root(className)
     }
 
     private val ParsedMethod.signature: String get() = name + descriptor

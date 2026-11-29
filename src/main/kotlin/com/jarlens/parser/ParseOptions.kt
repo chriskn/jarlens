@@ -14,7 +14,7 @@ data class ParseOptions(
      */
     fun isExcluded(className: String): Boolean {
         if (exclusionFilter.isEmpty) return false
-        val excludedByParent = mergeNested && exclusionFilter.shouldExclude(className.substringBefore('$'))
+        val excludedByParent = mergeNested && exclusionFilter.shouldExclude(NestNames.root(className))
         return exclusionFilter.shouldExclude(className) || excludedByParent
     }
 }

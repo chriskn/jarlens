@@ -57,7 +57,7 @@ object ClassMerger {
         while (current.isAnonymousOrLocal() && visited.add(current.name)) {
             val enclosing = current.enclosingClass
                 ?: current.innerClassInfo?.outerName
-                ?: current.name.substringBeforeLast('$')
+                ?: NestNames.enclosing(current.name)
             current = byName[enclosing] ?: return enclosing
         }
         return current.name
@@ -129,12 +129,7 @@ object ClassMerger {
      */
     private fun buildParentMap(classes: List<ParsedClass>): Map<String, String> {
         return classes.associate { cls ->
-            val parentName = if (cls.name.contains('$')) {
-                cls.name.substringBefore('$')
-            } else {
-                cls.name
-            }
-            cls.name to parentName
+            cls.name to NestNames.root(cls.name)
         }
     }
 
@@ -150,7 +145,7 @@ object ClassMerger {
         parentMap: Map<String, String>
     ): ParsedClass {
         // Find the parent (class without $) or use first nested class as base
-        val parent = group.firstOrNull { !it.name.contains('$') } ?: group.first()
+        val parent = group.firstOrNull { parentMap[it.name] == it.name } ?: group.first()
         val nested = group.filter { it.name != parent.name }
 
         // Merge methods from all classes with rewritten method calls
