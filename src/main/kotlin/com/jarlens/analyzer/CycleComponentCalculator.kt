@@ -84,6 +84,7 @@ internal object CycleComponentCalculator {
         return tangles.mapIndexed { index, members ->
             val inside = members.toSet()
             val arcsInside = arcs.filter { it.from in inside && it.to in inside }
+            val backEdges = backEdges(members, arcsInside, stats)
             CycleComponent(
                 id = "%s_%03d".format(level.idPrefix, index + 1),
                 level = level,
@@ -91,7 +92,8 @@ internal object CycleComponentCalculator {
                 paths = pathsPerTangle[index],
                 parentChildOnly = parentChildOnly(members, arcsInside),
                 hubs = hubs(members, inCycles, stats),
-                backEdges = backEdges(members, arcsInside, stats)
+                backEdges = backEdges.take(MAX_BACK_EDGES),
+                backEdgeTotal = backEdges.size
             )
         }
     }
@@ -104,7 +106,8 @@ internal object CycleComponentCalculator {
     /**
      * The dependencies to cut first: the arcs that point backwards in a greedy feedback-arc-set order (Eades, Lin and
      * Smyth), those against the instability direction first (a stable node depending on a less stable one), then
-     * those holding the fewest class dependencies.
+     * those holding the fewest class dependencies. All of them, in that order; the caller lists the first
+     * [MAX_BACK_EDGES].
      */
     private fun backEdges(members: List<String>, arcs: List<Edge>, stats: (String) -> Stats): List<CycleBackEdge> {
         val instability = members.associateWith { stats(it).instability }
@@ -125,7 +128,6 @@ internal object CycleComponentCalculator {
                     .thenBy { it.from }
                     .thenBy { it.to }
             )
-            .take(MAX_BACK_EDGES)
             .map { CycleBackEdge(it.from, it.to, it.references) }
     }
 

@@ -18,7 +18,8 @@ data class CycleBackEdge(val from: String, val to: String, val classEdges: Int)
  * - [parentChildOnly]: package level, one hub package with its direct sub-packages (every dependency inside touches the
  *   hub; a package and one sub-package is the smallest case); class level, all
  *   members belong to one top-level class (the outer class and its nested classes).
- * - [hubs] are the members in most cycles, [backEdges] the dependencies to cut first.
+ * - [hubs] are the members in most cycles, [backEdges] the dependencies to cut first (the first ten of them);
+ *   [backEdgeTotal] is the number of all back edges, the listed ones included.
  */
 data class CycleComponent(
     val id: String,
@@ -27,7 +28,8 @@ data class CycleComponent(
     val paths: Int,
     val parentChildOnly: Boolean,
     val hubs: List<CycleHub>,
-    val backEdges: List<CycleBackEdge>
+    val backEdges: List<CycleBackEdge>,
+    val backEdgeTotal: Int = backEdges.size
 ) {
     val size: Int get() = members.size
 }

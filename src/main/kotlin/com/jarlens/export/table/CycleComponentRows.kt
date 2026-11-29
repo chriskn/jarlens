@@ -25,6 +25,7 @@ internal object CycleComponentRows {
         "Hubs" to "The up to 5 members in most cycles, each as name [cycles n, ca n, ce n], joined with ;",
         "BackEdges" to "The up to 10 dependencies to cut first (greedy feedback arc set, those against the " +
             "instability direction first), each as from -> to (class dependencies), joined with ;",
+        "BackEdgeTotal" to "Number of all back edges of the tangle; BackEdges lists the first 10 of them",
         "Members" to "Every package or class of the tangle, joined with ;"
     )
 
@@ -40,6 +41,7 @@ internal object CycleComponentRows {
             component.parentChildOnly,
             component.hubs.joinToString(";") { "${it.name} [cycles ${it.inCycles}, ca ${it.ca}, ce ${it.ce}]" },
             component.backEdges.joinToString(";") { "${it.from} -> ${it.to} (${it.classEdges})" },
+            component.backEdgeTotal,
             component.members.joinToString(";")
         )
     }
@@ -82,6 +84,7 @@ internal object CycleComponentRows {
                     )
                 }
             ),
+            "backEdgeTotal" to JsonPrimitive(component.backEdgeTotal),
             "members" to JsonArray(component.members.map { JsonPrimitive(it) })
         )
     )

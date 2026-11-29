@@ -264,6 +264,21 @@ class CycleComponentCalculatorTest : FunSpec({
             result.backEdges.size shouldBe 10
         }
 
+        test("the total counts every back edge, also the ones beyond the ten listed") {
+            val nodes = (1..12).map { "N%02d".format(it) }
+            val edges = nodes.flatMap { from -> nodes.filter { it != from }.map { edge(from, it) } }
+            val result = components(edges).single()
+
+            // Any order of a complete graph has one back edge per pair of nodes: 12 * 11 / 2.
+            result.backEdgeTotal shouldBe 66
+        }
+
+        test("the total equals the listed back edges when there are at most ten") {
+            val result = components(listOf(edge("A", "B"), edge("B", "C"), edge("C", "A"))).single()
+
+            result.backEdgeTotal shouldBe result.backEdges.size
+        }
+
         test("the same input gives the same back edges in any edge order") {
             val edges = listOf(
                 edge("A", "B"),

@@ -401,7 +401,7 @@ The dependency graph as tables, so a graph tool or a script loads it without par
 
 The cycle files list paths; the components say how many separate tangles there are and what to cut. One row per strongly connected component of two or more packages or classes: keycloak-services has 496 package cycles, but they are two tangles of 113 and 2 packages.
 
-`ID, Level, Size, Paths, ParentChildOnly, Hubs, BackEdges, Members`
+`ID, Level, Size, Paths, ParentChildOnly, Hubs, BackEdges, BackEdgeTotal, Members`
 
 | Column | Meaning |
 |---|---|
@@ -412,9 +412,10 @@ The cycle files list paths; the components say how many separate tangles there a
 | `ParentChildOnly` | package level: one hub package with its direct sub-packages, and every dependency inside the tangle touches the hub (no dependency between two children); a package and one sub-package is the smallest case. Class level: all classes belong to one top-level class (the outer class and its nested classes). The cheapest kind of tangle to fix |
 | `Hubs` | the up to 5 members in the most cycles, each as `name [cycles n, ca n, ce n]`, joined with `;` |
 | `BackEdges` | the up to 10 dependencies to cut first, each as `from -> to (class dependencies)`, joined with `;`. They come from a greedy feedback arc set; dependencies where a stable package depends on a less stable one come first, then those with the fewest class dependencies |
+| `BackEdgeTotal` | the number of all back edges of the tangle; `BackEdges` lists the first 10 of them, so a total above 10 means the list is cut (checkstyle: 2,391 back edges in the largest class tangle) |
 | `Members` | every package or class of the tangle, joined with `;` |
 
-In JSON (`cycle-components.json`, `schemaVersion` and `components`) the hubs (`name, inCycles, ca, ce`), back edges (`from, to, classEdges`) and members are arrays. Excel has a sheet `Cycle Components`; an Excel cell holds at most 32,767 characters, so a tangle with thousands of members is cut after the last whole entry with a marker (the CSV and JSON files keep all of it). The CSV cell can be longer than the 131,072 characters that Python's `csv` module reads by default (hibernate-core: 4,566 classes in one tangle); raise `csv.field_size_limit` or read the JSON.
+In JSON (`cycle-components.json`, `schemaVersion` and `components`) the hubs (`name, inCycles, ca, ce`), back edges (`from, to, classEdges`) and members are arrays; `backEdgeTotal` is a number. Excel has a sheet `Cycle Components`; an Excel cell holds at most 32,767 characters, so a tangle with thousands of members is cut after the last whole entry with a marker (the CSV and JSON files keep all of it). The CSV cell can be longer than the 131,072 characters that Python's `csv` module reads by default (hibernate-core: 4,566 classes in one tangle); raise `csv.field_size_limit` or read the JSON.
 
 `packages.csv` and `classes.csv` end with `Component` (the id of the tangle the package or class is in, empty if none). `package-dependencies` and `class-dependencies` end with `Component` and `Cyclic`: `Cyclic` is true when both ends are in the same tangle, so the dependencies inside tangles are a filter on that column. The summary's Judgment Inputs count `Package Components`, `Class Components`, the `Largest Component` (packages) and `Largest Class Component`, and `Parent Child Only` (package tangles) and `Nested Only Class Components`.
 

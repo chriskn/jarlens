@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased – Back edge total
+
+**Output contract (additive column).** `cycle-components` (CSV, Excel, JSON) gets `BackEdgeTotal` / `backEdgeTotal`, the number of all back edges of a tangle, placed before `Members` (which stays last). `BackEdges` and `cycle-back-edges` still list the first 10 per tangle, so a total above 10 shows that the list is cut. Measured before on the corpus: 39 tangles had more than 10 back edges, among them the largest class tangle of every JAR (checkstyle 2,391; hibernate-core 2,741 on classes and 1,154 on packages). The back edges, their order and the metrics do not change.
+
 ## 0.15.2 – A pseudo class is not external
 
 **Fix, no change of the output contract.** With `--merge-nested`, a dependency on a merged `$` pseudo class (`$Foo` for `$Foo$Intercepted$Definition`) was also listed in `external-dependencies` and `nodes` as a class outside the JAR, so the name was both a class and external. A class of the result is never external now. Found on kuvasz 4.9.0 (Micronaut).

@@ -363,7 +363,8 @@ class SummaryAndViolationsExportTest : FunSpec({
             row[5] shouldBe
                 component.hubs.joinToString(";") { "${it.name} [cycles ${it.inCycles}, ca ${it.ca}, ce ${it.ce}]" }
             row[6] shouldBe component.backEdges.joinToString(";") { "${it.from} -> ${it.to} (${it.classEdges})" }
-            row[7] shouldBe component.members.joinToString(";")
+            row[7].toInt() shouldBe component.backEdgeTotal
+            row[8] shouldBe component.members.joinToString(";")
         }
     }
 
@@ -491,7 +492,7 @@ class SummaryAndViolationsExportTest : FunSpec({
         val objects = json["components"]!!.jsonArray.map { it.jsonObject }
         objects.map { it["id"]!!.jsonPrimitive.content } shouldBe components.map { it.id }
         objects.first().keys.toList() shouldBe
-            listOf("id", "level", "size", "paths", "parentChildOnly", "hubs", "backEdges", "members")
+            listOf("id", "level", "size", "paths", "parentChildOnly", "hubs", "backEdges", "backEdgeTotal", "members")
         objects.zip(components).forEach { (obj, component) ->
             obj["members"]!!.jsonArray.map { it.jsonPrimitive.content } shouldBe component.members
             obj["hubs"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content } shouldBe
@@ -502,6 +503,7 @@ class SummaryAndViolationsExportTest : FunSpec({
             obj["backEdges"]!!.jsonArray.firstOrNull()?.jsonObject?.keys?.toList()?.shouldBe(
                 listOf("from", "to", "classEdges")
             )
+            obj["backEdgeTotal"]!!.jsonPrimitive.int shouldBe component.backEdgeTotal
             obj["parentChildOnly"]!!.jsonPrimitive.boolean shouldBe component.parentChildOnly
         }
         XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use { workbook ->
