@@ -24,7 +24,8 @@ class ReportWritersTest : FunSpec({
             CsvExporter() to listOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "package-dependencies.csv",
                 "class-dependencies.csv", "cycle-components.csv", "cycle-members.csv",
-                "cycle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "summary.csv",
+                "cycle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
+                "summary.csv",
                 "metrics-legend.csv",
                 "package-cycles.txt",
                 "class-cycles.txt"
@@ -34,7 +35,8 @@ class ReportWritersTest : FunSpec({
             JsonReportWriter() to listOf(
                 "summary.json", "violations.json", "packages.json", "classes.json", "methods.json",
                 "package-dependencies.json", "class-dependencies.json", "cycle-components.json", "cycle-members.json",
-                "cycle-back-edges.json", "external-dependencies.json", "nodes.json"
+                "cycle-back-edges.json", "external-dependencies.json", "nodes.json",
+                "synthetic-methods.json"
             )
         ).forEach { (writer, names) ->
             val (files, dir) = written(writer)

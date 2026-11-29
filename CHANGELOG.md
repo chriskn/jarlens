@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.1 – Synthetic methods as a file
+
+**Output contract (additive).** No metric, violation or score changes; `methods.csv` is as before.
+
+- **`synthetic-methods`:** `Package, Class, Method, Descriptor, Kind, Declaring Class`, as CSV, as the Excel sheet `Synthetic Methods` and as JSON, described in `metrics-legend.csv` and the sheet `Legend`. It lists the methods the compiler generated and the analysis does not count: bridges (`BRIDGE`, ACC_BRIDGE: `compareTo(Object)`, `equals(Object)`), `$values`, `access$000` accessors, Kotlin `foo$default` stubs and constructors with the `DefaultConstructorMarker` (`SYNTHETIC`). Lambda bodies stay in `methods.csv`. The key columns are those of `methods.csv`.
+- **Checked:** SpotBugs findings of 47 corpus projects (12,112 findings with a method, no exclusions): 12,097 are in `methods.csv`, 10 only in `synthetic-methods.csv`, 5 in neither (all `equals` of JDK classes that are not in the JAR). Against 0.15.0 on spring-webmvc, kafka-clients, exposed-core, ktor-server-core-jvm and checkstyle with `csv,json,excel,html`: every entity file identical; the differences are the analysis date, the output directory in stdout, the new file and sheet and six legend rows. Check script: `.planning/phases/22-corpus-wishes/verify_synthetic_join.py`.
+
 ## 0.15.0 – The graph as tables
 
 **Output contract (additive).** No metric, violation or score changes. Every new table is written as CSV, as an Excel sheet and as JSON, and described in `metrics-legend.csv` and the sheet `Legend`.

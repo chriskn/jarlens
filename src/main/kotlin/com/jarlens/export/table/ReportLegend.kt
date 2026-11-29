@@ -20,6 +20,7 @@ internal object ReportLegend {
         Entry("cycle-back-edges.csv", CycleBackEdgeRows.SHEET, CycleBackEdgeRows.COLUMNS),
         Entry("external-dependencies.csv", ExternalDependencyRows.SHEET, ExternalDependencyRows.COLUMNS),
         Entry("nodes.csv", NodeRows.SHEET, NodeRows.COLUMNS),
+        Entry("synthetic-methods.csv", SyntheticMethodRows.SHEET, SyntheticMethodRows.COLUMNS),
         Entry("summary.csv", "Overview", SummaryReport.COLUMNS + SummaryReport.DISTRIBUTION_COLUMNS)
     )
 

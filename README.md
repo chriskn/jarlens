@@ -93,6 +93,7 @@ java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 | cycle back edges | `cycle-back-edges.csv` | sheet `Cycle Back Edges` | `cycle-back-edges.json` |
 | external dependencies | `external-dependencies.csv` | sheet `External Dependencies` | `external-dependencies.json` |
 | nodes | `nodes.csv` | sheet `Nodes` | `nodes.json` |
+| synthetic methods | `synthetic-methods.csv` | sheet `Synthetic Methods` | `synthetic-methods.json` |
 
 Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `--html`: `report.html`.
 
@@ -344,7 +345,7 @@ The HTML report is a self-contained file (works offline) with these sections:
 
 ### JSON Output (--format json)
 
-`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](#undefined-values)). They hold one object per line, so a large JAR does not need a large heap:
+`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `synthetic-methods.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](#undefined-values)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
@@ -393,6 +394,7 @@ The dependency graph as tables, so a graph tool or a script loads it without par
 - **`Weight`** is the number of members of the `From` class (class header, each field, each method including lambda bodies) that name the `To` class. A member counts once however often it names the target, so a method that calls it ten times weighs 1. The weight is at least 1. Under `--merge-nested` the weights of the merged classes are summed.
 - **External dependencies** are the classes the JAR uses but does not contain. `JDK` is true for the packages `java.`, `javax.`, `jdk.` and `sun.` (the Kotlin standard library is not marked). Classes of `--exclude` are left out. The graph itself stays inside the JAR: cycles, Ca and Ce do not count external classes. A nested external class keeps the `$` of its bytecode name.
 - **Nodes** carry no metrics: join by `Name` to `packages.csv` and `classes.csv`. An isolated class is a node without an edge.
+- **`synthetic-methods`** (`Package, Class, Method, Descriptor, Kind, Declaring Class`) lists the methods the compiler generated and `methods.csv` leaves out: bridges (`Kind` `BRIDGE`, e.g. `compareTo(Object)`), `$values`, `access$000` accessors and Kotlin `foo$default` stubs (`SYNTHETIC`). The key columns are those of `methods.csv`, so a finding of another tool joins by `Declaring Class`, `Method` and `Descriptor` into one of the two files. Lambda bodies stay in `methods.csv`; no metric is computed for a synthetic method.
 - An Excel sheet holds at most 1,048,575 rows and JarLens does not cut a table to fit; `external-dependencies` is the largest (hibernate-core: 252,066 rows). Use the CSV or JSON beyond the limit.
 
 ### Cycle Components (`cycle-components.*`)

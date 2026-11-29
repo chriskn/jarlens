@@ -4,6 +4,8 @@ import com.jarlens.model.Field
 import com.jarlens.model.FieldRef
 import com.jarlens.model.Method
 import com.jarlens.model.Package
+import com.jarlens.model.SyntheticKind
+import com.jarlens.model.SyntheticMethod
 import com.jarlens.model.TypeHierarchy
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ParsedMethod
@@ -66,9 +68,22 @@ internal object DomainModel {
             frameworkInstantiated = parsed.frameworkReasons,
             kind = parsed.kind,
             generatedMethodCount = parsed.methods.count { it.isGenerated }, // Before synthetic methods are dropped
-            sourceFile = parsed.sourceFile
+            sourceFile = parsed.sourceFile,
+            syntheticMethods = extractSyntheticMethods(parsed)
         )
     }
+
+    private fun extractSyntheticMethods(parsed: ParsedClass): List<SyntheticMethod> =
+        parsed.methods
+            .filterNot { m -> isCountedMethod(m) }
+            .map { m ->
+                SyntheticMethod(
+                    name = m.name,
+                    descriptor = m.descriptor,
+                    kind = if (m.isBridge) SyntheticKind.BRIDGE else SyntheticKind.SYNTHETIC,
+                    declaringClass = m.declaringClass?.let(TypeConverter::internalToClassName)
+                )
+            }
 
     private fun extractMethods(parsed: ParsedClass): List<Method> =
         parsed.methods

@@ -44,6 +44,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
         val signatureTargets: Set<String>,
         val visibility: Visibility,
         val isSynthetic: Boolean,
+        val isBridge: Boolean,
         val isStatic: Boolean,
         val hasBody: Boolean
     )
@@ -129,6 +130,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
                 signatureTargets = signatureTargets,
                 visibility = visibility,
                 isSynthetic = isSynthetic || isBridge,
+                isBridge = isBridge,
                 isStatic = isStatic,
                 hasBody = (access and (Opcodes.ACC_ABSTRACT or Opcodes.ACC_NATIVE)) == 0
             )
@@ -306,6 +308,7 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
                 invokes = info.visitor.invokes,
                 visibility = info.visibility,
                 isSynthetic = info.isSynthetic,
+                isBridge = info.isBridge,
                 complexity = info.visitor.complexity,
                 isStatic = info.isStatic,
                 shape = info.visitor.shape,

@@ -51,6 +51,7 @@ data class ParsedMethod(
     val invokes: List<Invocation> = emptyList(), // Methods this method calls (the invokes relation)
     val visibility: Visibility = Visibility.PUBLIC, // Method visibility (Phase 10: from ASM)
     val isSynthetic: Boolean = false, // True for synthetic or bridge methods (compiler-generated)
+    val isBridge: Boolean = false, // ACC_BRIDGE; such a method is also counted in isSynthetic
     val complexity: ComplexityMetrics = ComplexityMetrics(), // Complexity metrics (Phase 10)
     val isStatic: Boolean = false, // True for static methods
     val shape: BodyShape? = null, // Body shape until the kind is resolved, then dropped

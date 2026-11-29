@@ -81,6 +81,7 @@ class ExcelExporter {
                 { ExternalDependencyRows.rows(result) }
             ),
             SheetData(NodeRows.SHEET, NodeRows.COLUMNS, { NodeRows.rows(result) }),
+            SheetData(SyntheticMethodRows.SHEET, SyntheticMethodRows.COLUMNS, { SyntheticMethodRows.rows(result) }),
             SheetData("Overview", SummaryReport.COLUMNS, { SummaryReport.rows(result) }),
             SheetData(ReportLegend.SHEET, ReportLegend.EXCEL_COLUMNS, { ReportLegend.excelRows() })
         ).forEach { createRowsSheet(streaming, it, headerStyle, cells) }

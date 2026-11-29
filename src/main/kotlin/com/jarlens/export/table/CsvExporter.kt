@@ -29,6 +29,7 @@ class CsvExporter : ReportWriter {
             "cycle-back-edges.csv",
             "external-dependencies.csv",
             "nodes.csv",
+            "synthetic-methods.csv",
             "summary.csv",
             LEGEND_FILE,
             "package-cycles.txt",
@@ -83,6 +84,7 @@ class CsvExporter : ReportWriter {
             Table("cycle-back-edges.csv", CycleBackEdgeRows.COLUMNS, CycleBackEdgeRows.rows(result)),
             Table("external-dependencies.csv", ExternalDependencyRows.COLUMNS, ExternalDependencyRows.rows(result)),
             Table("nodes.csv", NodeRows.COLUMNS, NodeRows.rows(result)),
+            Table("synthetic-methods.csv", SyntheticMethodRows.COLUMNS, SyntheticMethodRows.rows(result)),
             Table("summary.csv", SummaryReport.COLUMNS, SummaryReport.rows(result))
         )
         val paths = tables.associate { it.file to writeTable(dir, it) }

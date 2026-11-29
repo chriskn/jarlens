@@ -13,6 +13,7 @@ import com.jarlens.export.table.NodeRows
 import com.jarlens.export.table.PackageDependencyRows
 import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.SummaryReport
+import com.jarlens.export.table.SyntheticMethodRows
 import com.jarlens.export.table.ViolationRows
 import com.jarlens.model.AnalysisResult
 import kotlinx.serialization.json.Json
@@ -70,6 +71,13 @@ class JsonReportWriter : ReportWriter {
             ExternalDependencyRows.rows(result)
         )
         writeTable(outputDir, "nodes", "nodes", NodeRows.HEADERS, NodeRows.rows(result))
+        writeTable(
+            outputDir,
+            "synthetic-methods",
+            "methods",
+            SyntheticMethodRows.HEADERS,
+            SyntheticMethodRows.rows(result)
+        )
         return FILES
     }
 
@@ -142,7 +150,8 @@ class JsonReportWriter : ReportWriter {
             "cycle-members.json",
             "cycle-back-edges.json",
             "external-dependencies.json",
-            "nodes.json"
+            "nodes.json",
+            "synthetic-methods.json"
         )
     }
 }
