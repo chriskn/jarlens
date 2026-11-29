@@ -1,0 +1,34 @@
+package com.jarlens.analyzer
+
+import com.jarlens.model.DependencyType
+import com.jarlens.parser.ClassMerger
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedMethod
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+
+class ExternalDependenciesDollarNamesTest : FunSpec({
+
+    fun cls(name: String, vararg targets: String) = ParsedClass(
+        name = name,
+        superName = "java/lang/Object",
+        interfaces = emptyList(),
+        methods = listOf(ParsedMethod(name = "m", descriptor = "()V", dependencies = emptySet())),
+        dependencies = targets.toSet(),
+        typedDependencies = targets.associateWith { DependencyType.DEPENDENCY },
+        innerClassInfo = null
+    )
+
+    test("a merged pseudo class of a dollar class is a class of the result, not an external dependency") {
+        val jar = listOf(
+            cls("pkg/Foo", "pkg/\$Foo\$Intercepted\$Exec", "java/util/List"),
+            cls("pkg/\$Foo\$Intercepted\$Definition", "pkg/Foo"),
+            cls("pkg/\$Foo\$Intercepted\$Exec", "pkg/Foo")
+        )
+        val shaped = ClassMerger.mergeNestedClasses(jar)
+        val external = ExternalDependencies.build(DomainModel.build(shaped), shaped, jar)
+
+        shaped.map { it.name }.sorted() shouldBe listOf("pkg/Foo", "pkg/\$Foo").sorted()
+        external.map { it.to } shouldBe listOf("java.util.List")
+    }
+})

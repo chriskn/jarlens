@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.2 – A pseudo class is not external
+
+**Fix, no change of the output contract.** With `--merge-nested`, a dependency on a merged `$` pseudo class (`$Foo` for `$Foo$Intercepted$Definition`) was also listed in `external-dependencies` and `nodes` as a class outside the JAR, so the name was both a class and external. A class of the result is never external now. Found on kuvasz 4.9.0 (Micronaut).
+
 ## 0.15.1 – Synthetic methods as a file
 
 **Output contract (additive).** No metric, violation or score changes; `methods.csv` is as before.

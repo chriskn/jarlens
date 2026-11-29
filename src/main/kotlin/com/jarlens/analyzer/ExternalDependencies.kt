@@ -17,7 +17,8 @@ internal object ExternalDependencies {
         shaped: List<ParsedClass>,
         jarClasses: List<ParsedClass>
     ): List<ExternalDependency> {
-        val inJar = jarClasses.mapTo(HashSet()) { it.name }
+        // a merged pseudo class (`$Foo` for `$Foo$Bar`) is a class of the result but not of the JAR
+        val inJar = jarClasses.mapTo(HashSet()) { it.name }.also { names -> shaped.mapTo(names) { it.name } }
         val parsedByName = shaped.associateBy { TypeConverter.internalToClassName(it.name) }
         return packages.flatMap { it.classes }.flatMap { cls ->
             val parsed = parsedByName.getValue(cls.name)
