@@ -6,6 +6,7 @@ import com.jarlens.export.exportWithExcel
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.CsvExporter
+import com.jarlens.export.table.SummaryReport
 import com.jarlens.testdata.shown
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
@@ -197,6 +198,69 @@ class CrossFormatConsistencyTest : FunSpec({
         }
         workbook.close()
     }
+
+    context("the columns the HTML tables once worked out themselves show the registry values in every format") {
+        val html = File(dir, "report.html").readText()
+        val workbook = XSSFWorkbook(File(dir, "metrics.xlsx"))
+
+        // HTML header -> CSV header, and whether the value is a ratio (three decimals) or a whole number
+        val packageColumns = listOf(
+            Triple("Avg WMC", "Avg WMC", true),
+            Triple("Max WMC", "Max WMC", false),
+            Triple("Avg LCOM4", "Avg LCOM4", true),
+            Triple("Max Method CC", "Max Method CC", false),
+            Triple("Total Inst", "Total Instructions", false),
+            Triple("Avg Inst", "Avg Instructions", true),
+            Triple("Max Inst", "Max Instructions", false)
+        )
+
+        test("package table: Avg and Max WMC, Avg LCOM4, Max Method CC and the instruction columns") {
+            val htmlRows = htmlTable(html, "Package Metrics", "Package Name")
+            val sheet = workbook.getSheet("Packages")
+            val xlsxRows = indexSheetByColumn(sheet, "Package")
+            val jsonRows = Json.parseToJsonElement(File(dir, "packages.json").readText())
+                .jsonObject.getValue("packages").jsonArray
+                .associateBy { it.jsonObject.getValue("package").jsonPrimitive.content }
+
+            packageRows.forEach { row ->
+                val name = row.getValue("Package")
+                packageColumns.forEach { (htmlHeader, csvHeader, ratio) ->
+                    withClue("$name, $csvHeader") {
+                        val csv = row.getValue(csvHeader)
+                        htmlRows.getValue(name).getValue(htmlHeader) shouldBe csv
+                        textOf(xlsxRows.getValue(name), sheet, csvHeader) shouldBe csv
+                        jsonShown(jsonRows.getValue(name).jsonObject, csvHeader, ratio) shouldBe csv
+                    }
+                }
+            }
+        }
+
+        test("class table: the method count, and the non-private methods as public, protected and package-private") {
+            val htmlRows = htmlTable(html, "id=\"classes-content\"", "Class Name")
+            val sheet = workbook.getSheet("Classes")
+            val xlsxRows = indexSheetByColumn(sheet, "Class")
+            val jsonRows = Json.parseToJsonElement(File(dir, "classes.json").readText())
+                .jsonObject.getValue("classes").jsonArray
+                .associateBy { it.jsonObject.getValue("class").jsonPrimitive.content }
+
+            classRows.forEach { row ->
+                val name = row.getValue("Class")
+                withClue(name) {
+                    val methods = row.getValue("Method Count")
+                    htmlRows.getValue(name).getValue("Methods") shouldBe methods
+                    textOf(xlsxRows.getValue(name), sheet, "Method Count") shouldBe methods
+                    jsonShown(jsonRows.getValue(name).jsonObject, "Method Count", false) shouldBe methods
+
+                    val nonPrivate = listOf("Public Methods", "Protected Methods", "Package-Private Methods")
+                        .sumOf { row.getValue(it).toInt() }
+                    htmlRows.getValue(name).getValue("Non-Private").toInt() shouldBe nonPrivate
+                    val total = nonPrivate + row.getValue("Private Methods").toInt()
+                    methods.toInt() shouldBe total
+                }
+            }
+        }
+        workbook.close()
+    }
 })
 
 // --- Excel helpers --------------------------------------------------------------------------
@@ -227,7 +291,34 @@ private fun jsonDoubleOrNa(obj: JsonObject, field: String): String {
     return formatMetric(value ?: Double.NaN)
 }
 
+/** The text of a JSON value as the CSV writes it: a ratio with three decimals, a count as a whole number. */
+private fun jsonShown(obj: JsonObject, field: String, ratio: Boolean): String =
+    if (ratio) {
+        jsonDoubleOrNa(
+            obj,
+            SummaryReport.camel(field)
+        )
+    } else {
+        obj.getValue(SummaryReport.camel(field)).jsonPrimitive.content
+    }
+
 // --- HTML helpers ------------------------------------------------------------------------------
+
+/** The rows of the table after [marker]: the text of each cell by the text of its header ([firstHeader] is the key). */
+private fun htmlTable(html: String, marker: String, firstHeader: String): Map<String, Map<String, String>> {
+    val start = html.indexOf(marker)
+    val head = html.substring(html.indexOf("<thead", start), html.indexOf("</thead>", start))
+    val headers = Regex("<th[^>]*>(.*?)</th>", RegexOption.DOT_MATCHES_ALL).findAll(head)
+        .map { cellText(it.groupValues[1]) }.toList()
+    check(headers.first() == firstHeader) { "Unexpected table after $marker: $headers" }
+    val tbodyStart = html.indexOf("<tbody", start)
+    val body = html.substring(tbodyStart, html.indexOf("</tbody>", tbodyStart))
+    return Regex("<tr[^>]*>(.*?)</tr>", RegexOption.DOT_MATCHES_ALL).findAll(body).associate { row ->
+        val cells = Regex("<td[^>]*>(.*?)</td>", RegexOption.DOT_MATCHES_ALL).findAll(row.groupValues[1])
+            .map { cellText(it.groupValues[1]) }.toList()
+        cells.first() to headers.zip(cells).toMap()
+    }
+}
 
 private data class HtmlClassRow(val cycles: Int, val kind: String)
 private data class HtmlPackageRow(val cycles: Int)
