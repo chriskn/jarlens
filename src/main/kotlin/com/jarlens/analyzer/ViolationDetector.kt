@@ -149,17 +149,13 @@ class ViolationDetector(
         // Highly coupled packages
         result.packages.forEach { pkg ->
             if (pkg.classes.isNotEmpty()) {
-                val avgCBO = pkg.classes.map {
-                    result.valuesOf(
-                        it
-                    ).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS)
-                }.average()
+                val avgCBO = result.valuesOf(pkg)[MetricMetadata.AVG_CBO_PKG]
                 if (!isAcceptable("avgCboPkg", avgCBO)) {
                     violations.add(
                         Violation(
                             id = nextId("HIGH_PKG_COUPLING"),
                             type = ViolationType.HIGH_COUPLING_PACKAGE,
-                            severity = Severity.MEDIUM,
+                            severity = severityOf("avgCboPkg", avgCBO),
                             category = ViolationCategory.COUPLING,
                             title = "Highly coupled package: ${pkg.name}",
                             description = "Package has average CBO of ${
