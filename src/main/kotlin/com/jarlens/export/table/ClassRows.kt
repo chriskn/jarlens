@@ -3,7 +3,6 @@ package com.jarlens.export.table
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.ValueDescriptor
-import com.jarlens.model.Visibility
 
 /**
  * One row per class for the tabular exports (classes.csv and the Excel "Classes" sheet).
@@ -18,9 +17,9 @@ internal object ClassRows {
         MetricMetadata.EFFERENT_COUPLING_CLASS.column(),
         MetricMetadata.METHOD_COUNT.column(),
         MetricMetadata.PUBLIC_METHOD_COUNT.column(),
-        "Protected Methods" to "Number of protected methods",
-        "Package-Private Methods" to "Number of package-private methods",
-        "Private Methods" to "Number of private methods",
+        MetricMetadata.PROTECTED_METHOD_COUNT.column(),
+        MetricMetadata.PACKAGE_PRIVATE_METHOD_COUNT.column(),
+        MetricMetadata.PRIVATE_METHOD_COUNT.column(),
         MetricMetadata.WEIGHTED_METHODS_PER_CLASS.column(),
         MetricMetadata.AVG_METHOD_COMPLEXITY.column(),
         MetricMetadata.MAX_METHOD_COMPLEXITY.column(),
@@ -75,11 +74,11 @@ internal object ClassRows {
                     result.valuesOf(cls)[MetricMetadata.INSTABILITY_CLASS],
                     result.valuesOf(cls).int(MetricMetadata.AFFERENT_COUPLING_CLASS),
                     result.valuesOf(cls).int(MetricMetadata.EFFERENT_COUPLING_CLASS),
-                    cls.methods.size,
+                    result.valuesOf(cls).int(MetricMetadata.METHOD_COUNT),
                     result.valuesOf(cls).int(MetricMetadata.PUBLIC_METHOD_COUNT),
-                    cls.methods.count { it.visibility == Visibility.PROTECTED },
-                    cls.methods.count { it.visibility == Visibility.PACKAGE_PRIVATE },
-                    cls.methods.count { it.visibility == Visibility.PRIVATE },
+                    result.valuesOf(cls).int(MetricMetadata.PROTECTED_METHOD_COUNT),
+                    result.valuesOf(cls).int(MetricMetadata.PACKAGE_PRIVATE_METHOD_COUNT),
+                    result.valuesOf(cls).int(MetricMetadata.PRIVATE_METHOD_COUNT),
                     result.valuesOf(cls).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS),
                     result.valuesOf(cls)[MetricMetadata.AVG_METHOD_COMPLEXITY],
                     result.valuesOf(cls).int(MetricMetadata.MAX_METHOD_COMPLEXITY),

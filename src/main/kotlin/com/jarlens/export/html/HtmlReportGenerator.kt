@@ -1971,7 +1971,7 @@ class HtmlReportGenerator : ReportWriter {
                                         }
                                         +cls.name
                                     }
-                                    td { +cls.methods.size.toString() }
+                                    td { +classValues.getValue(cls.name).int(MetricMetadata.METHOD_COUNT).toString() }
                                     td {
                                         +classValues.getValue(
                                             cls.name
@@ -6233,7 +6233,7 @@ class HtmlReportGenerator : ReportWriter {
                 val depsJson = graph.dependenciesOf(cls.name).entries.joinToString(",") { (to, type) ->
                     """{"from":"${cls.name}","to":"$to","type":"$type"}"""
                 }
-                val methodsCount = cls.methods.size
+                val methodsCount = classValues.getValue(cls.name).int(MetricMetadata.METHOD_COUNT)
                 val intCoupling = classValues.getValue(cls.name).int(MetricMetadata.INTERNAL_COUPLING)
                 """{"name":"${cls.name}","outgoingDependencies":[$depsJson],""" +
                     """"methods":{"length":$methodsCount},"internalCoupling":$intCoupling}"""
