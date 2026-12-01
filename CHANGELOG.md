@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.1 – The writers read the registry
+
+**Refactoring, no change of the output.** Every file, the stdout, the stderr, the exit codes and the XML parts of the xlsx are identical to 0.16.0 (compared on JarLens itself, spring-webmvc, exposed-core, kafka-clients, keycloak-services, ktor-server-core-jvm, checkstyle and hibernate-core, each with `csv,excel,json,html`, with and without `--merge-nested`).
+
+- **Compute once:** the class table, the HTML class and package tables and the graph JSON read the method counts, the package WMC, LCOM4, method CC and instruction values from the registry instead of computing them again; the violation detector reads Avg CBO and its severity (`avgCboPkg`) from the registry and the thresholds.
+- **New thresholds section `summaryLists:`** (`zoneOfPainMinClasses: 5`, `mostDependentMinClasses: 3`, `topCriticalCount: 10`): the three numbers were constants in the code. The values are the same; a thresholds file without the section behaves as before. The summary's echo of the thresholds does not list them.
+- **Tests:** ArchUnit rule 2b (a package cycle at any level must be a parent with its direct children), a test for the limited graph of the HTML report.
+- Unused parameters of the HTML writer and `DsmClusterer` removed.
+
 ## 0.16.0 – Back edge total
 
 **Output contract (additive column).** `cycle-components` (CSV, Excel, JSON) gets `BackEdgeTotal` / `backEdgeTotal`, the number of all back edges of a tangle, placed before `Members` (which stays last). `BackEdges` and `cycle-back-edges` still list the first 10 per tangle, so a total above 10 shows that the list is cut. Measured before on the corpus: 39 tangles had more than 10 back edges, among them the largest class tangle of every JAR (checkstyle 2,391; hibernate-core 2,741 on classes and 1,154 on packages). The back edges, their order and the metrics do not change.
