@@ -26,7 +26,7 @@ class DsmClusterer {
         val clusters = groupByPrefix(packages)
 
         // Order clusters by inter-cluster dependency strength
-        val orderedClusters = orderClusters(clusters, dependencies)
+        val orderedClusters = orderClusters(clusters)
 
         // Flatten to ordered package list (alphabetical within each cluster)
         val orderedPackages = orderedClusters.flatMap { cluster ->
@@ -81,20 +81,8 @@ class DsmClusterer {
         }
     }
 
-    /**
-     * Order clusters to minimize inter-cluster dependencies.
-     * Simple heuristic: alphabetical order.
-     * (Advanced: Could use spectral ordering or minimizing edge crossings)
-     */
-    @Suppress("UnusedParameter") // Reserved for future cluster ordering optimization
-    private fun orderClusters(
-        clusters: List<DsmCluster>,
-        dependencies: List<PackageDependency>
-    ): List<DsmCluster> {
-        // For now, use alphabetical order
-        // Future enhancement: optimize ordering to minimize inter-cluster dependencies
-        return clusters.sortedBy { it.name }
-    }
+    /** The clusters in alphabetical order. */
+    private fun orderClusters(clusters: List<DsmCluster>): List<DsmCluster> = clusters.sortedBy { it.name }
 
     /**
      * Calculate modularity: ratio of intra-cluster to total dependencies.

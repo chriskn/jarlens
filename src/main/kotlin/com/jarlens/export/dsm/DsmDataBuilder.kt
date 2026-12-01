@@ -25,7 +25,7 @@ class DsmDataBuilder {
      * @param cycleDeps Set of dependencies that are part of cycles (optional)
      * @return Complete DSM data structure
      */
-    @Suppress("LongParameterList") // the DSM moves into the pipeline in 18-03 step 4
+    @Suppress("LongParameterList") // the inputs of one DSM
     fun buildPackageDsm(
         packages: List<Package>,
         packageDeps: List<PackageDependency>,

@@ -105,12 +105,12 @@ class HtmlReportGenerator : ReportWriter {
             }
             body {
                 div(classes = "container") {
-                    renderHeader(timestamp, result)
+                    renderHeader(timestamp)
                     renderSummary(result)
                     if (result.cycles.isNotEmpty()) {
                         renderCycleWarnings(result.cycles)
                     }
-                    renderGraphSection(result)
+                    renderGraphSection()
                     renderPackageTable(result.packages, result.packageValues, result.cycles)
                     renderClassMetricsSection(result.packages, result.classCycles, result.classValues)
                 }
@@ -122,8 +122,7 @@ class HtmlReportGenerator : ReportWriter {
         }
     }
 
-    @Suppress("UnusedParameter") // Reserved for future use
-    private fun FlowContent.renderHeader(timestamp: String, result: AnalysisResult.Success) {
+    private fun FlowContent.renderHeader(timestamp: String) {
         header {
             h1 { +"jarlens - Coupling Analysis Report" }
             p {
@@ -209,8 +208,8 @@ class HtmlReportGenerator : ReportWriter {
         }
     }
 
-    @Suppress("LongMethod", "UnusedParameter") // HTML DSL naturally verbose, result reserved for future use
-    private fun FlowContent.renderGraphSection(result: AnalysisResult.Success) {
+    @Suppress("LongMethod") // HTML DSL naturally verbose
+    private fun FlowContent.renderGraphSection() {
         div(classes = "section graph-section") {
             div(classes = "section-header") {
                 h2 { +"Dependency Graph" }
