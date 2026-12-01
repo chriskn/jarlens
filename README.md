@@ -95,7 +95,7 @@ java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 | nodes | `nodes.csv` | sheet `Nodes` | `nodes.json` |
 | synthetic methods | `synthetic-methods.csv` | sheet `Synthetic Methods` | `synthetic-methods.json` |
 
-Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `--html`: `report.html`.
+Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `html` in `--format`: `report.html`.
 
 ### Filter Unwanted Code
 
@@ -587,7 +587,7 @@ The **Main Sequence** is the ideal balance between abstractness and stability:
 | `Abstract` | `ACC_ABSTRACT` | abstract and sealed classes |
 | `Class` | everything else | |
 
-The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `analysis.json`, violations of a class or method carry the kind as `location.classKind`, so file facades, companions and data classes can be told apart in the violation lists. Method violations also carry the method's JVM descriptor as `location.descriptor` and its declaring class as `location.declaringClass` (since 0.7.1), which tell overloads and methods of merged classes apart.
+The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `violations.csv` and `violations.json`, a violation of a class or method carries the kind (`Class Kind`, `classKind`), so file facades, companions and data classes can be told apart in the violation lists. Method violations also carry the method's JVM descriptor (`Descriptor`) and its declaring class (`Declaring Class`, since 0.7.1), which tell overloads and methods of merged classes apart.
 
 #### Generated Methods
 
@@ -706,7 +706,7 @@ LCOM4 is 1 for classes without instance fields (no state to split).
 | **Is Generated** | the method is [generated](#generated-methods) |
 | **Enclosing Method** | for a lambda body: name and descriptor of the method of the same class that creates it (for nested lambdas, the outer lambda). For the methods of a Kotlin lambda compiled to a class, such as a suspend lambda: the method that creates the class. Sum a method's CC with its lambdas' through this column |
 | **First Line** | smallest line number of the method in the source file |
-| **Declaring Class** | the class the method was compiled into: the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. One class can hold several methods with the same name and descriptor, such as the `run()` of two anonymous `Runnable`s; the declaring class tells them apart. `declaringClass` in `app-data.json`, the server report and `analysis.json` (methods and `location` of method violations) |
+| **Declaring Class** | the class the method was compiled into: the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. One class can hold several methods with the same name and descriptor, such as the `run()` of two anonymous `Runnable`s; the declaring class tells them apart. `Declaring Class` in `violations.csv` and `declaringClass` in `violations.json` (method violations) |
 
 #### Method Kinds
 
