@@ -1,14 +1,20 @@
 package com.jarlens.architecture
 
+import com.jarlens.analyzer.CycleComponentCalculator
+import com.jarlens.analyzer.TarjanScc
 import com.jarlens.pipeline.Step
 import com.tngtech.archunit.base.DescribedPredicate.not
+import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
+import com.tngtech.archunit.lang.ArchCondition
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.CompositeArchRule
+import com.tngtech.archunit.lang.ConditionEvents
+import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
@@ -59,12 +65,61 @@ private fun compiled(vararg qualifiedNames: String): String =
     qualifiedNames.joinToString("|", "(", ")(Kt)?(\\$.*)?") { Regex.escape(it) }
 
 /**
+ * Rule 2b: the packages of JarLens at every level and the dependencies between them. A group of two or more packages
+ * that depend on each other in a cycle must be a parent with its direct children (the definition of the reports,
+ * `CycleComponentCalculator.parentChildPackages`); any other cycle fails and names its packages.
+ */
+private class PackageCyclesAreParentAndChildren : ArchCondition<JavaClass>(
+    "have only parent and child package cycles"
+) {
+    private val dependencies = HashMap<String, MutableSet<String>>()
+
+    override fun init(allObjectsToTest: Collection<JavaClass>) {
+        val own = allObjectsToTest.map { it.name }.toSet()
+        dependencies.clear()
+        allObjectsToTest.forEach { cls ->
+            val targets = dependencies.getOrPut(cls.packageName) { HashSet() }
+            cls.directDependenciesFromSelf
+                .map { it.targetClass }
+                .filter { it.name in own && it.packageName != cls.packageName }
+                .forEach { target ->
+                    targets.add(target.packageName)
+                    dependencies.getOrPut(target.packageName) { HashSet() }
+                }
+        }
+    }
+
+    override fun check(item: JavaClass, events: ConditionEvents) = Unit
+
+    override fun finish(events: ConditionEvents) {
+        val graph = dependencies.mapValues { (_, targets) -> targets.sorted() }
+        TarjanScc(graph).components().filter { it.size >= 2 }.forEach { component ->
+            val members = component.sorted()
+            val arcs = members.flatMap { from ->
+                graph.getValue(from).filter { it in component }.map { CycleComponentCalculator.Edge(from, it, 1) }
+            }
+            if (!CycleComponentCalculator.parentChildPackages(members, arcs)) {
+                events.add(
+                    SimpleConditionEvent.violated(
+                        members,
+                        "Packages ${members.joinToString()} depend on each other in a cycle that is not a parent " +
+                            "with its direct children"
+                    )
+                )
+            }
+        }
+    }
+}
+
+/**
  * The target rules of `18-ARCHITECTURE.md` diagram 1. None has a violation left, so every one is checked plainly.
  */
 private val RULES: Map<String, ArchRule> = mapOf(
     "rule 1: layers cli, export/analyzer, parser/reader, filter, pipeline, model; each used only from above" to layers,
     "rule 2: no cycles between the top-level packages" to
         slices().matching("com.jarlens.(*)..").should().beFreeOfCycles(),
+    "rule 2b: a package cycle at any level is a parent with its direct children" to
+        classes().should(PackageCyclesAreParentAndChildren()).allowEmptyShould(true),
     "rule 3a: the model uses only itself, the JDK, the Kotlin standard library, JGraphT, kotlinx.serialization" to
         noClasses().that().resideInAPackage("com.jarlens.model..")
             .should().dependOnClassesThat().resideOutsideOfPackages(
