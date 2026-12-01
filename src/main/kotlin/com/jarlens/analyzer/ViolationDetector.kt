@@ -321,7 +321,7 @@ class ViolationDetector(
                 compareBy<Violation> { severityOrder(it.severity) }
                     .thenByDescending { it.metric.value }
             )
-            .take(TOP_CRITICAL_COUNT)
+            .let { sorted -> thresholds.summaryLists.topCriticalCount?.let(sorted::take) ?: sorted }
 
         return ViolationCatalog(
             summary = summary,
@@ -383,9 +383,5 @@ class ViolationDetector(
     private fun nextId(prefix: String): String {
         violationCounter++
         return "${prefix}_${String.format(java.util.Locale.US, "%03d", violationCounter)}"
-    }
-
-    companion object {
-        private const val TOP_CRITICAL_COUNT = 10
     }
 }

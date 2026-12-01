@@ -1,14 +1,15 @@
 package com.jarlens.model.thresholds
 
 /**
- * The thresholds of an analysis, by metric id, the [suppression] rules, the [reviewCandidates] rules and the
- * [distributions] settings. A metric the config does not name is not judged.
+ * The thresholds of an analysis, by metric id, the [suppression] rules, the [reviewCandidates] rules, the
+ * [distributions] settings and the [summaryLists] numbers. A metric the config does not name is not judged.
  */
 class ThresholdConfig(
     private val thresholds: Map<String, Threshold>,
     val suppression: SuppressionRules = SuppressionRules(),
     val reviewCandidates: ReviewCandidateRules = ReviewCandidateRules(),
-    val distributions: DistributionRules = DistributionRules()
+    val distributions: DistributionRules = DistributionRules(),
+    val summaryLists: SummaryListRules = SummaryListRules()
 ) {
     /** The ids this config holds a threshold for. */
     val ids: Set<String> get() = thresholds.keys
@@ -37,7 +38,8 @@ class ThresholdConfig(
         },
         suppression.overriddenBy(overrides.suppression),
         reviewCandidates.overriddenBy(overrides.reviewCandidates),
-        distributions.overriddenBy(overrides.distributions)
+        distributions.overriddenBy(overrides.distributions),
+        summaryLists.overriddenBy(overrides.summaryLists)
     )
 
     /** True if [accessorRatio] is that of a class that holds data (the `accessorRatio` classification DATA_HOLDER). */

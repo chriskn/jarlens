@@ -231,3 +231,10 @@ distributions:
   methodExclude: [lambda, generated, getter, setter, bodiless]   # kept out of the method population; constructors stay in
   minN: 30                                 # fewer entities than this: the population is flagged small (lowN)
   confidence: 0.95                         # level of the interval around each percentile, above 0 and below 1
+
+# The lengths of the top lists: a package needs this many classes to be listed under Zone of Pain and under Most
+# Dependent, and the violation catalog keeps this many entries in topCritical. In-sample, like the other limits.
+summaryLists:
+  zoneOfPainMinClasses: 5                  # Zone of Pain: packages of fewer classes are left out
+  mostDependentMinClasses: 3               # Most Dependent: packages of fewer classes are left out
+  topCriticalCount: 10                     # entries of topCritical in the violation catalog (1 and more)

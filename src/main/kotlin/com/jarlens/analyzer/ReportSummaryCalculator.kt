@@ -199,12 +199,13 @@ object ReportSummaryCalculator {
 
     /**
      * Stable, concrete packages that many others depend on, by distance weighted by Ca. A package must have at least
-     * [MIN_CLASSES_ZONE_OF_PAIN] classes and a defined instability, and not be a data package (Data Class Share at the
-     * limit of `suppression.dataPackage.share`); one without dependents or with distance 0 has nothing to rank.
-     * In-sample limits.
+     * `summaryLists.zoneOfPainMinClasses` classes and a defined instability, and not be a data package (Data Class
+     * Share at the limit of `suppression.dataPackage.share`); one without dependents or with distance 0 has nothing
+     * to rank. In-sample limits.
      */
-    private fun zoneOfPain(result: AnalysisResult.Success, top: Int): List<ZoneOfPainPackage> =
-        result.packages
+    private fun zoneOfPain(result: AnalysisResult.Success, top: Int): List<ZoneOfPainPackage> {
+        val minClasses = zoneOfPainMin(result)
+        return result.packages
             .map { pkg ->
                 val values = result.valuesOf(pkg)
                 ZoneOfPainPackage(
@@ -217,7 +218,7 @@ object ReportSummaryCalculator {
                 ) to values[MetricMetadata.DATA_CLASS_SHARE]
             }
             .filter { (entry, dataShare) ->
-                entry.classes >= MIN_CLASSES_ZONE_OF_PAIN &&
+                entry.classes >= minClasses &&
                     !entry.instability.isNaN() &&
                     !isDataPackage(result, dataShare) &&
                     entry.distance > 0.0 &&
@@ -230,39 +231,45 @@ object ReportSummaryCalculator {
                     .thenBy { it.packageName }
             )
             .take(top)
+    }
 
     /** How each top list is ordered and what it leaves out, from the code and the thresholds of this run. */
-    private fun listDefinitions(result: AnalysisResult.Success, top: Int): List<ListDefinition> = listOf(
-        ListDefinition(
-            "Top Methods",
-            "cyclomatic complexity desc, then instructions desc, then class, method, descriptor",
-            "methods with a suppressed complexity violation (generated methods) are skipped; the first $top"
-        ),
-        ListDefinition(
-            "Largest Classes",
-            "WMC desc, then class",
-            "classes with a suppressed God class violation are skipped; the first $top"
-        ),
-        ListDefinition(
-            "Review Candidates",
-            "dominant method and both first, by impact desc (impact = complexity of the top method x (1 + Ca)), " +
-                "then class; then broad, by WMC desc, then class",
-            reviewCandidateFilter(result)
-        ),
-        ListDefinition("Cycle Hubs", "cycles desc, then package", "packages in at least one cycle; the first $top"),
-        ListDefinition(
-            "Zone of Pain",
-            "distance x Ca desc, then distance desc, then package",
-            "at least $MIN_CLASSES_ZONE_OF_PAIN classes, a defined instability, no data package " +
-                "(Data Class Share ${result.thresholds.suppression.dataPackageShare?.let(::describe) ?: "not set"}), " +
-                "distance above 0 and Ca above 0; the first $top"
-        ),
-        ListDefinition(
-            "Most Dependent",
-            "Ce desc, then package",
-            "at least $MIN_CLASSES_DEPENDENT classes and Ce above 0; the first $top"
+    private fun listDefinitions(result: AnalysisResult.Success, top: Int): List<ListDefinition> {
+        val zoneOfPainMin = zoneOfPainMin(result)
+        val mostDependentMin = mostDependentMin(result)
+        val dataShare = result.thresholds.suppression.dataPackageShare?.let(::describe)
+        return listOf(
+            ListDefinition(
+                "Top Methods",
+                "cyclomatic complexity desc, then instructions desc, then class, method, descriptor",
+                "methods with a suppressed complexity violation (generated methods) are skipped; the first $top"
+            ),
+            ListDefinition(
+                "Largest Classes",
+                "WMC desc, then class",
+                "classes with a suppressed God class violation are skipped; the first $top"
+            ),
+            ListDefinition(
+                "Review Candidates",
+                "dominant method and both first, by impact desc (impact = complexity of the top method x (1 + Ca)), " +
+                    "then class; then broad, by WMC desc, then class",
+                reviewCandidateFilter(result)
+            ),
+            ListDefinition("Cycle Hubs", "cycles desc, then package", "packages in at least one cycle; the first $top"),
+            ListDefinition(
+                "Zone of Pain",
+                "distance x Ca desc, then distance desc, then package",
+                "at least $zoneOfPainMin classes, a defined instability, no data package " +
+                    "(Data Class Share ${dataShare ?: "not set"}), " +
+                    "distance above 0 and Ca above 0; the first $top"
+            ),
+            ListDefinition(
+                "Most Dependent",
+                "Ce desc, then package",
+                "at least $mostDependentMin classes and Ce above 0; the first $top"
+            )
         )
-    )
+    }
 
     /** The rules of the review candidates as a sentence, with the values of the thresholds. */
     private fun reviewCandidateFilter(result: AnalysisResult.Success): String {
@@ -279,9 +286,10 @@ object ReportSummaryCalculator {
     private fun isDataPackage(result: AnalysisResult.Success, dataShare: Double): Boolean =
         result.thresholds.suppression.dataPackageShare?.test(dataShare) == true
 
-    /** The packages with the most outgoing dependencies; at least [MIN_CLASSES_DEPENDENT] classes. In-sample limit. */
-    private fun mostDependent(result: AnalysisResult.Success, top: Int): List<MostDependentPackage> =
-        result.packages
+    /** The packages with the most outgoing dependencies; at least `summaryLists.mostDependentMinClasses` classes. */
+    private fun mostDependent(result: AnalysisResult.Success, top: Int): List<MostDependentPackage> {
+        val minClasses = mostDependentMin(result)
+        return result.packages
             .map { pkg ->
                 val values = result.valuesOf(pkg)
                 MostDependentPackage(
@@ -292,11 +300,16 @@ object ReportSummaryCalculator {
                     values.int(MetricMetadata.CLASS_COUNT)
                 )
             }
-            .filter { it.classes >= MIN_CLASSES_DEPENDENT && it.efferent > 0 }
+            .filter { it.classes >= minClasses && it.efferent > 0 }
             .sortedWith(compareByDescending<MostDependentPackage> { it.efferent }.thenBy { it.packageName })
             .take(top)
+    }
 
-    private const val MIN_CLASSES_ZONE_OF_PAIN = 5
-    private const val MIN_CLASSES_DEPENDENT = 3
+    private fun zoneOfPainMin(result: AnalysisResult.Success) =
+        result.thresholds.summaryLists.zoneOfPainMinClasses ?: 0
+
+    private fun mostDependentMin(result: AnalysisResult.Success) =
+        result.thresholds.summaryLists.mostDependentMinClasses ?: 0
+
     private const val DEFAULT_REVIEW_ROWS = 25
 }

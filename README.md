@@ -233,6 +233,19 @@ suppression:
 
 The class kinds are those of the `Kind` column (see [Class Kinds](#class-kinds)); an unknown kind, rule or part, a wrong shape and a malformed condition stop the run with a message that names the file, the rule and the part. `rule:entity-accessors` also needs the accessor ratio of a data holder (`accessorRatio` above) and one of the `entityAnnotations` among the framework reasons of the class. All values are in-sample (keycloak-services, spring-webmvc, the 110 verified classes), not validated on a holdout.
 
+#### List lengths (`summaryLists:`)
+
+Three numbers decide how long a list is. A part you name replaces the default part; each is a whole number from 1.
+
+```yaml
+summaryLists:
+  zoneOfPainMinClasses: 5       # Zone of Pain leaves out packages of fewer classes
+  mostDependentMinClasses: 3    # Most Dependent leaves out packages of fewer classes
+  topCriticalCount: 10          # entries of topCritical in the violation catalog
+```
+
+The values are in-sample constants, as they were before they moved to the thresholds; a file without the section behaves as 0.16.0.
+
 #### Review candidates (`reviewCandidates:`)
 
 The summary lists classes that deserve a human look: a pre-selection, never a verdict. The rules are data in the thresholds; a part you name replaces the default part.
@@ -376,8 +389,8 @@ One report with the judgment and the numbers behind it, in every format: `summar
 | Distributions | percentiles with intervals and the share above the limit of WMC, CBO, Ce and the method complexity (see [Distributions](#distributions)) |
 | List Definitions | the order and the filter of every top list, with the values of the thresholds of the run |
 | Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
-| Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes, data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
-| Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more, with their cycle count beside it |
+| Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes (`summaryLists.zoneOfPainMinClasses`), data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
+| Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more (`summaryLists.mostDependentMinClasses`), with their cycle count beside it |
 
 ### Graph Files (`class-dependencies`, `external-dependencies`, `nodes`, `cycle-members`, `cycle-back-edges`)
 

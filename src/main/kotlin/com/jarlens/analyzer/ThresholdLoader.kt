@@ -16,6 +16,7 @@ import com.jarlens.model.thresholds.ExcludedMethod
 import com.jarlens.model.thresholds.ReviewCandidateRules
 import com.jarlens.model.thresholds.RuleSyntax
 import com.jarlens.model.thresholds.RuleSyntaxException
+import com.jarlens.model.thresholds.SummaryListRules
 import com.jarlens.model.thresholds.SuppressionRules
 import com.jarlens.model.thresholds.Threshold
 import com.jarlens.model.thresholds.ThresholdConfig
@@ -47,7 +48,8 @@ object ThresholdLoader {
     private const val SUPPRESSION = "suppression"
     private const val REVIEW_CANDIDATES = "reviewCandidates"
     private const val DISTRIBUTIONS = "distributions"
-    private val SECTIONS = setOf(SUPPRESSION, REVIEW_CANDIDATES, DISTRIBUTIONS)
+    private const val SUMMARY_LISTS = "summaryLists"
+    private val SECTIONS = setOf(SUPPRESSION, REVIEW_CANDIDATES, DISTRIBUTIONS, SUMMARY_LISTS)
 
     private val yaml = Yaml(configuration = YamlConfiguration(strictMode = true))
     private val serializer = MapSerializer(String.serializer(), RawThreshold.serializer())
@@ -90,11 +92,13 @@ object ThresholdLoader {
             sections[REVIEW_CANDIDATES]?.let { SectionReader(source, REVIEW_CANDIDATES).reviewCandidates(it) }
                 ?: ReviewCandidateRules(),
             sections[DISTRIBUTIONS]?.let { SectionReader(source, DISTRIBUTIONS).distributions(it) }
-                ?: DistributionRules()
+                ?: DistributionRules(),
+            sections[SUMMARY_LISTS]?.let { SectionReader(source, SUMMARY_LISTS).summaryLists(it) }
+                ?: SummaryListRules()
         )
     }
 
-    /** The metric entries, and the sections that are not metrics (suppression, reviewCandidates, distributions). */
+    /** The metric entries, and the sections that are not metrics (suppression and the rules of the summary). */
     private fun split(text: String): Pair<Map<String, RawThreshold>, Map<String, YamlNode>> {
         val node = yaml.parseToYamlNode(text)
         if (node !is YamlMap) return yaml.decodeFromString(serializer, text) to emptyMap()
@@ -172,6 +176,15 @@ object ThresholdLoader {
                 methodExclude = parts.methodTypes("methodExclude"),
                 minN = parts.number("minN", DistributionRules.MAX_MIN_N),
                 confidence = parts.fraction("confidence")
+            )
+        }
+
+        fun summaryLists(node: YamlNode): SummaryListRules {
+            val parts = Group(null, map(node, null, SUMMARY_PARTS, flat = true))
+            return SummaryListRules(
+                zoneOfPainMinClasses = parts.number("zoneOfPainMinClasses", SummaryListRules.MAX_NUMBER),
+                mostDependentMinClasses = parts.number("mostDependentMinClasses", SummaryListRules.MAX_NUMBER),
+                topCriticalCount = parts.number("topCriticalCount", SummaryListRules.MAX_NUMBER)
             )
         }
 
@@ -270,6 +283,7 @@ object ThresholdLoader {
         private companion object {
             val REVIEW_PARTS = setOf("maxMethodCc", "hotspotMethodCc", "hotspotMaxLocals", "wmc", "methodCount", "rows")
             val DISTRIBUTION_PARTS = setOf("logicKinds", "methodExclude", "minN", "confidence")
+            val SUMMARY_PARTS = setOf("zoneOfPainMinClasses", "mostDependentMinClasses", "topCriticalCount")
 
             /** The rules of the section and the parts each may have. */
             val RULES: Map<String, Set<String>> = mapOf(
