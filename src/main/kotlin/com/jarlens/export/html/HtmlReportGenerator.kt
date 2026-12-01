@@ -111,7 +111,7 @@ class HtmlReportGenerator : ReportWriter {
                         renderCycleWarnings(result.cycles)
                     }
                     renderGraphSection(result)
-                    renderPackageTable(result.packages, result.packageValues, result.cycles, result.classValues)
+                    renderPackageTable(result.packages, result.packageValues, result.cycles)
                     renderClassMetricsSection(result.packages, result.classCycles, result.classValues)
                 }
                 renderDsmModal()
@@ -1294,8 +1294,7 @@ class HtmlReportGenerator : ReportWriter {
     private fun FlowContent.renderPackageTable(
         packages: List<Package>,
         packageValues: Map<String, MetricValues>,
-        cycles: List<List<String>>,
-        classValues: Map<String, MetricValues>
+        cycles: List<List<String>>
     ) {
         div(classes = "section") {
             div(classes = "section-header") {
@@ -1539,62 +1538,29 @@ class HtmlReportGenerator : ReportWriter {
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val classWMCs = pkg.classes.map {
-                                        classValues.getValue(
-                                            it.name
-                                        ).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
-                                    }
-                                    val avgWMC = if (classWMCs.isEmpty()) 0.0 else classWMCs.average()
-                                    val (value, cssClass) = formatComplexity(avgWMC)
+                                    val (value, cssClass) = formatComplexity(values[MetricMetadata.AVG_CLASS_WMC])
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val maxWMC = pkg.classes.maxOfOrNull {
-                                        classValues.getValue(it.name).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
-                                    } ?: 0
-                                    val (value, cssClass) = formatComplexity(maxWMC.toDouble(), whole = true)
+                                    val (value, cssClass) = formatComplexity(
+                                        values[MetricMetadata.MAX_CLASS_WMC],
+                                        whole = true
+                                    )
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val classLCOM4s = pkg.classes.map {
-                                        classValues.getValue(
-                                            it.name
-                                        ).int(MetricMetadata.LCOM4)
-                                    }
-                                    val avgLCOM4 = if (classLCOM4s.isEmpty()) 0.0 else classLCOM4s.average()
-                                    val (value, cssClass) = formatLCOM4(avgLCOM4)
+                                    val (value, cssClass) = formatLCOM4(values[MetricMetadata.AVG_LCOM4])
                                     span(classes = cssClass) { +value }
                                 }
                                 td {
-                                    val maxMethodCC = pkg.classes.flatMap { it.methods }
-                                        .maxOfOrNull { it.cyclomaticComplexity } ?: 0
-                                    val (value, cssClass) = formatCyclomaticComplexity(maxMethodCC.toDouble())
+                                    val (value, cssClass) = formatCyclomaticComplexity(
+                                        values[MetricMetadata.MAX_METHOD_CC_PKG]
+                                    )
                                     span(classes = cssClass) { +value }
                                 }
-                                td {
-                                    val instructionCounts = pkg.classes.map {
-                                        classValues.getValue(
-                                            it.name
-                                        ).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS)
-                                    }
-                                    val totalInst = instructionCounts.sum()
-                                    +totalInst.toString()
-                                }
-                                td {
-                                    val instructionCounts = pkg.classes.map {
-                                        classValues.getValue(
-                                            it.name
-                                        ).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS)
-                                    }
-                                    val avgInst = if (instructionCounts.isEmpty()) 0.0 else instructionCounts.average()
-                                    +MetricText.format(avgInst)
-                                }
-                                td {
-                                    val maxInst = pkg.classes.maxOfOrNull {
-                                        classValues.getValue(it.name).int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS)
-                                    } ?: 0
-                                    +maxInst.toString()
-                                }
+                                td { +values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG).toString() }
+                                td { +MetricText.format(values[MetricMetadata.AVG_INSTRUCTION_COUNT_PKG]) }
+                                td { +values.int(MetricMetadata.MAX_INSTRUCTION_COUNT_PKG).toString() }
                                 td { +values.int(MetricMetadata.AFFERENT_COUPLING_PKG).toString() }
                                 td { +values.int(MetricMetadata.EFFERENT_COUPLING_PKG).toString() }
                                 td {
@@ -6239,16 +6205,14 @@ class HtmlReportGenerator : ReportWriter {
                     """"methods":{"length":$methodsCount},"internalCoupling":$intCoupling}"""
             }
 
-            // Compute metrics from package data
-            val classMetrics = pkg.classes.map { classValues.getValue(it.name) }
-            val totalInstructions = classMetrics.sumOf { it.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS) }
+            val totalInstructions = values.int(MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG)
             val classCount = pkg.classes.size
             val afferentCoupling = values.int(MetricMetadata.AFFERENT_COUPLING_PKG)
             val efferentCoupling = values.int(MetricMetadata.EFFERENT_COUPLING_PKG)
             val instability = values[MetricMetadata.INSTABILITY_PKG]
-            val avgWMC = classMetrics.map { it.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS) }.averageOrZero()
-            val maxCC = pkg.classes.flatMap { it.methods }.maxOfOrNull { it.cyclomaticComplexity } ?: 0
-            val avgLCOM4 = classMetrics.map { it.int(MetricMetadata.LCOM4) }.averageOrZero()
+            val avgWMC = values[MetricMetadata.AVG_CLASS_WMC]
+            val maxCC = values.int(MetricMetadata.MAX_METHOD_CC_PKG)
+            val avgLCOM4 = values[MetricMetadata.AVG_LCOM4]
 
             """{"name":"${pkg.name}","packageName":"${pkg.name}","classes":[$classesJson],""" +
                 """"totalInstructionCount":$totalInstructions,""" +
@@ -6262,8 +6226,6 @@ class HtmlReportGenerator : ReportWriter {
         }
         return "[$packagesJson]"
     }
-
-    private fun List<Int>.averageOrZero(): Double = if (isEmpty()) 0.0 else average()
 
     private fun serializeCycles(cycles: List<List<String>>): String {
         // Serialize package cycles as array of arrays
