@@ -2,15 +2,32 @@ import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
+// The plugins {} block cannot read variables of this script, so the plugin versions are literals here.
 plugins {
-    alias(libs.plugins.kotlin.jvm)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.detekt)
+    id("org.jetbrains.kotlin.jvm") version "2.3.0"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.3.0"
+    id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
     id("com.gradleup.shadow") version "8.3.5"
     id("info.solidsoft.pitest") version "1.19.0"
     application
     jacoco
 }
+
+// Versions of the dependencies: the only place where they are written down.
+val asmVersion = "9.11.1"
+val cliktVersion = "5.1.0"
+val kotlinxHtmlVersion = "0.12.0"
+val kotlinxSerializationVersion = "1.8.1"
+val kotlinCsvVersion = "1.10.0"
+val kotestVersion = "6.1.0"
+val mockkVersion = "1.13.13"
+val archunitVersion = "1.5.1"
+val poiVersion = "5.2.5"
+val jgraphtVersion = "1.5.3"
+val kamlVersion = "0.83.0"
+val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
+val slf4jVersion = "2.0.9"
+val log4jVersion = "2.20.0"
 
 version = "0.16.1"
 
@@ -20,41 +37,41 @@ repositories {
 
 dependencies {
     // Core bytecode analysis
-    implementation(libs.asm)
-    implementation(libs.asm.commons)
-    implementation(libs.asm.util)
+    implementation("org.ow2.asm:asm:$asmVersion")
+    implementation("org.ow2.asm:asm-commons:$asmVersion")
+    implementation("org.ow2.asm:asm-util:$asmVersion")
 
     // Code graph (packages and classes)
-    implementation(libs.jgrapht.core)
-    implementation(libs.kaml)
+    implementation("org.jgrapht:jgrapht-core:$jgraphtVersion")
+    implementation("com.charleskorn.kaml:kaml:$kamlVersion")
 
     // CLI framework
-    implementation(libs.clikt)
+    implementation("com.github.ajalt.clikt:clikt:$cliktVersion")
 
     // Export formats
-    implementation(libs.kotlinx.html)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.kotlin.csv)
-    implementation(libs.poi)
-    implementation(libs.poi.ooxml)
+    implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:$kotlinxHtmlVersion")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
+    implementation("com.github.doyaaaaaken:kotlin-csv-jvm:$kotlinCsvVersion")
+    implementation("org.apache.poi:poi:$poiVersion")
+    implementation("org.apache.poi:poi-ooxml:$poiVersion")
 
     // Logging - Use SLF4J Simple Logger for minimal overhead
     // POI uses Log4j2 internally, so we need to bridge it to SLF4J
-    runtimeOnly("org.slf4j:slf4j-simple:2.0.9")
-    runtimeOnly("org.apache.logging.log4j:log4j-to-slf4j:2.20.0")
-    runtimeOnly("org.apache.logging.log4j:log4j-api:2.20.0")
+    runtimeOnly("org.slf4j:slf4j-simple:$slf4jVersion")
+    runtimeOnly("org.apache.logging.log4j:log4j-to-slf4j:$log4jVersion")
+    runtimeOnly("org.apache.logging.log4j:log4j-api:$log4jVersion")
 
     // Testing
-    testImplementation(libs.kotest.runner)
-    testImplementation(libs.kotest.assertions)
-    testImplementation(libs.mockk)
-    testImplementation(libs.archunit)
+    testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
+    testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
+    testImplementation("io.mockk:mockk:$mockkVersion")
+    testImplementation("com.tngtech.archunit:archunit:$archunitVersion")
 
     // Detekt formatting
-    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.7")
+    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:$detektVersion")
 
     // Mutation testing: runs the Kotest specs under PIT
-    pitest("io.kotest:kotest-extensions-pitest:${libs.versions.kotest.get()}")
+    pitest("io.kotest:kotest-extensions-pitest:$kotestVersion")
 }
 
 /**
@@ -246,4 +263,9 @@ tasks.shadowJar {
     }
     // Merge service files to avoid conflicts
     mergeServiceFiles()
+}
+
+// detekt-formatting must match the detekt plugin; the plugins {} block cannot read detektVersion, so this checks it.
+check(detekt.toolVersion == detektVersion) {
+    "detektVersion ($detektVersion) differs from the detekt plugin version (${detekt.toolVersion}): change both"
 }
