@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * A dependency of a class of the JAR on a class outside the JAR (a JDK class or a library).

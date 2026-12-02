@@ -1,6 +1,6 @@
 package com.jarlens.model.thresholds
 
-import com.jarlens.model.ClassKind
+import com.jarlens.model.code.ClassKind
 
 /**
  * The kinds of method the distributions can leave out of the method population (`distributions.methodExclude`).

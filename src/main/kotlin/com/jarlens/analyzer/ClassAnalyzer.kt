@@ -1,9 +1,9 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.Class
-import com.jarlens.model.MethodCall
-import com.jarlens.model.Package
-import com.jarlens.model.TypeHierarchy
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.MethodCall
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.TypeHierarchy
 import com.jarlens.parser.Invocation
 import com.jarlens.parser.TypeConverter
 

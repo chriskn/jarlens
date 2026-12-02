@@ -1,10 +1,10 @@
 package com.jarlens.export.html
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.DependencyType
-import com.jarlens.model.Package
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.Visibility
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aDependency
 import com.jarlens.testdata.aField

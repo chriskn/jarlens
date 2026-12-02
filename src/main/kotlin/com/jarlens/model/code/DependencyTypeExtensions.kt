@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 private const val INHERITANCE_PRIORITY = 4
 private const val COMPOSITION_PRIORITY = 3

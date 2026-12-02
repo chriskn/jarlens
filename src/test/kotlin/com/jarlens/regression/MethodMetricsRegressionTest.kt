@@ -3,8 +3,8 @@ package com.jarlens.regression
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Method
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.Method
 import com.jarlens.testdata.fanIn
 import com.jarlens.testdata.fanOut
 import com.jarlens.testdata.publicMethodCount

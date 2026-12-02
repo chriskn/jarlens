@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /** Why the compiler added a method: ACC_BRIDGE (generic or covariant override) or ACC_SYNTHETIC (everything else). */
 enum class SyntheticKind { BRIDGE, SYNTHETIC }

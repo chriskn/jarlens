@@ -1,12 +1,12 @@
 package com.jarlens.export.table
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Method
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.MetricValues
-import com.jarlens.model.Package
 import com.jarlens.model.ValueDescriptor
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.Method
+import com.jarlens.model.code.Package
 
 /**
  * One row per method for the tabular exports (methods.csv and the Excel "Methods" sheet).

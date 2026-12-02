@@ -1,6 +1,6 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.PackageDependency
 import com.jarlens.model.graph.ClassNode
 import com.jarlens.model.graph.CodeEdge
 import com.jarlens.model.graph.CodeNode

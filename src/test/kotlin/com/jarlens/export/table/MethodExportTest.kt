@@ -4,9 +4,9 @@ import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.export.excelPath
 import com.jarlens.export.exportWithExcel
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.DependencyType
-import com.jarlens.model.MethodKind
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.MethodKind
+import com.jarlens.model.code.Visibility
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aFieldRef
 import com.jarlens.testdata.aMethod

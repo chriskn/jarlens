@@ -1,10 +1,10 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Method
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.MetricValues
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.Method
 import com.jarlens.model.summary.CandidateMethod
 import com.jarlens.model.summary.ReviewCandidate
 import com.jarlens.model.summary.ReviewCandidateCounts

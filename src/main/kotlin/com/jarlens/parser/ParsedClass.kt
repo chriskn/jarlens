@@ -1,10 +1,10 @@
 package com.jarlens.parser
 
-import com.jarlens.model.ClassKind
-import com.jarlens.model.DependencyType
-import com.jarlens.model.FieldRef
-import com.jarlens.model.MethodKind
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.ClassKind
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.FieldRef
+import com.jarlens.model.code.MethodKind
+import com.jarlens.model.code.Visibility
 
 data class ParsedClass(
     val name: String, // Internal name: com/example/Foo

@@ -1,8 +1,8 @@
 package com.jarlens.parser
 
-import com.jarlens.model.DependencyType
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.FieldRef
+import com.jarlens.model.code.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize

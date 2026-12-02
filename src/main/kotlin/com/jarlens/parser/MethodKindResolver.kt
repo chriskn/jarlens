@@ -1,6 +1,6 @@
 package com.jarlens.parser
 
-import com.jarlens.model.FieldRef
+import com.jarlens.model.code.FieldRef
 
 /**
  * Sets the kind of every method, then drops the body shapes.

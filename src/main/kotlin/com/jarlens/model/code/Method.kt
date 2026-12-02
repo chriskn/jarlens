@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * Represents a method within a class, with coupling and complexity metrics.

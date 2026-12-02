@@ -16,7 +16,7 @@ import com.jarlens.model.MetricMetadata.PROTECTED_METHOD_COUNT
 import com.jarlens.model.MetricMetadata.PUBLIC_CLASS_COUNT
 import com.jarlens.model.MetricMetadata.PUBLIC_METHOD_COUNT
 import com.jarlens.model.MetricValues
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.Visibility
 
 /** VISIBILITY: how many methods and classes are public, protected, package-private or private. */
 internal object VisibilityMetrics {

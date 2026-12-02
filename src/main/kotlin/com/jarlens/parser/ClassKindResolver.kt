@@ -1,8 +1,8 @@
 package com.jarlens.parser
 
-import com.jarlens.model.ClassKind
-import com.jarlens.model.Method
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.ClassKind
+import com.jarlens.model.code.Method
+import com.jarlens.model.code.Visibility
 
 /**
  * Sets the kind of every class and flags its generated methods. The first matching kind rule wins:

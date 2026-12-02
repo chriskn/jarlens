@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /** What a method does, decided from its bytecode shape. */
 enum class MethodKind {

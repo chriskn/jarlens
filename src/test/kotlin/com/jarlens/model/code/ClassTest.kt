@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.afferentCoupling

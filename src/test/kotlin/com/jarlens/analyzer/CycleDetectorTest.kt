@@ -1,6 +1,6 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.PackageDependency
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe

@@ -1,5 +1,8 @@
 package com.jarlens.model
 
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.ExternalDependency
+import com.jarlens.model.code.Package
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.findings.ViolationCatalog

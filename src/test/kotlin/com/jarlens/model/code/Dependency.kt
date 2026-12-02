@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 // A class dependency as tests state it (`aDependency`); the model keeps dependencies as edges of the code graph.
 data class Dependency(

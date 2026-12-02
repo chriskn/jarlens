@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 data class PackageDependency(
     val from: String, // Source package name

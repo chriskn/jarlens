@@ -4,11 +4,11 @@ import com.jarlens.analyzer.DsmClusterer
 import com.jarlens.analyzer.DsmPartitioner
 import com.jarlens.analyzer.ModelAndStructure
 import com.jarlens.analyzer.ThresholdLoader
-import com.jarlens.model.ClassKind
 import com.jarlens.model.MetricMetadata
-import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.ClassKind
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.PackageDependency
+import com.jarlens.model.code.Visibility
 import com.jarlens.pipeline.Pipeline
 import com.jarlens.pipeline.PipelineInput
 import com.jarlens.pipeline.PipelineRun

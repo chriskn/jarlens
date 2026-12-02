@@ -309,7 +309,7 @@ class ClassAnalyzerTest : FunSpec({
 
             if (result is AnalysisResult.Success) {
                 // Build a map of all methods
-                val methodMap = mutableMapOf<String, com.jarlens.model.Method>()
+                val methodMap = mutableMapOf<String, com.jarlens.model.code.Method>()
                 result.packages.forEach { pkg ->
                     pkg.classes.forEach { cls ->
                         cls.methods.forEach { method ->

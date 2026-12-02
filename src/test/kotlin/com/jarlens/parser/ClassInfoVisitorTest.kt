@@ -1,6 +1,6 @@
 package com.jarlens.parser
 
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.shouldBe
@@ -179,7 +179,7 @@ class ClassInfoVisitorTest : FunSpec({
         test("forces enum constructor to private visibility") {
             // Parse the Visibility enum - a real enum in our codebase
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/model/Visibility.class")!!
+                .getResourceAsStream("com/jarlens/model/code/Visibility.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)

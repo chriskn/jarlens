@@ -3,8 +3,8 @@ package com.jarlens.regression
 import com.jarlens.FixtureJar
 import com.jarlens.export.table.NodeRows
 import com.jarlens.filter.ExclusionFilter
-import com.jarlens.model.DependencyType
-import com.jarlens.model.ExternalDependency
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.ExternalDependency
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe

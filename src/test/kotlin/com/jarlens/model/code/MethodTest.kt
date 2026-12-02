@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 import com.jarlens.testdata.couplingFactor
 import com.jarlens.testdata.distinctCalledClasses

@@ -1,6 +1,6 @@
 package com.jarlens.model.thresholds
 
-import com.jarlens.model.ClassKind
+import com.jarlens.model.code.ClassKind
 
 /**
  * The rules that mark a violation as expected for the kind of class (the `suppression:` section of the thresholds):

@@ -1,8 +1,8 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.ClassKind
-import com.jarlens.model.MethodKind
+import com.jarlens.model.code.ClassKind
+import com.jarlens.model.code.MethodKind
 import com.jarlens.model.summary.Distributions
 import com.jarlens.model.summary.MetricDistribution
 import com.jarlens.model.summary.PercentileInterval
@@ -33,7 +33,7 @@ import io.kotest.matchers.shouldBe
  */
 class DistributionCalculatorTest : FunSpec({
 
-    fun hand(): List<com.jarlens.model.Package> {
+    fun hand(): List<com.jarlens.model.code.Package> {
         val a = aClass(
             "app.A",
             listOf(

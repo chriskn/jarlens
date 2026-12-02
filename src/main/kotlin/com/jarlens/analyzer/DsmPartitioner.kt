@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.PackageDependency
 import com.jarlens.model.dsm.DsmLayer
 import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.dsm.DsmTangle

@@ -1,6 +1,6 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.DependencyType
+import com.jarlens.model.code.DependencyType
 import com.jarlens.parser.ClassMerger
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ParsedMethod

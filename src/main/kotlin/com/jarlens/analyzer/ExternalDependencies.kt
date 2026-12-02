@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.ExternalDependency
-import com.jarlens.model.Package
+import com.jarlens.model.code.ExternalDependency
+import com.jarlens.model.code.Package
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.TypeConverter
 

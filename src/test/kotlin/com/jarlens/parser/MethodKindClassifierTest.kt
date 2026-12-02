@@ -1,7 +1,7 @@
 package com.jarlens.parser
 
-import com.jarlens.model.FieldRef
-import com.jarlens.model.MethodKind
+import com.jarlens.model.code.FieldRef
+import com.jarlens.model.code.MethodKind
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.Opcodes.ACONST_NULL

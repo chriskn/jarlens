@@ -3,7 +3,7 @@ package com.jarlens.export.html
 import com.jarlens.export.table.MetricText
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.MetricMetadata
-import com.jarlens.model.Package
+import com.jarlens.model.code.Package
 import kotlinx.serialization.Serializable
 import java.util.*
 

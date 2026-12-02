@@ -1,8 +1,5 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.Class
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
 import com.jarlens.model.MetricMetadata.AFFERENT_COUPLING_CLASS
 import com.jarlens.model.MetricMetadata.AFFERENT_COUPLING_PKG
 import com.jarlens.model.MetricMetadata.ATFD_CLASS
@@ -36,6 +33,9 @@ import com.jarlens.model.MetricMetadata.RESPONSE_FOR_CLASS
 import com.jarlens.model.MetricMetadata.TOTAL_COUPLING_CLASS
 import com.jarlens.model.MetricMetadata.TOTAL_COUPLING_PKG
 import com.jarlens.model.MetricValues
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.FieldRef
+import com.jarlens.model.code.Method
 
 /**
  * COUPLING: calls between methods, dependencies between classes and packages, and access to foreign data (ATFD).

@@ -1,11 +1,11 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.ClassKind
 import com.jarlens.model.CycleComponent
 import com.jarlens.model.CycleComponents
 import com.jarlens.model.CycleLevel
 import com.jarlens.model.JarSummary
+import com.jarlens.model.code.ClassKind
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aDependency

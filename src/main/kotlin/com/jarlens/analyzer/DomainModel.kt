@@ -1,16 +1,16 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.Field
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
-import com.jarlens.model.Package
-import com.jarlens.model.SyntheticKind
-import com.jarlens.model.SyntheticMethod
-import com.jarlens.model.TypeHierarchy
+import com.jarlens.model.code.Field
+import com.jarlens.model.code.FieldRef
+import com.jarlens.model.code.Method
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.SyntheticKind
+import com.jarlens.model.code.SyntheticMethod
+import com.jarlens.model.code.TypeHierarchy
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ParsedMethod
 import com.jarlens.parser.TypeConverter
-import com.jarlens.model.Class as DomainClass
+import com.jarlens.model.code.Class as DomainClass
 
 /**
  * The domain model of the shaped classes, the steps of the Model stage: BuildDomainModel (conversion), Inheritance

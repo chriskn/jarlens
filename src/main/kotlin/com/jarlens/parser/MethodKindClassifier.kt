@@ -1,8 +1,8 @@
 package com.jarlens.parser
 
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
-import com.jarlens.model.MethodKind
+import com.jarlens.model.code.FieldRef
+import com.jarlens.model.code.Method
+import com.jarlens.model.code.MethodKind
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 

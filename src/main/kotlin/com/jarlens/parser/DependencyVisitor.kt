@@ -1,8 +1,8 @@
 package com.jarlens.parser
 
-import com.jarlens.model.DependencyType
-import com.jarlens.model.FieldRef
-import com.jarlens.model.Method
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.FieldRef
+import com.jarlens.model.code.Method
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label

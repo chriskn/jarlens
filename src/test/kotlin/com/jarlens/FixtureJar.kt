@@ -3,7 +3,7 @@ package com.jarlens
 import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
+import com.jarlens.model.code.Class
 import com.jarlens.parser.FrameworkAnnotations
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File

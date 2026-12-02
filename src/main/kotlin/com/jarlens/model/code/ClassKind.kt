@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * What a class is, from its access flags, its supertype and `kotlin.Metadata`. Finer than the `Type` column

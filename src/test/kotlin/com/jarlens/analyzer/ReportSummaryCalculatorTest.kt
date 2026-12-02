@@ -1,6 +1,6 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.ClassKind
+import com.jarlens.model.code.ClassKind
 import com.jarlens.model.findings.Location
 import com.jarlens.model.findings.MetricViolation
 import com.jarlens.model.findings.Severity

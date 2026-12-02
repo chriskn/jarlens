@@ -1,7 +1,7 @@
 package com.jarlens.model.graph
 
-import com.jarlens.model.DependencyType
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.PackageDependency
 import com.jarlens.testdata.aClass
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

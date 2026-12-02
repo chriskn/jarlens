@@ -1,10 +1,10 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
 import com.jarlens.model.CycleComponent
 import com.jarlens.model.CycleLevel
 import com.jarlens.model.MetricMetadata
+import com.jarlens.model.code.Class
 import com.jarlens.model.findings.Location
 import com.jarlens.model.findings.MetricViolation
 import com.jarlens.model.findings.Severity

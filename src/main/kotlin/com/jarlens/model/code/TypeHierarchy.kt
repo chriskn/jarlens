@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * Supertype relations of the classes inside the JAR (internal names, e.g. `com/example/Foo`).

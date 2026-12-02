@@ -1,8 +1,8 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.Class
 import com.jarlens.model.MetricValues
-import com.jarlens.model.Package
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.Package
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.graph.CodeGraph

@@ -1,7 +1,7 @@
 package com.jarlens.export.dsm
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.PackageDependency
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
 import kotlinx.serialization.Serializable
@@ -76,7 +76,7 @@ fun buildDsmAnalysis(result: AnalysisResult.Success): DsmAnalysis {
  */
 private fun identifyCycleDependencies(
     partitionResult: PartitionResult,
-    allDeps: List<com.jarlens.model.PackageDependency>
+    allDeps: List<com.jarlens.model.code.PackageDependency>
 ): Set<Pair<String, String>> {
     val cycleDeps = mutableSetOf<Pair<String, String>>()
 

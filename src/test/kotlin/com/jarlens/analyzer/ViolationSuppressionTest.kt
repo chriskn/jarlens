@@ -1,8 +1,8 @@
 package com.jarlens.analyzer
 
 import com.jarlens.analyzer.ViolationSuppression.ClassFacts
-import com.jarlens.model.ClassKind
-import com.jarlens.model.DependencyType
+import com.jarlens.model.code.ClassKind
+import com.jarlens.model.code.DependencyType
 import com.jarlens.model.findings.Violation
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.thresholds.SuppressionRules
@@ -157,7 +157,7 @@ class ViolationSuppressionTest : FunSpec({
                 frameworkInstantiated = frameworkInstantiated
             )
 
-        fun violations(vararg classes: com.jarlens.model.Class): List<Violation> {
+        fun violations(vararg classes: com.jarlens.model.code.Class): List<Violation> {
             val result = anAnalysisResult(packages = listOf(aPackage("com.example", classes.toList())))
             return detector.detectAll(result).byCategory.values.flatten()
         }

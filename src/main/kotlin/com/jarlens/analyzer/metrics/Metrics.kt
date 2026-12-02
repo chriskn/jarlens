@@ -5,7 +5,7 @@ import com.jarlens.analyzer.ModelAndStructure
 import com.jarlens.analyzer.ThresholdLoader
 import com.jarlens.model.MetricLevel
 import com.jarlens.model.MetricValues
-import com.jarlens.model.Package
+import com.jarlens.model.code.Package
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.graph.CodeGraph

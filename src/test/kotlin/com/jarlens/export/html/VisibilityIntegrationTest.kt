@@ -3,8 +3,8 @@ package com.jarlens.export.html
 import com.jarlens.JarFixture
 import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MethodKind
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.MethodKind
+import com.jarlens.model.code.Visibility
 import com.jarlens.testdata.nonPrivateMethodCount
 import com.jarlens.testdata.publicMethodCount
 import io.kotest.core.spec.style.FunSpec

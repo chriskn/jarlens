@@ -1,9 +1,9 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.ClassKind
 import com.jarlens.model.MetricMetadata
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.ClassKind
 import com.jarlens.model.findings.Violation
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.thresholds.SuppressionRules

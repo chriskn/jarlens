@@ -3,7 +3,7 @@ package com.jarlens.regression
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
 import com.jarlens.export.table.SyntheticMethodRows
-import com.jarlens.model.SyntheticKind
+import com.jarlens.model.code.SyntheticKind
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain

@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.PackageDependency
 import com.jarlens.testdata.aClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain

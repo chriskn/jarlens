@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * The package values a test states by hand (Ca, Ce, instability, ...): the description of what the Metrics stage would

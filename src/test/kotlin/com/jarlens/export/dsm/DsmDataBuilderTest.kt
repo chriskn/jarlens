@@ -1,11 +1,11 @@
 package com.jarlens.export.dsm
 
-import com.jarlens.model.Class
-import com.jarlens.model.Dependency
-import com.jarlens.model.DependencyType
-import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
-import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.Dependency
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.PackageDependency
+import com.jarlens.model.code.PackageLevelMetrics
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aCodeGraph
 import com.jarlens.testdata.aPackage

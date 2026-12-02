@@ -1,6 +1,6 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.ClassKind
+import com.jarlens.model.code.ClassKind
 import com.jarlens.model.thresholds.DistributionRules
 import com.jarlens.model.thresholds.ExcludedMethod
 import io.kotest.assertions.throwables.shouldThrow

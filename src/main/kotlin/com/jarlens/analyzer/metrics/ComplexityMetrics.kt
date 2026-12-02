@@ -1,6 +1,5 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.Method
 import com.jarlens.model.MetricMetadata.AVG_CLASS_WMC
 import com.jarlens.model.MetricMetadata.AVG_METHOD_COMPLEXITY
 import com.jarlens.model.MetricMetadata.CYCLOMATIC_COMPLEXITY
@@ -20,6 +19,7 @@ import com.jarlens.model.MetricMetadata.MAX_STACK_CLASS
 import com.jarlens.model.MetricMetadata.SWITCH_CASE_COUNT
 import com.jarlens.model.MetricMetadata.WEIGHTED_METHODS_PER_CLASS
 import com.jarlens.model.MetricValues
+import com.jarlens.model.code.Method
 
 /** COMPLEXITY: cyclomatic complexity, loops, stack and locals, and their class, package and JAR aggregates. */
 internal object ComplexityMetrics {

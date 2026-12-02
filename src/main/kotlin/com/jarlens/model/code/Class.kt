@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * A class of the JAR with its parsed data. The metrics of a class are values of the Metrics stage

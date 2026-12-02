@@ -1,8 +1,8 @@
 package com.jarlens.export.dsm
 
 import com.jarlens.model.MetricValues
-import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.PackageDependency
 import com.jarlens.model.graph.CodeGraph
 
 /**

@@ -1,8 +1,8 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.DependencyType
-import com.jarlens.model.Method
-import com.jarlens.model.Package
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.Method
+import com.jarlens.model.code.Package
 import com.jarlens.parser.Invocation
 import com.jarlens.testdata.aClass
 import io.kotest.core.spec.style.FunSpec

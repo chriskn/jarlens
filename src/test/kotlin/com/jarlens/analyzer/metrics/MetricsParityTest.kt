@@ -6,13 +6,13 @@ import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
 import com.jarlens.analyzer.ModelAndStructure
 import com.jarlens.analyzer.PackageAnalyzer
-import com.jarlens.model.Method
 import com.jarlens.model.MetricLevel
 import com.jarlens.model.MetricMetadata
 import com.jarlens.model.MetricMetadata.*
 import com.jarlens.model.MetricValues
-import com.jarlens.model.Package
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.Method
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.Visibility
 import com.jarlens.pipeline.PipelineRun
 import com.jarlens.pipeline.PipelineRunner
 import com.jarlens.pipeline.Results

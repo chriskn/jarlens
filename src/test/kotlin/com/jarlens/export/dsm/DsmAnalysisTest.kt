@@ -1,9 +1,9 @@
 package com.jarlens.export.dsm
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Package
-import com.jarlens.model.PackageDependency
-import com.jarlens.model.PackageLevelMetrics
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.PackageDependency
+import com.jarlens.model.code.PackageLevelMetrics
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aPackage
 import com.jarlens.testdata.aPackageDependency

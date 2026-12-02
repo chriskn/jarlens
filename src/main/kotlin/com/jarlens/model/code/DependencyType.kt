@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * UML-style semantic dependency types representing architectural relationships between classes.

@@ -2,9 +2,9 @@ package com.jarlens.analyzer
 
 import com.jarlens.analyzer.metrics.Metrics
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Dependency
-import com.jarlens.model.DependencyType
-import com.jarlens.model.Package
+import com.jarlens.model.code.Dependency
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.Package
 import com.jarlens.pipeline.Pipeline
 import com.jarlens.pipeline.PipelineInput
 import com.jarlens.pipeline.PipelineRun

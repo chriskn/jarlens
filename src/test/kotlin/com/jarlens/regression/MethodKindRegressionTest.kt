@@ -1,13 +1,13 @@
 package com.jarlens.regression
 
 import com.jarlens.FixtureJar
-import com.jarlens.model.MethodKind
-import com.jarlens.model.MethodKind.CONSTRUCTOR
-import com.jarlens.model.MethodKind.DELEGATE
-import com.jarlens.model.MethodKind.FACTORY
-import com.jarlens.model.MethodKind.GETTER
-import com.jarlens.model.MethodKind.OTHER
-import com.jarlens.model.MethodKind.SETTER
+import com.jarlens.model.code.MethodKind
+import com.jarlens.model.code.MethodKind.CONSTRUCTOR
+import com.jarlens.model.code.MethodKind.DELEGATE
+import com.jarlens.model.code.MethodKind.FACTORY
+import com.jarlens.model.code.MethodKind.GETTER
+import com.jarlens.model.code.MethodKind.OTHER
+import com.jarlens.model.code.MethodKind.SETTER
 import com.jarlens.testdata.accessorRatio
 import com.jarlens.testdata.constructorCount
 import com.jarlens.testdata.delegateCount

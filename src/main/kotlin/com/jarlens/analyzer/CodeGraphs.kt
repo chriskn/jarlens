@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.DependencyType
-import com.jarlens.model.Package
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.Package
 import com.jarlens.model.graph.ClassNode
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.InheritanceKind

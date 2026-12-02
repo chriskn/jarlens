@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
 import com.jarlens.FixtureJar
-import com.jarlens.model.DependencyType
+import com.jarlens.model.code.DependencyType
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.parser.InnerClassInfo
 import com.jarlens.parser.ParsedClass

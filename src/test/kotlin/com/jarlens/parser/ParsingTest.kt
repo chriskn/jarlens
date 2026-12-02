@@ -183,7 +183,7 @@ class ParsingTest : FunSpec({
             allDeps.forEach { dep ->
                 dep.type shouldNotBe null
                 // type should be one of the enum values
-                com.jarlens.model.DependencyType.values().contains(dep.type) shouldBe true
+                com.jarlens.model.code.DependencyType.values().contains(dep.type) shouldBe true
             }
         }
     }

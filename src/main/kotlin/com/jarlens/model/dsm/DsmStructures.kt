@@ -1,6 +1,6 @@
 package com.jarlens.model.dsm
 
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.PackageDependency
 
 /**
  * The layered order of the packages (DSM partitioning, Structure step DsmLayers): strongly connected packages form

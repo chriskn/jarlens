@@ -1,11 +1,11 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.Class
-import com.jarlens.model.Method
-import com.jarlens.model.Package
-import com.jarlens.model.PackageLevelMetrics
-import com.jarlens.model.Visibility
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.Method
+import com.jarlens.model.code.Package
+import com.jarlens.model.code.PackageLevelMetrics
+import com.jarlens.model.code.Visibility
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aMethod
 import com.jarlens.testdata.aPackage

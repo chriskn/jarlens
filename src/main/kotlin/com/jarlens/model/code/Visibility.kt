@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.code
 
 /**
  * Represents the visibility level of a class member (field, method, constructor).

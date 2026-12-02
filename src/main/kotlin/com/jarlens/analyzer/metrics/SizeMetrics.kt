@@ -1,6 +1,5 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.Method
 import com.jarlens.model.MetricMetadata.AVG_INSTRUCTION_COUNT_PKG
 import com.jarlens.model.MetricMetadata.AVG_METHOD_PARAMETER_COUNT
 import com.jarlens.model.MetricMetadata.CLASS_COUNT
@@ -22,6 +21,7 @@ import com.jarlens.model.MetricMetadata.PARAMETER_COUNT
 import com.jarlens.model.MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS
 import com.jarlens.model.MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG
 import com.jarlens.model.MetricValues
+import com.jarlens.model.code.Method
 
 /** SIZE: counts of elements and bytecode instructions. */
 internal object SizeMetrics {

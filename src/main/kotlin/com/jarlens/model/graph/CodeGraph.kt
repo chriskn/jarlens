@@ -1,8 +1,8 @@
 package com.jarlens.model.graph
 
-import com.jarlens.model.Class
-import com.jarlens.model.DependencyType
-import com.jarlens.model.PackageDependency
+import com.jarlens.model.code.Class
+import com.jarlens.model.code.DependencyType
+import com.jarlens.model.code.PackageDependency
 import org.jgrapht.Graph
 import org.jgrapht.graph.AsUnmodifiableGraph
 import org.jgrapht.graph.MaskSubgraph
