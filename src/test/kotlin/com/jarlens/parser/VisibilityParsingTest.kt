@@ -1,6 +1,6 @@
 package com.jarlens.parser
 
-import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Visibility
 import io.kotest.core.spec.style.FunSpec
@@ -44,7 +44,7 @@ class VisibilityParsingTest : FunSpec({
 
         val classAnalyzer = result.packages
             .flatMap { it.classes }
-            .find { it.name == "com.jarlens.analyzer.ClassAnalyzer" }!!
+            .find { it.name == "com.jarlens.analysis.graph.ClassAnalyzer" }!!
 
         // ClassAnalyzer has these methods:
         // - <init> (public - default constructor)

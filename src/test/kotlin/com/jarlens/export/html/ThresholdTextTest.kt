@@ -1,6 +1,6 @@
 package com.jarlens.export.html
 
-import com.jarlens.analyzer.ThresholdLoader
+import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.model.thresholds.ThresholdColor
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

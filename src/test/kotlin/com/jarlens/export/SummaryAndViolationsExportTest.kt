@@ -2,8 +2,8 @@ package com.jarlens.export
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
-import com.jarlens.analyzer.PackageAnalyzer
-import com.jarlens.analyzer.RunInfo
+import com.jarlens.analysis.RunInfo
+import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.ClassRows
 import com.jarlens.export.table.CycleComponentRows

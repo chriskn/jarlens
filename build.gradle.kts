@@ -80,7 +80,7 @@ dependencies {
  * cannot kill a mutant.
  */
 pitest {
-    targetClasses.set(listOf("com.jarlens.model.*", "com.jarlens.analyzer.*", "com.jarlens.parser.*"))
+    targetClasses.set(listOf("com.jarlens.model.*", "com.jarlens.analysis.*", "com.jarlens.parser.*"))
     // kotlinx.serialization generates these; JarLens never deserializes its reports
     excludedClasses.set(listOf("com.jarlens.*\$\$serializer"))
     targetTests.set(listOf("com.jarlens.*"))

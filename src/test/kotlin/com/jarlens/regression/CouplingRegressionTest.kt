@@ -2,7 +2,7 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
-import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.classNamed
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult

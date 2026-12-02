@@ -1,7 +1,7 @@
 package com.jarlens.parser
 
 import com.jarlens.JarFixture
-import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.incomingOf
 import com.jarlens.testdata.outgoingOf

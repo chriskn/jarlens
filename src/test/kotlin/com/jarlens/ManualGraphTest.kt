@@ -1,6 +1,6 @@
 package com.jarlens
 
-import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.model.AnalysisResult
 import io.kotest.core.spec.style.FunSpec

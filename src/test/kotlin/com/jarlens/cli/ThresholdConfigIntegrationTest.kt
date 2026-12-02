@@ -204,7 +204,7 @@ class ThresholdConfigIntegrationTest : FunSpec({
 
 /** The points the default config gives the average CBO of a run: the coupling score minus the other two parts. */
 private fun defaultCboPoints(dir: File): Int {
-    val config = com.jarlens.analyzer.ThresholdLoader.defaults()
+    val config = com.jarlens.analysis.thresholds.ThresholdLoader.defaults()
     val avgCbo = XSSFWorkbook(FileInputStream(File(dir, "metrics.xlsx"))).use { workbook ->
         val sheet = workbook.getSheet("Summary")
         val header = sheet.getRow(0).map { it.stringCellValue }

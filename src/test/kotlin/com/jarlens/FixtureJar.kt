@@ -1,6 +1,6 @@
 package com.jarlens
 
-import com.jarlens.analyzer.PackageAnalyzer
+import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Class

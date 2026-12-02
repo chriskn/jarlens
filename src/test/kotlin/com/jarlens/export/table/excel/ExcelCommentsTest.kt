@@ -1,7 +1,7 @@
 package com.jarlens.export.table.excel
 
-import com.jarlens.analyzer.HealthScoreCalculator
-import com.jarlens.analyzer.JarSummaryCalculator
+import com.jarlens.analysis.judgment.HealthScoreCalculator
+import com.jarlens.analysis.summary.JarSummaryCalculator
 import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

@@ -13,10 +13,10 @@ import com.github.ajalt.clikt.parameters.options.versionOption
 import com.github.ajalt.clikt.parameters.types.file
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
-import com.jarlens.analyzer.PackageAnalyzer
-import com.jarlens.analyzer.RunInfo
-import com.jarlens.analyzer.ThresholdConfigException
-import com.jarlens.analyzer.ThresholdLoader
+import com.jarlens.analysis.RunInfo
+import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.thresholds.ThresholdConfigException
+import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.export.ReportWriter
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.json.JsonReportWriter

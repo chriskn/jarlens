@@ -1,7 +1,7 @@
 package com.jarlens.model
 
-import com.jarlens.analyzer.HealthScoreCalculator
-import com.jarlens.analyzer.JarSummaryCalculator
+import com.jarlens.analysis.judgment.HealthScoreCalculator
+import com.jarlens.analysis.summary.JarSummaryCalculator
 import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.graph.CodeGraph
