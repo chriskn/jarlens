@@ -1,4 +1,4 @@
-package com.jarlens.export.dsm
+package com.jarlens.export.html.dsm
 
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.Dependency

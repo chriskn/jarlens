@@ -1,4 +1,4 @@
-package com.jarlens.export.html
+package com.jarlens.export.html.graph
 
 import com.jarlens.export.table.MetricText
 import com.jarlens.model.AnalysisResult

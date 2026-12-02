@@ -1,4 +1,4 @@
-package com.jarlens.export.html
+package com.jarlens.export.html.dsm
 
 /**
  * Embedded JavaScript for DSM (Dependency Structure Matrix) controls.

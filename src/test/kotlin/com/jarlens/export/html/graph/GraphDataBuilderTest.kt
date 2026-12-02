@@ -1,4 +1,4 @@
-package com.jarlens.export.html
+package com.jarlens.export.html.graph
 
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aDependency

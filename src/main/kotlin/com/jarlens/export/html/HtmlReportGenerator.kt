@@ -3,7 +3,9 @@
 package com.jarlens.export.html
 
 import com.jarlens.export.ReportWriter
-import com.jarlens.export.dsm.buildDsmAnalysis
+import com.jarlens.export.html.dsm.DsmScripts
+import com.jarlens.export.html.dsm.buildDsmAnalysis
+import com.jarlens.export.html.graph.buildUnifiedHierarchicalGraph
 import com.jarlens.export.table.MetricText
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Package
@@ -2136,7 +2138,7 @@ class HtmlReportGenerator : ReportWriter {
     @Suppress("LongMethod") // Embedded JavaScript
     private fun FlowContent.renderScript(
         result: AnalysisResult.Success,
-        dsmAnalysis: com.jarlens.export.dsm.DsmAnalysis
+        dsmAnalysis: com.jarlens.export.html.dsm.DsmAnalysis
     ) {
         script(type = ScriptType.textJavaScript) {
             unsafe {
@@ -6182,7 +6184,7 @@ class HtmlReportGenerator : ReportWriter {
     /**
      * Serialize DSM analysis to JSON for embedding in HTML.
      */
-    private fun serializeDsmAnalysis(dsmAnalysis: com.jarlens.export.dsm.DsmAnalysis): String {
+    private fun serializeDsmAnalysis(dsmAnalysis: com.jarlens.export.html.dsm.DsmAnalysis): String {
         return json.encodeToString(dsmAnalysis)
     }
 

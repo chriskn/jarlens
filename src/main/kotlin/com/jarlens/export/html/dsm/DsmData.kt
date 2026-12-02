@@ -1,4 +1,4 @@
-package com.jarlens.export.dsm
+package com.jarlens.export.html.dsm
 
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.metrics.MetricValues
