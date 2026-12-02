@@ -1,9 +1,9 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.JarContents
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.MethodKind
 import com.jarlens.model.code.Visibility
+import com.jarlens.model.jar.JarContents
 import com.jarlens.parser.Invocation
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ParsedMethod

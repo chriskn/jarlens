@@ -2,10 +2,10 @@ package com.jarlens.analyzer.metrics
 
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.Package
-import com.jarlens.model.dsm.DsmClusters
-import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.metrics.MetricValues
+import com.jarlens.model.structure.DsmClusters
+import com.jarlens.model.structure.DsmLayers
 import com.jarlens.model.thresholds.ThresholdConfig
 
 /** What the class calculators read: the class, the values of its methods (in the order of `cls.methods`), the graph. */

@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.JarSummary
+import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aDependency

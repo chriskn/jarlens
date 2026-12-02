@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.JarSummary
+import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.metrics.MetricValues
 import java.time.LocalDateTime

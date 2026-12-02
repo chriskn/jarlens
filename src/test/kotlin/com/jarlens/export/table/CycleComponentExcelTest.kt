@@ -1,8 +1,8 @@
 package com.jarlens.export.table
 
-import com.jarlens.model.CycleComponent
-import com.jarlens.model.CycleComponents
-import com.jarlens.model.CycleLevel
+import com.jarlens.model.structure.CycleComponent
+import com.jarlens.model.structure.CycleComponents
+import com.jarlens.model.structure.CycleLevel
 import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

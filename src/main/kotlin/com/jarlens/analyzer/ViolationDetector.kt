@@ -1,8 +1,6 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.CycleComponent
-import com.jarlens.model.CycleLevel
 import com.jarlens.model.code.Class
 import com.jarlens.model.findings.Location
 import com.jarlens.model.findings.MetricViolation
@@ -13,6 +11,8 @@ import com.jarlens.model.findings.ViolationCategory
 import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.structure.CycleComponent
+import com.jarlens.model.structure.CycleLevel
 import com.jarlens.model.thresholds.ThresholdConfig
 
 /**

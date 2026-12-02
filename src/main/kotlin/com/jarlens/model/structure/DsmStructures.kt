@@ -1,4 +1,4 @@
-package com.jarlens.model.dsm
+package com.jarlens.model.structure
 
 import com.jarlens.model.code.PackageDependency
 

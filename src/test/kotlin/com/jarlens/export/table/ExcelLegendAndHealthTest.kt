@@ -2,9 +2,9 @@ package com.jarlens.export.table
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.export.exportWithExcel
-import com.jarlens.model.CycleComponent
-import com.jarlens.model.CycleComponents
-import com.jarlens.model.CycleLevel
+import com.jarlens.model.structure.CycleComponent
+import com.jarlens.model.structure.CycleComponents
+import com.jarlens.model.structure.CycleLevel
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aPackage
 import com.jarlens.testdata.anAnalysisResult

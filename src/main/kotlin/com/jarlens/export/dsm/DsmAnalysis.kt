@@ -2,8 +2,8 @@ package com.jarlens.export.dsm
 
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.PackageDependency
-import com.jarlens.model.dsm.DsmClusters
-import com.jarlens.model.dsm.DsmLayers
+import com.jarlens.model.structure.DsmClusters
+import com.jarlens.model.structure.DsmLayers
 import kotlinx.serialization.Serializable
 
 /**

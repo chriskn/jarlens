@@ -2,9 +2,9 @@ package com.jarlens.analyzer
 
 import com.jarlens.model.code.Package
 import com.jarlens.model.code.PackageDependency
-import com.jarlens.model.dsm.DsmLayer
-import com.jarlens.model.dsm.DsmLayers
-import com.jarlens.model.dsm.DsmTangle
+import com.jarlens.model.structure.DsmLayer
+import com.jarlens.model.structure.DsmLayers
+import com.jarlens.model.structure.DsmTangle
 
 /**
  * Partitions and reorders packages to reveal architectural layers and identify tangles.

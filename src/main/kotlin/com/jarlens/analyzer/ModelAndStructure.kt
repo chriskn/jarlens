@@ -1,12 +1,12 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.JarContents
 import com.jarlens.model.code.ExternalDependency
 import com.jarlens.model.code.Package
-import com.jarlens.model.dsm.DsmClusters
-import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
+import com.jarlens.model.jar.JarContents
+import com.jarlens.model.structure.DsmClusters
+import com.jarlens.model.structure.DsmLayers
 import com.jarlens.parser.ParsedClass
 import com.jarlens.pipeline.ResultKey
 import com.jarlens.pipeline.Results

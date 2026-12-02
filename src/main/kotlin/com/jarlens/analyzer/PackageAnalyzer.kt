@@ -3,9 +3,9 @@ package com.jarlens.analyzer
 import com.jarlens.analyzer.metrics.Metrics
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.JarSummary
 import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationSummary
+import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.summary.RunOptions
 import com.jarlens.model.thresholds.ThresholdConfig

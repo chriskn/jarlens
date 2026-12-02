@@ -2,12 +2,12 @@ package com.jarlens.analyzer
 
 import com.jarlens.analyzer.CycleComponentCalculator.Edge
 import com.jarlens.analyzer.CycleComponentCalculator.Stats
-import com.jarlens.model.CycleBackEdge
-import com.jarlens.model.CycleLevel
 import com.jarlens.model.graph.ClassNode
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.model.graph.PackageNode
+import com.jarlens.model.structure.CycleBackEdge
+import com.jarlens.model.structure.CycleLevel
 import com.jarlens.testdata.aClass
 import com.jarlens.testdata.aCodeGraph
 import com.jarlens.testdata.aPackage

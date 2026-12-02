@@ -1,6 +1,6 @@
 package com.jarlens.parser
 
-import com.jarlens.model.JarContents
+import com.jarlens.model.jar.JarContents
 import com.jarlens.pipeline.Pipeline
 import com.jarlens.pipeline.PipelineInput
 import com.jarlens.pipeline.PipelineRun

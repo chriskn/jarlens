@@ -1,8 +1,8 @@
 package com.jarlens.export.table
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.HealthScores
-import com.jarlens.model.JarSummary
+import com.jarlens.model.findings.HealthScores
+import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.metrics.ValueDescriptor
 import org.apache.poi.ss.usermodel.BorderStyle

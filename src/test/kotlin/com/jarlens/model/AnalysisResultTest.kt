@@ -2,14 +2,14 @@ package com.jarlens.model
 
 import com.jarlens.analyzer.HealthScoreCalculator
 import com.jarlens.analyzer.JarSummaryCalculator
-import com.jarlens.model.dsm.DsmClusters
-import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.model.metrics.MetricLevel
 import com.jarlens.model.metrics.MetricValues
+import com.jarlens.model.structure.DsmClusters
+import com.jarlens.model.structure.DsmLayers
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.testdata.metricsOfLevel

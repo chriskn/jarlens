@@ -1,13 +1,13 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.CycleComponent
-import com.jarlens.model.CycleComponents
-import com.jarlens.model.CycleHub
-import com.jarlens.model.CycleLevel
 import com.jarlens.model.findings.Severity
 import com.jarlens.model.findings.Violation
 import com.jarlens.model.findings.ViolationCategory
 import com.jarlens.model.findings.ViolationType
+import com.jarlens.model.structure.CycleComponent
+import com.jarlens.model.structure.CycleComponents
+import com.jarlens.model.structure.CycleHub
+import com.jarlens.model.structure.CycleLevel
 import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty

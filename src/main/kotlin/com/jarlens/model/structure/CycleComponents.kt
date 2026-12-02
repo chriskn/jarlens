@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.structure
 
 /** The level a cycle component lives on. */
 enum class CycleLevel(val label: String, val idPrefix: String) {

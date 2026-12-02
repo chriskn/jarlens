@@ -1,7 +1,7 @@
 package com.jarlens.analyzer
 
 import com.jarlens.analyzer.metrics.Metrics
-import com.jarlens.model.CycleComponents
+import com.jarlens.model.structure.CycleComponents
 import com.jarlens.pipeline.ResultKey
 import com.jarlens.pipeline.Stage
 

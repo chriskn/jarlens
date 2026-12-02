@@ -379,8 +379,8 @@ class PackageAnalyzerUnitTest : FunSpec({
         }
 
         test("a result without a calculated tangle has no components") {
-            com.jarlens.model.CycleComponents.NONE.all().shouldBeEmpty()
-            com.jarlens.model.CycleComponents.NONE.packageComponent("x") shouldBe ""
+            com.jarlens.model.structure.CycleComponents.NONE.all().shouldBeEmpty()
+            com.jarlens.model.structure.CycleComponents.NONE.packageComponent("x") shouldBe ""
         }
     }
 

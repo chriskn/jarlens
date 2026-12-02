@@ -2,8 +2,8 @@ package com.jarlens.analyzer
 
 import com.jarlens.model.code.Package
 import com.jarlens.model.code.PackageDependency
-import com.jarlens.model.dsm.DsmCluster
-import com.jarlens.model.dsm.DsmClusters
+import com.jarlens.model.structure.DsmCluster
+import com.jarlens.model.structure.DsmClusters
 
 /**
  * Clusters packages to reveal modular structure and maximize block-diagonal form.

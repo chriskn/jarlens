@@ -1,7 +1,7 @@
 package com.jarlens.export.table
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.CycleComponent
+import com.jarlens.model.structure.CycleComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

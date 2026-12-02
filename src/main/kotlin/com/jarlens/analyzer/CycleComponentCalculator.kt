@@ -1,13 +1,13 @@
 package com.jarlens.analyzer
 
-import com.jarlens.model.CycleBackEdge
-import com.jarlens.model.CycleComponent
-import com.jarlens.model.CycleComponents
-import com.jarlens.model.CycleHub
-import com.jarlens.model.CycleLevel
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.metrics.MetricValues
+import com.jarlens.model.structure.CycleBackEdge
+import com.jarlens.model.structure.CycleComponent
+import com.jarlens.model.structure.CycleComponents
+import com.jarlens.model.structure.CycleHub
+import com.jarlens.model.structure.CycleLevel
 
 /**
  * The Components step: the tangles of the package graph and of the class graph, from the cycles and the metric values

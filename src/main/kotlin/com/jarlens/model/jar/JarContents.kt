@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.jar
 
 /**
  * What the analysis reads from a JAR: its class files ([classes]: entry name to bytes, in JAR entry order) and the

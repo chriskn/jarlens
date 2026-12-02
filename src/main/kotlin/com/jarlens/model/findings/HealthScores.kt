@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.findings
 
 import java.time.LocalDateTime
 
