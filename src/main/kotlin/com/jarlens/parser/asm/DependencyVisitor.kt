@@ -1,8 +1,12 @@
-package com.jarlens.parser
+package com.jarlens.parser.asm
 
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.FieldRef
 import com.jarlens.model.code.Method
+import com.jarlens.parser.BodyShape
+import com.jarlens.parser.ComplexityMetrics
+import com.jarlens.parser.Invocation
+import com.jarlens.parser.ShapeInsn
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label

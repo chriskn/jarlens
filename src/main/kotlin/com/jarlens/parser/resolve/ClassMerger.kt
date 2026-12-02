@@ -1,8 +1,11 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.FieldRef
 import com.jarlens.model.code.priority
+import com.jarlens.parser.DependencyWeights
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedMethod
 
 /**
  * Merges nested/inner classes with their parent classes.

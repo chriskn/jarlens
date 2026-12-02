@@ -1,8 +1,12 @@
-package com.jarlens.parser
+package com.jarlens.parser.asm
 
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.Visibility
 import com.jarlens.model.code.priority
+import com.jarlens.parser.InnerClassInfo
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedField
+import com.jarlens.parser.ParsedMethod
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor

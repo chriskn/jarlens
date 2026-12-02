@@ -6,7 +6,7 @@ import com.jarlens.model.graph.JarInfo
 import com.jarlens.parser.InnerClassInfo
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ResolveAndShape
-import com.jarlens.parser.TypeConverter
+import com.jarlens.parser.asm.TypeConverter
 import com.jarlens.pipeline.PipelineRun
 import com.jarlens.pipeline.PipelineRunner
 import com.jarlens.tools.FRAMEWORK_SERVICES

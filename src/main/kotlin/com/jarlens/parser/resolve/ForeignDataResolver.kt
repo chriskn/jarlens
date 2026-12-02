@@ -1,8 +1,10 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import com.jarlens.model.code.FieldRef
 import com.jarlens.model.code.MethodKind
 import com.jarlens.model.code.TypeHierarchy
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedMethod
 
 /**
  * Sets the foreign data each method accesses (ATFD): fields of unrelated classes of the JAR, read or

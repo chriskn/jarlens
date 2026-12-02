@@ -1,4 +1,4 @@
-package com.jarlens.parser
+package com.jarlens.parser.asm
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty

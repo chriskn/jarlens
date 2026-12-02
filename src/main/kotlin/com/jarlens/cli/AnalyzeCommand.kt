@@ -25,7 +25,7 @@ import com.jarlens.export.table.XlsxReportWriter
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.thresholds.ThresholdConfig
-import com.jarlens.parser.FrameworkAnnotations
+import com.jarlens.parser.resolve.FrameworkAnnotations
 import java.io.File
 import java.io.IOException
 

@@ -1,6 +1,9 @@
-package com.jarlens.parser
+package com.jarlens.parser.asm
 
 import com.jarlens.model.code.Visibility
+import com.jarlens.parser.InnerClassInfo
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedMethod
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.shouldBe
@@ -15,7 +18,7 @@ class ClassInfoVisitorTest : FunSpec({
         test("extracts class name from bytecode") {
             // Parse this test class itself
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/parser/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("com/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)
@@ -23,13 +26,13 @@ class ClassInfoVisitorTest : FunSpec({
             reader.accept(visitor, ClassReader.SKIP_FRAMES)
 
             val result = visitor.toParseResult()
-            result.name shouldBe "com/jarlens/parser/ClassInfoVisitorTest"
+            result.name shouldBe "com/jarlens/parser/asm/ClassInfoVisitorTest"
         }
 
         test("extracts superclass for non-Object classes") {
             // This test class extends FunSpec, so it has a superclass
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/parser/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("com/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)
@@ -43,7 +46,7 @@ class ClassInfoVisitorTest : FunSpec({
 
         test("extracts methods with descriptors") {
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/parser/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("com/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)
@@ -85,7 +88,7 @@ class ClassInfoVisitorTest : FunSpec({
         test("extracts class visibility from access flags") {
             // Parse a known public class (this test class)
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/parser/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("com/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)
@@ -98,7 +101,7 @@ class ClassInfoVisitorTest : FunSpec({
 
         test("extracts method visibility from access flags") {
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/parser/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("com/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)
@@ -120,7 +123,7 @@ class ClassInfoVisitorTest : FunSpec({
 
         test("marks synthetic and bridge methods") {
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/parser/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("com/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)
@@ -164,7 +167,7 @@ class ClassInfoVisitorTest : FunSpec({
 
         test("filters out synthetic fields") {
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/jarlens/parser/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("com/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
                 .readBytes()
 
             val reader = ClassReader(bytes)

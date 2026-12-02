@@ -1,4 +1,4 @@
-package com.jarlens.parser
+package com.jarlens.parser.asm
 
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.signature.SignatureReader

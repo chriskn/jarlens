@@ -9,10 +9,10 @@ import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.summary.RunOptions
 import com.jarlens.model.thresholds.ThresholdConfig
-import com.jarlens.parser.FrameworkAnnotations
 import com.jarlens.parser.ParseClasses
 import com.jarlens.parser.ParseOptions
 import com.jarlens.parser.ResolveAndShape
+import com.jarlens.parser.resolve.FrameworkAnnotations
 import com.jarlens.pipeline.Pipeline
 import com.jarlens.pipeline.PipelineInput
 import com.jarlens.pipeline.PipelineRun

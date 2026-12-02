@@ -1,8 +1,10 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import com.jarlens.model.code.FieldRef
 import com.jarlens.model.code.Method
 import com.jarlens.model.code.MethodKind
+import com.jarlens.parser.BodyShape
+import com.jarlens.parser.ShapeInsn
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 

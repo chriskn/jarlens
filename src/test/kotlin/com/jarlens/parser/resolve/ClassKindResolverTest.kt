@@ -1,7 +1,10 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.code.Visibility
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedField
+import com.jarlens.parser.ParsedMethod
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

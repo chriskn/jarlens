@@ -5,7 +5,7 @@ import com.jarlens.model.code.MethodCall
 import com.jarlens.model.code.Package
 import com.jarlens.model.code.TypeHierarchy
 import com.jarlens.parser.Invocation
-import com.jarlens.parser.TypeConverter
+import com.jarlens.parser.asm.TypeConverter
 
 /**
  * Analyzes class and method-level coupling by building the method call graph.

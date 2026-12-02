@@ -3,7 +3,7 @@ package com.jarlens.analyzer
 import com.jarlens.model.code.ExternalDependency
 import com.jarlens.model.code.Package
 import com.jarlens.parser.ParsedClass
-import com.jarlens.parser.TypeConverter
+import com.jarlens.parser.asm.TypeConverter
 
 /**
  * The ExternalDependencies step of the Model stage: the dependencies of the classes of the result on classes that are

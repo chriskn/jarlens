@@ -3,6 +3,7 @@ package com.jarlens.parser
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.FieldRef
 import com.jarlens.model.code.MethodKind
+import com.jarlens.parser.resolve.ForeignDataResolver
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

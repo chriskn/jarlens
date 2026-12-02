@@ -1,6 +1,8 @@
-package com.jarlens.parser
+package com.jarlens.parser.asm
 
 import com.jarlens.model.code.FieldRef
+import com.jarlens.parser.BodyShape
+import com.jarlens.parser.ShapeInsn
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.Handle

@@ -1,6 +1,8 @@
 package com.jarlens.parser
 
 import com.jarlens.model.code.DependencyType
+import com.jarlens.parser.asm.ClassInfoVisitor
+import com.jarlens.parser.resolve.ClassMerger
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.ClassReader

@@ -1,8 +1,10 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import com.jarlens.model.code.Method
 import com.jarlens.model.code.Visibility
-import com.jarlens.parser.FrameworkAnnotations.Level
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedMethod
+import com.jarlens.parser.resolve.FrameworkAnnotations.Level
 import org.objectweb.asm.Type
 
 /**

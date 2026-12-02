@@ -1,9 +1,9 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.code.DependencyType
-import com.jarlens.parser.ClassMerger
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ParsedMethod
+import com.jarlens.parser.resolve.ClassMerger
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

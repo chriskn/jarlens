@@ -1,6 +1,11 @@
 package com.jarlens.parser
 
 import com.jarlens.model.jar.JarContents
+import com.jarlens.parser.resolve.ClassKindResolver
+import com.jarlens.parser.resolve.ClassMerger
+import com.jarlens.parser.resolve.ForeignDataResolver
+import com.jarlens.parser.resolve.FrameworkResolver
+import com.jarlens.parser.resolve.MethodKindResolver
 import com.jarlens.pipeline.ResultKey
 import com.jarlens.pipeline.Results
 import com.jarlens.pipeline.Stage

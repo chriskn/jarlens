@@ -1,8 +1,12 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.FieldRef
 import com.jarlens.model.code.MethodKind
+import com.jarlens.parser.Invocation
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedField
+import com.jarlens.parser.ParsedMethod
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

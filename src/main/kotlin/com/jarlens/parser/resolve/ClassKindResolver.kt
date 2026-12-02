@@ -1,8 +1,10 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.code.Method
 import com.jarlens.model.code.Visibility
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedMethod
 
 /**
  * Sets the kind of every class and flags its generated methods. The first matching kind rule wins:

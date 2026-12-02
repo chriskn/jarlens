@@ -1,4 +1,4 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 import java.io.File
 

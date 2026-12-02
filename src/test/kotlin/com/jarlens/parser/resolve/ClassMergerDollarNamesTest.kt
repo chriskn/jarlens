@@ -1,5 +1,8 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
+import com.jarlens.parser.InnerClassInfo
+import com.jarlens.parser.ParsedClass
+import com.jarlens.parser.ParsedMethod
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe

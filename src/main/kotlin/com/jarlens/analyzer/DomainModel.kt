@@ -9,7 +9,7 @@ import com.jarlens.model.code.SyntheticMethod
 import com.jarlens.model.code.TypeHierarchy
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ParsedMethod
-import com.jarlens.parser.TypeConverter
+import com.jarlens.parser.asm.TypeConverter
 import com.jarlens.model.code.Class as DomainClass
 
 /**

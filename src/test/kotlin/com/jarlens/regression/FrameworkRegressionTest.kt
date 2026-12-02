@@ -8,7 +8,7 @@ import com.jarlens.export.html.reportHtml
 import com.jarlens.export.table.CsvExporter
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
-import com.jarlens.parser.FrameworkAnnotations
+import com.jarlens.parser.resolve.FrameworkAnnotations
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain

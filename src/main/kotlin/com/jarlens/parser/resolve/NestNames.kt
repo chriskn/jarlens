@@ -1,4 +1,4 @@
-package com.jarlens.parser
+package com.jarlens.parser.resolve
 
 /** Names of nested classes: the root of `A$B$C` is `A`; a `$` at the start of the simple name belongs to the name. */
 object NestNames {

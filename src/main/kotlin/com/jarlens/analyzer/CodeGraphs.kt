@@ -7,9 +7,9 @@ import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.InheritanceKind
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.model.graph.PackageNode
-import com.jarlens.parser.NestNames
 import com.jarlens.parser.ParsedClass
-import com.jarlens.parser.TypeConverter
+import com.jarlens.parser.asm.TypeConverter
+import com.jarlens.parser.resolve.NestNames
 
 /**
  * The BuildCodeGraph step of the Model stage: one code graph of the packages and classes of the domain model.

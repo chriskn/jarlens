@@ -1,6 +1,8 @@
 package com.jarlens.parser
 
 import com.jarlens.filter.ExclusionFilter
+import com.jarlens.parser.resolve.FrameworkAnnotations
+import com.jarlens.parser.resolve.NestNames
 
 /** The options of the Resolve and Shape stages: `--merge-nested`, the exclusions and the framework annotations. */
 data class ParseOptions(
