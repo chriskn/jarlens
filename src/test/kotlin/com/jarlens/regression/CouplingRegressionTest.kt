@@ -6,8 +6,8 @@ import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.classNamed
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
 import com.jarlens.model.code.DependencyType
+import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.fanOut
 import com.jarlens.testdata.incomingOf
 import com.jarlens.testdata.outgoingOf

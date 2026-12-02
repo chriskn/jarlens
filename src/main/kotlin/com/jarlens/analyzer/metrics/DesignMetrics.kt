@@ -1,9 +1,9 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.ABSTRACTNESS
-import com.jarlens.model.MetricMetadata.DISTANCE
-import com.jarlens.model.MetricMetadata.JAR_AVG_DISTANCE
-import com.jarlens.model.MetricValues
+import com.jarlens.model.metrics.MetricMetadata.ABSTRACTNESS
+import com.jarlens.model.metrics.MetricMetadata.DISTANCE
+import com.jarlens.model.metrics.MetricMetadata.JAR_AVG_DISTANCE
+import com.jarlens.model.metrics.MetricValues
 import kotlin.math.abs
 
 /** DESIGN: abstractness and the distance from the main sequence of a package. */

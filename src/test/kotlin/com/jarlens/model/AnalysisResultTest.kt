@@ -8,6 +8,8 @@ import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
+import com.jarlens.model.metrics.MetricLevel
+import com.jarlens.model.metrics.MetricValues
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.testdata.metricsOfLevel

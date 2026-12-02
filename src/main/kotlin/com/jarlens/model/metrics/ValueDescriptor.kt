@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.metrics
 
 /** What a [ValueDescriptor] describes; none of them is a metric (`18-DOMAIN.md`). */
 enum class DescriptorKind {

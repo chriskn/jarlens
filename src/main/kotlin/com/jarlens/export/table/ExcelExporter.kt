@@ -3,8 +3,8 @@ package com.jarlens.export.table
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.HealthScores
 import com.jarlens.model.JarSummary
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.ValueDescriptor
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.ValueDescriptor
 import org.apache.poi.ss.usermodel.BorderStyle
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellStyle

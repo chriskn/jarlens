@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.metrics
 
 import java.util.BitSet
 

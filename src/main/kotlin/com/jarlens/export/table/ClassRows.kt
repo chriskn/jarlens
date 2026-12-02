@@ -1,8 +1,8 @@
 package com.jarlens.export.table
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.ValueDescriptor
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.ValueDescriptor
 
 /**
  * One row per class for the tabular exports (classes.csv and the Excel "Classes" sheet).

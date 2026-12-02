@@ -1,11 +1,11 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.findings.Severity
 import com.jarlens.model.findings.Violation
 import com.jarlens.model.findings.ViolationType
+import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.summary.ClassCounts
 import com.jarlens.model.summary.CycleHub
 import com.jarlens.model.summary.DataQuality

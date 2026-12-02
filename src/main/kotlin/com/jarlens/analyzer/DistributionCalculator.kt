@@ -1,11 +1,11 @@
 package com.jarlens.analyzer
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.code.Method
 import com.jarlens.model.code.MethodKind
+import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.summary.DistributionPopulation
 import com.jarlens.model.summary.Distributions
 import com.jarlens.model.summary.MetricDistribution

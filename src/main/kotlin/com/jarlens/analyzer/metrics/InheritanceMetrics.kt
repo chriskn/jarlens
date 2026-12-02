@@ -1,8 +1,8 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.DEPTH_OF_INHERITANCE
-import com.jarlens.model.MetricMetadata.NUMBER_OF_CHILDREN
-import com.jarlens.model.MetricValues
+import com.jarlens.model.metrics.MetricMetadata.DEPTH_OF_INHERITANCE
+import com.jarlens.model.metrics.MetricMetadata.NUMBER_OF_CHILDREN
+import com.jarlens.model.metrics.MetricValues
 
 /** INHERITANCE: depth of the inheritance tree and number of children, as the Model stage computed them. */
 internal object InheritanceMetrics {

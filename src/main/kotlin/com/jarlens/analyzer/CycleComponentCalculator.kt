@@ -5,9 +5,9 @@ import com.jarlens.model.CycleComponent
 import com.jarlens.model.CycleComponents
 import com.jarlens.model.CycleHub
 import com.jarlens.model.CycleLevel
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.MetricValues
 import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.MetricValues
 
 /**
  * The Components step: the tangles of the package graph and of the class graph, from the cycles and the metric values

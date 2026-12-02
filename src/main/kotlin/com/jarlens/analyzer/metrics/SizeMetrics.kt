@@ -1,27 +1,27 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.AVG_INSTRUCTION_COUNT_PKG
-import com.jarlens.model.MetricMetadata.AVG_METHOD_PARAMETER_COUNT
-import com.jarlens.model.MetricMetadata.CLASS_COUNT
-import com.jarlens.model.MetricMetadata.GENERATED_METHOD_COUNT
-import com.jarlens.model.MetricMetadata.INSTRUCTION_COUNT
-import com.jarlens.model.MetricMetadata.JAR_ABSTRACT_CLASSES
-import com.jarlens.model.MetricMetadata.JAR_AVG_INSTRUCTIONS_PER_CLASS
-import com.jarlens.model.MetricMetadata.JAR_CLASSES
-import com.jarlens.model.MetricMetadata.JAR_ENUMS
-import com.jarlens.model.MetricMetadata.JAR_INTERFACES
-import com.jarlens.model.MetricMetadata.JAR_MAX_INSTRUCTIONS_PER_CLASS
-import com.jarlens.model.MetricMetadata.JAR_METHODS
-import com.jarlens.model.MetricMetadata.JAR_PACKAGES
-import com.jarlens.model.MetricMetadata.JAR_TOTAL_INSTRUCTIONS
-import com.jarlens.model.MetricMetadata.MAX_INSTRUCTION_COUNT_PKG
-import com.jarlens.model.MetricMetadata.MAX_METHOD_PARAMETER_COUNT
-import com.jarlens.model.MetricMetadata.METHOD_COUNT
-import com.jarlens.model.MetricMetadata.PARAMETER_COUNT
-import com.jarlens.model.MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS
-import com.jarlens.model.MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Method
+import com.jarlens.model.metrics.MetricMetadata.AVG_INSTRUCTION_COUNT_PKG
+import com.jarlens.model.metrics.MetricMetadata.AVG_METHOD_PARAMETER_COUNT
+import com.jarlens.model.metrics.MetricMetadata.CLASS_COUNT
+import com.jarlens.model.metrics.MetricMetadata.GENERATED_METHOD_COUNT
+import com.jarlens.model.metrics.MetricMetadata.INSTRUCTION_COUNT
+import com.jarlens.model.metrics.MetricMetadata.JAR_ABSTRACT_CLASSES
+import com.jarlens.model.metrics.MetricMetadata.JAR_AVG_INSTRUCTIONS_PER_CLASS
+import com.jarlens.model.metrics.MetricMetadata.JAR_CLASSES
+import com.jarlens.model.metrics.MetricMetadata.JAR_ENUMS
+import com.jarlens.model.metrics.MetricMetadata.JAR_INTERFACES
+import com.jarlens.model.metrics.MetricMetadata.JAR_MAX_INSTRUCTIONS_PER_CLASS
+import com.jarlens.model.metrics.MetricMetadata.JAR_METHODS
+import com.jarlens.model.metrics.MetricMetadata.JAR_PACKAGES
+import com.jarlens.model.metrics.MetricMetadata.JAR_TOTAL_INSTRUCTIONS
+import com.jarlens.model.metrics.MetricMetadata.MAX_INSTRUCTION_COUNT_PKG
+import com.jarlens.model.metrics.MetricMetadata.MAX_METHOD_PARAMETER_COUNT
+import com.jarlens.model.metrics.MetricMetadata.METHOD_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PARAMETER_COUNT
+import com.jarlens.model.metrics.MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS
+import com.jarlens.model.metrics.MetricMetadata.TOTAL_INSTRUCTION_COUNT_PKG
+import com.jarlens.model.metrics.MetricValues
 
 /** SIZE: counts of elements and bytecode instructions. */
 internal object SizeMetrics {

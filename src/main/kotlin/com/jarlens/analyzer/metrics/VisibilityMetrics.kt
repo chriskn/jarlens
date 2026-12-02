@@ -1,22 +1,22 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.JAR_PACKAGE_PRIVATE_METHODS
-import com.jarlens.model.MetricMetadata.JAR_PRIVATE_METHODS
-import com.jarlens.model.MetricMetadata.JAR_PROTECTED_METHODS
-import com.jarlens.model.MetricMetadata.JAR_PUBLIC_CLASSES_PERCENT
-import com.jarlens.model.MetricMetadata.JAR_PUBLIC_METHODS
-import com.jarlens.model.MetricMetadata.NON_PRIVATE_CLASS_COUNT
-import com.jarlens.model.MetricMetadata.NON_PRIVATE_METHOD_COUNT
-import com.jarlens.model.MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT
-import com.jarlens.model.MetricMetadata.PACKAGE_PRIVATE_METHOD_COUNT
-import com.jarlens.model.MetricMetadata.PRIVATE_CLASS_COUNT
-import com.jarlens.model.MetricMetadata.PRIVATE_METHOD_COUNT
-import com.jarlens.model.MetricMetadata.PROTECTED_CLASS_COUNT
-import com.jarlens.model.MetricMetadata.PROTECTED_METHOD_COUNT
-import com.jarlens.model.MetricMetadata.PUBLIC_CLASS_COUNT
-import com.jarlens.model.MetricMetadata.PUBLIC_METHOD_COUNT
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Visibility
+import com.jarlens.model.metrics.MetricMetadata.JAR_PACKAGE_PRIVATE_METHODS
+import com.jarlens.model.metrics.MetricMetadata.JAR_PRIVATE_METHODS
+import com.jarlens.model.metrics.MetricMetadata.JAR_PROTECTED_METHODS
+import com.jarlens.model.metrics.MetricMetadata.JAR_PUBLIC_CLASSES_PERCENT
+import com.jarlens.model.metrics.MetricMetadata.JAR_PUBLIC_METHODS
+import com.jarlens.model.metrics.MetricMetadata.NON_PRIVATE_CLASS_COUNT
+import com.jarlens.model.metrics.MetricMetadata.NON_PRIVATE_METHOD_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PACKAGE_PRIVATE_METHOD_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PRIVATE_CLASS_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PRIVATE_METHOD_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PROTECTED_CLASS_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PROTECTED_METHOD_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PUBLIC_CLASS_COUNT
+import com.jarlens.model.metrics.MetricMetadata.PUBLIC_METHOD_COUNT
+import com.jarlens.model.metrics.MetricValues
 
 /** VISIBILITY: how many methods and classes are public, protected, package-private or private. */
 internal object VisibilityMetrics {

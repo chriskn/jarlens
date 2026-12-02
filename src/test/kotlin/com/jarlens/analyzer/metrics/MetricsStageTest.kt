@@ -1,7 +1,7 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricLevel
-import com.jarlens.model.MetricMetadata
+import com.jarlens.model.metrics.MetricLevel
+import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.pipeline.StageMode
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

@@ -7,9 +7,9 @@ import com.charleskorn.kaml.YamlList
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.ValueDescriptor
 import com.jarlens.model.code.ClassKind
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.ValueDescriptor
 import com.jarlens.model.thresholds.Condition
 import com.jarlens.model.thresholds.DistributionRules
 import com.jarlens.model.thresholds.ExcludedMethod

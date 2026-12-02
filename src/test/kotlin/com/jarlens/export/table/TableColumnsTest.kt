@@ -4,9 +4,9 @@ import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
 import com.jarlens.export.exportWithExcel
 import com.jarlens.export.json.JsonReportWriter
-import com.jarlens.model.MetricLevel
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.ValueDescriptor
+import com.jarlens.model.metrics.MetricLevel
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.ValueDescriptor
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly

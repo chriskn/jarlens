@@ -1,13 +1,13 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.CLASS_CYCLE_COUNT
-import com.jarlens.model.MetricMetadata.JAR_CYCLES
-import com.jarlens.model.MetricMetadata.JAR_LAYER_QUALITY
-import com.jarlens.model.MetricMetadata.JAR_MODULARITY
-import com.jarlens.model.MetricMetadata.JAR_PACKAGES_IN_CYCLES
-import com.jarlens.model.MetricMetadata.JAR_PACKAGE_TANGLE_PERCENT
-import com.jarlens.model.MetricMetadata.PKG_CYCLE_COUNT
-import com.jarlens.model.MetricValues
+import com.jarlens.model.metrics.MetricMetadata.CLASS_CYCLE_COUNT
+import com.jarlens.model.metrics.MetricMetadata.JAR_CYCLES
+import com.jarlens.model.metrics.MetricMetadata.JAR_LAYER_QUALITY
+import com.jarlens.model.metrics.MetricMetadata.JAR_MODULARITY
+import com.jarlens.model.metrics.MetricMetadata.JAR_PACKAGES_IN_CYCLES
+import com.jarlens.model.metrics.MetricMetadata.JAR_PACKAGE_TANGLE_PERCENT
+import com.jarlens.model.metrics.MetricMetadata.PKG_CYCLE_COUNT
+import com.jarlens.model.metrics.MetricValues
 
 /** STRUCTURE: how many cycles an element is part of, the tangle of the JAR, and the quality of the DSM orderings. */
 internal object StructureMetrics {

@@ -1,25 +1,25 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.AVG_CLASS_WMC
-import com.jarlens.model.MetricMetadata.AVG_METHOD_COMPLEXITY
-import com.jarlens.model.MetricMetadata.CYCLOMATIC_COMPLEXITY
-import com.jarlens.model.MetricMetadata.JAR_AVG_METHOD_CC
-import com.jarlens.model.MetricMetadata.JAR_AVG_WMC
-import com.jarlens.model.MetricMetadata.JAR_MAX_METHOD_CC
-import com.jarlens.model.MetricMetadata.JAR_MAX_WMC
-import com.jarlens.model.MetricMetadata.LOOP_COUNT
-import com.jarlens.model.MetricMetadata.MAX_CLASS_WMC
-import com.jarlens.model.MetricMetadata.MAX_LOCALS
-import com.jarlens.model.MetricMetadata.MAX_LOCALS_CLASS
-import com.jarlens.model.MetricMetadata.MAX_LOOP_NESTING_DEPTH
-import com.jarlens.model.MetricMetadata.MAX_METHOD_CC_PKG
-import com.jarlens.model.MetricMetadata.MAX_METHOD_COMPLEXITY
-import com.jarlens.model.MetricMetadata.MAX_STACK
-import com.jarlens.model.MetricMetadata.MAX_STACK_CLASS
-import com.jarlens.model.MetricMetadata.SWITCH_CASE_COUNT
-import com.jarlens.model.MetricMetadata.WEIGHTED_METHODS_PER_CLASS
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Method
+import com.jarlens.model.metrics.MetricMetadata.AVG_CLASS_WMC
+import com.jarlens.model.metrics.MetricMetadata.AVG_METHOD_COMPLEXITY
+import com.jarlens.model.metrics.MetricMetadata.CYCLOMATIC_COMPLEXITY
+import com.jarlens.model.metrics.MetricMetadata.JAR_AVG_METHOD_CC
+import com.jarlens.model.metrics.MetricMetadata.JAR_AVG_WMC
+import com.jarlens.model.metrics.MetricMetadata.JAR_MAX_METHOD_CC
+import com.jarlens.model.metrics.MetricMetadata.JAR_MAX_WMC
+import com.jarlens.model.metrics.MetricMetadata.LOOP_COUNT
+import com.jarlens.model.metrics.MetricMetadata.MAX_CLASS_WMC
+import com.jarlens.model.metrics.MetricMetadata.MAX_LOCALS
+import com.jarlens.model.metrics.MetricMetadata.MAX_LOCALS_CLASS
+import com.jarlens.model.metrics.MetricMetadata.MAX_LOOP_NESTING_DEPTH
+import com.jarlens.model.metrics.MetricMetadata.MAX_METHOD_CC_PKG
+import com.jarlens.model.metrics.MetricMetadata.MAX_METHOD_COMPLEXITY
+import com.jarlens.model.metrics.MetricMetadata.MAX_STACK
+import com.jarlens.model.metrics.MetricMetadata.MAX_STACK_CLASS
+import com.jarlens.model.metrics.MetricMetadata.SWITCH_CASE_COUNT
+import com.jarlens.model.metrics.MetricMetadata.WEIGHTED_METHODS_PER_CLASS
+import com.jarlens.model.metrics.MetricValues
 
 /** COMPLEXITY: cyclomatic complexity, loops, stack and locals, and their class, package and JAR aggregates. */
 internal object ComplexityMetrics {

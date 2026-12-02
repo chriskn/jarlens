@@ -7,6 +7,7 @@ import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.metrics.MetricValues
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 

@@ -6,11 +6,11 @@ import com.jarlens.export.ReportWriter
 import com.jarlens.export.dsm.buildDsmAnalysis
 import com.jarlens.export.table.MetricText
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.MetricValues
-import com.jarlens.model.ValueDescriptor
 import com.jarlens.model.code.Package
 import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.MetricValues
+import com.jarlens.model.metrics.ValueDescriptor
 import com.jarlens.model.thresholds.ThresholdConfig
 import kotlinx.html.*
 import kotlinx.html.stream.appendHTML

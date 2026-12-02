@@ -2,8 +2,8 @@ package com.jarlens.export.html
 
 import com.jarlens.export.table.MetricText
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
 import com.jarlens.model.code.Package
+import com.jarlens.model.metrics.MetricMetadata
 import kotlinx.serialization.Serializable
 import java.util.*
 

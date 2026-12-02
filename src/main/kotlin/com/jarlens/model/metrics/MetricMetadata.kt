@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.metrics
 
 /**
  * Categories for grouping related metrics.

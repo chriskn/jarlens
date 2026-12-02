@@ -1,7 +1,7 @@
 package com.jarlens.export.dsm
 
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.MetricValues
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.MetricValues
 import kotlinx.serialization.Serializable
 
 /**

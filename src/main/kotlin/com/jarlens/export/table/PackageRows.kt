@@ -1,7 +1,7 @@
 package com.jarlens.export.table
 
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
+import com.jarlens.model.metrics.MetricMetadata
 
 /**
  * One row per package for the tabular exports (packages.csv and the Excel "Packages" sheet).

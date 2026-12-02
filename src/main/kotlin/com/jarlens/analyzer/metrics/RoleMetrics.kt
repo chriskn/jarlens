@@ -1,17 +1,17 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.ACCESSOR_RATIO
-import com.jarlens.model.MetricMetadata.CONSTRUCTOR_COUNT
-import com.jarlens.model.MetricMetadata.DATA_CLASS_SHARE
-import com.jarlens.model.MetricMetadata.DELEGATE_COUNT
-import com.jarlens.model.MetricMetadata.DELEGATION_RATIO
-import com.jarlens.model.MetricMetadata.FACTORY_COUNT
-import com.jarlens.model.MetricMetadata.GETTER_COUNT
-import com.jarlens.model.MetricMetadata.SETTER_COUNT
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.code.MethodKind
+import com.jarlens.model.metrics.MetricMetadata.ACCESSOR_RATIO
+import com.jarlens.model.metrics.MetricMetadata.CONSTRUCTOR_COUNT
+import com.jarlens.model.metrics.MetricMetadata.DATA_CLASS_SHARE
+import com.jarlens.model.metrics.MetricMetadata.DELEGATE_COUNT
+import com.jarlens.model.metrics.MetricMetadata.DELEGATION_RATIO
+import com.jarlens.model.metrics.MetricMetadata.FACTORY_COUNT
+import com.jarlens.model.metrics.MetricMetadata.GETTER_COUNT
+import com.jarlens.model.metrics.MetricMetadata.SETTER_COUNT
+import com.jarlens.model.metrics.MetricValues
 import com.jarlens.model.thresholds.ThresholdConfig
 
 /** ROLE: what the methods of a class do (constructor, getter, setter, factory, delegate) and the data class share. */

@@ -1,9 +1,9 @@
 package com.jarlens.export.dsm
 
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Package
 import com.jarlens.model.code.PackageDependency
 import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.metrics.MetricValues
 
 /**
  * Builds Dependency Structure Matrix (DSM) data from package analysis results.

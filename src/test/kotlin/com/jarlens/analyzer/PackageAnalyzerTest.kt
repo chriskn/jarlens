@@ -2,7 +2,7 @@ package com.jarlens.analyzer
 
 import com.jarlens.JarFixture
 import com.jarlens.model.AnalysisResult
-import com.jarlens.model.MetricMetadata
+import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.afferentCoupling
 import com.jarlens.testdata.efferentCoupling
 import com.jarlens.testdata.instability

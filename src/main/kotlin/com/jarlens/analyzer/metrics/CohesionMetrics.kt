@@ -1,15 +1,15 @@
 package com.jarlens.analyzer.metrics
 
-import com.jarlens.model.MetricMetadata.AVG_LCOM4
-import com.jarlens.model.MetricMetadata.JAR_AVG_LCOM4
-import com.jarlens.model.MetricMetadata.JAR_AVG_PACKAGE_COHESION
-import com.jarlens.model.MetricMetadata.JAR_MAX_LCOM4
-import com.jarlens.model.MetricMetadata.LCOM4
-import com.jarlens.model.MetricMetadata.RELATIONAL_COHESION
-import com.jarlens.model.MetricMetadata.TIGHT_CLASS_COHESION
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.Method
+import com.jarlens.model.metrics.MetricMetadata.AVG_LCOM4
+import com.jarlens.model.metrics.MetricMetadata.JAR_AVG_LCOM4
+import com.jarlens.model.metrics.MetricMetadata.JAR_AVG_PACKAGE_COHESION
+import com.jarlens.model.metrics.MetricMetadata.JAR_MAX_LCOM4
+import com.jarlens.model.metrics.MetricMetadata.LCOM4
+import com.jarlens.model.metrics.MetricMetadata.RELATIONAL_COHESION
+import com.jarlens.model.metrics.MetricMetadata.TIGHT_CLASS_COHESION
+import com.jarlens.model.metrics.MetricValues
 
 /**
  * COHESION: LCOM4 and TCC of a class (shared instance fields and calls between its methods), and the relational

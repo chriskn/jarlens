@@ -3,8 +3,8 @@ package com.jarlens.analyzer
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.HealthScores
 import com.jarlens.model.JarSummary
-import com.jarlens.model.MetricMetadata
 import com.jarlens.model.findings.ViolationType
+import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.thresholds.ThresholdConfig
 
 /**

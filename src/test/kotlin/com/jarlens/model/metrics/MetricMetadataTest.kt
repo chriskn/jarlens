@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.metrics
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty

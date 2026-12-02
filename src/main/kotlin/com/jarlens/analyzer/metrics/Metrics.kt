@@ -3,12 +3,12 @@ package com.jarlens.analyzer.metrics
 import com.jarlens.analyzer.AnalysisStep
 import com.jarlens.analyzer.ModelAndStructure
 import com.jarlens.analyzer.ThresholdLoader
-import com.jarlens.model.MetricLevel
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Package
 import com.jarlens.model.dsm.DsmClusters
 import com.jarlens.model.dsm.DsmLayers
 import com.jarlens.model.graph.CodeGraph
+import com.jarlens.model.metrics.MetricLevel
+import com.jarlens.model.metrics.MetricValues
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.pipeline.ResultKey
 import com.jarlens.pipeline.Stage

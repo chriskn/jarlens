@@ -17,9 +17,6 @@ import com.jarlens.analyzer.metrics.SizeMetrics
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.CycleComponents
 import com.jarlens.model.JarSummary
-import com.jarlens.model.MetricLevel
-import com.jarlens.model.MetricMetadata
-import com.jarlens.model.MetricValues
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.code.Dependency
@@ -41,6 +38,9 @@ import com.jarlens.model.graph.ClassNode
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.model.graph.PackageNode
+import com.jarlens.model.metrics.MetricLevel
+import com.jarlens.model.metrics.MetricMetadata
+import com.jarlens.model.metrics.MetricValues
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.summary.RunOptions
 import com.jarlens.model.thresholds.RuleSyntax

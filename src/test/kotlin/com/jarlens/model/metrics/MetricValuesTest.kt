@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.model.metrics
 
 import com.jarlens.testdata.metricsOfLevel
 import io.kotest.assertions.throwables.shouldThrow
