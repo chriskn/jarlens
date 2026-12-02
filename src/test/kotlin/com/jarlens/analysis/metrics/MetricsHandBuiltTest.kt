@@ -1,6 +1,7 @@
 package com.jarlens.analysis.metrics
 
-import com.jarlens.analysis.graph.ModelAndStructure
+import com.jarlens.analysis.graph.GraphStages
+import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.structure.dsm.DsmClusterer
 import com.jarlens.analysis.structure.dsm.DsmPartitioner
 import com.jarlens.analysis.thresholds.ThresholdLoader
@@ -33,16 +34,16 @@ class MetricsHandBuiltTest : FunSpec({
         packageCycles: List<List<String>> = emptyList()
     ): Results {
         val input = PipelineInput.Builder()
-            .with(ModelAndStructure.PACKAGES, packages)
-            .with(ModelAndStructure.CODE_GRAPH, aCodeGraph(packages, dependencies))
-            .with(ModelAndStructure.CLASS_CYCLE_COUNTS, emptyMap())
+            .with(GraphStages.PACKAGES, packages)
+            .with(GraphStages.CODE_GRAPH, aCodeGraph(packages, dependencies))
+            .with(StructureStages.CLASS_CYCLE_COUNTS, emptyMap())
             .with(
-                ModelAndStructure.PACKAGE_CYCLE_COUNTS,
+                StructureStages.PACKAGE_CYCLE_COUNTS,
                 packageCycles.flatMap { it.toSet() }.groupingBy { it }.eachCount()
             )
-            .with(ModelAndStructure.PACKAGE_CYCLES, packageCycles)
-            .with(ModelAndStructure.DSM_LAYERS, DsmPartitioner().partitionByLayers(packages, dependencies))
-            .with(ModelAndStructure.DSM_CLUSTERS, DsmClusterer().clusterByModularity(packages, dependencies))
+            .with(StructureStages.PACKAGE_CYCLES, packageCycles)
+            .with(StructureStages.DSM_LAYERS, DsmPartitioner().partitionByLayers(packages, dependencies))
+            .with(StructureStages.DSM_CLUSTERS, DsmClusterer().clusterByModularity(packages, dependencies))
             .with(Metrics.THRESHOLDS, ThresholdLoader.defaults())
             .build()
         return PipelineRunner().run(Pipeline(listOf(Metrics.stage()), input))

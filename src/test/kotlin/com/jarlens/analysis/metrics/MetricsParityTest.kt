@@ -4,8 +4,9 @@ package com.jarlens.analysis.metrics
 
 import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
-import com.jarlens.analysis.graph.ModelAndStructure
+import com.jarlens.analysis.graph.GraphStages
 import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.model.code.Method
 import com.jarlens.model.code.Package
 import com.jarlens.model.code.Visibility
@@ -72,8 +73,8 @@ class MetricsParityTest : FunSpec({
         results: Results
     ): Map<MetricMetadata, Number> {
         val classes = results[Metrics.CLASS_VALUES]
-        val cycles = results[ModelAndStructure.PACKAGE_CYCLE_COUNTS]
-        val graph = results[ModelAndStructure.CODE_GRAPH]
+        val cycles = results[StructureStages.PACKAGE_CYCLE_COUNTS]
+        val graph = results[GraphStages.CODE_GRAPH]
         val dependencies = graph.packageDependencies()
         val ca = dependencies.filter { it.to == p.name }.sumOf { it.classCount }
         val ce = dependencies.filter { it.from == p.name }.sumOf { it.classCount }
@@ -113,7 +114,7 @@ class MetricsParityTest : FunSpec({
         context("on $name") {
             val results: Results = PipelineRunner().run(PackageAnalyzer().pipeline(path))
                 .shouldBeInstanceOf<PipelineRun.Completed>().results
-            val packages = results[ModelAndStructure.PACKAGES]
+            val packages = results[GraphStages.PACKAGES]
 
             test("every method has the values of its getters") {
                 packages.flatMap { it.classes }.flatMap { cls ->
@@ -143,10 +144,10 @@ class MetricsParityTest : FunSpec({
                         JAR_INTERFACES to classes.count { it.isInterface }, JAR_ENUMS to classes.count { it.isEnum },
                         JAR_PUBLIC_METHODS to methods.count { it.visibility == Visibility.PUBLIC },
                         JAR_TOTAL_INSTRUCTIONS to methods.sumOf { it.instructionCount.toLong() },
-                        JAR_CYCLES to results[ModelAndStructure.PACKAGE_CYCLES].size,
+                        JAR_CYCLES to results[StructureStages.PACKAGE_CYCLES].size,
                         JAR_MAX_METHOD_CC to (methods.maxOfOrNull { it.cyclomaticComplexity } ?: 0),
-                        JAR_LAYER_QUALITY to results[ModelAndStructure.DSM_LAYERS].layerQuality,
-                        JAR_MODULARITY to results[ModelAndStructure.DSM_CLUSTERS].modularity
+                        JAR_LAYER_QUALITY to results[StructureStages.DSM_LAYERS].layerQuality,
+                        JAR_MODULARITY to results[StructureStages.DSM_CLUSTERS].modularity
                     )
                 ).shouldBeEmpty()
             }

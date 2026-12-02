@@ -2,10 +2,11 @@ package com.jarlens.analysis.run
 
 import com.jarlens.analysis.RunInfo
 import com.jarlens.analysis.components.CycleComponentStage
-import com.jarlens.analysis.graph.ModelAndStructure
+import com.jarlens.analysis.graph.GraphStages
 import com.jarlens.analysis.judgment.HealthScoreCalculator
 import com.jarlens.analysis.judgment.ViolationDetector
 import com.jarlens.analysis.metrics.Metrics
+import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.summary.JarSummaryCalculator
 import com.jarlens.analysis.summary.ReportSummaryCalculator
 import com.jarlens.analysis.thresholds.ThresholdLoader
@@ -69,13 +70,13 @@ class PackageAnalyzer(
             ) +
                 ResolveAndShape.stages(ParseClasses.PARSED_JAR, ReadJar.JAR_CONTENTS) +
                 listOf(
-                    ModelAndStructure.model(
+                    GraphStages.model(
                         ResolveAndShape.SHAPED,
                         ResolveAndShape.CLASS_KINDS,
                         ReadJar.JAR_PATH,
                         ReadJar.JAR_CONTENTS
                     ),
-                    ModelAndStructure.structure(),
+                    StructureStages.structure(),
                     Metrics.stage(),
                     CycleComponentStage.stage()
                 ),
@@ -103,20 +104,20 @@ class PackageAnalyzer(
     }
 
     private fun result(results: Results): AnalysisResult.Success {
-        val jarName = results[ModelAndStructure.CODE_GRAPH].jar.name
+        val jarName = results[GraphStages.CODE_GRAPH].jar.name
         val summary = JarSummaryCalculator.calculate(results[Metrics.JAR_VALUES], jarName)
         return success(results, summary)
     }
 
     private fun success(results: Results, summary: JarSummary) = AnalysisResult.Success(
-        packages = results[ModelAndStructure.PACKAGES],
-        cycles = results[ModelAndStructure.PACKAGE_CYCLES],
-        classCycles = results[ModelAndStructure.CLASS_CYCLES],
-        graph = results[ModelAndStructure.CODE_GRAPH],
-        dsmLayers = results[ModelAndStructure.DSM_LAYERS],
-        dsmClusters = results[ModelAndStructure.DSM_CLUSTERS],
-        packageCycleCounts = results[ModelAndStructure.PACKAGE_CYCLE_COUNTS],
-        classCycleCounts = results[ModelAndStructure.CLASS_CYCLE_COUNTS],
+        packages = results[GraphStages.PACKAGES],
+        cycles = results[StructureStages.PACKAGE_CYCLES],
+        classCycles = results[StructureStages.CLASS_CYCLES],
+        graph = results[GraphStages.CODE_GRAPH],
+        dsmLayers = results[StructureStages.DSM_LAYERS],
+        dsmClusters = results[StructureStages.DSM_CLUSTERS],
+        packageCycleCounts = results[StructureStages.PACKAGE_CYCLE_COUNTS],
+        classCycleCounts = results[StructureStages.CLASS_CYCLE_COUNTS],
         methodValues = results[Metrics.METHOD_VALUES],
         classValues = results[Metrics.CLASS_VALUES],
         packageValues = results[Metrics.PACKAGE_VALUES],
@@ -128,6 +129,6 @@ class PackageAnalyzer(
         report = ReportSummary.PENDING,
         warnings = results[ParseClasses.PARSED_JAR].warnings,
         cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS],
-        externalDependencies = results[ModelAndStructure.EXTERNAL_DEPENDENCIES]
+        externalDependencies = results[GraphStages.EXTERNAL_DEPENDENCIES]
     )
 }

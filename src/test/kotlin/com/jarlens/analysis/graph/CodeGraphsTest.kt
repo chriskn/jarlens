@@ -25,8 +25,8 @@ class CodeGraphsTest : FunSpec({
     val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
     val results = PipelineRunner().run(PackageAnalyzer().pipeline(jar.path))
         .shouldBeInstanceOf<PipelineRun.Completed>().results
-    val graph = results[ModelAndStructure.CODE_GRAPH]
-    val packages = results[ModelAndStructure.PACKAGES]
+    val graph = results[GraphStages.CODE_GRAPH]
+    val packages = results[GraphStages.PACKAGES]
 
     test("packages and classes are the nodes, in the order of the domain model") {
         graph.packages().map { it.name } shouldBe packages.map { it.name }

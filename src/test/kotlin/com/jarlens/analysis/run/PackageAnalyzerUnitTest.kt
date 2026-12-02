@@ -1,8 +1,9 @@
 package com.jarlens.analysis.run
 
 import com.jarlens.analysis.components.CycleComponentStage
-import com.jarlens.analysis.graph.ModelAndStructure
+import com.jarlens.analysis.graph.GraphStages
 import com.jarlens.analysis.metrics.Metrics
+import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Dependency
@@ -34,23 +35,23 @@ import java.io.File
 private fun structureOf(packages: List<Package>): AnalysisResult.Success {
     val graph = aCodeGraph(packages, derivedPackageDependencies(packages))
     val input = PipelineInput.Builder()
-        .with(ModelAndStructure.PACKAGES, packages)
-        .with(ModelAndStructure.CODE_GRAPH, graph)
+        .with(GraphStages.PACKAGES, packages)
+        .with(GraphStages.CODE_GRAPH, graph)
         .with(Metrics.THRESHOLDS, ThresholdLoader.defaults())
         .build()
-    val stages = listOf(ModelAndStructure.structure(), Metrics.stage(), CycleComponentStage.stage())
+    val stages = listOf(StructureStages.structure(), Metrics.stage(), CycleComponentStage.stage())
     val run = PipelineRunner().run(Pipeline(stages, input))
     val results = run.shouldBeInstanceOf<PipelineRun.Completed>().results
     return anAnalysisResult(
         packages = packages,
         packageDependencies = graph.packageDependencies(),
-        cycles = results[ModelAndStructure.PACKAGE_CYCLES],
-        classCycles = results[ModelAndStructure.CLASS_CYCLES],
+        cycles = results[StructureStages.PACKAGE_CYCLES],
+        classCycles = results[StructureStages.CLASS_CYCLES],
         graph = graph,
-        dsmLayers = results[ModelAndStructure.DSM_LAYERS],
-        dsmClusters = results[ModelAndStructure.DSM_CLUSTERS],
-        packageCycleCounts = results[ModelAndStructure.PACKAGE_CYCLE_COUNTS],
-        classCycleCounts = results[ModelAndStructure.CLASS_CYCLE_COUNTS],
+        dsmLayers = results[StructureStages.DSM_LAYERS],
+        dsmClusters = results[StructureStages.DSM_CLUSTERS],
+        packageCycleCounts = results[StructureStages.PACKAGE_CYCLE_COUNTS],
+        classCycleCounts = results[StructureStages.CLASS_CYCLE_COUNTS],
         methodValues = results[Metrics.METHOD_VALUES],
         classValues = results[Metrics.CLASS_VALUES],
         packageValues = results[Metrics.PACKAGE_VALUES],

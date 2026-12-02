@@ -1,8 +1,9 @@
 package com.jarlens.analysis.components
 
-import com.jarlens.analysis.graph.AnalysisStep
-import com.jarlens.analysis.graph.ModelAndStructure
+import com.jarlens.analysis.AnalysisStep
+import com.jarlens.analysis.graph.GraphStages
 import com.jarlens.analysis.metrics.Metrics
+import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.model.structure.CycleComponents
 import com.jarlens.pipeline.ResultKey
 import com.jarlens.pipeline.Stage
@@ -21,17 +22,17 @@ object CycleComponentStage {
                 "CycleComponents",
                 CYCLE_COMPONENTS,
                 setOf(
-                    ModelAndStructure.CODE_GRAPH,
-                    ModelAndStructure.PACKAGE_CYCLES,
-                    ModelAndStructure.CLASS_CYCLES,
+                    GraphStages.CODE_GRAPH,
+                    StructureStages.PACKAGE_CYCLES,
+                    StructureStages.CLASS_CYCLES,
                     Metrics.PACKAGE_VALUES,
                     Metrics.CLASS_VALUES
                 )
             ) {
                 CycleComponentCalculator.calculate(
-                    it[ModelAndStructure.CODE_GRAPH],
-                    it[ModelAndStructure.PACKAGE_CYCLES],
-                    it[ModelAndStructure.CLASS_CYCLES],
+                    it[GraphStages.CODE_GRAPH],
+                    it[StructureStages.PACKAGE_CYCLES],
+                    it[StructureStages.CLASS_CYCLES],
                     it[Metrics.PACKAGE_VALUES],
                     it[Metrics.CLASS_VALUES]
                 )

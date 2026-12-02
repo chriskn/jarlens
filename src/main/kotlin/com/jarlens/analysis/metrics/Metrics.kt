@@ -1,7 +1,8 @@
 package com.jarlens.analysis.metrics
 
-import com.jarlens.analysis.graph.AnalysisStep
-import com.jarlens.analysis.graph.ModelAndStructure
+import com.jarlens.analysis.AnalysisStep
+import com.jarlens.analysis.graph.GraphStages
+import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.model.code.Package
 import com.jarlens.model.graph.CodeGraph
@@ -36,49 +37,49 @@ object Metrics {
     /** The values of the JAR. */
     val JAR_VALUES = ResultKey<MetricValues>("jarValues")
 
-    /** The Metrics stage; it reads the packages, the code graph and the Structure results of [ModelAndStructure]. */
+    /** The Metrics stage; it reads the packages, the code graph and the Structure results of the stages. */
     @Suppress("LongMethod") // one step per level, each with its inputs
     fun stage(): Stage = Stage(
         "Metrics",
         listOf(
-            AnalysisStep("MethodValues", METHOD_VALUES, setOf(ModelAndStructure.PACKAGES)) {
-                methodValues(it[ModelAndStructure.PACKAGES])
+            AnalysisStep("MethodValues", METHOD_VALUES, setOf(GraphStages.PACKAGES)) {
+                methodValues(it[GraphStages.PACKAGES])
             },
             AnalysisStep(
                 "ClassValues",
                 CLASS_VALUES,
                 setOf(
-                    ModelAndStructure.PACKAGES,
+                    GraphStages.PACKAGES,
                     METHOD_VALUES,
-                    ModelAndStructure.CODE_GRAPH,
-                    ModelAndStructure.CLASS_CYCLE_COUNTS
+                    GraphStages.CODE_GRAPH,
+                    StructureStages.CLASS_CYCLE_COUNTS
                 )
             ) {
                 classValues(
-                    it[ModelAndStructure.PACKAGES],
-                    it[ModelAndStructure.CODE_GRAPH],
+                    it[GraphStages.PACKAGES],
+                    it[GraphStages.CODE_GRAPH],
                     it[METHOD_VALUES],
-                    it[ModelAndStructure.CLASS_CYCLE_COUNTS]
+                    it[StructureStages.CLASS_CYCLE_COUNTS]
                 )
             },
             AnalysisStep(
                 "PackageValues",
                 PACKAGE_VALUES,
                 setOf(
-                    ModelAndStructure.PACKAGES,
+                    GraphStages.PACKAGES,
                     CLASS_VALUES,
                     METHOD_VALUES,
-                    ModelAndStructure.CODE_GRAPH,
-                    ModelAndStructure.PACKAGE_CYCLE_COUNTS,
+                    GraphStages.CODE_GRAPH,
+                    StructureStages.PACKAGE_CYCLE_COUNTS,
                     THRESHOLDS
                 )
             ) {
                 packageValues(
-                    it[ModelAndStructure.PACKAGES],
-                    it[ModelAndStructure.CODE_GRAPH],
+                    it[GraphStages.PACKAGES],
+                    it[GraphStages.CODE_GRAPH],
                     it[CLASS_VALUES],
                     it[METHOD_VALUES],
-                    it[ModelAndStructure.PACKAGE_CYCLE_COUNTS],
+                    it[StructureStages.PACKAGE_CYCLE_COUNTS],
                     it[THRESHOLDS]
                 )
             },
@@ -86,23 +87,23 @@ object Metrics {
                 "JarValues",
                 JAR_VALUES,
                 setOf(
-                    ModelAndStructure.PACKAGES,
+                    GraphStages.PACKAGES,
                     CLASS_VALUES,
                     METHOD_VALUES,
                     PACKAGE_VALUES,
-                    ModelAndStructure.PACKAGE_CYCLES,
-                    ModelAndStructure.DSM_LAYERS,
-                    ModelAndStructure.DSM_CLUSTERS
+                    StructureStages.PACKAGE_CYCLES,
+                    StructureStages.DSM_LAYERS,
+                    StructureStages.DSM_CLUSTERS
                 )
             ) {
                 jarValues(
-                    it[ModelAndStructure.PACKAGES],
+                    it[GraphStages.PACKAGES],
                     it[CLASS_VALUES],
                     it[METHOD_VALUES],
                     it[PACKAGE_VALUES],
-                    it[ModelAndStructure.PACKAGE_CYCLES],
-                    it[ModelAndStructure.DSM_LAYERS],
-                    it[ModelAndStructure.DSM_CLUSTERS]
+                    it[StructureStages.PACKAGE_CYCLES],
+                    it[StructureStages.DSM_LAYERS],
+                    it[StructureStages.DSM_CLUSTERS]
                 )
             }
         )

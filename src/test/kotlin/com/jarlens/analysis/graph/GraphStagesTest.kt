@@ -13,9 +13,6 @@ import com.jarlens.pipeline.PipelineRun
 import com.jarlens.pipeline.PipelineRunner
 import com.jarlens.pipeline.ResultKey
 import com.jarlens.pipeline.StageMode
-import com.jarlens.testdata.aCodeGraph
-import com.jarlens.testdata.aPackage
-import com.jarlens.testdata.aPackageDependency
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -25,23 +22,15 @@ private val JAR_CLASSES = ResultKey<List<ParsedClass>>("jarClasses")
 private val JAR_PATH = ResultKey<String>("jarPath")
 private val CONTENTS = ResultKey<JarContents>("contents")
 
-class ModelAndStructureTest : FunSpec({
+class GraphStagesTest : FunSpec({
 
-    test("the Model and Structure stages run their steps one after another, in this order") {
-        val stages = listOf(
-            ModelAndStructure.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS),
-            ModelAndStructure.structure()
-        )
+    test("the Model stage runs its steps one after another, in this order") {
+        val stage = GraphStages.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)
 
-        stages.map { it.name } shouldBe listOf("Model", "Structure")
-        stages.map { it.mode } shouldBe listOf(StageMode.SEQUENTIAL, StageMode.SEQUENTIAL)
-        stages.map { stage -> stage.steps.map { it.name } } shouldBe listOf(
-            listOf("BuildDomainModel", "Inheritance", "CallGraph", "BuildCodeGraph", "ExternalDependencies"),
-            listOf(
-                "PackageCycles", "ClassCycles", "PackageCycleCounts", "ClassCycleCounts",
-                "DsmLayers", "DsmClusters"
-            )
-        )
+        stage.name shouldBe "Model"
+        stage.mode shouldBe StageMode.SEQUENTIAL
+        stage.steps.map { it.name } shouldBe
+            listOf("BuildDomainModel", "Inheritance", "CallGraph", "BuildCodeGraph", "ExternalDependencies")
     }
 
     test("a constructor is a method of kind CONSTRUCTOR, with its descriptor and visibility") {
@@ -63,10 +52,10 @@ class ModelAndStructureTest : FunSpec({
             .build()
 
         val run = PipelineRunner().run(
-            Pipeline(listOf(ModelAndStructure.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
+            Pipeline(listOf(GraphStages.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
         )
 
-        val method = run.shouldBeInstanceOf<PipelineRun.Completed>().results[ModelAndStructure.PACKAGES]
+        val method = run.shouldBeInstanceOf<PipelineRun.Completed>().results[GraphStages.PACKAGES]
             .single().classes.single().methods.single()
         method.kind shouldBe MethodKind.CONSTRUCTOR
         method.descriptor shouldBe "(Ljava/lang/String;I)V"
@@ -104,33 +93,14 @@ class ModelAndStructureTest : FunSpec({
             .build()
 
         val run = PipelineRunner().run(
-            Pipeline(listOf(ModelAndStructure.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
+            Pipeline(listOf(GraphStages.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
         )
 
-        val packages = run.shouldBeInstanceOf<PipelineRun.Completed>().results[ModelAndStructure.PACKAGES]
+        val packages = run.shouldBeInstanceOf<PipelineRun.Completed>().results[GraphStages.PACKAGES]
         val classes = packages.single().classes.associateBy { it.name }
         classes.getValue("com.a.Job").methods.single().outgoingCalls.map { "${it.toClass}#${it.toMethod}" } shouldBe
             listOf("com.a.Base#log()V")
         classes.getValue("com.a.Base").methods.single().incomingCalls.map { it.fromClass } shouldBe
             listOf("com.a.Job")
-    }
-
-    test("the DSM layers and clusters follow the package dependencies of the code graph") {
-        val packages = listOf(aPackage("com.a"), aPackage("com.b"), aPackage("com.c"))
-        val graph = aCodeGraph(
-            packages,
-            listOf(aPackageDependency("com.a", "com.b"), aPackageDependency("com.b", "com.a"))
-        )
-        val input = PipelineInput.Builder()
-            .with(ModelAndStructure.PACKAGES, packages)
-            .with(ModelAndStructure.CODE_GRAPH, graph)
-            .build()
-
-        val run = PipelineRunner().run(Pipeline(listOf(ModelAndStructure.structure()), input))
-
-        val results = run.shouldBeInstanceOf<PipelineRun.Completed>().results
-        results[ModelAndStructure.DSM_LAYERS].tangles.map { it.packages.toSet() } shouldBe
-            listOf(setOf("com.a", "com.b"))
-        results[ModelAndStructure.DSM_CLUSTERS].ordering shouldBe listOf("com.a", "com.b", "com.c")
     }
 })
