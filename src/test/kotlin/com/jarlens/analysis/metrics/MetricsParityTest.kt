@@ -5,7 +5,7 @@ package com.jarlens.analysis.metrics
 import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
 import com.jarlens.analysis.graph.GraphStages
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.AnalysisPipeline
 import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.model.code.Method
 import com.jarlens.model.code.Package
@@ -112,7 +112,7 @@ class MetricsParityTest : FunSpec({
 
     jars.forEach { (name, path) ->
         context("on $name") {
-            val results: Results = PipelineRunner().run(PackageAnalyzer().pipeline(path))
+            val results: Results = PipelineRunner().run(AnalysisPipeline().pipeline(path))
                 .shouldBeInstanceOf<PipelineRun.Completed>().results
             val packages = results[GraphStages.PACKAGES]
 

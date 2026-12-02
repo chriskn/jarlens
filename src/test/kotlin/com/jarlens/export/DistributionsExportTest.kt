@@ -4,7 +4,7 @@ import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
 import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.ReportLegend
 import com.jarlens.export.table.csv.CsvExporter
@@ -29,7 +29,7 @@ class DistributionsExportTest : FunSpec({
     val jar = FixtureJar.build(
         listOf("fixtures/cycles/p1", "fixtures/coupling/pkga", "fixtures/coupling/pkgb", "fixtures/metrics")
     )
-    val result = PackageAnalyzer(info = RunInfo("1.2.3", top = 3)).analyze(jar.path) as AnalysisResult.Success
+    val result = JarAnalyzer(info = RunInfo("1.2.3", top = 3)).analyze(jar.path) as AnalysisResult.Success
     val dir = Files.createTempDirectory("distributions-export").toFile().apply { deleteOnExit() }.also {
         CsvExporter().write(result, it)
         XlsxReportWriter().write(result, it)

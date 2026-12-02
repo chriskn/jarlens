@@ -3,7 +3,7 @@ package com.jarlens.regression
 import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.classNamed
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.code.DependencyType
@@ -152,7 +152,7 @@ class CouplingRegressionTest : FunSpec({
     }
 
     test("B4: Ca and Ce of every package of the jarlens jar are the class dependencies of its package edges") {
-        val result = PackageAnalyzer().analyze(JarFixture.JAR_PATH)
+        val result = JarAnalyzer().analyze(JarFixture.JAR_PATH)
         result.shouldBeInstanceOf<AnalysisResult.Success>()
         val edges = result.graph.packageDependencies()
 

@@ -2,7 +2,7 @@ package com.jarlens.export.html
 
 import com.jarlens.JarFixture
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.model.code.MethodKind
 import com.jarlens.model.code.Visibility
 import com.jarlens.testdata.nonPrivateMethodCount
@@ -20,7 +20,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  */
 class VisibilityIntegrationTest : FunSpec({
 
-    val analyzer = PackageAnalyzer()
+    val analyzer = JarAnalyzer()
     val projectJarPath = JarFixture.JAR_PATH
 
     context("visibility totals validation (VIS-36)") {

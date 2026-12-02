@@ -2,7 +2,7 @@ package com.jarlens.parser
 
 import com.jarlens.JarFixture
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.testdata.incomingOf
 import com.jarlens.testdata.outgoingOf
 import com.jarlens.testdata.publicMethodCount
@@ -16,7 +16,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class ParsingUnitTest : FunSpec({
-    val analyzer = PackageAnalyzer()
+    val analyzer = JarAnalyzer()
 
     context("Error handling") {
         test("returns Failure for non-existent JAR file") {

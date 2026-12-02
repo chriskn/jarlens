@@ -2,7 +2,7 @@ package com.jarlens.parser
 
 import com.jarlens.JarFixture
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.testdata.weightedMethodsPerClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -17,7 +17,7 @@ class AnonymousClassesTest : FunSpec({
         "ViolationDetector includes lambda complexity without merge flag"
     ).config(enabled = File(projectJarPath).exists()) {
         // Parse WITHOUT --merge-nested
-        val analyzer = PackageAnalyzer(mergeNested = false)
+        val analyzer = JarAnalyzer(mergeNested = false)
         val result = analyzer.analyze(projectJarPath)
 
         val violationDetector = (result as AnalysisResult.Success)
@@ -41,7 +41,7 @@ class AnonymousClassesTest : FunSpec({
     }
 
     test("no anonymous classes in output without merge flag").config(enabled = File(projectJarPath).exists()) {
-        val analyzer = PackageAnalyzer(mergeNested = false)
+        val analyzer = JarAnalyzer(mergeNested = false)
         val result = analyzer.analyze(projectJarPath)
 
         val allClassNames = (result as AnalysisResult.Success)
@@ -57,7 +57,7 @@ class AnonymousClassesTest : FunSpec({
     }
 
     test("Companion objects remain separate without merge flag").config(enabled = File(projectJarPath).exists()) {
-        val analyzer = PackageAnalyzer(mergeNested = false)
+        val analyzer = JarAnalyzer(mergeNested = false)
         val result = analyzer.analyze(projectJarPath)
 
         val allClassNames = (result as AnalysisResult.Success)
@@ -76,7 +76,7 @@ class AnonymousClassesTest : FunSpec({
     ).config(
         enabled = File(projectJarPath).exists()
     ) {
-        val analyzer = PackageAnalyzer(mergeNested = false)
+        val analyzer = JarAnalyzer(mergeNested = false)
         val result = analyzer.analyze(projectJarPath)
 
         val allClassNames = (result as AnalysisResult.Success)
@@ -93,7 +93,7 @@ class AnonymousClassesTest : FunSpec({
     ).config(
         enabled = File(projectJarPath).exists()
     ) {
-        val analyzer = PackageAnalyzer(mergeNested = true)
+        val analyzer = JarAnalyzer(mergeNested = true)
         val result = analyzer.analyze(projectJarPath)
 
         val allClassNames = (result as AnalysisResult.Success)
@@ -105,7 +105,7 @@ class AnonymousClassesTest : FunSpec({
     }
 
     test("filtering WhenMappings does not affect outer class WMC").config(enabled = File(projectJarPath).exists()) {
-        val analyzer = PackageAnalyzer(mergeNested = false)
+        val analyzer = JarAnalyzer(mergeNested = false)
         val result = analyzer.analyze(projectJarPath)
 
         val cycleDetector = (result as AnalysisResult.Success)
@@ -127,7 +127,7 @@ class AnonymousClassesTest : FunSpec({
     ) {
         // Before fix: CycleDetector merged WMC was 35 (WhenMappings <clinit> CC=4 absorbed)
         // After fix:  CycleDetector merged WMC is  31 (WhenMappings dropped before merge)
-        val analyzer = PackageAnalyzer(mergeNested = true)
+        val analyzer = JarAnalyzer(mergeNested = true)
         val result = analyzer.analyze(projectJarPath)
 
         val cycleDetector = (result as AnalysisResult.Success)
@@ -148,7 +148,7 @@ class AnonymousClassesTest : FunSpec({
     ).config(
         enabled = File(projectJarPath).exists()
     ) {
-        val analyzer = PackageAnalyzer(mergeNested = false)
+        val analyzer = JarAnalyzer(mergeNested = false)
         val result = analyzer.analyze(projectJarPath)
 
         val allClassNames = (result as AnalysisResult.Success)
@@ -165,7 +165,7 @@ class AnonymousClassesTest : FunSpec({
     ).config(
         enabled = File(projectJarPath).exists()
     ) {
-        val analyzer = PackageAnalyzer(mergeNested = true)
+        val analyzer = JarAnalyzer(mergeNested = true)
         val result = analyzer.analyze(projectJarPath)
 
         val allClassNames = (result as AnalysisResult.Success)
@@ -183,9 +183,9 @@ class AnonymousClassesTest : FunSpec({
     ) {
         // Before fix: GraphData merged WMC was 43 ($$serializer 8 methods + WMC≈14 absorbed)
         // After fix:  GraphData merged WMC is  29 (only $Companion's 1 method absorbed)
-        val analyzerPlain = PackageAnalyzer(mergeNested = false)
-        val analyzerMerged = PackageAnalyzer(mergeNested = true)
-        val classes = { p: PackageAnalyzer ->
+        val analyzerPlain = JarAnalyzer(mergeNested = false)
+        val analyzerMerged = JarAnalyzer(mergeNested = true)
+        val classes = { p: JarAnalyzer ->
             (p.analyze(projectJarPath) as AnalysisResult.Success)
                 .packages.flatMap { it.classes }
         }

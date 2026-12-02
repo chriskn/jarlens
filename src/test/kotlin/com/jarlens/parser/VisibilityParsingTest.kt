@@ -1,7 +1,7 @@
 package com.jarlens.parser
 
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.model.code.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -13,7 +13,7 @@ import java.io.File
  */
 class VisibilityParsingTest : FunSpec({
 
-    val analyzer = PackageAnalyzer()
+    val analyzer = JarAnalyzer()
     val projectJarPath = "build/libs/jarlens.jar"
 
     beforeSpec {

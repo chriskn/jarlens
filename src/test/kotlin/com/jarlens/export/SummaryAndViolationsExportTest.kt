@@ -4,7 +4,7 @@ import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
 import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.ClassRows
 import com.jarlens.export.table.CycleComponentRows
@@ -49,7 +49,7 @@ class SummaryAndViolationsExportTest : FunSpec({
         "fixtures/metrics"
     )
     val jar = FixtureJar.build(packages)
-    val result: AnalysisResult.Success = PackageAnalyzer(info = RunInfo("1.2.3", top = 3))
+    val result: AnalysisResult.Success = JarAnalyzer(info = RunInfo("1.2.3", top = 3))
         .analyze(jar.path) as AnalysisResult.Success
 
     fun outputDir(): File = Files.createTempDirectory("summary-export").toFile().apply { deleteOnExit() }

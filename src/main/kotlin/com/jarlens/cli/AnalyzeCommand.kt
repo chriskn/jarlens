@@ -15,7 +15,7 @@ import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.analysis.thresholds.ThresholdConfigException
 import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.export.ReportWriter
@@ -174,7 +174,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
     }
 
     /** The analyzer for the options of the command line. */
-    private fun analyzer(thresholds: ThresholdConfig) = PackageAnalyzer(
+    private fun analyzer(thresholds: ThresholdConfig) = JarAnalyzer(
         mergeNested = mergeNested,
         exclusionFilter = ExclusionFilter(packagePrefixes = excludePackages, classPatterns = excludeClasses),
         frameworkAnnotations = loadFrameworkAnnotations(),

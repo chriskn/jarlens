@@ -2,7 +2,7 @@ package com.jarlens.parser
 
 import com.jarlens.JarFixture
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.incomingOf
 import com.jarlens.testdata.outgoingOf
@@ -14,7 +14,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 
 class ParsingTest : FunSpec({
 
-    val analyzer = PackageAnalyzer()
+    val analyzer = JarAnalyzer()
 
     val projectJarPath = JarFixture.JAR_PATH
 

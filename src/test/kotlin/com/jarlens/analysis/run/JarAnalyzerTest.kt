@@ -16,8 +16,8 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual as intShouldBeGreaterThanOrEqual
 
-class PackageAnalyzerTest : FunSpec({
-    val analyzer = PackageAnalyzer()
+class JarAnalyzerTest : FunSpec({
+    val analyzer = JarAnalyzer()
     val projectJarPath = JarFixture.JAR_PATH
 
     context("ANLY-01: package extraction") {

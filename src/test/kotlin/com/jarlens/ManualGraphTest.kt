@@ -1,7 +1,7 @@
 package com.jarlens
 
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.export.html.HtmlReportGenerator
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -25,7 +25,7 @@ class ManualGraphTest : FunSpec({
         println("Analyzing JAR: $jarPath")
 
         // Analyze packages - this returns AnalysisResult.Success
-        val analyzer = PackageAnalyzer()
+        val analyzer = JarAnalyzer()
         val result = analyzer.analyze(jarPath)
 
         require(result is AnalysisResult.Success) { "Failed to analyze JAR" }

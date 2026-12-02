@@ -2,7 +2,7 @@ package com.jarlens.analysis.graph
 
 import com.jarlens.JarFixture
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.couplingFactor
 import com.jarlens.testdata.fanIn
@@ -18,7 +18,7 @@ import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 class ClassAnalyzerTest : FunSpec({
-    val analyzer = PackageAnalyzer()
+    val analyzer = JarAnalyzer()
     val projectJarPath = JarFixture.JAR_PATH
 
     context("ANLY-07: class extraction within packages") {

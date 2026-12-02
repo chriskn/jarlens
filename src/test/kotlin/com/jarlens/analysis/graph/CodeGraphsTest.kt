@@ -1,7 +1,7 @@
 package com.jarlens.analysis.graph
 
 import com.jarlens.FixtureJar
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.AnalysisPipeline
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.parser.InnerClassInfo
@@ -23,7 +23,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 class CodeGraphsTest : FunSpec({
 
     val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
-    val results = PipelineRunner().run(PackageAnalyzer().pipeline(jar.path))
+    val results = PipelineRunner().run(AnalysisPipeline().pipeline(jar.path))
         .shouldBeInstanceOf<PipelineRun.Completed>().results
     val graph = results[GraphStages.CODE_GRAPH]
     val packages = results[GraphStages.PACKAGES]

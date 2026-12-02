@@ -1,7 +1,7 @@
 package com.jarlens
 
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.analysis.run.PackageAnalyzer
+import com.jarlens.analysis.run.JarAnalyzer
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.code.Class
 import com.jarlens.parser.resolve.FrameworkAnnotations
@@ -52,7 +52,7 @@ object FixtureJar {
         frameworkAnnotations: FrameworkAnnotations = FrameworkAnnotations.DEFAULT
     ): AnalysisResult.Success {
         val jar = build(packageDirs.toList(), resources)
-        val result = PackageAnalyzer(
+        val result = JarAnalyzer(
             mergeNested = mergeNested,
             exclusionFilter = exclusionFilter,
             frameworkAnnotations = frameworkAnnotations

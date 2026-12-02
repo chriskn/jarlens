@@ -30,7 +30,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 
 /**
- * The Structure stage on hand-built packages, with the result assembled as [PackageAnalyzer.analyze] assembles it.
+ * The Structure stage on hand-built packages, with the result assembled as [JarAnalyzer.analyze] assembles it.
  */
 private fun structureOf(packages: List<Package>): AnalysisResult.Success {
     val graph = aCodeGraph(packages, derivedPackageDependencies(packages))
@@ -60,13 +60,13 @@ private fun structureOf(packages: List<Package>): AnalysisResult.Success {
     )
 }
 
-class PackageAnalyzerUnitTest : FunSpec({
+class JarAnalyzerUnitTest : FunSpec({
 
     context("Error handling") {
         test("returns Failure with the message of the step that failed") {
             val missing = File("does-not-exist.jar").absolutePath
 
-            val result = PackageAnalyzer().analyze(missing)
+            val result = JarAnalyzer().analyze(missing)
 
             result.shouldBeInstanceOf<AnalysisResult.Failure>()
             result.error shouldStartWith "Failed to read JAR file: "
@@ -389,14 +389,14 @@ class PackageAnalyzerUnitTest : FunSpec({
     }
 
     context("Exclusion filter integration") {
-        test("PackageAnalyzer passes filter to parser") {
-            // This test verifies that PackageAnalyzer is constructed with the filter properly
+        test("JarAnalyzer passes filter to parser") {
+            // This test verifies that JarAnalyzer is constructed with the filter properly
             val filter = com.jarlens.filter.ExclusionFilter(packagePrefixes = listOf("com.generated"))
-            val analyzer = PackageAnalyzer(exclusionFilter = filter)
+            val analyzer = JarAnalyzer(exclusionFilter = filter)
 
             // The actual filtering behavior is tested in BytecodeParser tests
             // This just ensures the filter is wired through correctly
-            analyzer.shouldBeInstanceOf<PackageAnalyzer>()
+            analyzer.shouldBeInstanceOf<JarAnalyzer>()
         }
 
         test("analyzes results with filtered packages excluded") {
