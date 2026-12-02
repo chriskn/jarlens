@@ -2,12 +2,12 @@
 
 package com.jarlens.export.html
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.ReportWriter
 import com.jarlens.export.html.dsm.DsmScripts
 import com.jarlens.export.html.dsm.buildDsmAnalysis
 import com.jarlens.export.html.graph.buildUnifiedHierarchicalGraph
 import com.jarlens.export.table.MetricText
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Package
 import com.jarlens.model.graph.CodeGraph
 import com.jarlens.model.metrics.MetricMetadata

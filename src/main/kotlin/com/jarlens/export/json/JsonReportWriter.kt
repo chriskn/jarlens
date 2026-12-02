@@ -1,5 +1,6 @@
 package com.jarlens.export.json
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.ReportWriter
 import com.jarlens.export.table.ClassDependencyRows
 import com.jarlens.export.table.ClassRows
@@ -15,7 +16,6 @@ import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.SummaryReport
 import com.jarlens.export.table.SyntheticMethodRows
 import com.jarlens.export.table.ViolationRows
-import com.jarlens.model.AnalysisResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

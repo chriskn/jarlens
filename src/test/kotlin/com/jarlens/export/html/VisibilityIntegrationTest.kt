@@ -1,8 +1,8 @@
 package com.jarlens.export.html
 
 import com.jarlens.JarFixture
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.run.PackageAnalyzer
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.MethodKind
 import com.jarlens.model.code.Visibility
 import com.jarlens.testdata.nonPrivateMethodCount

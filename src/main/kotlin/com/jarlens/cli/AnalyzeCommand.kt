@@ -13,6 +13,7 @@ import com.github.ajalt.clikt.parameters.options.versionOption
 import com.github.ajalt.clikt.parameters.types.file
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
 import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.analysis.thresholds.ThresholdConfigException
@@ -23,7 +24,6 @@ import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.export.table.excel.XlsxReportWriter
 import com.jarlens.filter.ExclusionFilter
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.parser.resolve.FrameworkAnnotations
 import java.io.File

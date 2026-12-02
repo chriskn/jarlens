@@ -1,7 +1,7 @@
 package com.jarlens.regression
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.json.JsonReportWriter
-import com.jarlens.model.AnalysisResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray

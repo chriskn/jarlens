@@ -1,7 +1,7 @@
 package com.jarlens.analysis.summary
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.findings.Severity
 import com.jarlens.model.findings.Violation

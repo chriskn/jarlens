@@ -1,6 +1,6 @@
 package com.jarlens.analysis.judgment
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.findings.Violation

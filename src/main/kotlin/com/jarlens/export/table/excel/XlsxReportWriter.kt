@@ -1,7 +1,7 @@
 package com.jarlens.export.table.excel
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.ReportWriter
-import com.jarlens.model.AnalysisResult
 import java.io.File
 
 /** The Excel workbook `metrics.xlsx`: every table of the analysis in its own sheet. */

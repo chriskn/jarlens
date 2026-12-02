@@ -1,7 +1,7 @@
 package com.jarlens.analysis.thresholds
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.judgment.HealthScoreCalculator
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.structure.CycleComponent
 import com.jarlens.model.structure.CycleComponents

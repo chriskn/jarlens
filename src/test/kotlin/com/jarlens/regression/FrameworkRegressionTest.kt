@@ -1,13 +1,13 @@
 package com.jarlens.regression
 
 import com.jarlens.FixtureJar
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.classNamed
 import com.jarlens.export.exportWithExcel
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.html.reportHtml
 import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.filter.ExclusionFilter
-import com.jarlens.model.AnalysisResult
 import com.jarlens.parser.resolve.FrameworkAnnotations
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

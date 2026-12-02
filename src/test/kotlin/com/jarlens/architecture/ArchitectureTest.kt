@@ -1,10 +1,12 @@
 package com.jarlens.architecture
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.components.CycleComponentCalculator
 import com.jarlens.analysis.structure.TarjanScc
 import com.jarlens.pipeline.Step
 import com.tngtech.archunit.base.DescribedPredicate.not
 import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaClasses
@@ -51,6 +53,9 @@ private val layers: ArchRule = layeredArchitecture().consideringOnlyDependencies
     .whereLayer(FILTER).mayOnlyBeAccessedByLayers(MAIN, CLI, EXPORT, ANALYSIS, PARSER, READER)
     .whereLayer(PIPELINE).mayOnlyBeAccessedByLayers(MAIN, CLI, EXPORT, ANALYSIS, PARSER, READER, FILTER)
     .whereLayer(MODEL).mayOnlyBeAccessedByLayers(MAIN, CLI, EXPORT, ANALYSIS, PARSER, READER, FILTER, PIPELINE)
+    // The one door from the writers to the analysis: the result they write. The class and its nested classes
+    // (Success, Failure); no other class of the analysis.
+    .ignoreDependency(resideInAPackage("com.jarlens.export.."), belongToAnyOf(AnalysisResult::class.java))
 
 /** Rule 4: a library may only be used where it belongs. */
 private fun library(libraryPackage: String, allowedClasses: String): ArchRule =
@@ -58,7 +63,9 @@ private fun library(libraryPackage: String, allowedClasses: String): ArchRule =
         .should().dependOnClassesThat().resideInAPackage(libraryPackage)
 
 private val otherJarLensPackagesThanExportAndModel =
-    resideInAPackage("com.jarlens..").and(not(resideInAnyPackage("com.jarlens.export..", "com.jarlens.model..")))
+    resideInAPackage("com.jarlens..")
+        .and(not(resideInAnyPackage("com.jarlens.export..", "com.jarlens.model..")))
+        .and(not(belongToAnyOf(AnalysisResult::class.java)))
 
 /** A class and the classes the Kotlin compiler derives from it (file facade, nested, lambdas). */
 private fun compiled(vararg qualifiedNames: String): String =
@@ -170,7 +177,7 @@ private val RULES: Map<String, ArchRule> = mapOf(
                 .should().dependOnClassesThat().implement(Step::class.java)
                 .allowEmptyShould(true)
         ),
-    "rule 7: export uses no other JarLens package than the model" to
+    "rule 7: export uses no other JarLens package than the model and the AnalysisResult" to
         noClasses().that().resideInAPackage("com.jarlens.export..")
             .should().dependOnClassesThat(otherJarLensPackagesThanExportAndModel)
 )

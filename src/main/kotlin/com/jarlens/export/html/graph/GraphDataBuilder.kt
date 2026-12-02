@@ -1,7 +1,7 @@
 package com.jarlens.export.html.graph
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.table.MetricText
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Package
 import com.jarlens.model.metrics.MetricMetadata
 import kotlinx.serialization.Serializable

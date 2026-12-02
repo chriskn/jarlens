@@ -1,6 +1,6 @@
 package com.jarlens.export.html
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import java.io.File
 import java.nio.file.Files
 

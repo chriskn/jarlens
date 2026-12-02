@@ -1,6 +1,6 @@
 package com.jarlens.export.table
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 
 /**
  * The nodes of the graph for nodes.csv, the Excel sheet `Nodes` and nodes.json: one row per package, per class and per

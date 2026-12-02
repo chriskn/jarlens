@@ -1,6 +1,6 @@
 package com.jarlens.export
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import java.io.File
 
 /**

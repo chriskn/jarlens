@@ -1,6 +1,6 @@
 package com.jarlens.export.table
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.model.findings.ViolationType
 import com.jarlens.model.summary.CandidateMethod
 import com.jarlens.model.summary.MetricDistribution

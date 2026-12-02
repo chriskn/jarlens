@@ -1,5 +1,6 @@
 package com.jarlens.analysis.run
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
 import com.jarlens.analysis.components.CycleComponentStage
 import com.jarlens.analysis.graph.GraphStages
@@ -11,7 +12,6 @@ import com.jarlens.analysis.summary.JarSummaryCalculator
 import com.jarlens.analysis.summary.ReportSummaryCalculator
 import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.filter.ExclusionFilter
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.findings.ViolationCatalog
 import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.jar.JarSummary

@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.analysis
 
 import com.jarlens.analysis.judgment.HealthScoreCalculator
 import com.jarlens.analysis.summary.JarSummaryCalculator

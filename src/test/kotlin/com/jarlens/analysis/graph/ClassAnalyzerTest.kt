@@ -1,8 +1,8 @@
 package com.jarlens.analysis.graph
 
 import com.jarlens.JarFixture
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.run.PackageAnalyzer
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.couplingFactor
 import com.jarlens.testdata.fanIn

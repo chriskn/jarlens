@@ -2,10 +2,10 @@ package com.jarlens.regression
 
 import com.jarlens.FixtureJar
 import com.jarlens.JarFixture
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.classNamed
 import com.jarlens.filter.ExclusionFilter
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.fanOut

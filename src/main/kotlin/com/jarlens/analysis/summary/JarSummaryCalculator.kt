@@ -1,6 +1,6 @@
 package com.jarlens.analysis.summary
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.metrics.MetricValues

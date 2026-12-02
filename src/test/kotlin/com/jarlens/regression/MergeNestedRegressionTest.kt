@@ -1,8 +1,8 @@
 package com.jarlens.regression
 
 import com.jarlens.FixtureJar
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.classNamed
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.afferentCoupling
 import com.jarlens.testdata.atfdClasses

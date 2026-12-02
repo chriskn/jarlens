@@ -1,4 +1,4 @@
-package com.jarlens.model
+package com.jarlens.analysis
 
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.ExternalDependency

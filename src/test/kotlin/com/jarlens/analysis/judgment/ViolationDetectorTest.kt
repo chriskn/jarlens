@@ -1,7 +1,7 @@
 package com.jarlens.analysis.judgment
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.components.CycleComponentCalculator
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.Package

@@ -1,7 +1,7 @@
 package com.jarlens.analysis.run
 
 import com.jarlens.JarFixture
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.testdata.afferentCoupling
 import com.jarlens.testdata.efferentCoupling

@@ -1,6 +1,6 @@
 package com.jarlens.analysis.judgment
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.thresholds.ThresholdConfig
 import com.jarlens.testdata.aClass

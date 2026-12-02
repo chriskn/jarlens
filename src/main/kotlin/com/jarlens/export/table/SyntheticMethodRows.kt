@@ -1,6 +1,6 @@
 package com.jarlens.export.table
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 
 /**
  * The compiler-generated methods that methods.csv leaves out, for synthetic-methods.csv, the Excel sheet

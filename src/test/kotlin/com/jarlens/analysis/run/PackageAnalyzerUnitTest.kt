@@ -1,11 +1,11 @@
 package com.jarlens.analysis.run
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.components.CycleComponentStage
 import com.jarlens.analysis.graph.GraphStages
 import com.jarlens.analysis.metrics.Metrics
 import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.thresholds.ThresholdLoader
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Dependency
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.Package

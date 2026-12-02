@@ -1,8 +1,8 @@
 package com.jarlens.export
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.export.table.excel.XlsxReportWriter
-import com.jarlens.model.AnalysisResult
 import java.io.File
 
 /** The CSV and TXT files plus the Excel workbook, as the CLI writes them for the human audience. */

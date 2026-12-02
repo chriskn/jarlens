@@ -1,5 +1,6 @@
 package com.jarlens.testdata
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
 import com.jarlens.analysis.components.CycleComponentCalculator
 import com.jarlens.analysis.judgment.HealthScoreCalculator
@@ -14,7 +15,6 @@ import com.jarlens.analysis.structure.dsm.DsmPartitioner
 import com.jarlens.analysis.summary.JarSummaryCalculator
 import com.jarlens.analysis.summary.ReportSummaryCalculator
 import com.jarlens.analysis.thresholds.ThresholdLoader
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.ClassKind
 import com.jarlens.model.code.Dependency

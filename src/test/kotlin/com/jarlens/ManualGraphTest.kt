@@ -1,8 +1,8 @@
 package com.jarlens
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.export.html.HtmlReportGenerator
-import com.jarlens.model.AnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.io.File

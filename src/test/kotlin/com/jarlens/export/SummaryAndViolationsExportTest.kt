@@ -2,6 +2,7 @@ package com.jarlens.export
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.RunInfo
 import com.jarlens.analysis.run.PackageAnalyzer
 import com.jarlens.export.json.JsonReportWriter
@@ -13,7 +14,6 @@ import com.jarlens.export.table.SummaryReport
 import com.jarlens.export.table.ViolationRows
 import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.export.table.excel.XlsxReportWriter
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.findings.ViolationType
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize

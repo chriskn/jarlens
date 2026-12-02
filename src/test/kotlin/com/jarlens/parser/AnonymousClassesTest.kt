@@ -1,8 +1,8 @@
 package com.jarlens.parser
 
 import com.jarlens.JarFixture
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.run.PackageAnalyzer
-import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.weightedMethodsPerClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain

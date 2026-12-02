@@ -1,10 +1,10 @@
 package com.jarlens.regression
 
 import com.jarlens.FixtureJar
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.classNamed
 import com.jarlens.export.exportWithExcel
 import com.jarlens.export.table.csv.CsvExporter
-import com.jarlens.model.AnalysisResult
 import com.jarlens.testdata.atfd
 import com.jarlens.testdata.atfdClassesResolved
 import com.jarlens.testdata.atfdResolved

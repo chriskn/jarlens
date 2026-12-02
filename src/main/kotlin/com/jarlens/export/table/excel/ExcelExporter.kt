@@ -1,5 +1,6 @@
 package com.jarlens.export.table.excel
 
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.table.ClassDependencyRows
 import com.jarlens.export.table.ClassRows
 import com.jarlens.export.table.CycleBackEdgeRows
@@ -14,7 +15,6 @@ import com.jarlens.export.table.ReportLegend
 import com.jarlens.export.table.SummaryReport
 import com.jarlens.export.table.SyntheticMethodRows
 import com.jarlens.export.table.ViolationRows
-import com.jarlens.model.AnalysisResult
 import com.jarlens.model.findings.HealthScores
 import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.metrics.MetricMetadata

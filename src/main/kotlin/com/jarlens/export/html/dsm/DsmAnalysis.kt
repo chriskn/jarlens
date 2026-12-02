@@ -1,6 +1,6 @@
 package com.jarlens.export.html.dsm
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.model.code.PackageDependency
 import com.jarlens.model.structure.DsmClusters
 import com.jarlens.model.structure.DsmLayers

@@ -1,6 +1,6 @@
 package com.jarlens.export.html
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.Package

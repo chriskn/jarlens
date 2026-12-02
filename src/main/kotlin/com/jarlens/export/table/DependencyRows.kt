@@ -1,6 +1,6 @@
 package com.jarlens.export.table
 
-import com.jarlens.model.AnalysisResult
+import com.jarlens.analysis.AnalysisResult
 
 private val COMPONENT_OF_EDGE: Pair<String, String> =
     "Component" to "Id of the cycle component both ends are in (cycle-components.csv); empty if the ends are in " +
