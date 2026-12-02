@@ -2,8 +2,8 @@ package com.jarlens.export
 
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.json.JsonReportWriter
-import com.jarlens.export.table.CsvExporter
-import com.jarlens.export.table.XlsxReportWriter
+import com.jarlens.export.table.csv.CsvExporter
+import com.jarlens.export.table.excel.XlsxReportWriter
 import com.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

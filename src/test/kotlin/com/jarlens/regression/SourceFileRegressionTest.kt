@@ -4,7 +4,7 @@ import com.jarlens.FixtureJar
 import com.jarlens.export.exportWithExcel
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.html.reportHtml
-import com.jarlens.export.table.CsvExporter
+import com.jarlens.export.table.csv.CsvExporter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain

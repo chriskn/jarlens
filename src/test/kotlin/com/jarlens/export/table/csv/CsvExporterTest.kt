@@ -1,4 +1,4 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.csv
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.export.excelPath

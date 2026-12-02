@@ -1,5 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.excel
 
+import com.jarlens.export.table.CycleComponentRows
 import com.jarlens.model.structure.CycleComponent
 import com.jarlens.model.structure.CycleComponents
 import com.jarlens.model.structure.CycleLevel

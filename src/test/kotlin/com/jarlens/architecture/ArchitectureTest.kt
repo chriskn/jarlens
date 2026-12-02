@@ -144,7 +144,7 @@ private val RULES: Map<String, ArchRule> = mapOf(
     "rule 4d: POI only in the Excel writer" to
         library(
             "org.apache.poi..",
-            compiled("com.jarlens.export.table.ExcelExporter", "com.jarlens.export.table.ExcelCells")
+            compiled("com.jarlens.export.table.excel.ExcelExporter", "com.jarlens.export.table.excel.ExcelCells")
         ),
     "rule 4e: kotlinx.html only in the HTML writers" to
         library(

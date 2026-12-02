@@ -4,6 +4,7 @@ import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.FixtureJar
 import com.jarlens.export.exportWithExcel
 import com.jarlens.export.json.JsonReportWriter
+import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.model.metrics.MetricLevel
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.metrics.ValueDescriptor

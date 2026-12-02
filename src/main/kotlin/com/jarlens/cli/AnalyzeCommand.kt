@@ -20,8 +20,8 @@ import com.jarlens.analyzer.ThresholdLoader
 import com.jarlens.export.ReportWriter
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.json.JsonReportWriter
-import com.jarlens.export.table.CsvExporter
-import com.jarlens.export.table.XlsxReportWriter
+import com.jarlens.export.table.csv.CsvExporter
+import com.jarlens.export.table.excel.XlsxReportWriter
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.thresholds.ThresholdConfig

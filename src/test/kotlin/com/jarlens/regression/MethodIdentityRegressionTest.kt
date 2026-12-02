@@ -5,7 +5,7 @@ import com.jarlens.FixtureJar
 import com.jarlens.classNamed
 import com.jarlens.export.exportWithExcel
 import com.jarlens.export.json.JsonReportWriter
-import com.jarlens.export.table.CsvExporter
+import com.jarlens.export.table.csv.CsvExporter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json

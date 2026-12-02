@@ -5,8 +5,8 @@ import com.jarlens.FixtureJar
 import com.jarlens.export.exportWithExcel
 import com.jarlens.export.html.HtmlReportGenerator
 import com.jarlens.export.json.JsonReportWriter
-import com.jarlens.export.table.CsvExporter
 import com.jarlens.export.table.SummaryReport
+import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.testdata.shown
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec

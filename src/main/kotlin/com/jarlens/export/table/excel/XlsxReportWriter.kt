@@ -1,4 +1,4 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.excel
 
 import com.jarlens.export.ReportWriter
 import com.jarlens.model.AnalysisResult

@@ -1,7 +1,9 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.excel
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.export.exportWithExcel
+import com.jarlens.export.table.ReportLegend
+import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.model.structure.CycleComponent
 import com.jarlens.model.structure.CycleComponents
 import com.jarlens.model.structure.CycleLevel

@@ -3,7 +3,7 @@ package com.jarlens.regression
 import com.jarlens.FixtureJar
 import com.jarlens.classNamed
 import com.jarlens.export.exportWithExcel
-import com.jarlens.export.table.CsvExporter
+import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.testdata.accessorRatio
 import com.jarlens.testdata.packageMetrics
 import io.kotest.core.spec.style.FunSpec

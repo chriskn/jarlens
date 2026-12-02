@@ -3,6 +3,7 @@ package com.jarlens.export.table
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.jarlens.export.excelPath
 import com.jarlens.export.exportWithExcel
+import com.jarlens.export.table.csv.CsvExporter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.MethodKind

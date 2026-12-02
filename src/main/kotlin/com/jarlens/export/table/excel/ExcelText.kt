@@ -1,4 +1,4 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.excel
 
 /** Text for an Excel cell, which holds at most 32,767 characters; the CSV and JSON files keep the whole text. */
 internal object ExcelText {

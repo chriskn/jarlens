@@ -5,9 +5,9 @@ import com.jarlens.FixtureJar
 import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.analyzer.RunInfo
 import com.jarlens.export.json.JsonReportWriter
-import com.jarlens.export.table.CsvExporter
 import com.jarlens.export.table.ReportLegend
-import com.jarlens.export.table.XlsxReportWriter
+import com.jarlens.export.table.csv.CsvExporter
+import com.jarlens.export.table.excel.XlsxReportWriter
 import com.jarlens.model.AnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain

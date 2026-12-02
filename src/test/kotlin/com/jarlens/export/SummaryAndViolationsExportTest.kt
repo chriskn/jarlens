@@ -6,13 +6,13 @@ import com.jarlens.analyzer.PackageAnalyzer
 import com.jarlens.analyzer.RunInfo
 import com.jarlens.export.json.JsonReportWriter
 import com.jarlens.export.table.ClassRows
-import com.jarlens.export.table.CsvExporter
 import com.jarlens.export.table.CycleComponentRows
 import com.jarlens.export.table.MethodRows
 import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.SummaryReport
 import com.jarlens.export.table.ViolationRows
-import com.jarlens.export.table.XlsxReportWriter
+import com.jarlens.export.table.csv.CsvExporter
+import com.jarlens.export.table.excel.XlsxReportWriter
 import com.jarlens.model.AnalysisResult
 import com.jarlens.model.findings.ViolationType
 import io.kotest.core.spec.style.FunSpec

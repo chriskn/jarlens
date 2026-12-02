@@ -1,7 +1,7 @@
 package com.jarlens.export
 
-import com.jarlens.export.table.CsvExporter
-import com.jarlens.export.table.XlsxReportWriter
+import com.jarlens.export.table.csv.CsvExporter
+import com.jarlens.export.table.excel.XlsxReportWriter
 import com.jarlens.model.AnalysisResult
 import java.io.File
 

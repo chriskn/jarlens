@@ -1,4 +1,4 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.excel
 
 import com.jarlens.analyzer.HealthScoreCalculator
 import com.jarlens.analyzer.JarSummaryCalculator

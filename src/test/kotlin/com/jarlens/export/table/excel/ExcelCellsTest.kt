@@ -1,5 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.excel
 
+import com.jarlens.export.table.MetricText
 import com.jarlens.testdata.shown
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

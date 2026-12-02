@@ -1,5 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.excel
 
+import com.jarlens.export.table.MetricText
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellStyle
 import org.apache.poi.ss.usermodel.Row
