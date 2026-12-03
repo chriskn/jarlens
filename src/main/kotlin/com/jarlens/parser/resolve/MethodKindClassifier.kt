@@ -8,6 +8,8 @@ import com.jarlens.parser.ShapeInsn
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
+// TODO Refactor: complex and specififc logic. needs more explanation
+
 /** What the classifier needs to know about the surrounding JAR. All names are internal names. */
 interface KindContext {
     /** The declaring class, plus the outer class if the declaring class is a Kotlin companion. */

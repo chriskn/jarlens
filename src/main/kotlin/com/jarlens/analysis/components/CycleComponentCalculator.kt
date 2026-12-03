@@ -16,6 +16,7 @@ import com.jarlens.model.structure.CycleLevel
  * of the earlier stages. A tangle is a strongly connected component of two or more nodes.
  */
 internal object CycleComponentCalculator {
+    // TODO Refactor: Explain these limits. I guess there should be more hubs be shown if existing
     private const val MAX_HUBS = 5
     private const val MAX_BACK_EDGES = 10
     private val UNKNOWN = Stats(0, 0, Double.NaN)

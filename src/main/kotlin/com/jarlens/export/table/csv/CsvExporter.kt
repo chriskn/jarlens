@@ -3,21 +3,21 @@ package com.jarlens.export.table.csv
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import com.jarlens.analysis.AnalysisResult
 import com.jarlens.export.ReportWriter
-import com.jarlens.export.table.ClassDependencyRows
-import com.jarlens.export.table.ClassRows
-import com.jarlens.export.table.CycleBackEdgeRows
-import com.jarlens.export.table.CycleComponentRows
-import com.jarlens.export.table.CycleMemberRows
-import com.jarlens.export.table.ExternalDependencyRows
-import com.jarlens.export.table.MethodRows
 import com.jarlens.export.table.MetricText
-import com.jarlens.export.table.NodeRows
-import com.jarlens.export.table.PackageDependencyRows
-import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.ReportLegend
 import com.jarlens.export.table.SummaryReport
-import com.jarlens.export.table.SyntheticMethodRows
-import com.jarlens.export.table.ViolationRows
+import com.jarlens.export.table.row.ClassDependencyRows
+import com.jarlens.export.table.row.ClassRows
+import com.jarlens.export.table.row.CycleBackEdgeRows
+import com.jarlens.export.table.row.CycleComponentRows
+import com.jarlens.export.table.row.CycleMemberRows
+import com.jarlens.export.table.row.ExternalDependencyRows
+import com.jarlens.export.table.row.MethodRows
+import com.jarlens.export.table.row.NodeRows
+import com.jarlens.export.table.row.PackageDependencyRows
+import com.jarlens.export.table.row.PackageRows
+import com.jarlens.export.table.row.SyntheticMethodRows
+import com.jarlens.export.table.row.ViolationRows
 import java.io.File
 import java.io.IOException
 
@@ -48,6 +48,7 @@ class CsvExporter : ReportWriter {
             "summary.csv",
             LEGEND_FILE,
             "package-cycles.txt",
+            // TODO Refactor:  is the txt file still needed? the information should be available in each format
             "class-cycles.txt"
         )
     }

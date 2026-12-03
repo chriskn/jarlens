@@ -1,6 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
 import com.jarlens.model.metrics.MetricMetadata
 import com.jarlens.model.metrics.ValueDescriptor
 
@@ -64,7 +64,7 @@ internal object ClassRows {
      * All classes of the result in package/class order; values in [COLUMNS] order: Int, String, or Double for the
      * ratios (NaN when undefined).
      */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> {
+    fun rows(result: Success): List<List<Any>> {
         val cycleCounts = result.classCycleCounts
         return result.packages.flatMap { pkg ->
             pkg.classes.map { cls ->

@@ -5,6 +5,7 @@ class ResultKey<T : Any>(private val name: String) {
     override fun toString(): String = name
 }
 
+// TODO Refactor: I dont like how result works with string keys. Why not data classes as results?
 /** The results a step may read: the pipeline input and the results of earlier steps that it [Step.needs]. */
 interface Results {
     /** The result of [key]; fails when it was not produced or the step did not declare it. */

@@ -26,7 +26,7 @@ sealed interface PipelineRun {
 
 /**
  * Runs the stages of a [Pipeline] in order and the steps of a stage one after another (a [StageMode.PARALLEL] stage
- * too, until 18-06 tests parallel execution). A [StepFailure] stops the run with its message; any other exception
+ * too: the parallel runner was dropped). A [StepFailure] stops the run with its message; any other exception
  * propagates unchanged.
  */
 class PipelineRunner(private val listener: StepListener = StepListener.NONE) {
@@ -62,6 +62,7 @@ class PipelineRunner(private val listener: StepListener = StepListener.NONE) {
     }
 }
 
+// TODO Refactor: check the codebase for @Suppress. Here we are pressing an real design issue
 @Suppress("UNCHECKED_CAST") // a value is stored only under the key of its own type
 private fun <T : Any> read(store: Map<ResultKey<*>, Any>, key: ResultKey<T>): T =
     checkNotNull(store[key]) { "Result '$key' was not produced" } as T

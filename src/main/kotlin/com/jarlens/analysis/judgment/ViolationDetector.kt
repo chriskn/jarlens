@@ -73,7 +73,7 @@ class ViolationDetector(
         result.packages.forEach { pkg ->
             val packageName = pkg.name
             val instability = result.valuesOf(pkg)[MetricMetadata.INSTABILITY_PKG]
-            if (!isAcceptable("instabilityPkg", (instability).toDouble())) {
+            if (!isAcceptable("instabilityPkg", instability)) {
                 violations.add(
                     Violation(
                         id = nextId("UNSTABLE_PKG"),
@@ -103,6 +103,7 @@ class ViolationDetector(
     /**
      * Detect coupling violations (high CBO, high coupling packages).
      */
+    // TODO Refactor: extract violation creation. remove suppress
     @Suppress("LongMethod")
     private fun detectCouplingViolations(result: AnalysisResult.Success): List<Violation> {
         val violations = mutableListOf<Violation>()
@@ -112,6 +113,8 @@ class ViolationDetector(
         allClasses.forEach { clazz ->
             if (!isAcceptable(
                     "couplingBetweenObjects",
+                    // TODO Refactor: thats complicated. refactor. at least asign to variable
+
                     (result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS)).toDouble()
                 )
             ) {

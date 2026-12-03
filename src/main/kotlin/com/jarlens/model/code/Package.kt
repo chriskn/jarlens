@@ -2,7 +2,7 @@ package com.jarlens.model.code
 
 /**
  * A package of the JAR with its classes. The metrics of a package are values of the Metrics stage
- * (`analyzer.metrics`), not properties of this class.
+ * (`analysis.metrics`), not properties of this class.
  */
 data class Package(
     val name: String, // Package name (e.g., "com.example.service")

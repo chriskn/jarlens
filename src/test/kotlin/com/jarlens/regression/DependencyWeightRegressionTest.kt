@@ -1,7 +1,7 @@
 package com.jarlens.regression
 
 import com.jarlens.FixtureJar
-import com.jarlens.export.table.ClassDependencyRows
+import com.jarlens.export.table.row.ClassDependencyRows
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 

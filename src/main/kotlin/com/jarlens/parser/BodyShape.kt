@@ -1,6 +1,7 @@
 package com.jarlens.parser
 
 /** One recorded instruction of a method body. Unused operands stay at their defaults. */
+// TODO Refactor: was ist Insn? Hole class is hard to understand/need explenation
 data class ShapeInsn(
     val opcode: Int,
     val owner: String = "",

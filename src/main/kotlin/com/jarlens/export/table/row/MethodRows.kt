@@ -1,6 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
 import com.jarlens.model.code.Class
 import com.jarlens.model.code.Method
 import com.jarlens.model.code.Package
@@ -48,7 +48,7 @@ internal object MethodRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** All methods of the result with their package and class, in package/class/method order. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.packages.flatMap { pkg ->
             pkg.classes.flatMap { cls ->
                 cls.methods.zip(result.methodValues.getValue(cls.name)) { method, values ->

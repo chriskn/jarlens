@@ -1,6 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
 
 private val COMPONENT_OF_EDGE: Pair<String, String> =
     "Component" to "Id of the cycle component both ends are in (cycle-components.csv); empty if the ends are in " +
@@ -29,7 +29,7 @@ internal object PackageDependencyRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** The edges of the package graph, in the order the code graph holds them. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.graph.packageDependencies().map {
             val component = sharedComponent(it.from, it.to, result.cycleComponents::packageComponent)
             listOf(it.from, it.to, it.classCount, component, component.isNotEmpty())
@@ -55,7 +55,7 @@ internal object ClassDependencyRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** The edges of the class graph, class by class in the order of the code graph. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.graph.classes().flatMap { cls ->
             val weights = result.graph.weightsOf(cls)
             result.graph.dependenciesOf(cls).map { (target, type) ->
@@ -86,6 +86,6 @@ internal object ExternalDependencyRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** The dependencies in the order of the classes of classes.csv. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.externalDependencies.map { listOf(it.from, it.to, it.toPackage, it.type.name, it.weight, it.jdk) }
 }

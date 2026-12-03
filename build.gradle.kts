@@ -1,3 +1,4 @@
+import io.gitlab.arturbosch.detekt.Detekt
 import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
@@ -62,6 +63,7 @@ dependencies {
     runtimeOnly("org.apache.logging.log4j:log4j-api:$log4jVersion")
 
     // Testing
+    // TODO Refactor: migrate to junit5 with assertj
     testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
     testImplementation("io.mockk:mockk:$mockkVersion")
@@ -70,6 +72,7 @@ dependencies {
     // Detekt formatting
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:$detektVersion")
 
+    // TODO Refactor: Remove mutation testing
     // Mutation testing: runs the Kotest specs under PIT
     pitest("io.kotest:kotest-extensions-pitest:$kotestVersion")
 }
@@ -79,6 +82,8 @@ dependencies {
  * build never runs it. ArchitectureTest is left out: it reads the unmutated class files (ArchUnit from disk), so it
  * cannot kill a mutant.
  */
+
+// TODO Refactor: remove
 pitest {
     targetClasses.set(listOf("com.jarlens.model.*", "com.jarlens.analysis.*", "com.jarlens.parser.*"))
     // kotlinx.serialization generates these; JarLens never deserializes its reports
@@ -151,6 +156,9 @@ tasks.jacocoTestCoverageVerification {
     }
 }
 
+
+
+// TODO Refactor: Remove this and .jacoco-baseline.properties
 /**
  * Per-package instruction coverage gate (18-REGRESSION.md section 5: "no package may drop below its
  * value in .jacoco-baseline.properties"). jacocoTestCoverageVerification only checks the overall project;
@@ -225,6 +233,7 @@ tasks.register("verifyPackageCoverage") {
 }
 
 tasks.register("generateVersionFile") {
+    description = "Generates version file"
     val versionFile = layout.buildDirectory.file("resources/main/version.properties")
     outputs.file(versionFile)
     doLast {
@@ -243,10 +252,11 @@ detekt {
     buildUponDefaultConfig = true
     allRules = false
     autoCorrect = true
+    // TODO Refactor: move detekt.yml to config folder.
     config.setFrom(files("$projectDir/detekt.yml"))
 }
 
-tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+tasks.withType<Detekt>().configureEach {
     reports {
         html.required.set(true)
         xml.required.set(true)

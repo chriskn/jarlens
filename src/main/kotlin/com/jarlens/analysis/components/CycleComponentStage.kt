@@ -15,6 +15,7 @@ import com.jarlens.pipeline.Stage
 object CycleComponentStage {
     val CYCLE_COMPONENTS = ResultKey<CycleComponents>("cycleComponents")
 
+    // TODO Refactor: use named parameters in complex method calls. make this a common rule and refactor all occurrences
     fun stage(): Stage = Stage(
         "Components",
         listOf(

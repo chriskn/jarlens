@@ -245,13 +245,13 @@ class JarAnalyzerTest : FunSpec({
             success.graph.packageDependencies() shouldNotBe null
         }
 
-        test("analyzer integrates BytecodeParser correctly") {
+        test("analyzer parses the classes of the JAR into packages") {
             val result = analyzer.analyze(projectJarPath)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
-            // Packages should have classes (from BytecodeParser)
+            // Packages should have classes (from the Parse stage)
             success.packages.forEach { pkg ->
                 // Most packages should have classes
                 if (pkg.classes.isNotEmpty()) {

@@ -61,7 +61,7 @@ class ThresholdConfig(
 
         /**
          * Ids of judgments that are not metrics of the registry: the severity of a cycle component, the health scores
-         * (HEALTH metrics, calculated in the Judgment stage) and the node colors of the DSM and graph by instability.
+         * (HEALTH metrics, calculated by Judgment) and the node colors of the DSM and graph by instability.
          */
         val EXTRA_IDS: Set<String> = setOf(
             "jarClassTanglePercent",

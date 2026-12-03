@@ -76,7 +76,7 @@ fun buildDsmAnalysis(result: AnalysisResult.Success): DsmAnalysis {
  */
 private fun identifyCycleDependencies(
     partitionResult: PartitionResult,
-    allDeps: List<com.jarlens.model.code.PackageDependency>
+    allDeps: List<PackageDependency>
 ): Set<Pair<String, String>> {
     val cycleDeps = mutableSetOf<Pair<String, String>>()
 

@@ -13,7 +13,7 @@ enum class MetricCategory {
     DESIGN, // abstractness, distance
     STRUCTURE, // cycles, tangle, DSM layers and clusters
     VISIBILITY,
-    HEALTH // health scores, filled in 18-05
+    HEALTH // health scores; no registry entries, HealthScoreCalculator gives them
 }
 
 /**
@@ -168,6 +168,8 @@ enum class MetricMetadata(
         level = MetricLevel.METHOD,
         csvHeader = "Coupling"
     ),
+
+    // TODO Refactor: check naming. some starting with jar, some end with pkg. some have no level in name
     METHOD_COUNT(
         id = "methodCount",
         displayName = "Methods",
@@ -663,7 +665,7 @@ enum class MetricMetadata(
         csvHeader = "Cycles"
     ),
 
-    // ===== ADDED IN 18-04 STEP 2 (the exporters read them from step 4) =====
+    // ===== ADDED IN 18-04 (the exporters read them) =====
 
     PROTECTED_CLASS_COUNT(
         id = "protectedClassCount",
@@ -731,7 +733,7 @@ enum class MetricMetadata(
     // Quirk (kept, 18-RESEARCH.md section 5): averages over an empty list are 0.0.
     // The legend texts below are today's Excel Summary comments word for word, including the ones that say "in package"
     // (Classes, Total Instructions, Avg/Max WMC, Max Method CC, Avg LCOM4). Max LCOM4, Avg CBO and Max CBO have no
-    // comment today; the texts here are new. 18-04 step 4c decides with the PO how the Summary sheet uses them.
+    // comment today; the texts here are new. The Summary sheet shows them as cell comments (ExcelExporter).
     JAR_PACKAGES(
         id = "jarPackages",
         displayName = "Packages",

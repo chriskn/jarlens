@@ -33,7 +33,7 @@ import java.io.IOException
  * Main CLI command for jarlens.
  *
  * Analyzes a JAR file for package-level coupling metrics and circular dependencies,
- * exporting results in HTML, JSON, or CSV format.
+ * exporting results in HTML, JSON, CSV or Excel format.
  */
 @Suppress("TooManyFunctions") // one small helper per step of the run
 class AnalyzeCommand : CliktCommand(name = "jarlens") {

@@ -1,6 +1,8 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
+import com.jarlens.export.table.MetricText
+import com.jarlens.export.table.SummaryReport
 import com.jarlens.model.findings.Violation
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -44,10 +46,10 @@ internal object ViolationRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** The violations of the result, in the order of the catalog (by category, then as detected). */
-    fun violations(result: AnalysisResult.Success): List<Violation> = result.violations.byCategory.values.flatten()
+    fun violations(result: Success): List<Violation> = result.violations.byCategory.values.flatten()
 
     /** Values in [COLUMNS] order: Strings ("" for what a violation does not have), value and threshold as numbers. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> = violations(result).map { v ->
+    fun rows(result: Success): List<List<Any>> = violations(result).map { v ->
         listOf(
             v.id,
             v.type.name,
@@ -71,7 +73,7 @@ internal object ViolationRows {
     }
 
     /** `{ "schemaVersion": 2, "violations": [ ... ] }`; absent parts are null, values are numbers. */
-    fun json(result: AnalysisResult.Success): JsonObject = JsonObject(
+    fun json(result: Success): JsonObject = JsonObject(
         mapOf(
             "schemaVersion" to JsonPrimitive(SummaryReport.VIOLATIONS_SCHEMA_VERSION),
             "violations" to JsonArray(

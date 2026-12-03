@@ -14,19 +14,19 @@ import com.jarlens.model.code.Class as DomainClass
 
 /**
  * The domain model of the shaped classes, the steps of the Model stage: BuildDomainModel (conversion), Inheritance
- * (DIT, NOC) and CallGraph. Moved unchanged from BytecodeParser (steps 4-6) and PackageAnalyzer (steps 7-8).
+ * (DIT, NOC) and CallGraph.
  */
 @Suppress("TooManyFunctions") // one small extractor per part of a domain class
 internal object DomainModel {
 
-    /** Step 5: the packages of the domain model. The dependencies between the classes are edges of the code graph. */
+    /** The packages of the domain model (BuildDomainModel). The dependencies between classes are code graph edges. */
     fun build(shaped: List<ParsedClass>): List<Package> = convertToDomainModels(shaped)
 
-    /** Step 6: the packages with the DIT and NOC of each class. */
+    /** The packages with the DIT and NOC of each class (the Inheritance step). */
     fun withInheritance(packages: List<Package>): List<Package> = enrichWithInheritanceMetrics(packages)
 
     /**
-     * The packages with their method call graph (the CallGraph step, BytecodeParser steps 7-8): every call record
+     * The packages with their method call graph (the CallGraph step): every call record
      * of the parsed classes, with calls to inherited methods resolved through the supertypes of the JAR's classes.
      */
     fun withCallGraph(packages: List<Package>, classes: List<ParsedClass>): List<Package> {
@@ -58,6 +58,7 @@ internal object DomainModel {
 
         return DomainClass(
             name = className,
+            // TODO Refactor: why mapping methods again?
             methods = extractMethods(parsed),
             isAbstract = parsed.isAbstract,
             isInterface = parsed.isInterface,

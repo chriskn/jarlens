@@ -15,7 +15,7 @@ import java.io.File
  * ./gradlew test --tests "com.jarlens.ManualGraphTest"
  * ```
  *
- * The report will be generated at: build/test-results/graph-report.html
+ * The report will be generated at: build/test-results/report.html
  */
 class ManualGraphTest : FunSpec({
 

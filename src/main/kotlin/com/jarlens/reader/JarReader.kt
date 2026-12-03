@@ -15,6 +15,7 @@ class JarReader {
      * @param jarPath Path to the JAR file
      * @return Success with map of class entry names to bytecode, or Failure with error message
      */
+    // TODO Refactor: extract jar file build
     @Suppress("NestedBlockDepth") // JAR reading requires nested iteration
     fun readClasses(jarPath: String): JarReadResult {
         return try {

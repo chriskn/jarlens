@@ -27,6 +27,7 @@ private class ClassesStep(
  *   synthetic accessors of other classes and the JAR boundary are known. Foreign data needs the kinds, and the true
  *   declaring classes and supertypes of fields. Framework reasons need the return types of all classes and must not
  *   pass from a nested class to its outer class. A companion's class kind needs its outer class.
+// TODO Refactor: ok, know I see where "shape" term comes from. make suggestions
  * - **Shape** decides which classes the analysis sees: anonymous classes merged, Kotlin artifacts dropped, user
  *   exclusions applied, nested classes merged with `--merge-nested`, and local classes left without host dropped.
  */

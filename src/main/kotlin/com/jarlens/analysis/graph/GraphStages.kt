@@ -12,9 +12,9 @@ import com.jarlens.pipeline.Stage
 import java.io.File
 
 /**
- * The Model stage, sequential: it builds the domain model of the shaped classes: dependency sets and conversion
- * (BuildDomainModel), DIT and NOC (Inheritance), the method call graph (CallGraph) and the code graph of packages and
- * classes (BuildCodeGraph).
+ * The Model stage, sequential: it builds the domain model of the shaped classes: conversion (BuildDomainModel), DIT
+ * and NOC (Inheritance), the method call graph (CallGraph), the code graph of packages and classes (BuildCodeGraph)
+ * and the dependencies on classes outside the JAR (ExternalDependencies).
  */
 object GraphStages {
     private val DOMAIN_MODEL = ResultKey<List<Package>>("domainModel")
@@ -35,6 +35,7 @@ object GraphStages {
      * code graph.
      */
     fun model(
+        // TODO Refactor: shaped is not understandeble. rename. fix comments. make suggestions
         shaped: ResultKey<List<ParsedClass>>,
         jarClasses: ResultKey<List<ParsedClass>>,
         jarPath: ResultKey<String>,

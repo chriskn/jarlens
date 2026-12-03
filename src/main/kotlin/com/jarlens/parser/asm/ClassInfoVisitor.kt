@@ -20,7 +20,6 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
     private var className: String = ""
     private var superName: String? = null
     private val interfaces = mutableListOf<String>()
-    private val methods = mutableListOf<ParsedMethod>()
     private val classDependencies = mutableSetOf<String>()
     private val classTypedDependencies = mutableMapOf<String, DependencyType>()
 

@@ -1,6 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
 import com.jarlens.model.metrics.MetricMetadata
 
 /**
@@ -45,7 +45,7 @@ internal object PackageRows {
      * All packages of the result, in order; values in [COLUMNS] order: Int, String, or Double for the ratios (NaN
      * when undefined).
      */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.packages.map { pkg ->
             val values = result.valuesOf(pkg)
             listOf(

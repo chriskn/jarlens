@@ -1,20 +1,20 @@
 package com.jarlens.export.table.excel
 
 import com.jarlens.analysis.AnalysisResult
-import com.jarlens.export.table.ClassDependencyRows
-import com.jarlens.export.table.ClassRows
-import com.jarlens.export.table.CycleBackEdgeRows
-import com.jarlens.export.table.CycleComponentRows
-import com.jarlens.export.table.CycleMemberRows
-import com.jarlens.export.table.ExternalDependencyRows
-import com.jarlens.export.table.MethodRows
-import com.jarlens.export.table.NodeRows
-import com.jarlens.export.table.PackageDependencyRows
-import com.jarlens.export.table.PackageRows
 import com.jarlens.export.table.ReportLegend
 import com.jarlens.export.table.SummaryReport
-import com.jarlens.export.table.SyntheticMethodRows
-import com.jarlens.export.table.ViolationRows
+import com.jarlens.export.table.row.ClassDependencyRows
+import com.jarlens.export.table.row.ClassRows
+import com.jarlens.export.table.row.CycleBackEdgeRows
+import com.jarlens.export.table.row.CycleComponentRows
+import com.jarlens.export.table.row.CycleMemberRows
+import com.jarlens.export.table.row.ExternalDependencyRows
+import com.jarlens.export.table.row.MethodRows
+import com.jarlens.export.table.row.NodeRows
+import com.jarlens.export.table.row.PackageDependencyRows
+import com.jarlens.export.table.row.PackageRows
+import com.jarlens.export.table.row.SyntheticMethodRows
+import com.jarlens.export.table.row.ViolationRows
 import com.jarlens.model.findings.HealthScores
 import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.metrics.MetricMetadata
@@ -35,7 +35,8 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Exports analysis results to Excel (.xlsx) format with multiple sheets.
- * Generates a single workbook with sheets for summary, health, packages, classes, and cycles.
+ * Generates a single workbook with sheets for summary, health, packages, classes, methods, violations, cycles,
+ * dependencies, nodes and the legend.
  */
 @Suppress("TooManyFunctions")
 class ExcelExporter {
@@ -146,7 +147,7 @@ class ExcelExporter {
         cell.cellComment = comment
     }
 
-    /** The comment of a Summary sheet column: the JAR-level metrics say "in the JAR", not "in package". */
+    /** The comment of a Summary sheet column: the legend text of its JAR metric (some still say "in package"). */
     private fun summaryDescription(header: String): String? = when (header) {
         "Classes" -> MetricMetadata.JAR_CLASSES.description
         "Total Instructions" -> MetricMetadata.JAR_TOTAL_INSTRUCTIONS.description

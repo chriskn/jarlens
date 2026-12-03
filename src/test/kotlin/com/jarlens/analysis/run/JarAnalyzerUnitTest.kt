@@ -30,7 +30,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 
 /**
- * The Structure stage on hand-built packages, with the result assembled as [JarAnalyzer.analyze] assembles it.
+ * The Structure, Metrics and cycle component stages on hand-built packages, with the result assembled as
+ * [JarAnalyzer.analyze] assembles it.
  */
 private fun structureOf(packages: List<Package>): AnalysisResult.Success {
     val graph = aCodeGraph(packages, derivedPackageDependencies(packages))
@@ -394,7 +395,7 @@ class JarAnalyzerUnitTest : FunSpec({
             val filter = com.jarlens.filter.ExclusionFilter(packagePrefixes = listOf("com.generated"))
             val analyzer = JarAnalyzer(exclusionFilter = filter)
 
-            // The actual filtering behavior is tested in BytecodeParser tests
+            // The actual filtering behavior is tested in the parser and filter tests
             // This just ensures the filter is wired through correctly
             analyzer.shouldBeInstanceOf<JarAnalyzer>()
         }

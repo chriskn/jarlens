@@ -16,11 +16,12 @@ import com.jarlens.pipeline.Stage
 
 /**
  * The Metrics stage: the values of every metric of the registry, one step per level, from the methods up to the JAR.
- * Each step runs the calculators of the categories that have metrics on its level (`analyzer.metrics`), and a class
+ * Each step runs the calculators of the categories that have metrics on its level (`analysis.metrics`), and a class
  * step reads the values of its methods, a package step those of its classes, the JAR step those of all of them.
  * The categories run one after another inside a step: the PO dropped the parallel runner (2026-11-15), so no step
  * per category is needed.
  */
+// TODO Refactor: use MetricStage. lets find naming pattern for stages
 object Metrics {
     /** The values of the methods of each class, by class name, in the order of `Class.methods`. */
     val METHOD_VALUES = ResultKey<Map<String, List<MetricValues>>>("methodValues")

@@ -1,5 +1,18 @@
 package com.jarlens.export.table
 
+import com.jarlens.export.table.row.ClassDependencyRows
+import com.jarlens.export.table.row.ClassRows
+import com.jarlens.export.table.row.CycleBackEdgeRows
+import com.jarlens.export.table.row.CycleComponentRows
+import com.jarlens.export.table.row.CycleMemberRows
+import com.jarlens.export.table.row.ExternalDependencyRows
+import com.jarlens.export.table.row.MethodRows
+import com.jarlens.export.table.row.NodeRows
+import com.jarlens.export.table.row.PackageDependencyRows
+import com.jarlens.export.table.row.PackageRows
+import com.jarlens.export.table.row.SyntheticMethodRows
+import com.jarlens.export.table.row.ViolationRows
+
 /**
  * The legend of the reports: the description of every column of the tables, defined once. `metrics-legend.csv` lists
  * them under the file name, the sheet `Legend` of the workbook under the name of the sheet.

@@ -1,6 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
 
 /**
  * The nodes of the graph for nodes.csv, the Excel sheet `Nodes` and nodes.json: one row per package, per class and per
@@ -22,7 +22,7 @@ internal object NodeRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** Packages, then classes (the order of packages.csv and classes.csv), then the external classes. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> {
+    fun rows(result: Success): List<List<Any>> {
         val packages = result.packages.map { listOf(it.name, "package", "", "", false) }
         val classes = result.packages.flatMap { pkg ->
             pkg.classes.map { listOf(it.name, "class", it.kind.label, pkg.name, false) }

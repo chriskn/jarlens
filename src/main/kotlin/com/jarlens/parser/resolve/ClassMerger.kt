@@ -10,8 +10,8 @@ import com.jarlens.parser.ParsedMethod
 /**
  * Merges nested/inner classes with their parent classes.
  *
- * Companion objects, compiler-generated classes ($WhenMappings, $$serializer),
- * and other nested classes are merged into their logical parent class.
+ * Companion objects and other named nested classes are merged into their enclosing class
+ * (the Kotlin artifacts $WhenMappings and $$serializer are dropped by the DropKotlinArtifacts step before).
  * Dependencies are rewritten so that A$B -> X$Y becomes A -> X.
  */
 object ClassMerger {

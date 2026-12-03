@@ -1,7 +1,7 @@
 package com.jarlens.regression
 
 import com.jarlens.FixtureJar
-import com.jarlens.export.table.NodeRows
+import com.jarlens.export.table.row.NodeRows
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.code.DependencyType
 import com.jarlens.model.code.ExternalDependency

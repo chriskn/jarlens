@@ -2,7 +2,7 @@ package com.jarlens.model.code
 
 /**
  * A class of the JAR with its parsed data. The metrics of a class are values of the Metrics stage
- * (`analyzer.metrics`), its dependencies edges of the code graph (`model.graph`); neither is a property of this class.
+ * (`analysis.metrics`), its dependencies edges of the code graph (`model.graph`); neither is a property of this class.
  */
 data class Class(
     val name: String, // Fully qualified name

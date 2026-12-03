@@ -1,6 +1,6 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
 
 /**
  * The compiler-generated methods that methods.csv leaves out, for synthetic-methods.csv, the Excel sheet
@@ -26,7 +26,7 @@ internal object SyntheticMethodRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** In package, class and method order, as methods.csv. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.packages.flatMap { pkg ->
             pkg.classes.flatMap { cls ->
                 cls.syntheticMethods.map { method ->

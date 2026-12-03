@@ -4,10 +4,11 @@ import java.time.LocalDateTime
 
 /**
  * Architecture health scores and violation counts.
- * Contains 25 columns of health metrics and threshold-based violations. The violation counts are those after the
+ * Contains 28 columns of health metrics and threshold-based violations. The violation counts are those after the
  * filter: a violation that is expected for the kind of class (suppressed) is not counted; the summary has both.
  */
 data class HealthScores(
+    // TODO Refactor: Document the fields
     // Identification (2 columns)
     val jarName: String,
     val analysisDate: LocalDateTime,

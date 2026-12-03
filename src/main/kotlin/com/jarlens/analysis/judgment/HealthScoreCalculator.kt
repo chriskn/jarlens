@@ -18,6 +18,8 @@ object HealthScoreCalculator {
     /** The scores before the calculation: all zero, for the result that the calculator itself reads. */
     fun pending(summary: JarSummary) = HealthScores(
         summary.jarName, summary.analysisDate,
+        // TODO Refactor: named params
+
         0, 0, 0, 0, 0, // health scores
         0, 0, 0, 0, 0, // violation summary
         0, 0, 0, 0, 0, 0, 0, // violation details

@@ -1,6 +1,7 @@
-package com.jarlens.export.table
+package com.jarlens.export.table.row
 
-import com.jarlens.analysis.AnalysisResult
+import com.jarlens.analysis.AnalysisResult.Success
+import com.jarlens.export.table.SummaryReport
 import com.jarlens.model.structure.CycleComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -32,7 +33,7 @@ internal object CycleComponentRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** One row per component, in [COLUMNS] order. */
-    fun rows(result: AnalysisResult.Success): List<List<Any>> = result.cycleComponents.all().map { component ->
+    fun rows(result: Success): List<List<Any>> = result.cycleComponents.all().map { component ->
         listOf(
             component.id,
             component.level.label,
@@ -47,7 +48,7 @@ internal object CycleComponentRows {
     }
 
     /** `{ "schemaVersion": n, "components": [ ... ] }` with hubs, back edges and members as arrays. */
-    fun json(result: AnalysisResult.Success): JsonObject = JsonObject(
+    fun json(result: Success): JsonObject = JsonObject(
         mapOf(
             "schemaVersion" to JsonPrimitive(SummaryReport.SCHEMA_VERSION),
             "components" to JsonArray(result.cycleComponents.all().map(::component))
@@ -105,7 +106,7 @@ internal object CycleMemberRows {
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.cycleComponents.all().flatMap { component -> component.members.map { listOf(component.id, it) } }
 }
 
@@ -126,7 +127,7 @@ internal object CycleBackEdgeRows {
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
-    fun rows(result: AnalysisResult.Success): List<List<Any>> =
+    fun rows(result: Success): List<List<Any>> =
         result.cycleComponents.all().flatMap { component ->
             component.backEdges.map { listOf(component.id, it.from, it.to, it.classEdges) }
         }

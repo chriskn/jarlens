@@ -91,8 +91,7 @@ data class Invocation(
 )
 
 /**
- * Raw field record captured during bytecode parsing.
- * Will be populated from ASM FieldVisitor in Phase 10.
+ * Raw field record captured during bytecode parsing (from the ASM FieldVisitor).
  */
 data class ParsedField(
     val name: String, // Field name (e.g., "userId")
