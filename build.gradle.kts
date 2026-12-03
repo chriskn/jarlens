@@ -26,6 +26,7 @@ val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the
 val slf4jVersion = "2.0.9"
 val log4jVersion = "2.20.0"
 
+group = "com.github.chriskn"
 version = "0.16.3"
 
 repositories {
@@ -79,7 +80,7 @@ kotlin {
 }
 
 application {
-    mainClass.set("com.jarlens.MainKt")
+    mainClass.set("com.github.chriskn.jarlens.MainKt")
 }
 
 tasks.test {
@@ -127,7 +128,7 @@ tasks.jacocoTestCoverageVerification {
         // too; the root package (Main.kt) is left out
         rule {
             element = "PACKAGE"
-            excludes = listOf("com.jarlens")
+            excludes = listOf("com.github.chriskn.jarlens")
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
@@ -178,7 +179,7 @@ tasks.shadowJar {
     archiveClassifier.set("")
     archiveVersion.set(project.version.toString())
     manifest {
-        attributes["Main-Class"] = "com.jarlens.MainKt"
+        attributes["Main-Class"] = "com.github.chriskn.jarlens.MainKt"
         // The terminal library behind Clikt loads JNA; this keeps newer JDKs from warning about native access on every run
         attributes["Enable-Native-Access"] = "ALL-UNNAMED"
     }

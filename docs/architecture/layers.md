@@ -15,7 +15,7 @@ Libraries are confined to the packages that need them: ASM in `reader` and `pars
 ## Package tree
 
 ```
-src/main/kotlin/com/jarlens/
+src/main/kotlin/com/github/chriskn/jarlens/
 ├── Main.kt                   # entry point
 ├── cli/                      # AnalyzeCommand (options), progress reporting
 ├── reader/                   # ReadJarStep

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Package:** the root package of the code is `com.github.chriskn.jarlens`, no longer `com.jarlens`. The `Main-Class` of the jar changes with it; `java -jar` is unaffected. The reports do not change.
 - **Console:** the jar declares native access, so newer JDKs no longer print "restricted method" warnings to stderr on every run.
 - **Legend text:** the description of `Low N` in the summary says "The limits are heuristic" instead of "Everything is in-sample on a small corpus". No value changes.
 
