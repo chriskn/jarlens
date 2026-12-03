@@ -21,7 +21,6 @@ import com.jarlens.pipeline.Stage
  * The categories run one after another inside a step: the PO dropped the parallel runner (2026-11-15), so no step
  * per category is needed.
  */
-// TODO Refactor: use MetricStage. lets find naming pattern for stages
 object MetricsStage {
     /** The values of the methods of each class, by class name, in the order of `Class.methods`. */
     val METHOD_VALUES = ResultKey<Map<String, List<MetricValues>>>("methodValues")
