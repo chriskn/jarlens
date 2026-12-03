@@ -14,7 +14,7 @@ The metrics of JarLens follow these publications. Where JarLens deviates, the me
 
 ## References
 
-- Bieman, J. M., Kang, B.-K.: Cohesion and reuse in an object-oriented system. Proceedings of the ACM Symposium on Software Reusability, 1995.
+- Bieman, J. M., Kang, B.-K.: Cohesion and reuse in an object-oriented system. Proceedings of the ACM Symposium on Software Reusability, 259-262, 1995.
 - Chidamber, S. R., Kemerer, C. F.: A metrics suite for object oriented design. IEEE Transactions on Software Engineering 20(6), 476-493, 1994.
 - Hitz, M., Montazeri, B.: Measuring coupling and cohesion in object-oriented systems. Proceedings of the International Symposium on Applied Corporate Computing, Monterrey, 1995.
 - Lanza, M., Marinescu, R.: Object-Oriented Metrics in Practice. Springer, 2006.
