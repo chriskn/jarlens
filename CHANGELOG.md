@@ -366,7 +366,7 @@ The HTML reports are unchanged.
   - Every method is classified from its bytecode shape, never from its name, as `CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE` or `OTHER`.
   - Java and Kotlin are classified alike: record accessors, Kotlin properties including `lateinit`, `object`, companion and top-level properties, and class delegation with `by`. Kotlin parameter null checks are ignored.
   - A factory creates and returns an instance of another type. A delegate forwards to exactly one instance method of another class of the JAR.
-  - See [Method Kinds](https://chriskn.github.io/jarlens/metrics/methods/#method-kinds) for the rules.
+  - See [Method Kinds](https://chriskn.github.io/jarlens/bytecode/#method-kinds) for the rules.
 - **Per class, from the kinds:**
   - `Constructors`, `Getters`, `Setters`, `Factories` and `Delegates`.
   - `Accessor Ratio` (getters and setters) and `Delegation Ratio` (delegates), both over behavioural methods: methods with a body, without constructors, `<clinit>` and lambdas. Both are `N/A` (`null` in JSON) for a class without behavioural methods.

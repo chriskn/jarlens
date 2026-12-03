@@ -135,23 +135,13 @@ This merges named nested classes — companion objects, data class helpers, seal
 
 A merged nested class takes its edges with it: dependencies, calls and foreign fields that point to `Owner$Part` point to `Owner`, from every class, also from classes that are not merged themselves.
 
-**Always merged (regardless of flag):** anonymous classes, lambda classes and local classes (`MyClass$1`, `MyClass$myMethod$1`, `MyClass$1Helper`). They are implementation details and are merged into their nearest enclosing class (`Outer$Inner$1` merges into `Outer$Inner`). Merging them never changes dependencies on named nested classes.
-
-**Always filtered (regardless of flag):** Kotlin compiler-generated artifacts whose bytecode structure inflates metrics with no real design information:
-
-| Pattern | What it is | Why filtered |
-|---|---|---|
-| `$WhenMappings` | Ordinal lookup table for `when` on enums | `<clinit>` uses try/catch per enum constant, inflating CC artificially |
-| `$$serializer` | kotlinx.serialization plugin output | 8 boilerplate methods (~15–23 WMC) per `@Serializable` class |
-| `$DefaultImpls` | Java 7 compatibility holder for interface default methods | Static shim with no independent design meaning |
-
-These filters are safe on Java JARs too — the patterns don't appear in Java bytecode, so the filter is a no-op.
+Anonymous, lambda and local classes are always merged into their enclosing class, and Kotlin compiler artifacts (`$WhenMappings`, `$$serializer`, `$DefaultImpls`) are always filtered; see [How JarLens reads bytecode](docs/bytecode.md#merged-and-filtered-classes).
 
 > **Note for Kotlin projects:** recommend running with `--merge-nested` so companion objects and sealed class variants are attributed to their parent class. Without the flag they appear as separate classes (e.g., `MyClass$Companion` with its own Ca/Ce), which can mislead coupling analysis.
 
 ### Framework Annotations
 
-The `Framework Instantiated` column marks classes that a framework creates (see [Framework Instantiated](#framework-instantiated)). The bundled list covers Spring, Jakarta and javax (inject, CDI, EJB, JAX-RS, servlets, JPA), Jackson, Avro, kotlinx.serialization, the AWS DynamoDB mapper and Micronaut. Add your own annotations with a file in the same format:
+The `Framework Instantiated` column marks classes that a framework creates (see [Framework Instantiated](docs/bytecode.md#framework-instantiated)). The bundled list covers Spring, Jakarta and javax (inject, CDI, EJB, JAX-RS, servlets, JPA), Jackson, Avro, kotlinx.serialization, the AWS DynamoDB mapper and Micronaut. Add your own annotations with a file in the same format:
 
 ```bash
 java -jar jarlens.jar -i myapp.jar --framework-annotations my-annotations.txt -o reports/
@@ -223,7 +213,7 @@ suppression:
     generatedMethods: true           # a generated method is not reported (reason generated-method)
 ```
 
-The class kinds are those of the `Kind` column (see [Class Kinds](#class-kinds)); an unknown kind, rule or part, a wrong shape and a malformed condition stop the run with a message that names the file, the rule and the part. `rule:entity-accessors` also needs the accessor ratio of a data holder (`accessorRatio` above) and one of the `entityAnnotations` among the framework reasons of the class. All values are in-sample (keycloak-services, spring-webmvc, the 110 verified classes), not validated on a holdout.
+The class kinds are those of the `Kind` column (see [Class Kinds](docs/bytecode.md#class-kinds)); an unknown kind, rule or part, a wrong shape and a malformed condition stop the run with a message that names the file, the rule and the part. `rule:entity-accessors` also needs the accessor ratio of a data holder (`accessorRatio` above) and one of the `entityAnnotations` among the framework reasons of the class. All values are in-sample (keycloak-services, spring-webmvc, the 110 verified classes), not validated on a holdout.
 
 #### List lengths (`summaryLists:`)
 
@@ -457,7 +447,7 @@ com.myapp.model -> com.myapp.util -> com.myapp.model
 | **Abstractness** | A | Ratio of abstract classes to total classes | 0 = concrete, 1 = fully abstract |
 | **Distance from Main Sequence** | D | `abs(A + I - 1)` - How far from ideal balance | 0 = ideal, >0.3 = problematic |
 | **Relational Cohesion** | H | `(R + 1) / N`, R = dependencies between classes of the package, N = classes | <1.5 = low cohesion, >4.0 = high cohesion |
-| **Data Class Share** | - | Share of classes that hold data: [kind](#class-kinds) `DataClass` or `Record`, or Accessor Ratio ≥ 0.5, each class once; interfaces count in the denominator | high with A ≈ 0 and I ≈ 0 = data package (DTOs, domain model): the Zone of Pain is expected there |
+| **Data Class Share** | - | Share of classes that hold data: [kind](docs/bytecode.md#class-kinds) `DataClass` or `Record`, or Accessor Ratio ≥ 0.5, each class once; interfaces count in the denominator | high with A ≈ 0 and I ≈ 0 = data package (DTOs, domain model): the Zone of Pain is expected there |
 
 #### The Main Sequence
 
@@ -489,61 +479,18 @@ The **Main Sequence** is the ideal balance between abstractness and stability:
 | **LCOM4** | Lack of Cohesion in Methods v4 - connected components of methods linked by shared instance fields or calls | 1-3 | 1 = perfect cohesion, >4 = split class |
 | **TCC** | Tight Class Cohesion - share of method pairs using a common instance field. Undefined without instance fields or with fewer than 2 methods | >0.5 | <0.2 = low cohesion |
 | **RFC** | Response For Class - total methods that can be called | <50 | >50 = complex, hard to test |
-| **Constructors / Getters / Setters / Factories / Delegates** | Number of methods of each [kind](#method-kinds). Kotlin data class `componentN` and `copy` are not counted | - | - |
-| **Accessor Ratio** | Getters + setters over behavioural methods: methods with a body, without constructors, `<clinit>`, lambdas and [generated methods](#generated-methods). Undefined without behavioural methods | - | close to 1 = data holder |
+| **Constructors / Getters / Setters / Factories / Delegates** | Number of methods of each [kind](docs/bytecode.md#method-kinds). Kotlin data class `componentN` and `copy` are not counted | - | - |
+| **Accessor Ratio** | Getters + setters over behavioural methods: methods with a body, without constructors, `<clinit>`, lambdas and [generated methods](docs/bytecode.md#generated-methods). Undefined without behavioural methods | - | close to 1 = data holder |
 | **Delegation Ratio** | Delegates over behavioural methods. Undefined without behavioural methods | - | close to 1 = facade or wrapper |
 | **ATFD** | Access To Foreign Data - distinct fields of unrelated classes of the JAR that the class reads or writes, directly or through getters and setters. See [ATFD](#atfd) | ≤5 | >5 with WMC ≥ 47 and TCC < 1/3 = God Class (Lanza & Marinescu) |
 | **ATFD Classes** | distinct classes whose fields make up ATFD | - | - |
 | **ATFD Resolved / ATFD Classes Resolved** | ATFD plus data reached through interface or abstract accessors whose implementations are all plain. See [ATFD Resolved](#atfd-resolved) | - | ≥ ATFD |
-| **Kind** | Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class. See [Class Kinds](#class-kinds). The `Type` column is unchanged | - | - |
-| **Generated Methods** | compiler-generated methods, including synthetic ones that are not in Method Count. See [Generated Methods](#generated-methods) | - | - |
-| **Framework Instantiated** | how a framework creates the class, e.g. `services;spi-factory`, `annotation:Path`. Empty if not detected. See [Framework Instantiated](#framework-instantiated) | - | set with Ca = 0 = used by the framework, not unused |
+| **Kind** | Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class. See [Class Kinds](docs/bytecode.md#class-kinds). The `Type` column is unchanged | - | - |
+| **Generated Methods** | compiler-generated methods, including synthetic ones that are not in Method Count. See [Generated Methods](docs/bytecode.md#generated-methods) | - | - |
+| **Framework Instantiated** | how a framework creates the class, e.g. `services;spi-factory`, `annotation:Path`. Empty if not detected. See [Framework Instantiated](docs/bytecode.md#framework-instantiated) | - | set with Ca = 0 = used by the framework, not unused |
 | **WMC** | Weighted Methods per Class - sum of cyclomatic complexity of the class's methods (compiler-generated bridge/synthetic methods excluded, lambda bodies included) | <=100 | >100 = god class (limit 50 before 0.12.0) |
 
-#### Class Kinds
-
-`Kind` comes from the access flags, the superclass and `kotlin.Metadata`. The first rule that matches wins:
-
-| Kind | Rule | Example |
-|------|------|---------|
-| `Annotation` | `ACC_ANNOTATION` | `@interface Marker`, `annotation class Marker` |
-| `Interface` | `ACC_INTERFACE` | Java and Kotlin interfaces |
-| `Enum` | `ACC_ENUM` | `enum Color`, `enum class Color` |
-| `Record` | superclass `java.lang.Record` | `record Point(int x, int y)` |
-| `FileFacade` | `kotlin.Metadata` kind 2, 4 or 5 | `ApplicationKt` (top-level functions and properties), `@JvmMultifileClass` facades and their parts |
-| `Synthetic` | `kotlin.Metadata` kind 3, or `ACC_SYNTHETIC` | Kotlin lambda classes, `$WhenMappings`, javac switch maps |
-| `Companion` | Kotlin class held by its outer class in a `static final` field named like it | `companion object`, `companion object Factory` |
-| `Object` | Kotlin class with a `public static final INSTANCE` of its own type | `object Registry`, `data object Empty` |
-| `DataClass` | Kotlin class with `component1()` and a `copy` returning its own type | `data class Point(val x: Int)` |
-| `Abstract` | `ACC_ABSTRACT` | abstract and sealed classes |
-| `Class` | everything else | |
-
-The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `violations.csv` and `violations.json`, a violation of a class or method carries the kind (`Class Kind`, `classKind`), so file facades, companions and data classes can be told apart in the violation lists. Method violations also carry the method's JVM descriptor (`Descriptor`) and its declaring class (`Declaring Class`, since 0.7.1), which tell overloads and methods of merged classes apart.
-
-#### Generated Methods
-
-A method is generated when it is:
-- synthetic or a bridge, including Kotlin `$default` stubs, but not a lambda body;
-- `componentN()`, `copy` returning the own type, or `copy$default` of a `DataClass`;
-- `equals`, `hashCode` or `toString` of a `DataClass` or `Record`, also when written by hand;
-- the static `values()` or `valueOf(String)` of an `Enum`.
-
-Generated methods are not behavioural, so they don't lower the Accessor Ratio: a Kotlin data class or a record with plain properties has Accessor Ratio 1.0. WMC and Method Count are unchanged. `Generated Methods` counts all of them per class, including synthetic methods, which are not in Method Count or `methods.csv`.
-
-#### Framework Instantiated
-
-Classes that a framework creates often have Ca = 0, although they are used. `Framework Instantiated` lists why a class is created by a framework, in this order:
-
-| Reason | Detection |
-|--------|-----------|
-| `services` | listed in a `META-INF/services` file of the JAR |
-| `spi-factory` | returned by a public method of a `services` class (interfaces and abstract classes too) |
-| `bean` | returned by a `@Bean` or `@Produces` method |
-| `annotation:<Name>` | the first [framework annotation](#framework-annotations) on the class, then its methods, then its fields, e.g. `annotation:Component`, `annotation:Path`, `annotation:JsonProperty` |
-
-At most one `annotation:` reason is reported: the column is evidence that a framework creates the class, not a list of its annotations. Nested classes inherit nothing (the `$Builder` of a `@Component` is not flagged); with `--merge-nested` the reasons of nested classes are united into the top-level class. Excluded classes are not reported and create nothing.
-
-Known limitation: classes registered in code (Spring default strategies, Ktor `install(...)`, class names in configuration files) leave no trace in bytecode and are not detected. On library JARs the column therefore marks few classes; its target is application code.
+The rules for `Kind`, `Generated Methods` and `Framework Instantiated` are described in [How JarLens reads bytecode](docs/bytecode.md#class-kinds).
 
 #### Interpreting LCOM4
 
@@ -588,16 +535,7 @@ Grades: 90+ excellent, 70+ good, 50+ acceptable, below 50 poor. Violation totals
 
 ### Dependency Types
 
-Each class-to-class edge has the strongest type found between the two classes (INHERITANCE > COMPOSITION > ANNOTATION > DEPENDENCY):
-
-| Type | Created by | Example |
-|------|-----------|---------|
-| **INHERITANCE** | `extends` / `implements` | `class Dog extends Animal` |
-| **COMPOSITION** | field type, including generic type arguments | `List<Order> orders` |
-| **ANNOTATION** | annotation on a class, field, method or parameter (any retention) | `@Entity class User` |
-| **DEPENDENCY** | method calls, field access, `new`, casts, `instanceof`, class literals, method references, parameter/return/`throws` types and generic signatures of methods, catch types | `User find(UserId id) throws NotFound` |
-
-Only classes inside the analyzed JAR count; dependencies on the JDK and third-party libraries are ignored.
+The four dependency types and what creates them are described in [How JarLens reads bytecode](docs/bytecode.md#dependency-types).
 
 ### Cycles
 
@@ -629,39 +567,21 @@ LCOM4 is 1 for classes without instance fields (no state to split).
 | **Fan-in / Fan-out** | calls from / to other methods inside the JAR; calls to inherited methods are attributed to the declaring class |
 | **Distinct Called Classes** | distinct classes inside the JAR that the method calls, excluding its own class |
 | **Is Lambda** | the method is the compiled body of a lambda (`lambda$...`), not a declared method |
-| **Kind** | what the method does, see [Method Kinds](#method-kinds) |
+| **Kind** | what the method does, see [Method Kinds](docs/bytecode.md#method-kinds) |
 | **ATFD** | fields of unrelated classes of the JAR that the method reads or writes, see [ATFD](#atfd) |
 | **ATFD Resolved** | ATFD plus data reached through abstract accessors, see [ATFD Resolved](#atfd-resolved) |
 | **Is Static** | the method is static (the descriptor doesn't show it) |
 | **Has Body** | false for abstract and native methods (`Instructions` = 0) |
-| **Is Generated** | the method is [generated](#generated-methods) |
+| **Is Generated** | the method is [generated](docs/bytecode.md#generated-methods) |
 | **Enclosing Method** | for a lambda body: name and descriptor of the method of the same class that creates it (for nested lambdas, the outer lambda). For the methods of a Kotlin lambda compiled to a class, such as a suspend lambda: the method that creates the class. Sum a method's CC with its lambdas' through this column |
 | **First Line** | smallest line number of the method in the source file |
 | **Declaring Class** | the class the method was compiled into: the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. One class can hold several methods with the same name and descriptor, such as the `run()` of two anonymous `Runnable`s; the declaring class tells them apart. `Declaring Class` in `violations.csv` and `declaringClass` in `violations.json` (method violations) |
 
-#### Method Kinds
-
-The kind comes from the **bytecode shape** of the method, never from its name. The same rules apply to Java and Kotlin. Anything that does not match exactly is `OTHER`: a getter with a side effect, a setter with validation, a fluent setter (`return this`), a method with two calls.
-
-| Kind | Rule | Java example | Kotlin example |
-|------|------|--------------|----------------|
-| `CONSTRUCTOR` | `<init>` | `Foo() {}` | `class Foo(val x: Int)` |
-| `GETTER` | returns one field of its own class, nothing else | `int getX() { return x; }`, record accessor | `val x`, `var x`, `lateinit var x`, `object` and companion properties, top-level properties |
-| `SETTER` | stores its only parameter in one field of its own class, nothing else | `void setX(int x) { this.x = x; }` | `var x` (the compiler-inserted parameter null check is ignored) |
-| `FACTORY` | creates and returns an instance of **another** type, from parameters, fields and constants | `static Shape circle() { return new Circle(); }` | `fun circle(): Shape = Circle()` |
-| `DELEGATE` | forwards to exactly one instance method of another class **of the JAR**, nothing else | `int run(int x) { return svc.run(x); }` | `class X(svc: Svc) : Svc by svc`, `fun run(x: String) = svc.run(x)` |
-| `OTHER` | everything else | `getX() { return x > 0 ? x : 0; }`, `name.trim()`, `static Foo of() { return new Foo(); }` | custom getter or setter, `by lazy`, companion `create()` returning the outer class, `list.toList()` |
-
-Notes:
-- Calls into the JDK or libraries are not delegation (`name.trim()`, `list.size()`), and neither are static calls. Delegation depends on the JAR boundary: a library that wraps its own types heavily shows higher delegation ratios.
-- Creating the own type is not a factory, so Java `static Foo of()` and a Kotlin companion `create()` are `OTHER`.
-- Kotlin delegated properties (`by lazy`, `Delegates.observable`) are `OTHER`.
-- A Kotlin data class and a Java record with the same properties get the same counts and ratios: `componentN` and `copy` are skipped.
-- Constructors of merged anonymous and local classes count for the host class, like method count and WMC.
+The method kinds (`CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE`, `OTHER`) are defined in [How JarLens reads bytecode](docs/bytecode.md#method-kinds).
 
 #### ATFD
 
-**Access To Foreign Data** (Lanza & Marinescu) counts the fields of unrelated classes that a class uses. A field counts if a method reads or writes it directly, or calls its [`GETTER` or `SETTER`](#method-kinds). The getter and the setter of one field count once.
+**Access To Foreign Data** (Lanza & Marinescu) counts the fields of unrelated classes that a class uses. A field counts if a method reads or writes it directly, or calls its [`GETTER` or `SETTER`](docs/bytecode.md#method-kinds). The getter and the setter of one field count once.
 
 | Counted | Java | Kotlin |
 |---------|------|--------|
@@ -783,9 +703,9 @@ Details are in the CHANGELOG.
 
 0.7.0 adds class facts and new method columns. **All 0.6 values are unchanged** except the Accessor Ratio and Delegation Ratio of data classes, records and enums, and the `--merge-nested` fix below. New columns are appended at the end of every CSV file and sheet. See the [CHANGELOG](CHANGELOG.md) for details.
 
-- **[Framework Instantiated](#framework-instantiated):** how a framework creates a class (`services`, `spi-factory`, `bean`, `annotation:<Name>`), with a bundled annotation list and `--framework-annotations` for your own.
-- **[Kind](#class-kinds):** Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class, from `kotlin.Metadata` and the bytecode.
-- **[Generated Methods](#generated-methods):** counted per class and flagged per method, and no longer behavioural, so data classes and records reach Accessor Ratio 1.0.
+- **[Framework Instantiated](docs/bytecode.md#framework-instantiated):** how a framework creates a class (`services`, `spi-factory`, `bean`, `annotation:<Name>`), with a bundled annotation list and `--framework-annotations` for your own.
+- **[Kind](docs/bytecode.md#class-kinds):** Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class, from `kotlin.Metadata` and the bytecode.
+- **[Generated Methods](docs/bytecode.md#generated-methods):** counted per class and flagged per method, and no longer behavioural, so data classes and records reach Accessor Ratio 1.0.
 - **Method columns:** Is Static, Has Body, Is Generated, Enclosing Method (links a lambda to its method) and First Line.
 - **[ATFD Resolved](#atfd-resolved):** ATFD through interface and abstract accessors with plain implementations.
 - **Data Class Share** per package, to tell data packages in the Zone of Pain apart.
@@ -800,7 +720,7 @@ Details are in the CHANGELOG.
 0.6.0 adds new metrics and outputs. **All 0.5.0 metrics and their values are unchanged**, so 0.5.0 and 0.6.0 numbers are comparable. New columns are appended at the end of `classes.csv` and the Classes sheet. See the [CHANGELOG](CHANGELOG.md) for details.
 
 - **Per-method export:** `methods.csv` and a "Methods" sheet in `metrics.xlsx`, one row per method, with switch cases, distinct called classes and a lambda flag as new method metrics.
-- **[Method kinds](#method-kinds):** every method is a `CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE` or `OTHER`, from its bytecode shape, for Java and Kotlin. Per class: the count of each kind, plus the Accessor Ratio and Delegation Ratio.
+- **[Method kinds](docs/bytecode.md#method-kinds):** every method is a `CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE` or `OTHER`, from its bytecode shape, for Java and Kotlin. Per class: the count of each kind, plus the Accessor Ratio and Delegation Ratio.
 - **[ATFD](#atfd):** Access To Foreign Data per method and per class, plus ATFD Classes, the third metric of the Lanza & Marinescu God Class rule (with WMC and TCC). The God Class violation itself is unchanged (`WMC > 50`).
 - The HTML reports are unchanged.
 
@@ -833,9 +753,7 @@ These decisions reflect deliberate tradeoffs — documented here so future chang
 | `lackOfCohesionOfMethods4` (LCOM4) | ❌ No | Constructors assign all fields → would make every class look perfectly cohesive |
 | `tightClassCohesion` (TCC) | ❌ No | Same reason as LCOM4 — cohesion should measure behavioral method relationships only |
 
-**Which constructors are excluded entirely:**
-- `isSynthetic = true` — Kotlin/Java compiler-generated constructors (e.g., serialization, delegation)
-- Descriptor contains `DefaultConstructorMarker` — Kotlin default-parameter constructor overloads
+**Which constructors are excluded entirely** is described in [How JarLens reads bytecode](docs/bytecode.md#constructors).
 
 ### averageMethodComplexity (AMC)
 

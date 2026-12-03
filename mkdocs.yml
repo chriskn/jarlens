@@ -47,6 +47,7 @@ nav:
       - Formats: reports/formats.md
       - Files and columns: reports/files.md
   - Thresholds: thresholds.md
+  - How bytecode is read: bytecode.md
   - Metrics:
       - Overview: metrics/index.md
       - Package metrics: metrics/packages.md
