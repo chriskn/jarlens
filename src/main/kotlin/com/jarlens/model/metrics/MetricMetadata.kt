@@ -127,7 +127,7 @@ enum class MetricMetadata(
         csvHeader = "Distinct Called Classes"
     ),
     ATFD_METHOD(
-        id = "methodAtfd",
+        id = "atfdMethod",
         displayName = "ATFD",
         description = "Access To Foreign Data: fields of unrelated classes of the JAR this method reads or " +
             "writes, directly or through getters and setters. Constants (static final) are not counted",
@@ -136,7 +136,7 @@ enum class MetricMetadata(
         csvHeader = "ATFD"
     ),
     ATFD_RESOLVED_METHOD(
-        id = "methodAtfdResolved",
+        id = "atfdResolvedMethod",
         displayName = "ATFD Resolved",
         description = "$ATFD_RESOLVED. Equals ATFD when the method uses no such accessors",
         category = MetricCategory.COUPLING,
@@ -169,7 +169,9 @@ enum class MetricMetadata(
         csvHeader = "Coupling"
     ),
 
-    // TODO Refactor: check naming. some starting with jar, some end with pkg. some have no level in name
+    // Ids are keys of the thresholds file, so a rename breaks user files. A level suffix (`Class`, `Pkg`) tells apart
+    // the same metric on two levels (`instabilityClass`, `instabilityPkg`); a metric on one level has none; the JAR
+    // level metrics start with `jar`.
     METHOD_COUNT(
         id = "methodCount",
         displayName = "Methods",
@@ -441,7 +443,7 @@ enum class MetricMetadata(
         csvHeader = "ATFD Classes"
     ),
     CLASS_CYCLE_COUNT(
-        id = "classCycleCount",
+        id = "cycleCountClass",
         displayName = "Cycles",
         description = "Cycles: Number of dependency cycles this class participates in. " +
             "Hover over the number to see which cycles. Zero is ideal.",
@@ -656,7 +658,7 @@ enum class MetricMetadata(
         csvHeader = "Distance"
     ),
     PKG_CYCLE_COUNT(
-        id = "pkgCycleCount",
+        id = "cycleCountPkg",
         displayName = "Cycles",
         description = "Cycles: Number of dependency cycles this package participates in. " +
             "Hover over the number to see which cycles. Zero is ideal.",
