@@ -179,6 +179,8 @@ tasks.shadowJar {
     archiveVersion.set(project.version.toString())
     manifest {
         attributes["Main-Class"] = "com.jarlens.MainKt"
+        // The terminal library behind Clikt loads JNA; this keeps newer JDKs from warning about native access on every run
+        attributes["Enable-Native-Access"] = "ALL-UNNAMED"
     }
     // Merge service files to avoid conflicts
     mergeServiceFiles()
