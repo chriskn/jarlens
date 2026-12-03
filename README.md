@@ -9,28 +9,21 @@
 > Jarlens is 100% LLM generated and only reviewed and tested from a Product Owner perspective. 
 No guarantees for anything.
 
-## 🎯 What is Jarlens?
+## What does it?
 
 Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into your codebase architecture:
 
-- 📊 **Package & Class Metrics** - Coupling (Ca/Ce), Instability, Distance from Main Sequence, Abstractness
-- 🔄 **Cycle Detection** - Find circular dependencies at package and class level
-- 🗺️ **Interactive Visualizations** - DSM (Dependency Structure Matrix), graph views, treemaps, scatter plots
-- 🧩 **Cycle components** - the tangles behind the cycle paths: one row per strongly connected component of packages or classes, with the hubs and the dependencies to cut first (keycloak-services: 496 package cycles are two tangles)
-- ⚖️ **Judgement by kind** - a violation that is expected for a data class, an entity, a leaf package or a generated method stays in the report with a reason and is counted raw and after the filter, so a God class count is not inflated by DTOs
-- 🔎 **Review candidates** - classes that deserve a human look (a dominant method, a broad class, or both), a pre-selection and never a verdict
-- 📐 **Distributions** - the shape of the class and method metrics of one JAR in a few comparable numbers: p50, p75, p90 and max of WMC, CBO and Ce over the logic classes and of the cyclomatic complexity over their methods, each percentile with a distribution-free 95 % interval, and the share of classes and of instructions above the limit. No ranking, no score
-- 📈 **Health scores** - coupling, complexity, cohesion and design from thresholds you can change (LCOM4 cohesion, complexity metrics, inheritance depth DIT/NOC, the share of classes and packages in tangles)
-- 📤 **Three report formats** - CSV, Excel and JSON, with the same reports in each; HTML (interactive) as an extra
+- **Package & Class Metrics** - Coupling (Ca/Ce), Instability, Distance from Main Sequence, Abstractness
+- **Cycle Detection** - Find circular dependencies at package and class level
+- **Interactive Visualizations** - DSM (Dependency Structure Matrix), graph views, treemaps, scatter plots
+- **Cycle components** - the tangles behind the cycle paths: one row per strongly connected component of packages or classes, with the hubs and the dependencies to cut first (keycloak-services: 496 package cycles are two tangles)
+- **Judgement by kind** - a violation that is expected for a data class, an entity, a leaf package or a generated method stays in the report with a reason and is counted raw and after the filter, so a God class count is not inflated by DTOs
+- **Review candidates** - classes that deserve a human look (a dominant method, a broad class, or both), a pre-selection and never a verdict
+- **Distributions** - the shape of the class and method metrics of one JAR in a few comparable numbers: p50, p75, p90 and max of WMC, CBO and Ce over the logic classes and of the cyclomatic complexity over their methods, each percentile with a distribution-free 95 % interval, and the share of classes and of instructions above the limit. No ranking, no score
+- **Health scores** - coupling, complexity, cohesion and design from thresholds you can change (LCOM4 cohesion, complexity metrics, inheritance depth DIT/NOC, the share of classes and packages in tangles)
+- **Three report formats** - CSV, Excel and JSON, with the same reports in each; HTML (interactive) as an extra
 
-**Perfect for:**
-- Architecture reviews and refactoring planning
-- Identifying problematic coupling and circular dependencies
-- Code quality gates in CI/CD pipelines
-- Generating documentation for legacy codebases
-- Feeding analysis data to LLMs for architectural insights
-
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -40,10 +33,9 @@ Jarlens analyzes compiled Java/Kotlin bytecode to provide deep insights into you
 ### Installation
 
 ```bash
-git clone https://github.com/yourusername/jarlens.git
+git clone https://github.com/chriskn/jarlens.git
 cd jarlens
 ./gradlew shadowJar
-# JAR will be at: build/libs/jarlens-0.15.0-all.jar
 ```
 
 ### Basic Usage
@@ -67,10 +59,10 @@ java -jar jarlens.jar -i myapp.jar -o output/ --format csv,excel,json,html
 java -jar jarlens.jar -i myapp.jar -o reports/
 
 # Only the Excel workbook
-java -jar jarlens.jar -i myapp.jar -o reports/ --format excel
+java -jar jarlens.jar -i myapp.jar -o reports/ -f excel
 
 # Everything
-java -jar jarlens.jar -i myapp.jar -o reports/ --format csv,excel,json,html
+java -jar jarlens.jar -i myapp.jar -o reports/ -f csv,excel,json,html
 
 # Longer top lists in the summary (1 to 100, default 10)
 java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
@@ -289,72 +281,11 @@ java -jar jarlens.jar --version
 java -jar jarlens.jar --help
 ```
 
-## 📊 What You Get
+## Output format details
 
 ### Interactive HTML Report
 
-The HTML report is a self-contained file (works offline) with these sections:
-
-#### 1. Summary Dashboard
-- **Overview Cards**: Total packages, classes, methods, lines of code
-- **Health Score**: Overall codebase health (0-10 scale)
-- **Cycle Count**: Number of circular dependencies found
-- **Quick Stats**: Average metrics across packages
-
-#### 2. Package Metrics Table
-- **Sortable Columns**: Click any header to sort by that metric
-- **Color-Coded Cells**: Red (problematic) → Yellow (warning) → Green (healthy)
-- **Search & Filter**: Find specific packages quickly
-- **Expandable Rows**: Click package name to see all classes inside
-- **Metric Tooltips**: Hover over column headers for metric explanations
-
-**Columns:**
-- Package Name
-- Classes Count
-- Ca (Afferent Coupling)
-- Ce (Efferent Coupling)
-- Instability (I)
-- Abstractness (A)
-- Distance from Main Sequence (D)
-- Relational Cohesion (H)
-- Cycles (count of cycles this package participates in)
-
-#### 3. Interactive Dependency Graph
-- **Cytoscape.js Visualization**: Drag, zoom, pan to explore
-- **Layout Algorithms**: 
-  - Force-directed (default) - Natural clustering
-  - Hierarchical (dagre) - Top-down flow
-  - Circular - Arrange in circle
-  - Concentric - Rings by metric
-- **Color Coding**: Nodes colored by selected metric (instability, coupling, health)
-- **Search**: Type to highlight matching packages
-- **Export**: Download as PNG image
-- **Fullscreen Mode**: Maximize graph for detailed exploration
-
-#### 4. DSM (Dependency Structure Matrix)
-- **Interactive Matrix**: Shows all package-to-package dependencies
-- **Multiple Orderings**:
-  - Alphabetical - Sorted by package name
-  - Layered - Topological sort (minimize feedback arcs)
-  - Clustered - Group tightly coupled packages
-- **Cycle Highlighting**: Red cells indicate circular dependencies
-- **Zoom Controls**: Scale matrix for large codebases
-- **Canvas Rendering**: Smooth performance even for 1000+ packages
-- **Tooltips**: Hover over cell to see dependency details
-
-#### 5. Cycles Analysis
-- **Package Cycles**: Circular dependencies between packages
-- **Class Cycles**: Circular dependencies between classes
-- **Expandable Details**: Click to see full cycle path
-- **Impact Assessment**: Number of classes involved
-- **Severity Indicators**: Color-coded by cycle length
-
-#### 6. Class Details Table
-- **All Classes**: Complete list with drill-down
-- **Per-Class Metrics**: DIT, NOC, CBO, LCOM4, RFC, WMC, and the [kind](#class-kinds) of each class
-- **Framework Instantiated**: hover over a class name to see why a framework creates it
-- **Dependency Breakdown**: See what each class depends on
-- **Method List**: Expand to see all methods and their calls
+The HTML report 
 
 ### JSON Output (--format json)
 
@@ -923,5 +854,4 @@ Jarlens only tracks classes and calls **within the analyzed JAR**. External depe
 | `efferentCoupling` (Ce) | Unique jar-internal classes this class depends on | Also counts JDK coupling |
 | `couplingBetweenObjects` (CBO) | Union of Ca + Ce (jar-internal only) | ≈ Ce only (follows C&K original) |
 
-This design keeps metrics focused on the architecture you control. If two jarlens numbers look lower than ckjm, the difference is almost always stdlib coupling.
 

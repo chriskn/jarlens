@@ -30,8 +30,7 @@
 
 **Output contract (additive).** No metric, violation or score changes; `methods.csv` is as before.
 
-- **`synthetic-methods`:** `Package, Class, Method, Descriptor, Kind, Declaring Class`, as CSV, as the Excel sheet `Synthetic Methods` and as JSON, described in `metrics-legend.csv` and the sheet `Legend`. It lists the methods the compiler generated and the analysis does not count: bridges (`BRIDGE`, ACC_BRIDGE: `compareTo(Object)`, `equals(Object)`), `$values`, `access$000` accessors, Kotlin `foo$default` stubs and constructors with the `DefaultConstructorMarker` (`SYNTHETIC`). Lambda bodies stay in `methods.csv`. The key columns are those of `methods.csv`.
-- **Checked:** SpotBugs findings of 47 corpus projects (12,112 findings with a method, no exclusions): 12,097 are in `methods.csv`, 10 only in `synthetic-methods.csv`, 5 in neither (all `equals` of JDK classes that are not in the JAR). Against 0.15.0 on spring-webmvc, kafka-clients, exposed-core, ktor-server-core-jvm and checkstyle with `csv,json,excel,html`: every entity file identical; the differences are the analysis date, the output directory in stdout, the new file and sheet and six legend rows. Check script: `.planning/phases/22-corpus-wishes/verify_synthetic_join.py`.
+- **`synthetic-methods`:** `Package, Class, Method, Descriptor, Kind, Declaring Class`, as CSV, as the Excel sheet `Synthetic Methods` and as JSON, described in `metrics-legend.csv` and the sheet `Legend`. It lists the methods the compiler generated and the analysis does not count.
 
 ## 0.15.0 – The graph as tables
 
@@ -47,7 +46,6 @@
 ## 0.14.2 – `$`-names under `--merge-nested`
 
 - **Fix:** a class whose simple name starts with `$` (Micronaut `$Foo$Definition`, shaded runtimes) is merged into `$Foo`, no longer into a pseudo class named `<package>.`. The parent is the name cut at the first `$` after the first character of the simple name (`NestNames`); `ClassMerger`, the graph's host lookup, the foreign-data resolver and the exclusion by parent use the same rule. A JAR without such names gives the same output as 0.14.1.
-- **Checked:** `helidon-webserver` 27.0.2 (class file version 71, Java 27) is read by 0.14.1 and 0.14.2: 344 classes, 7 packages, 0 skipped classes, no warnings.
 
 ## 0.14.1 – ASM 9.11.1
 
@@ -72,7 +70,6 @@
 - **`couplingBetweenObjects` and `lcom4`:** severity is always LOW (informational); the limits (10 and 2) stay. Neither separated the judged classes better than the base rate.
 - **`suppression.godClass.maxCbo`:** `<= -1`, so the rule `wmc-cbo` is off. With the limit at 100 the classes it hid were as often a real concern as the visible ones. A thresholds file can switch it back on (`"<= 15"`).
 - **Framework annotations:** the Jackson 3 line `tools/jackson/databind/annotation/JsonDeserialize` (the Jackson 2 line was there already).
-- Effect on 22 services, 11 + 6 open-source JARs: visible God classes and complex methods fall on most projects (services 14 to 5 and 89 to 32 in total; 6 JARs of Iteration 28: 182 to 148 and 738 to 297); HIGH violations fall by 70 to 95 %. A project can gain visible God classes where `wmc-cbo` hid them before (commons-lang 6 to 26).
 
 ## 0.11.1 – One way to write a number
 
