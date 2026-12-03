@@ -15,33 +15,27 @@ class JarReader {
      * @param jarPath Path to the JAR file
      * @return Success with map of class entry names to bytecode, or Failure with error message
      */
-    // TODO Refactor: extract jar file build
-    @Suppress("NestedBlockDepth") // JAR reading requires nested iteration
     fun readClasses(jarPath: String): JarReadResult {
         return try {
             val classes = mutableMapOf<String, ByteArray>()
             val serviceEntries = mutableSetOf<String>()
-
-            JarFile(File(jarPath)).use { jar ->
-                jar.entries().asSequence()
-                    .filter { entry -> !entry.isDirectory }
-                    .forEach { entry ->
-                        when {
-                            entry.name.endsWith(".class") -> jar.getInputStream(entry).use { stream ->
-                                classes[entry.name] = stream.readBytes()
-                            }
-                            entry.name.startsWith(SERVICES_DIR) -> jar.getInputStream(entry).use { stream ->
-                                serviceEntries += serviceClassNames(stream.bufferedReader().readText())
-                            }
-                        }
-                    }
-            }
-
+            JarFile(File(jarPath)).use { jar -> readEntries(jar, classes, serviceEntries) }
             JarReadResult.Success(classes, serviceEntries)
         } catch (e: IOException) {
             JarReadResult.Failure("Failed to read JAR file: ${e.message}")
         } catch (e: SecurityException) {
             JarReadResult.Failure("JAR signature verification failed: ${e.message}")
+        }
+    }
+
+    /** Collects the bytes of the `.class` entries of [jar] into [classes] and the provider names into [services]. */
+    private fun readEntries(jar: JarFile, classes: MutableMap<String, ByteArray>, services: MutableSet<String>) {
+        jar.entries().asSequence().filter { !it.isDirectory }.forEach { entry ->
+            when {
+                entry.name.endsWith(".class") -> jar.getInputStream(entry).use { classes[entry.name] = it.readBytes() }
+                entry.name.startsWith(SERVICES_DIR) ->
+                    jar.getInputStream(entry).use { services += serviceClassNames(it.bufferedReader().readText()) }
+            }
         }
     }
 
