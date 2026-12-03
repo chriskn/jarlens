@@ -94,7 +94,7 @@ test_*/
 **/test-output/
 
 # Reports directory (if generated outside build/)
-reports/
+/reports/
 
 # Coverage data
 *.exec

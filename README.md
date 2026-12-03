@@ -279,7 +279,7 @@ The HTML report
 
 ### JSON Output (--format json)
 
-`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `synthetic-methods.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](#undefined-values)). They hold one object per line, so a large JAR does not need a large heap:
+`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `synthetic-methods.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](docs/metrics/undefined-values.md)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
@@ -420,7 +420,7 @@ One workbook with every report in its own sheet:
 
 ### Text Output (--format csv → package-cycles.txt, class-cycles.txt)
 
-Human-readable lists of all detected cycles (see [Cycles](#cycles)), one closed path per line:
+Human-readable lists of all detected cycles (see [Cycles](docs/metrics/cycles.md)), one closed path per line:
 
 **package-cycles.txt:**
 ```
@@ -437,188 +437,7 @@ com.myapp.model -> com.myapp.util -> com.myapp.model
 
 ## 📐 Metrics Reference
 
-### Package-Level Metrics
-
-| Metric | Symbol | Description | Interpretation |
-|--------|--------|-------------|----------------|
-| **Afferent Coupling** | Ca | Number of class-to-class dependencies from classes in other packages into this package | Higher = more responsibility, harder to change |
-| **Efferent Coupling** | Ce | Number of class-to-class dependencies from this package to classes in other packages | Higher = more fragile, depends on many things |
-| **Instability** | I | `Ce / (Ca + Ce)` - Ratio of outgoing to total coupling | 0 = maximally stable, 1 = maximally unstable |
-| **Abstractness** | A | Ratio of abstract classes to total classes | 0 = concrete, 1 = fully abstract |
-| **Distance from Main Sequence** | D | `abs(A + I - 1)` - How far from ideal balance | 0 = ideal, >0.3 = problematic |
-| **Relational Cohesion** | H | `(R + 1) / N`, R = dependencies between classes of the package, N = classes | <1.5 = low cohesion, >4.0 = high cohesion |
-| **Data Class Share** | - | Share of classes that hold data: [kind](docs/bytecode.md#class-kinds) `DataClass` or `Record`, or Accessor Ratio ≥ 0.5, each class once; interfaces count in the denominator | high with A ≈ 0 and I ≈ 0 = data package (DTOs, domain model): the Zone of Pain is expected there |
-
-#### The Main Sequence
-
-The **Main Sequence** is the ideal balance between abstractness and stability:
-
-- **Zone of Pain** (I=0, A=0): Highly stable but concrete - rigid, hard to extend
-- **Zone of Uselessness** (I=1, A=1): Abstract but unstable - no real implementation
-- **Main Sequence** (A + I ≈ 1): Ideal balance - stable packages are abstract, unstable packages are concrete
-
-**Good packages** have D < 0.3 (close to the main sequence).
-
-#### Interpreting Instability
-
-- **I ≈ 0 (Stable)**: Package is depended upon by many, depends on few. Should be abstract (interfaces) to allow flexibility.
-- **I ≈ 0.5 (Balanced)**: Moderate dependencies both ways.
-- **I ≈ 1 (Unstable)**: Package depends on many, depended upon by few. Can be concrete (implementations).
-
-**Examples:**
-- Database utility package: Should be stable (I ≈ 0) and abstract (A ≈ 1)
-- Main application entry point: Can be unstable (I ≈ 1) and concrete (A ≈ 0)
-
-### Class-Level Metrics
-
-| Metric | Description | Good Range | Interpretation |
-|--------|-------------|------------|----------------|
-| **DIT** | Depth of Inheritance Tree - how many ancestors | 2-5 | <2 = no reuse, >5 = too complex |
-| **NOC** | Number of Children - direct subclasses | 0-10 | >10 = god class or over-abstraction |
-| **CBO** | Coupling Between Objects - distinct classes this class uses **or** is used by (union of Ca and Ce). The outgoing-only count is the `Ce` column | <20 | >20 = high coupling, fragile |
-| **LCOM4** | Lack of Cohesion in Methods v4 - connected components of methods linked by shared instance fields or calls | 1-3 | 1 = perfect cohesion, >4 = split class |
-| **TCC** | Tight Class Cohesion - share of method pairs using a common instance field. Undefined without instance fields or with fewer than 2 methods | >0.5 | <0.2 = low cohesion |
-| **RFC** | Response For Class - total methods that can be called | <50 | >50 = complex, hard to test |
-| **Constructors / Getters / Setters / Factories / Delegates** | Number of methods of each [kind](docs/bytecode.md#method-kinds). Kotlin data class `componentN` and `copy` are not counted | - | - |
-| **Accessor Ratio** | Getters + setters over behavioural methods: methods with a body, without constructors, `<clinit>`, lambdas and [generated methods](docs/bytecode.md#generated-methods). Undefined without behavioural methods | - | close to 1 = data holder |
-| **Delegation Ratio** | Delegates over behavioural methods. Undefined without behavioural methods | - | close to 1 = facade or wrapper |
-| **ATFD** | Access To Foreign Data - distinct fields of unrelated classes of the JAR that the class reads or writes, directly or through getters and setters. See [ATFD](#atfd) | ≤5 | >5 with WMC ≥ 47 and TCC < 1/3 = God Class (Lanza & Marinescu) |
-| **ATFD Classes** | distinct classes whose fields make up ATFD | - | - |
-| **ATFD Resolved / ATFD Classes Resolved** | ATFD plus data reached through interface or abstract accessors whose implementations are all plain. See [ATFD Resolved](#atfd-resolved) | - | ≥ ATFD |
-| **Kind** | Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class. See [Class Kinds](docs/bytecode.md#class-kinds). The `Type` column is unchanged | - | - |
-| **Generated Methods** | compiler-generated methods, including synthetic ones that are not in Method Count. See [Generated Methods](docs/bytecode.md#generated-methods) | - | - |
-| **Framework Instantiated** | how a framework creates the class, e.g. `services;spi-factory`, `annotation:Path`. Empty if not detected. See [Framework Instantiated](docs/bytecode.md#framework-instantiated) | - | set with Ca = 0 = used by the framework, not unused |
-| **WMC** | Weighted Methods per Class - sum of cyclomatic complexity of the class's methods (compiler-generated bridge/synthetic methods excluded, lambda bodies included) | <=100 | >100 = god class (limit 50 before 0.12.0) |
-
-The rules for `Kind`, `Generated Methods` and `Framework Instantiated` are described in [How JarLens reads bytecode](docs/bytecode.md#class-kinds).
-
-#### Interpreting LCOM4
-
-LCOM4 counts the number of connected components in a class:
-
-- **LCOM4 = 1**: Perfect cohesion - all methods use related fields
-- **LCOM4 = 2**: Two distinct responsibilities - consider splitting
-- **LCOM4 ≥ 4**: Multiple unrelated responsibilities - definitely split
-
-**Example:**
-```java
-class UserManager {
-    // Component 1: User CRUD
-    User findUser(String id) { ... }
-    void saveUser(User u) { ... }
-    
-    // Component 2: Email sending (unrelated!)
-    void sendEmail(String to) { ... }
-}
-// LCOM4 = 2, should split into UserRepository and EmailService
-```
-
-#### Interpreting DIT
-
-- **DIT = 0-1**: No inheritance, may miss abstraction opportunities
-- **DIT = 2-3**: Good use of inheritance
-- **DIT = 4-5**: Deep hierarchy, still manageable
-- **DIT > 5**: Too deep, hard to understand behavior
-
-### Health Score Calculation
-
-The overall health (0-100) is the average of four component scores (each 0-100):
-
-| Component | Inputs and points |
-|---|---|
-| **Coupling** | average package instability (10-50), average class CBO (5-30), share of the classes in class tangles, without the tangles of an outer class and its nested classes (under 10 %: 20, under 20 %: 15, under 35 %: 10, under 50 %: 5, else 0). Until 0.9.1 the last input was the number of cycle paths (0, 1-2, 3 or more: 20/10/0), which was 0 for almost every JAR |
-| **Complexity** | average class WMC (10-40), average method CC (10-40), maximum class WMC (<50: 20, <100: 10, else 0) |
-| **Cohesion** | average LCOM4 (10-60), average relational cohesion H (1.5-4.0: 40, 1.0-1.5: 25, <1.0: 10, >4.0: 20) |
-| **Design quality** | share of the packages in package components, without a package and its direct sub-packages (under 10 %: 40, under 40 %: 30, under 60 %: 20, under 80 %: 10, else 0; until 0.9.1 the share of packages in cycles, which was over 20 % and so 0 points for every tangled JAR) + average distance from the main sequence D (<0.2: 60, <0.4: 40, <0.6: 20, else 10; 30 if no package has coupling data) |
-
-Grades: 90+ excellent, 70+ good, 50+ acceptable, below 50 poor. Violation totals count each finding once, after the filter: a [suppressed violation](#suppressed-violations) is not counted, and a cycle component is one violation however many paths it holds. The shares are reported as `Class Tangle Percent` and `Package Component Percent` in the summary. The limits are in-sample (the 9 JARs of the check), not validated on a holdout; on those JARs the coupling score of 0.10.0 differs from 0.9.1 by -5 to +15 points, the design score by 0 to +20 and the overall health by -2 to +8.
-
-### Dependency Types
-
-The four dependency types and what creates them are described in [How JarLens reads bytecode](docs/bytecode.md#dependency-types).
-
-### Cycles
-
-Cycles are derived from the strongly connected components ("tangles") of the dependency graph. For every edge inside a tangle, the shortest cycle through that edge is reported, so every cyclic edge and every package or class in a tangle appears in at least one listed cycle. The result doesn't depend on the order of classes in the JAR. Each cycle is a closed path starting at its alphabetically first node, e.g. `a -> b -> a`; its length is the number of distinct nodes.
-
-### Undefined Values
-
-Some metrics are undefined for some classes or packages. They are an empty field in CSV, an empty cell in Excel, `null` in JSON and a dash (–) in HTML. Every format writes a number the same way: counts as whole numbers, ratios and averages rounded to three decimals (in Excel real numbers with the formats `0` and `0.000`, so a column sorts by its values):
-
-- **Instability** when Ca = Ce = 0 (nothing depends on it and it depends on nothing inside the JAR)
-- **TCC** when the class has no instance fields or fewer than 2 methods
-- **Accessor Ratio** and **Delegation Ratio** when the class has no behavioural methods (interfaces with only abstract methods, classes with only constructors, enums with only `values` and `valueOf`)
-- **Distance from the main sequence** when instability is undefined
-- **Data Class Share** for a package without classes
-
-`Enclosing Method` and `First Line` are empty when unknown (`null` in JSON): `First Line` without debug info, for methods without a body, and for code the Kotlin compiler generates without line numbers.
-
-LCOM4 is 1 for classes without instance fields (no state to split).
-
-### Method Metrics
-
-| Metric | Description |
-|--------|-------------|
-| **Cyclomatic complexity** | 1 + conditional branches + catch clauses + switch cases. `finally`/`synchronized` handlers and switch gaps are not counted. Known limitation: a `switch` on a String is counted twice (javac compiles it to two switches) |
-| **Instructions** | bytecode instructions |
-| **Loops / Max Loop Nesting** | loops (backward jumps grouped by loop header) and their deepest nesting |
-| **Max Stack / Max Locals** | JVM operand stack depth and local variable slots |
-| **Switch Cases** | cases of `tableswitch`/`lookupswitch` instructions; default branch and tableswitch gaps are not counted |
-| **Fan-in / Fan-out** | calls from / to other methods inside the JAR; calls to inherited methods are attributed to the declaring class |
-| **Distinct Called Classes** | distinct classes inside the JAR that the method calls, excluding its own class |
-| **Is Lambda** | the method is the compiled body of a lambda (`lambda$...`), not a declared method |
-| **Kind** | what the method does, see [Method Kinds](docs/bytecode.md#method-kinds) |
-| **ATFD** | fields of unrelated classes of the JAR that the method reads or writes, see [ATFD](#atfd) |
-| **ATFD Resolved** | ATFD plus data reached through abstract accessors, see [ATFD Resolved](#atfd-resolved) |
-| **Is Static** | the method is static (the descriptor doesn't show it) |
-| **Has Body** | false for abstract and native methods (`Instructions` = 0) |
-| **Is Generated** | the method is [generated](docs/bytecode.md#generated-methods) |
-| **Enclosing Method** | for a lambda body: name and descriptor of the method of the same class that creates it (for nested lambdas, the outer lambda). For the methods of a Kotlin lambda compiled to a class, such as a suspend lambda: the method that creates the class. Sum a method's CC with its lambdas' through this column |
-| **First Line** | smallest line number of the method in the source file |
-| **Declaring Class** | the class the method was compiled into: the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. One class can hold several methods with the same name and descriptor, such as the `run()` of two anonymous `Runnable`s; the declaring class tells them apart. `Declaring Class` in `violations.csv` and `declaringClass` in `violations.json` (method violations) |
-
-The method kinds (`CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE`, `OTHER`) are defined in [How JarLens reads bytecode](docs/bytecode.md#method-kinds).
-
-#### ATFD
-
-**Access To Foreign Data** (Lanza & Marinescu) counts the fields of unrelated classes that a class uses. A field counts if a method reads or writes it directly, or calls its [`GETTER` or `SETTER`](docs/bytecode.md#method-kinds). The getter and the setter of one field count once.
-
-| Counted | Java | Kotlin |
-|---------|------|--------|
-| field through an accessor | `account.getOwner()`, `account.setOwner(o)`, record accessor, `map(Account::getOwner)` | `account.owner`, `lateinit var`, data class property and `componentN` |
-| field directly | `account.balance` | `@JvmField` property |
-| static state that is not final | `Account.openCount`, static getter | `object` `var`, companion `var`, top-level `var` and `lateinit var` |
-
-Not counted:
-- **Constants:** `static final` fields, enum constants, `const val`, and the `val`s of objects, companions and files.
-- **Related classes:** the class itself, its nested, anonymous and local classes, its lambdas, and all their supertypes. An inner class reading its outer class, or a subclass reading an inherited field, is not foreign.
-- **Outside the JAR:** JDK and library fields (`point.x`, `list.size()`).
-- **Methods that are not plain accessors:** a getter with logic, a lazy-init getter, a custom Kotlin getter, `by lazy`, and calls through an interface or an abstract method, because the implementation is not known statically (see [ATFD Resolved](#atfd-resolved)).
-
-Notes:
-- **ATFD Classes** counts the classes declaring those fields. With `--merge-nested`, a foreign nested class counts as its top-level class.
-- Classes removed with `--exclude` do not count, as for Ce.
-- Kotlin extension functions in a file facade (`*Kt`) read their receiver's properties, which counts as foreign data.
-- Lanza & Marinescu flag a God Class when `ATFD > 5`, `WMC ≥ 47` and `TCC < 1/3`. The rule can be applied with `ATFD` or with `ATFD Resolved`. The JarLens God Class violation is `WMC > 100` (50 before 0.12.0).
-
-#### ATFD Resolved
-
-`ATFD Resolved` adds the data a class reaches through calls to interface or abstract methods whose implementations in the JAR are all plain getters or setters. On interface-heavy code this is most of the data access: Checkstyle's checks read the AST through the `DetailAST` interface, whose only implementation has plain getters. `ATFD` itself is unchanged, so its numbers stay comparable.
-
-- The implementations are the classes of the JAR (without excluded ones) that have the called type among their supertypes and declare the method with a body. If one has logic, or there is none, the call is not counted.
-- The fields behind the implementations follow the ATFD rules above (constants, related classes, exclusions).
-- **One implementation:** the call stands for its field, as a direct access would.
-- **Several implementations:** the call reads one datum at run time, so it counts once, for the type declaring the abstract method. The getter and setter of one abstract property count once, as for a field.
-- `ATFD Classes Resolved` counts the classes behind `ATFD Resolved`.
-
-| Java | Kotlin | ATFD Resolved |
-|------|--------|---------------|
-| `ast.getType()`, `DetailAST` has one implementation with a plain getter | interface property with one implementation | its field |
-| `shape.getName()`, two implementations with plain getters | `shape.name`, two implementations | 1 for `Shape` |
-| `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |
-
----
-
+The package, class and method metrics, the health score, cycles, undefined values and the design decisions behind them are described in the [metrics documentation](docs/metrics/index.md). The rules by which bytecode is read are in [How JarLens reads bytecode](docs/bytecode.md).
 
 ## 🆕 Changes in 0.14.0
 
@@ -634,7 +453,7 @@ Notes:
 
 ## Changes in 0.11.1
 
-0.11.1 writes numbers and undefined values the same way in every format. **No metric, violation or score changes.** Excel holds real numbers (whole numbers with the format `0`, ratios with `0.000`), so every column sorts by its values. CSV, Excel, HTML and JSON round a ratio to three decimals. An undefined value is an empty field in CSV and Excel (before: `N/A`), `null` in JSON and a dash (–) in HTML. See [Undefined Values](#undefined-values) and the CHANGELOG.
+0.11.1 writes numbers and undefined values the same way in every format. **No metric, violation or score changes.** Excel holds real numbers (whole numbers with the format `0`, ratios with `0.000`), so every column sorts by its values. CSV, Excel, HTML and JSON round a ratio to three decimals. An undefined value is an empty field in CSV and Excel (before: `N/A`), `null` in JSON and a dash (–) in HTML. See [Undefined Values](docs/metrics/undefined-values.md) and the CHANGELOG.
 
 ## Changes in 0.11.0
 
@@ -707,7 +526,7 @@ Details are in the CHANGELOG.
 - **[Kind](docs/bytecode.md#class-kinds):** Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class, from `kotlin.Metadata` and the bytecode.
 - **[Generated Methods](docs/bytecode.md#generated-methods):** counted per class and flagged per method, and no longer behavioural, so data classes and records reach Accessor Ratio 1.0.
 - **Method columns:** Is Static, Has Body, Is Generated, Enclosing Method (links a lambda to its method) and First Line.
-- **[ATFD Resolved](#atfd-resolved):** ATFD through interface and abstract accessors with plain implementations.
+- **[ATFD Resolved](docs/metrics/methods.md#atfd-resolved):** ATFD through interface and abstract accessors with plain implementations.
 - **Data Class Share** per package, to tell data packages in the Zone of Pain apart.
 - **Fix:** with `--merge-nested`, edges from classes without nested classes to merged nested classes were lost.
 
@@ -721,7 +540,7 @@ Details are in the CHANGELOG.
 
 - **Per-method export:** `methods.csv` and a "Methods" sheet in `metrics.xlsx`, one row per method, with switch cases, distinct called classes and a lambda flag as new method metrics.
 - **[Method kinds](docs/bytecode.md#method-kinds):** every method is a `CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE` or `OTHER`, from its bytecode shape, for Java and Kotlin. Per class: the count of each kind, plus the Accessor Ratio and Delegation Ratio.
-- **[ATFD](#atfd):** Access To Foreign Data per method and per class, plus ATFD Classes, the third metric of the Lanza & Marinescu God Class rule (with WMC and TCC). The God Class violation itself is unchanged (`WMC > 50`).
+- **[ATFD](docs/metrics/methods.md#atfd):** Access To Foreign Data per method and per class, plus ATFD Classes, the third metric of the Lanza & Marinescu God Class rule (with WMC and TCC). The God Class violation itself is unchanged (`WMC > 50`).
 - The HTML reports are unchanged.
 
 ## 🆕 Changes in 0.5.0
@@ -729,7 +548,7 @@ Details are in the CHANGELOG.
 0.5.0 fixes 22 bugs found in a review of 0.4.1 ([details](JARLENS_ANALYSIS.md)). **Numbers from 0.4.x are not comparable with 0.5.0.** The most visible changes:
 
 - More dependencies: method signatures, `throws`, generics, method references, annotations and class literals now create edges, so Ca/Ce/CBO/I and cycles change for most classes.
-- Cycles are complete and deterministic (see [Cycles](#cycles)); 0.4.x listed an order-dependent subset with malformed paths.
+- Cycles are complete and deterministic (see [Cycles](docs/metrics/cycles.md)); 0.4.x listed an order-dependent subset with malformed paths.
 - Package Ca/Ce/I are identical in every output format.
 - Instruction count includes calls, field access and object creation; cyclomatic complexity no longer counts `finally`/`synchronized` handlers or switch gaps.
 - Bridge, accessor and other compiler-generated methods are no longer counted in method counts, WMC and RFC; calls to inherited methods are kept.
@@ -739,37 +558,4 @@ Details are in the CHANGELOG.
 
 ## ⚙️ Metric Design Decisions
 
-These decisions reflect deliberate tradeoffs — documented here so future changes are made with the same intent.
-
-### Constructor Handling
-
-**Public, non-synthetic constructors are counted as methods for size and API surface metrics.**
-
-| Metric | Constructors included? | Rationale |
-|--------|------------------------|-----------|
-| `publicMethodCount` (NPM) | ✅ Yes | A public constructor is part of the class's public interface |
-| `weightedMethodsPerClass` (WMC) | ✅ Yes | Constructor body is real, executable complexity |
-| `totalInstructionCount` / `averageMethodComplexity` | ✅ Yes | Constructor instructions count as class size |
-| `lackOfCohesionOfMethods4` (LCOM4) | ❌ No | Constructors assign all fields → would make every class look perfectly cohesive |
-| `tightClassCohesion` (TCC) | ❌ No | Same reason as LCOM4 — cohesion should measure behavioral method relationships only |
-
-**Which constructors are excluded entirely** is described in [How JarLens reads bytecode](docs/bytecode.md#constructors).
-
-### averageMethodComplexity (AMC)
-
-Jarlens computes AMC as **average cyclomatic complexity across methods**, not as average instruction count (which is what ckjm's AMC measures per Bansiya & Davis 2002).
-
-The cyclomatic complexity definition is more useful for the goal of identifying classes with consistently complex methods. If you need a size-based metric, use `totalInstructionCount / methodCount`.
-
-### Scope: DIT, RFC, Ce, CBO
-
-Jarlens only tracks classes and calls **within the analyzed JAR**. External dependencies (JDK, Kotlin stdlib, third-party libraries) are not part of the coupling graph.
-
-| Metric | jarlens scope | ckjm scope |
-|--------|--------------|------------|
-| `depthOfInheritance` (DIT) | Walks superclass chain within the JAR only | Walks full JDK hierarchy — enums get DIT=2 (Object→Enum→Class), jarlens gives DIT=1 |
-| `responseForClass` (RFC) | Methods in class + internal method calls only | Also counts all JDK calls |
-| `efferentCoupling` (Ce) | Unique jar-internal classes this class depends on | Also counts JDK coupling |
-| `couplingBetweenObjects` (CBO) | Union of Ca + Ce (jar-internal only) | ≈ Ce only (follows C&K original) |
-
-
+See [Design decisions](docs/metrics/design-decisions.md).

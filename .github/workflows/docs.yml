@@ -27,7 +27,7 @@ jobs:
           cache-dependency-path: requirements-docs.txt
       - run: pip install -r requirements-docs.txt
       - run: cp CHANGELOG.md docs/changelog.md
-      - run: zensical build --strict --clean
+      - run: mkdocs build --strict
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
