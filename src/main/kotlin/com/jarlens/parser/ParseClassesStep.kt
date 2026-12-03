@@ -24,7 +24,6 @@ class ParseClassesStep(private val contents: ResultKey<JarContents>) : Step<Pars
     companion object {
         val PARSED_JAR = ResultKey<ParsedJar>("parsedJar")
 
-        // TODO Refactor: dont use AIOOBE. use the name of Exceptions
         // ASM throws AIOOBE for class files that are truncated (too few bytes to read the structure).
         // This is a known, specific ASM behaviour — not a generic bounds check mistake. An unsupported class
         // version is an IllegalArgumentException. (ASM never throws ClassFormatError; 0.7.1 caught it in vain.)

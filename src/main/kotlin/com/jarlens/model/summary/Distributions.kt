@@ -1,7 +1,7 @@
 package com.jarlens.model.summary
 
 /**
- * The shape of the class and method metrics of one JAR with a few numbers that compare across JARs without a corpus:
+ * The shape of the class and method metrics of one JAR with a few numbers that can be compared between JARs:
  * percentiles with intervals, and the share above the limits. No mean, no ranking, no score, no size adjustment.
  *
  * @property population which classes and methods the numbers are taken over, and their counts

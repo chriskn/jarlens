@@ -19,7 +19,6 @@ import com.jarlens.parser.resolve.NestNames
  *   itself, class by class in the order of the domain model.
  * - `PackageDependsOn`: from every `DependsOn` edge between two packages, counted per package pair.
  */
-// TODO Refactor: rename CodeGraph oder CodeGraphStep
 internal object CodeGraphs {
 
     fun build(packages: List<Package>, analysedClasses: List<ParsedClass>, jar: JarInfo): CodeGraph {

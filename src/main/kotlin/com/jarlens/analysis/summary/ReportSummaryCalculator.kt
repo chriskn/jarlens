@@ -202,7 +202,7 @@ object ReportSummaryCalculator {
      * Stable, concrete packages that many others depend on, by distance weighted by Ca. A package must have at least
      * `summaryLists.zoneOfPainMinClasses` classes and a defined instability, and not be a data package (Data Class
      * Share at the limit of `suppression.dataPackage.share`); one without dependents or with distance 0 has nothing
-     * to rank. In-sample limits.
+     * to rank.
      */
     private fun zoneOfPain(result: AnalysisResult.Success, top: Int): List<ZoneOfPainPackage> {
         val minClasses = zoneOfPainMin(result)

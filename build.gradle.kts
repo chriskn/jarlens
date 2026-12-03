@@ -99,9 +99,8 @@ tasks.jacocoTestReport {
 
 tasks.jacocoTestCoverageVerification {
     violationRules {
-        // Golden master: coverage must not drop below the 0.7.1 baseline (phase 18 plan 18-01, raised from
-        // the 0.7.0 values on 2026-11-14 by PO decision). Values are the measured percentages floored to one decimal.
-        // Raise these only when coverage improves.
+        // Coverage must not drop below these values, the measured percentages floored to one decimal.
+        // Raise them only when coverage improves.
         rule {
             limit {
                 counter = "INSTRUCTION"

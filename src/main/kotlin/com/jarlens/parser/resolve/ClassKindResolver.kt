@@ -6,8 +6,6 @@ import com.jarlens.model.code.Visibility
 import com.jarlens.parser.ParsedClass
 import com.jarlens.parser.ParsedMethod
 
-// TODO Refactor: this folder seems to mix up multiple thinks. could be restructured
-
 /**
  * Sets the kind of every class and flags its generated methods. The first matching kind rule wins:
  * Annotation, Interface, Enum, Record, then the Kotlin kinds FileFacade, Synthetic, Companion, Object and

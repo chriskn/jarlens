@@ -92,7 +92,7 @@ internal object SummaryReport {
         "Subject: class.wmc, class.cbo, class.ce" to "WMC, CBO and Ce over the logic classes",
         "Subject: method.cc" to "Cyclomatic complexity over the methods of the population (Method Rule); no p50",
         "N" to "Number of entities the statistics are over; 0 gives empty statistics, never an error",
-        "Low N" to "true if N is below Min N: the numbers are weak. Everything is in-sample on a small corpus",
+        "Low N" to "true if N is below Min N: the numbers are weak. The limits are heuristic",
         "p50, p75, p90" to "Percentile of the metric, linear interpolation (type 7); empty for N 0",
         "p50 Lo, p50 Hi" to "95 % (or Confidence) interval of the percentile from order statistics, no model",
         "p50 Lo Open, p50 Hi Open" to "true if the sample cannot bound the percentile on that side: the end is the " +

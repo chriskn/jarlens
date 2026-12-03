@@ -48,7 +48,6 @@ class CsvExporter : ReportWriter {
             "summary.csv",
             LEGEND_FILE,
             "package-cycles.txt",
-            // TODO Refactor:  is the txt file still needed? the information should be available in each format
             "class-cycles.txt"
         )
     }

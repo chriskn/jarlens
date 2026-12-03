@@ -22,7 +22,7 @@ import java.nio.file.Files
 private const val HOST = "fixtures.overload.AnonymousRuns"
 
 /**
- * Bug 4, second part (18-01 step 3, PO decision of 2026-11-14): anonymous classes, and with
+ * Anonymous classes, and with
  * `--merge-nested` also nested classes, are merged into their host, so one class can hold several
  * methods with the same name and descriptor (`run()V` of `AnonymousRuns$1` and `$2`). Every method
  * output carries the class the method was compiled into (`declaringClass`), and a method violation

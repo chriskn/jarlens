@@ -62,7 +62,6 @@ class PipelineRunner(private val listener: StepListener = StepListener.NONE) {
     }
 }
 
-// TODO Refactor: check the codebase for @Suppress. Here we are pressing an real design issue
 @Suppress("UNCHECKED_CAST") // a value is stored only under the key of its own type
 private fun <T : Any> read(store: Map<ResultKey<*>, Any>, key: ResultKey<T>): T =
     checkNotNull(store[key]) { "Result '$key' was not produced" } as T

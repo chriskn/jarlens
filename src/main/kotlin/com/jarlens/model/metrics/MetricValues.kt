@@ -2,8 +2,6 @@ package com.jarlens.model.metrics
 
 import java.util.BitSet
 
-// TODO Refactor: looks like the class is outdated. reevaluate the solution
-
 /**
  * The values of every metric of one element (a method, a class, a package or the JAR), by registry entry.
  *

@@ -58,7 +58,6 @@ internal object DomainModel {
 
         return DomainClass(
             name = className,
-            // TODO Refactor: why mapping methods again?
             methods = extractMethods(parsed),
             isAbstract = parsed.isAbstract,
             isInterface = parsed.isInterface,

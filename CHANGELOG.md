@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Legend text:** the description of `Low N` in the summary says "The limits are heuristic" instead of "Everything is in-sample on a small corpus". No value changes.
+
 ## 0.16.3 – Names
 
 Internal renaming. The reports do not change.

@@ -13,9 +13,7 @@
 #   "missing: NONE" is the outcome for a value that is N/A.
 # `acceptable` is one condition, for example "<= 50".
 #
-# This file holds the values of JarLens 0.7.1, except that the colors of LCOM4, CBO and the instability are
-# aligned with the violation limits (0.8.0): red above 2, above 10 and above 0.8. They were red above 3, from 10 and
-# above 0.7.
+# The colors of LCOM4, CBO and the instability follow the violation limits: red above 2, above 10 and above 0.8.
 
 # ---------------------------------------------------------------- method level
 
@@ -23,15 +21,15 @@ parameterCount:
   colors: ["> 5: HIGH", "> 3: MEDIUM", "else: LOW", "missing: NONE"]
 
 cyclomaticComplexity:
-  colors: ["> 15: HIGH", "> 10: MEDIUM", "else: LOW", "missing: NONE"]   # 0.12.0: red above 15 (was 10)
-  acceptable: "<= 15"                      # above: complex method (violation and health count); was 10 before 0.12.0
+  colors: ["> 15: HIGH", "> 10: MEDIUM", "else: LOW", "missing: NONE"]   # red above 15
+  acceptable: "<= 15"                      # above: complex method (violation and health count)
   severity: [">= 30: HIGH", ">= 20: MEDIUM", "else: LOW"]
 
 # ----------------------------------------------------------------- class level
 
 weightedMethodsPerClass:
-  colors: ["> 100: HIGH", "> 50: MEDIUM", "else: LOW", "missing: NONE"]   # 0.12.0: red above 100 (was 50)
-  acceptable: "<= 100"                     # above: god class; was 50 before 0.12.0
+  colors: ["> 100: HIGH", "> 50: MEDIUM", "else: LOW", "missing: NONE"]   # red above 100
+  acceptable: "<= 100"                     # above: god class
   severity: [">= 300: HIGH", ">= 150: MEDIUM", "else: LOW"]
 
 avgMethodComplexity:
@@ -49,12 +47,12 @@ responseForClass:
 couplingBetweenObjects:
   colors: ["> 10: HIGH", "> 4: MEDIUM", "else: LOW", "missing: NONE"]   # red above 10, as the violation
   acceptable: "<= 10"
-  severity: ["else: LOW"]                  # 0.12.0: informational; CBO above 10 is not better than the base rate
+  severity: ["else: LOW"]                  # informational
 
 lcom4:
   colors: ["> 2: HIGH", "> 1: MEDIUM", "else: LOW", "missing: NONE"]   # red above 2, as the violation
   acceptable: "<= 2"                       # above: low cohesion
-  severity: ["else: LOW"]                  # 0.12.0: informational; LCOM4 above 2 is not better than the base rate
+  severity: ["else: LOW"]                  # informational
 
 tightClassCohesion:                        # higher is better: the bands run from the bottom
   colors: ["< 0.2: HIGH", "< 0.5: MEDIUM", "else: LOW", "missing: NONE"]
@@ -185,16 +183,16 @@ cohesionHealth:
 designQualityHealth:
   classification: [">= 90: Excellent", ">= 70: Good", ">= 50: Acceptable", "else: Poor"]
 
-# ---------------------------------------------------------------- suppression (0.10.0)
+# ---------------------------------------------------------------- suppression
 # A violation that is true but expected for the kind of class stays in violations.* with a reason in the column
 # Suppressed, and is left out of the counts after the filter (summary: raw and afterFilter). These are not metrics:
 # named lists and limits. A part in a --thresholds file replaces the part here as a whole; an empty list switches
-# that rule off. All values are in-sample (keycloak-services, spring-webmvc, the 110 verified classes).
+# that rule off. The values are heuristic, not validated against independent data.
 suppression:
   godClass:
     kinds: [DataClass, Record, Enum, Annotation, Synthetic, Companion]   # reason kind:<Kind>
-    maxCbo: "<= -1"                        # rule:wmc-cbo off since 0.12.0: with the limit at 100 the hidden classes were MAJOR as often as the visible ones
-    # (it was "<= 15": WMC over its limit but CBO this low, big and not coupled)
+    maxCbo: "<= -1"                        # rule:wmc-cbo is off by default; "<= 15" suppresses a big class with CBO of 15 or less
+    # ("<= 15": WMC over its limit but CBO this low, a big class that is not coupled)
   lowCohesionClass:
     kinds: [DataClass, Record, Enum, Object, Companion, FileFacade, Synthetic]
     # With an accessor ratio of a data holder (accessorRatio, above) such a class is an entity (rule:entity-accessors).
@@ -210,12 +208,12 @@ suppression:
   highComplexityMethod:
     generatedMethods: true                 # a generated method is not reported (reason generated-method)
 
-# ------------------------------------------------------------ review candidates (0.10.0)
+# ------------------------------------------------------------ review candidates
 # The summary lists classes that deserve a human look, not a verdict. A class is a candidate when it has a dominant
 # method (a method of cyclomatic complexity maxMethodCc whose top method is also a hotspot: complexity hotspotMethodCc
 # with hotspotMaxLocals local variable slots) or when it is broad (wmc with methodCount methods). Classes whose God
-# class violation is suppressed are skipped. A part in a --thresholds file replaces the part here. All values are
-# in-sample (jar-analysis CLASSIFICATION_STATUS: 110 verified classes), not validated on a holdout.
+# class violation is suppressed are skipped. A part in a --thresholds file replaces the part here. The values are
+# heuristic, not validated against independent data.
 reviewCandidates:
   maxMethodCc: ">= 20"                     # a dominant method: the most complex method of the class ...
   hotspotMethodCc: ">= 15"                 # ... and its top method has this complexity ...
@@ -224,8 +222,8 @@ reviewCandidates:
   methodCount: ">= 40"                     # ... in this many methods
   rows: 25                                 # how many candidates the summary lists (1 to 100)
 
-# The distributions of the summary: the shape of the class and method metrics of one JAR. In-sample on 22 services
-# (jar-analysis Iterations 22 and 24); minN 30 is a convenience, not a statistical limit.
+# The distributions of the summary: the shape of the class and method metrics of one JAR. The values are heuristic;
+# minN 30 is a convenience, not a statistical limit.
 distributions:
   logicKinds: [Class, Object, FileFacade, Abstract]   # the classes the class metrics are taken over
   methodExclude: [lambda, generated, getter, setter, bodiless]   # kept out of the method population; constructors stay in
@@ -233,7 +231,7 @@ distributions:
   confidence: 0.95                         # level of the interval around each percentile, above 0 and below 1
 
 # The lengths of the top lists: a package needs this many classes to be listed under Zone of Pain and under Most
-# Dependent, and the violation catalog keeps this many entries in topCritical. In-sample, like the other limits.
+# Dependent, and the violation catalog keeps this many entries in topCritical.
 summaryLists:
   zoneOfPainMinClasses: 5                  # Zone of Pain: packages of fewer classes are left out
   mostDependentMinClasses: 3               # Most Dependent: packages of fewer classes are left out
