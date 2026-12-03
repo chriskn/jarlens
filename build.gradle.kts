@@ -9,7 +9,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization") version "2.3.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
     id("com.gradleup.shadow") version "8.3.5"
-    id("info.solidsoft.pitest") version "1.19.0"
     application
     jacoco
 }
@@ -63,7 +62,6 @@ dependencies {
     runtimeOnly("org.apache.logging.log4j:log4j-api:$log4jVersion")
 
     // Testing
-    // TODO Refactor: migrate to junit5 with assertj
     testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
     testImplementation("io.mockk:mockk:$mockkVersion")
@@ -71,31 +69,6 @@ dependencies {
 
     // Detekt formatting
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:$detektVersion")
-
-    // TODO Refactor: Remove mutation testing
-    // Mutation testing: runs the Kotest specs under PIT
-    pitest("io.kotest:kotest-extensions-pitest:$kotestVersion")
-}
-
-/**
- * Mutation testing (PIT), a measurement and not a gate: `./gradlew pitest` writes build/reports/pitest/. The normal
- * build never runs it. ArchitectureTest is left out: it reads the unmutated class files (ArchUnit from disk), so it
- * cannot kill a mutant.
- */
-
-// TODO Refactor: remove
-pitest {
-    targetClasses.set(listOf("com.jarlens.model.*", "com.jarlens.analysis.*", "com.jarlens.parser.*"))
-    // kotlinx.serialization generates these; JarLens never deserializes its reports
-    excludedClasses.set(listOf("com.jarlens.*\$\$serializer"))
-    targetTests.set(listOf("com.jarlens.*"))
-    // Kotest runs a whole spec, with its setup, for each mutant; the default 4 s would count slow specs as kills
-    timeoutConstInMillis.set(20_000)
-    excludedTestClasses.set(listOf("com.jarlens.architecture.ArchitectureTest"))
-    avoidCallsTo.set(listOf("kotlin.jvm.internal"))
-    threads.set(Runtime.getRuntime().availableProcessors())
-    outputFormats.set(listOf("XML", "HTML"))
-    timestampedReports.set(false)
 }
 
 java {
@@ -252,8 +225,7 @@ detekt {
     buildUponDefaultConfig = true
     allRules = false
     autoCorrect = true
-    // TODO Refactor: move detekt.yml to config folder.
-    config.setFrom(files("$projectDir/detekt.yml"))
+    config.setFrom(files("$projectDir/config/detekt.yml"))
 }
 
 tasks.withType<Detekt>().configureEach {
