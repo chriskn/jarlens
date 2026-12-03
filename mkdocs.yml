@@ -1,0 +1,68 @@
+site_name: JarLens
+site_description: Static analysis of Java and Kotlin bytecode - coupling, cycles and complexity of a JAR
+site_url: https://chriskn.github.io/jarlens/
+repo_url: https://github.com/chriskn/jarlens
+repo_name: chriskn/jarlens
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+plugins:
+  - search
+  - include-markdown
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - CLI reference: cli.md
+  - Reports:
+      - Overview: reports/index.md
+      - Formats: reports/formats.md
+      - Files and columns: reports/files.md
+  - Thresholds: thresholds.md
+  - Metrics:
+      - Overview: metrics/index.md
+      - Package metrics: metrics/packages.md
+      - Class metrics: metrics/classes.md
+      - Method metrics: metrics/methods.md
+      - Health score: metrics/health-score.md
+      - Cycles: metrics/cycles.md
+      - Undefined values: metrics/undefined-values.md
+      - Design decisions: metrics/design-decisions.md
+  - Sources: sources.md
+  - Architecture:
+      - Overview: architecture/index.md
+      - Pipeline: architecture/pipeline.md
+      - Model: architecture/model.md
+      - Packages and layers: architecture/layers.md
+  - Development:
+      - Build and test: development/build-and-test.md
+      - Quality gates: development/quality-gates.md
+  - Changelog: changelog.md

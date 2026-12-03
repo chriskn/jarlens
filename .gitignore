@@ -156,3 +156,6 @@ core.*
 # Profiling
 *.hprof
 *.jfr
+
+# MkDocs output
+site/
