@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.3 – Clean build, names
+
+**Refactoring, no change of the output.** The reports are not changed; checked by the test suite and the cross-format tests. The byte-for-byte comparison of the old and the new jar was run on an intermediate state of this release (JarLens and checkstyle, with and without `--merge-nested`, `csv,excel,json,html`: zero differences), not on the final one, because the later commits only rename.
+
+- **Names:** classes that implement `Step` end in `Step` (`ReadJarStep`, `ParseClassesStep`), the objects that build stages in `Stage` or `Stages` (`MetricsStage`, `ResolveAndFilterStages`). The Shape stage is called `FilterAndMerge` and its result `ANALYSED_CLASSES`. The names of steps and stages in errors are unchanged.
+- **Metric ids:** `methodAtfd`, `methodAtfdResolved`, `classCycleCount` and `pkgCycleCount` are now `atfdMethod`, `atfdResolvedMethod`, `cycleCountClass` and `cycleCountPkg`. None of them is in `default-thresholds.yaml` and no report names an id; a thresholds file of your own that uses one of the old ids is stopped with `unknown metric`.
+- **Build:** `detekt.yml` is `config/detekt.yml`; PIT (mutation testing) is removed; compile and test compile without warnings.
+- **Coverage gate:** every package except the root has at least 80 % of its instructions covered (JaCoCo rule per package); the task `verifyPackageCoverage` and `.jacoco-baseline.properties` are gone. The bundle gates are unchanged.
+- **Code:** `ViolationDetector` builds the coupling violations in two functions, `JarReader` reads the entries in its own function, named arguments in the health score and cycle component calls; KDoc for the method kind rules, `ShapeInsn` and the `HealthScores` fields; the table row objects are in `export.table.row`.
+
 ## 0.16.2 – Package structure
 
 **Refactoring, no change of the output.** Every file, the stdout, the stderr, the exit codes and the XML parts of the xlsx are identical to 0.16.1 (compared on JarLens itself, spring-webmvc, exposed-core, kafka-clients, keycloak-services, ktor-server-core-jvm, checkstyle and hibernate-core, each with `csv,excel,json,html`, with and without `--merge-nested`, and for `--help`, `--version` and the error cases). Run time and live heap of hibernate-core with `-Xmx1200m` are the same (68 to 73 s for both jars, three alternating runs each; live set about 690 MB at the end).

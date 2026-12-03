@@ -26,7 +26,7 @@ val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the
 val slf4jVersion = "2.0.9"
 val log4jVersion = "2.20.0"
 
-version = "0.16.2"
+version = "0.16.3"
 
 repositories {
     mavenCentral()
