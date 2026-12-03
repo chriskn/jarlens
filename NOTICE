@@ -1,0 +1,19 @@
+JarLens is released under the MIT License (see LICENSE).
+
+The jar file jarlens-<version>.jar bundles the following libraries. Each keeps
+its own license; the transitive dependencies of these libraries do too.
+
+  ASM (org.ow2.asm)                      BSD 3-Clause
+  JGraphT                                EPL 2.0 or LGPL 2.1 or later
+  Apache POI (poi, poi-ooxml)            Apache License 2.0
+  kaml (YAML)                            Apache License 2.0
+  Clikt (command line)                   Apache License 2.0
+  kotlinx.html                           Apache License 2.0
+  kotlinx.serialization                  Apache License 2.0
+  kotlin-csv                             Apache License 2.0
+  Kotlin standard library                Apache License 2.0
+  SLF4J                                  MIT License
+  Apache Log4j API                       Apache License 2.0
+
+The list shows the direct dependencies of build.gradle.kts; the exact set of the
+jar is the runtime classpath of the Gradle build.
