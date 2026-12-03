@@ -17,13 +17,32 @@ object HealthScoreCalculator {
 
     /** The scores before the calculation: all zero, for the result that the calculator itself reads. */
     fun pending(summary: JarSummary) = HealthScores(
-        summary.jarName, summary.analysisDate,
-        // TODO Refactor: named params
-
-        0, 0, 0, 0, 0, // health scores
-        0, 0, 0, 0, 0, // violation summary
-        0, 0, 0, 0, 0, 0, 0, // violation details
-        0, 0, 0.0, 0, 0, 0.0, 0.0 // thresholds
+        jarName = summary.jarName,
+        analysisDate = summary.analysisDate,
+        overallHealth = 0,
+        couplingHealth = 0,
+        complexityHealth = 0,
+        cohesionHealth = 0,
+        designQualityHealth = 0,
+        totalViolations = 0,
+        structuralViolations = 0,
+        couplingViolations = 0,
+        complexityViolations = 0,
+        cohesionViolations = 0,
+        cyclesCount = 0,
+        unstablePackages = 0,
+        highlyCoupledPackages = 0,
+        godClasses = 0,
+        highComplexityClasses = 0,
+        lowCohesionClasses = 0,
+        complexMethods = 0,
+        thresholdWMC = 0,
+        thresholdCC = 0,
+        thresholdI = 0.0,
+        thresholdCBO = 0,
+        thresholdLCOM4 = 0,
+        thresholdHMin = 0.0,
+        thresholdHMax = 0.0
     )
 
     /**

@@ -16,7 +16,8 @@ import com.jarlens.model.structure.CycleLevel
  * of the earlier stages. A tangle is a strongly connected component of two or more nodes.
  */
 internal object CycleComponentCalculator {
-    // TODO Refactor: Explain these limits. I guess there should be more hubs be shown if existing
+    // Limits of one tangle's listing: the 5 members that lie on most cycle paths (the hubs) and the first 10 back-edges
+    // (the dependencies to cut first); `backEdgeTotal` still holds the number of all back-edges, `members` all nodes
     private const val MAX_HUBS = 5
     private const val MAX_BACK_EDGES = 10
     private val UNKNOWN = Stats(0, 0, Double.NaN)
@@ -40,18 +41,18 @@ internal object CycleComponentCalculator {
         }
         return CycleComponents(
             packages = components(
-                CycleLevel.PACKAGE,
-                packageEdges,
-                packageCycles,
-                { name -> packageValues[name]?.let(::packageStats) ?: UNKNOWN },
-                ::parentChildPackages
+                level = CycleLevel.PACKAGE,
+                edges = packageEdges,
+                cycles = packageCycles,
+                stats = { name -> packageValues[name]?.let(::packageStats) ?: UNKNOWN },
+                parentChildOnly = ::parentChildPackages
             ),
             classes = components(
-                CycleLevel.CLASS,
-                classEdges,
-                classCycles,
-                { name -> classValues[name]?.let(::classStats) ?: UNKNOWN },
-                { members, _ -> sameTopLevelClass(members, graph) }
+                level = CycleLevel.CLASS,
+                edges = classEdges,
+                cycles = classCycles,
+                stats = { name -> classValues[name]?.let(::classStats) ?: UNKNOWN },
+                parentChildOnly = { members, _ -> sameTopLevelClass(members, graph) }
             )
         )
     }

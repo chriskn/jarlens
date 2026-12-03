@@ -15,14 +15,13 @@ import com.jarlens.pipeline.Stage
 object CycleComponentStage {
     val CYCLE_COMPONENTS = ResultKey<CycleComponents>("cycleComponents")
 
-    // TODO Refactor: use named parameters in complex method calls. make this a common rule and refactor all occurrences
     fun stage(): Stage = Stage(
         "Components",
         listOf(
             AnalysisStep(
-                "CycleComponents",
-                CYCLE_COMPONENTS,
-                setOf(
+                name = "CycleComponents",
+                produces = CYCLE_COMPONENTS,
+                needs = setOf(
                     GraphStages.CODE_GRAPH,
                     StructureStages.PACKAGE_CYCLES,
                     StructureStages.CLASS_CYCLES,
@@ -31,11 +30,11 @@ object CycleComponentStage {
                 )
             ) {
                 CycleComponentCalculator.calculate(
-                    it[GraphStages.CODE_GRAPH],
-                    it[StructureStages.PACKAGE_CYCLES],
-                    it[StructureStages.CLASS_CYCLES],
-                    it[Metrics.PACKAGE_VALUES],
-                    it[Metrics.CLASS_VALUES]
+                    graph = it[GraphStages.CODE_GRAPH],
+                    packageCycles = it[StructureStages.PACKAGE_CYCLES],
+                    classCycles = it[StructureStages.CLASS_CYCLES],
+                    packageValues = it[Metrics.PACKAGE_VALUES],
+                    classValues = it[Metrics.CLASS_VALUES]
                 )
             }
         )
