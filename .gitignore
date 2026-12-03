@@ -119,10 +119,9 @@ build/test-results/
 .claude/
 .claude-backup/
 
-# Planning files - selective ignore
-.planning/**/*.backup
-.planning/**/temp_*.txt
-.planning/iterations/
+# Internal planning notes and agent instructions stay local
+.planning/
+CLAUDE.md
 
 ###############################################################################
 # BUILD METADATA
