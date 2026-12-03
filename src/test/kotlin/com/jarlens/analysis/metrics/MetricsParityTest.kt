@@ -72,7 +72,7 @@ class MetricsParityTest : FunSpec({
         p: Package,
         results: Results
     ): Map<MetricMetadata, Number> {
-        val classes = results[Metrics.CLASS_VALUES]
+        val classes = results[MetricsStage.CLASS_VALUES]
         val cycles = results[StructureStages.PACKAGE_CYCLE_COUNTS]
         val graph = results[GraphStages.CODE_GRAPH]
         val dependencies = graph.packageDependencies()
@@ -119,7 +119,10 @@ class MetricsParityTest : FunSpec({
             test("every method has the values of its getters") {
                 packages.flatMap { it.classes }.flatMap { cls ->
                     cls.methods.mapIndexed { index, method ->
-                        differences(results[Metrics.METHOD_VALUES].getValue(cls.name)[index], methodExpected(method))
+                        differences(
+                            results[MetricsStage.METHOD_VALUES].getValue(cls.name)[index],
+                            methodExpected(method)
+                        )
                             .map { "${cls.name}#${method.signature} $it" }
                     }.flatten()
                 }.shouldBeEmpty()
@@ -127,7 +130,7 @@ class MetricsParityTest : FunSpec({
 
             test("every package has the values the package getters and PackageLevelMetrics had") {
                 packages.flatMap { pkg ->
-                    differences(results[Metrics.PACKAGE_VALUES].getValue(pkg.name), packageExpected(pkg, results))
+                    differences(results[MetricsStage.PACKAGE_VALUES].getValue(pkg.name), packageExpected(pkg, results))
                         .map { "${pkg.name} $it" }
                 }.shouldBeEmpty()
             }
@@ -135,7 +138,7 @@ class MetricsParityTest : FunSpec({
             test("the JAR has the counts of its classes and methods, and the DSM results") {
                 val classes = packages.flatMap { it.classes }
                 val methods = classes.flatMap { it.methods }
-                val values = results[Metrics.JAR_VALUES]
+                val values = results[MetricsStage.JAR_VALUES]
                 differences(
                     values,
                     mapOf(
@@ -156,7 +159,7 @@ class MetricsParityTest : FunSpec({
                 MetricLevel.entries.forEach { level ->
                     metricsOfLevel(level).size shouldBe MetricMetadata.entries.count { it.level == level }
                 }
-                results[Metrics.JAR_VALUES].level shouldBe MetricLevel.JAR
+                results[MetricsStage.JAR_VALUES].level shouldBe MetricLevel.JAR
             }
         }
     }

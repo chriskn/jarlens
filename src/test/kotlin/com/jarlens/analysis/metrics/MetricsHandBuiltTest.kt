@@ -44,14 +44,14 @@ class MetricsHandBuiltTest : FunSpec({
             .with(StructureStages.PACKAGE_CYCLES, packageCycles)
             .with(StructureStages.DSM_LAYERS, DsmPartitioner().partitionByLayers(packages, dependencies))
             .with(StructureStages.DSM_CLUSTERS, DsmClusterer().clusterByModularity(packages, dependencies))
-            .with(Metrics.THRESHOLDS, ThresholdLoader.defaults())
+            .with(MetricsStage.THRESHOLDS, ThresholdLoader.defaults())
             .build()
-        return PipelineRunner().run(Pipeline(listOf(Metrics.stage()), input))
+        return PipelineRunner().run(Pipeline(listOf(MetricsStage.stage()), input))
             .shouldBeInstanceOf<PipelineRun.Completed>().results
     }
 
     test("a JAR without packages: counts are 0, averages 0.0, the average distance is NaN") {
-        val jar = metricsOf(emptyList())[Metrics.JAR_VALUES]
+        val jar = metricsOf(emptyList())[MetricsStage.JAR_VALUES]
 
         jar[MetricMetadata.JAR_PACKAGES] shouldBe 0.0
         jar[MetricMetadata.JAR_AVG_CA] shouldBe 0.0
@@ -63,7 +63,7 @@ class MetricsHandBuiltTest : FunSpec({
     }
 
     test("an empty package: the data class share is NaN, abstractness and cohesion 0.0, no distance") {
-        val pkg = metricsOf(listOf(aPackage("com.a")))[Metrics.PACKAGE_VALUES].getValue("com.a")
+        val pkg = metricsOf(listOf(aPackage("com.a")))[MetricsStage.PACKAGE_VALUES].getValue("com.a")
 
         pkg[MetricMetadata.CLASS_COUNT] shouldBe 0.0
         pkg[MetricMetadata.DATA_CLASS_SHARE].isNaN() shouldBe true
@@ -75,7 +75,7 @@ class MetricsHandBuiltTest : FunSpec({
     }
 
     test("a class without methods: no complexity, LCOM4 1, no TCC, no accessor ratio") {
-        val cls = metricsOf(listOf(aPackage("com.a", listOf(aClass("com.a.A")))))[Metrics.CLASS_VALUES]
+        val cls = metricsOf(listOf(aPackage("com.a", listOf(aClass("com.a.A")))))[MetricsStage.CLASS_VALUES]
             .getValue("com.a.A")
 
         cls[MetricMetadata.WEIGHTED_METHODS_PER_CLASS] shouldBe 0.0
@@ -104,7 +104,7 @@ class MetricsHandBuiltTest : FunSpec({
         )
 
         test("the methods: size, complexity and the parameters of the descriptor") {
-            val m1 = results[Metrics.METHOD_VALUES].getValue("com.a.A")[0]
+            val m1 = results[MetricsStage.METHOD_VALUES].getValue("com.a.A")[0]
 
             m1[MetricMetadata.INSTRUCTION_COUNT] shouldBe 10.0
             m1[MetricMetadata.PARAMETER_COUNT] shouldBe 2.0
@@ -113,7 +113,7 @@ class MetricsHandBuiltTest : FunSpec({
         }
 
         test("the class: WMC 5, 30 instructions, average 1 and maximum 2 parameters, Ce 1, instability 1") {
-            val cls = results[Metrics.CLASS_VALUES].getValue("com.a.A")
+            val cls = results[MetricsStage.CLASS_VALUES].getValue("com.a.A")
 
             cls[MetricMetadata.WEIGHTED_METHODS_PER_CLASS] shouldBe 5.0
             cls[MetricMetadata.AVG_METHOD_COMPLEXITY] shouldBe 2.5
@@ -129,7 +129,7 @@ class MetricsHandBuiltTest : FunSpec({
         }
 
         test("the package com.a: two classes, one abstract, Ce 1, instability 1, distance 0.5") {
-            val pkg = results[Metrics.PACKAGE_VALUES].getValue("com.a")
+            val pkg = results[MetricsStage.PACKAGE_VALUES].getValue("com.a")
 
             pkg[MetricMetadata.CLASS_COUNT] shouldBe 2.0
             pkg[MetricMetadata.PACKAGE_PRIVATE_CLASS_COUNT] shouldBe 1.0
@@ -141,7 +141,7 @@ class MetricsHandBuiltTest : FunSpec({
         }
 
         test("the JAR: two packages, 30 instructions, average Ce 0.5, 50 % public classes") {
-            val jar = results[Metrics.JAR_VALUES]
+            val jar = results[MetricsStage.JAR_VALUES]
 
             jar[MetricMetadata.JAR_PACKAGES] shouldBe 2.0
             jar[MetricMetadata.JAR_CLASSES] shouldBe 3.0
@@ -163,10 +163,10 @@ class MetricsHandBuiltTest : FunSpec({
             packageCycles = listOf(listOf("com.a", "com.b", "com.a"), listOf("com.a", "com.c", "com.a"))
         )
 
-        results[Metrics.PACKAGE_VALUES].getValue("com.a")[MetricMetadata.PKG_CYCLE_COUNT] shouldBe 2.0
-        results[Metrics.PACKAGE_VALUES].getValue("com.d")[MetricMetadata.PKG_CYCLE_COUNT] shouldBe 0.0
-        results[Metrics.JAR_VALUES][MetricMetadata.JAR_CYCLES] shouldBe 2.0
-        results[Metrics.JAR_VALUES][MetricMetadata.JAR_PACKAGES_IN_CYCLES] shouldBe 3.0
-        results[Metrics.JAR_VALUES][MetricMetadata.JAR_PACKAGE_TANGLE_PERCENT] shouldBe 75.0
+        results[MetricsStage.PACKAGE_VALUES].getValue("com.a")[MetricMetadata.PKG_CYCLE_COUNT] shouldBe 2.0
+        results[MetricsStage.PACKAGE_VALUES].getValue("com.d")[MetricMetadata.PKG_CYCLE_COUNT] shouldBe 0.0
+        results[MetricsStage.JAR_VALUES][MetricMetadata.JAR_CYCLES] shouldBe 2.0
+        results[MetricsStage.JAR_VALUES][MetricMetadata.JAR_PACKAGES_IN_CYCLES] shouldBe 3.0
+        results[MetricsStage.JAR_VALUES][MetricMetadata.JAR_PACKAGE_TANGLE_PERCENT] shouldBe 75.0
     }
 })

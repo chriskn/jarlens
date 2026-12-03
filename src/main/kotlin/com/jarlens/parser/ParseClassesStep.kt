@@ -14,7 +14,7 @@ data class ParsedJar(val classes: List<ParsedClass>, val warnings: List<String>)
  * Parse stage: reads every class file of the JAR contents (produced under [contents]) with ASM. A class file that
  * cannot be parsed is skipped with a warning; the warnings stay part of the result.
  */
-class ParseClasses(private val contents: ResultKey<JarContents>) : Step<ParsedJar> {
+class ParseClassesStep(private val contents: ResultKey<JarContents>) : Step<ParsedJar> {
     override val name = "ParseClasses"
     override val produces = PARSED_JAR
     override val needs: Set<ResultKey<*>> = setOf(contents)

@@ -10,7 +10,7 @@ import com.jarlens.pipeline.StepFailure
  * Read stage: the class bytes and service entries of the JAR at [JAR_PATH]. A JAR that cannot be read stops the run
  * with the reader's message.
  */
-class ReadJar(private val jarReader: JarReader = JarReader()) : Step<JarContents> {
+class ReadJarStep(private val jarReader: JarReader = JarReader()) : Step<JarContents> {
     override val name = "ReadJar"
     override val produces = JAR_CONTENTS
     override val needs: Set<ResultKey<*>> = setOf(JAR_PATH)

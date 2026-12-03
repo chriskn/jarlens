@@ -30,18 +30,19 @@ private fun shape(options: ParseOptions): List<String> {
     val input = PipelineInput.Builder()
         .with(PARSED, ParsedJar(CLASSES, emptyList()))
         .with(CONTENTS, JarContents(emptyMap(), emptySet()))
-        .with(ResolveAndShape.OPTIONS, options)
+        .with(ResolveAndFilterStages.OPTIONS, options)
         .build()
-    val run = PipelineRunner().run(Pipeline(ResolveAndShape.stages(PARSED, CONTENTS), input))
-    return run.shouldBeInstanceOf<PipelineRun.Completed>().results[ResolveAndShape.SHAPED].map { it.name }
+    val run = PipelineRunner().run(Pipeline(ResolveAndFilterStages.stages(PARSED, CONTENTS), input))
+    val results = run.shouldBeInstanceOf<PipelineRun.Completed>().results
+    return results[ResolveAndFilterStages.ANALYSED_CLASSES].map { it.name }
 }
 
-class ResolveAndShapeTest : FunSpec({
+class ResolveAndFilterStagesTest : FunSpec({
 
-    test("the Resolve and Shape stages run their steps one after another, in this order") {
-        val stages = ResolveAndShape.stages(PARSED, CONTENTS)
+    test("the Resolve and FilterAndMerge stages run their steps one after another, in this order") {
+        val stages = ResolveAndFilterStages.stages(PARSED, CONTENTS)
 
-        stages.map { it.name } shouldBe listOf("Resolve", "Shape")
+        stages.map { it.name } shouldBe listOf("Resolve", "FilterAndMerge")
         stages.map { it.mode } shouldBe listOf(StageMode.SEQUENTIAL, StageMode.SEQUENTIAL)
         stages.map { stage -> stage.steps.map { it.name } } shouldBe listOf(
             listOf("ResolveClassKinds", "ResolveMethodKinds", "ResolveForeignData", "ResolveFramework"),

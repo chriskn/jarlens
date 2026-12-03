@@ -13,10 +13,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 
 private fun read(jarPath: String): PipelineRun = PipelineRunner().run(
-    Pipeline(listOf(Stage("Read", listOf(ReadJar()))), PipelineInput.Builder().with(ReadJar.JAR_PATH, jarPath).build())
+    Pipeline(
+        listOf(Stage("Read", listOf(ReadJarStep()))),
+        PipelineInput.Builder().with(ReadJarStep.JAR_PATH, jarPath).build()
+    )
 )
 
-class ReadJarTest : FunSpec({
+class ReadJarStepTest : FunSpec({
 
     test("produces the class files in JAR entry order and the service entries") {
         val jar = FixtureJar.build(
@@ -24,7 +27,7 @@ class ReadJarTest : FunSpec({
             mapOf("META-INF/services/fixtures.Plugin" to "# comment\nfixtures.cycles.zeta.Z\n")
         )
 
-        val contents = read(jar.path).shouldBeInstanceOf<PipelineRun.Completed>().results[ReadJar.JAR_CONTENTS]
+        val contents = read(jar.path).shouldBeInstanceOf<PipelineRun.Completed>().results[ReadJarStep.JAR_CONTENTS]
 
         contents.classes.keys.toList() shouldBe JarReader().readClasses(jar.path)
             .shouldBeInstanceOf<JarReadResult.Success>().classes.keys.toList()

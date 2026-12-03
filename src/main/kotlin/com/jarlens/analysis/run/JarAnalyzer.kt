@@ -6,7 +6,7 @@ import com.jarlens.analysis.components.CycleComponentStage
 import com.jarlens.analysis.graph.GraphStages
 import com.jarlens.analysis.judgment.HealthScoreCalculator
 import com.jarlens.analysis.judgment.Judgment
-import com.jarlens.analysis.metrics.Metrics
+import com.jarlens.analysis.metrics.MetricsStage
 import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.summary.JarSummaryCalculator
 import com.jarlens.analysis.thresholds.ThresholdLoader
@@ -16,7 +16,7 @@ import com.jarlens.model.findings.ViolationSummary
 import com.jarlens.model.jar.JarSummary
 import com.jarlens.model.summary.ReportSummary
 import com.jarlens.model.thresholds.ThresholdConfig
-import com.jarlens.parser.ParseClasses
+import com.jarlens.parser.ParseClassesStep
 import com.jarlens.parser.ParseOptions
 import com.jarlens.parser.resolve.FrameworkAnnotations
 import com.jarlens.pipeline.PipelineRun
@@ -50,11 +50,11 @@ class JarAnalyzer(
         }
 
     private fun excludedClasses(results: Results): Int =
-        results[ParseClasses.PARSED_JAR].classes.count { parseOptions.isExcluded(it.name) }
+        results[ParseClassesStep.PARSED_JAR].classes.count { parseOptions.isExcluded(it.name) }
 
     private fun result(results: Results): AnalysisResult.Success {
         val jarName = results[GraphStages.CODE_GRAPH].jar.name
-        val summary = JarSummaryCalculator.calculate(results[Metrics.JAR_VALUES], jarName)
+        val summary = JarSummaryCalculator.calculate(results[MetricsStage.JAR_VALUES], jarName)
         return success(results, summary)
     }
 
@@ -67,16 +67,16 @@ class JarAnalyzer(
         dsmClusters = results[StructureStages.DSM_CLUSTERS],
         packageCycleCounts = results[StructureStages.PACKAGE_CYCLE_COUNTS],
         classCycleCounts = results[StructureStages.CLASS_CYCLE_COUNTS],
-        methodValues = results[Metrics.METHOD_VALUES],
-        classValues = results[Metrics.CLASS_VALUES],
-        packageValues = results[Metrics.PACKAGE_VALUES],
-        jarValues = results[Metrics.JAR_VALUES],
-        thresholds = results[Metrics.THRESHOLDS],
+        methodValues = results[MetricsStage.METHOD_VALUES],
+        classValues = results[MetricsStage.CLASS_VALUES],
+        packageValues = results[MetricsStage.PACKAGE_VALUES],
+        jarValues = results[MetricsStage.JAR_VALUES],
+        thresholds = results[MetricsStage.THRESHOLDS],
         violations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList()),
         summary = summary,
         health = HealthScoreCalculator.pending(summary),
         report = ReportSummary.PENDING,
-        warnings = results[ParseClasses.PARSED_JAR].warnings,
+        warnings = results[ParseClassesStep.PARSED_JAR].warnings,
         cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS],
         externalDependencies = results[GraphStages.EXTERNAL_DEPENDENCIES]
     )

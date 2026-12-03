@@ -6,7 +6,7 @@ import com.jarlens.model.code.DependencyType
 import com.jarlens.model.graph.JarInfo
 import com.jarlens.parser.InnerClassInfo
 import com.jarlens.parser.ParsedClass
-import com.jarlens.parser.ResolveAndShape
+import com.jarlens.parser.ResolveAndFilterStages
 import com.jarlens.parser.asm.TypeConverter
 import com.jarlens.pipeline.PipelineRun
 import com.jarlens.pipeline.PipelineRunner
@@ -34,9 +34,9 @@ class CodeGraphsTest : FunSpec({
     }
 
     test("every class depends on the classes of its typed dependencies inside the JAR, with their strength") {
-        val shaped = results[ResolveAndShape.SHAPED]
+        val analysedClasses = results[ResolveAndFilterStages.ANALYSED_CLASSES]
         val dependents = HashMap<String, MutableSet<Pair<String, DependencyType>>>()
-        shaped.forEach { parsed ->
+        analysedClasses.forEach { parsed ->
             val name = TypeConverter.internalToClassName(parsed.name)
             val expected = parsed.typedDependencies
                 .map { (to, type) -> TypeConverter.internalToClassName(to) to type }
@@ -76,7 +76,7 @@ class CodeGraphsTest : FunSpec({
         fun parsed(name: String, vararg dependencies: Pair<String, DependencyType>) =
             ParsedClass(name, null, emptyList(), emptyList(), emptySet(), mapOf(*dependencies), null)
 
-        val shaped = listOf(
+        val analysedClasses = listOf(
             parsed(
                 "com/a/A",
                 "com/a/A" to DependencyType.DEPENDENCY,
@@ -87,8 +87,8 @@ class CodeGraphsTest : FunSpec({
             parsed("com/b/B"),
             parsed("Top")
         )
-        val packages = DomainModel.build(shaped)
-        val handMade = CodeGraphs.build(packages, shaped, JarInfo("hand.jar", emptySet()))
+        val packages = DomainModel.build(analysedClasses)
+        val handMade = CodeGraphs.build(packages, analysedClasses, JarInfo("hand.jar", emptySet()))
 
         test("a nested class is nested in its outer class, also when the outer class was an anonymous class") {
             fun nested(name: String, outer: String?) = ParsedClass(

@@ -13,14 +13,14 @@ import com.jarlens.parser.asm.TypeConverter
 import com.jarlens.model.code.Class as DomainClass
 
 /**
- * The domain model of the shaped classes, the steps of the Model stage: BuildDomainModel (conversion), Inheritance
+ * The domain model of the analysed classes, the steps of the Model stage: BuildDomainModel (conversion), Inheritance
  * (DIT, NOC) and CallGraph.
  */
 @Suppress("TooManyFunctions") // one small extractor per part of a domain class
 internal object DomainModel {
 
     /** The packages of the domain model (BuildDomainModel). The dependencies between classes are code graph edges. */
-    fun build(shaped: List<ParsedClass>): List<Package> = convertToDomainModels(shaped)
+    fun build(analysedClasses: List<ParsedClass>): List<Package> = convertToDomainModels(analysedClasses)
 
     /** The packages with the DIT and NOC of each class (the Inheritance step). */
     fun withInheritance(packages: List<Package>): List<Package> = enrichWithInheritanceMetrics(packages)

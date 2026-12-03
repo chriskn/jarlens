@@ -9,7 +9,7 @@ import io.kotest.matchers.shouldBe
 class MetricsStageTest : FunSpec({
 
     test("the Metrics stage has one step per level, from the methods up to the JAR, one after another") {
-        val stage = Metrics.stage()
+        val stage = MetricsStage.stage()
 
         stage.name shouldBe "Metrics"
         stage.mode shouldBe StageMode.SEQUENTIAL
@@ -17,11 +17,11 @@ class MetricsStageTest : FunSpec({
     }
 
     test("a step needs the values of the level below it") {
-        val steps = Metrics.stage().steps.associateBy { it.name }
+        val steps = MetricsStage.stage().steps.associateBy { it.name }
 
-        steps.getValue("ClassValues").needs.contains(Metrics.METHOD_VALUES) shouldBe true
-        steps.getValue("PackageValues").needs.contains(Metrics.CLASS_VALUES) shouldBe true
-        steps.getValue("JarValues").needs.contains(Metrics.PACKAGE_VALUES) shouldBe true
+        steps.getValue("ClassValues").needs.contains(MetricsStage.METHOD_VALUES) shouldBe true
+        steps.getValue("PackageValues").needs.contains(MetricsStage.CLASS_VALUES) shouldBe true
+        steps.getValue("JarValues").needs.contains(MetricsStage.PACKAGE_VALUES) shouldBe true
     }
 
     test("every metric of the registry has a calculator: a built value holds all of them") {

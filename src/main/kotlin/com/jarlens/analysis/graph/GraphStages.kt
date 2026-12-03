@@ -12,7 +12,7 @@ import com.jarlens.pipeline.Stage
 import java.io.File
 
 /**
- * The Model stage, sequential: it builds the domain model of the shaped classes: conversion (BuildDomainModel), DIT
+ * The Model stage, sequential: it builds the domain model of the analysed classes: conversion (BuildDomainModel), DIT
  * and NOC (Inheritance), the method call graph (CallGraph), the code graph of packages and classes (BuildCodeGraph)
  * and the dependencies on classes outside the JAR (ExternalDependencies).
  */
@@ -30,13 +30,12 @@ object GraphStages {
     val CODE_GRAPH = ResultKey<CodeGraph>("codeGraph")
 
     /**
-     * The Model stage; it reads the shaped classes under [shaped], all parsed classes of the JAR under [jarClasses]
-     * (what is outside the JAR is external), and the path ([jarPath]) and contents ([contents]) of the JAR for the
-     * code graph.
+     * The Model stage; it reads the classes the analysis sees (the JAR's classes after filtering and merging) under
+     * [analysedClasses], all parsed classes of the JAR under [jarClasses] (what is outside the JAR is external), and
+     * the path ([jarPath]) and contents ([contents]) of the JAR for the code graph.
      */
     fun model(
-        // TODO Refactor: shaped is not understandeble. rename. fix comments. make suggestions
-        shaped: ResultKey<List<ParsedClass>>,
+        analysedClasses: ResultKey<List<ParsedClass>>,
         jarClasses: ResultKey<List<ParsedClass>>,
         jarPath: ResultKey<String>,
         contents: ResultKey<JarContents>
@@ -44,22 +43,30 @@ object GraphStages {
         Stage(
             "Model",
             listOf(
-                AnalysisStep("BuildDomainModel", DOMAIN_MODEL, setOf(shaped)) { DomainModel.build(it[shaped]) },
+                AnalysisStep(
+                    "BuildDomainModel",
+                    DOMAIN_MODEL,
+                    setOf(analysedClasses)
+                ) { DomainModel.build(it[analysedClasses]) },
                 AnalysisStep("Inheritance", WITH_INHERITANCE, setOf(DOMAIN_MODEL)) {
                     DomainModel.withInheritance(it[DOMAIN_MODEL])
                 },
-                AnalysisStep("CallGraph", PACKAGES, setOf(WITH_INHERITANCE, shaped)) {
-                    DomainModel.withCallGraph(it[WITH_INHERITANCE], it[shaped])
+                AnalysisStep("CallGraph", PACKAGES, setOf(WITH_INHERITANCE, analysedClasses)) {
+                    DomainModel.withCallGraph(it[WITH_INHERITANCE], it[analysedClasses])
                 },
-                AnalysisStep("BuildCodeGraph", CODE_GRAPH, setOf(PACKAGES, shaped, jarPath, contents)) {
+                AnalysisStep("BuildCodeGraph", CODE_GRAPH, setOf(PACKAGES, analysedClasses, jarPath, contents)) {
                     CodeGraphs.build(
                         it[PACKAGES],
-                        it[shaped],
+                        it[analysedClasses],
                         JarInfo(File(it[jarPath]).name, it[contents].serviceEntries)
                     )
                 },
-                AnalysisStep("ExternalDependencies", EXTERNAL_DEPENDENCIES, setOf(PACKAGES, shaped, jarClasses)) {
-                    ExternalDependencies.build(it[PACKAGES], it[shaped], it[jarClasses])
+                AnalysisStep(
+                    "ExternalDependencies",
+                    EXTERNAL_DEPENDENCIES,
+                    setOf(PACKAGES, analysedClasses, jarClasses)
+                ) {
+                    ExternalDependencies.build(it[PACKAGES], it[analysedClasses], it[jarClasses])
                 }
             )
         )

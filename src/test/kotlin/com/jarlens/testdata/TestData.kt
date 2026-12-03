@@ -7,7 +7,7 @@ import com.jarlens.analysis.judgment.HealthScoreCalculator
 import com.jarlens.analysis.judgment.ViolationDetector
 import com.jarlens.analysis.metrics.ComplexityMetrics
 import com.jarlens.analysis.metrics.CouplingMetrics
-import com.jarlens.analysis.metrics.Metrics
+import com.jarlens.analysis.metrics.MetricsStage
 import com.jarlens.analysis.metrics.SizeMetrics
 import com.jarlens.analysis.structure.cycleMembershipCounts
 import com.jarlens.analysis.structure.dsm.DsmClusterer
@@ -71,7 +71,7 @@ fun anAnalysisResult(
     packageCycleCounts: Map<String, Int> = cycleMembershipCounts(cycles),
     classCycleCounts: Map<String, Int> = cycleMembershipCounts(classCycles),
     methodValues: Map<String, List<MetricValues>> = methodValuesOf(packages),
-    classValues: Map<String, MetricValues> = Metrics.classValues(packages, graph, methodValues, classCycleCounts),
+    classValues: Map<String, MetricValues> = MetricsStage.classValues(packages, graph, methodValues, classCycleCounts),
     packageValues: Map<String, MetricValues> = packageValuesOf(
         packages,
         if (packageDependencies.isEmpty()) aCodeGraph(packages, derivedPackageDependencies(packages)) else graph,
@@ -81,7 +81,7 @@ fun anAnalysisResult(
         packageMetrics
     ),
     jarValues: MetricValues =
-        Metrics.jarValues(packages, classValues, methodValues, packageValues, cycles, dsmLayers, dsmClusters),
+        MetricsStage.jarValues(packages, classValues, methodValues, packageValues, cycles, dsmLayers, dsmClusters),
     thresholds: ThresholdConfig = ThresholdLoader.defaults(),
     violations: ViolationCatalog? = null,
     cycleComponents: CycleComponents =
@@ -119,7 +119,7 @@ fun packageValuesOf(
     cycleCounts: Map<String, Int>,
     stated: Map<String, PackageLevelMetrics>
 ): Map<String, MetricValues> {
-    val calculated = Metrics.packageValues(packages, graph, classValues, methodValues, cycleCounts)
+    val calculated = MetricsStage.packageValues(packages, graph, classValues, methodValues, cycleCounts)
     val extra = (stated.keys - calculated.keys).associateWith { packageMetricsOf(aPackage(it)) }
     return (calculated + extra).mapValues { (name, values) -> values.overriddenByOrSelf(stated[name]) }
 }
@@ -148,8 +148,8 @@ fun packageMetricsOf(pkg: Package): MetricValues {
     val packages = listOf(pkg)
     val graph = aCodeGraph(packages, derivedPackageDependencies(packages))
     val methods = methodValuesOf(packages)
-    val classes = Metrics.classValues(packages, graph, methods, emptyMap())
-    return Metrics.packageValues(packages, graph, classes, methods, emptyMap()).getValue(pkg.name)
+    val classes = MetricsStage.classValues(packages, graph, methods, emptyMap())
+    return MetricsStage.packageValues(packages, graph, classes, methods, emptyMap()).getValue(pkg.name)
 }
 
 /** The package dependencies the class dependency sets of [packages] state, in both directions, one per class pair. */
@@ -193,7 +193,7 @@ fun AnalysisResult.Success.withPackageMetrics(metrics: Map<String, PackageLevelM
     }
     return copy(
         packageValues = values,
-        jarValues = Metrics.jarValues(packages, classValues, methodValues, values, cycles, dsmLayers, dsmClusters)
+        jarValues = MetricsStage.jarValues(packages, classValues, methodValues, values, cycles, dsmLayers, dsmClusters)
     )
 }
 
@@ -222,7 +222,7 @@ val Package.nonPrivateClassCount: Int get() = packageMetricsOf(this).int(MetricM
 val Package.publicClassCount: Int get() = packageMetricsOf(this).int(MetricMetadata.PUBLIC_CLASS_COUNT)
 
 /** The method values of [packages] as the Metrics stage computes them: by class name, in the order of the methods. */
-fun methodValuesOf(packages: List<Package>): Map<String, List<MetricValues>> = Metrics.methodValues(packages)
+fun methodValuesOf(packages: List<Package>): Map<String, List<MetricValues>> = MetricsStage.methodValues(packages)
 
 /**
  * The coupling values of [cls] (Ca, Ce, I, CBO) depend on the other classes of the JAR: a hand-built class states them
@@ -236,7 +236,12 @@ private fun couplingOf(cls: Class): MetricValues {
 /** The values of the class metrics of [cls], on its own in a graph of its dependencies (no cycles). */
 fun classMetricsOf(cls: Class): MetricValues {
     val packages = listOf(aPackage(cls.name.substringBeforeLast('.', ""), listOf(cls)))
-    return Metrics.classValues(packages, aCodeGraph(packages), methodValuesOf(packages), emptyMap()).getValue(cls.name)
+    return MetricsStage.classValues(
+        packages,
+        aCodeGraph(packages),
+        methodValuesOf(packages),
+        emptyMap()
+    ).getValue(cls.name)
 }
 
 /** The values of the method metrics of [method], from the calculators of the Metrics stage. */

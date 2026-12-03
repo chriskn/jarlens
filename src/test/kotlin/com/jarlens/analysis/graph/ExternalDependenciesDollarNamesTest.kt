@@ -25,10 +25,10 @@ class ExternalDependenciesDollarNamesTest : FunSpec({
             cls("pkg/\$Foo\$Intercepted\$Definition", "pkg/Foo"),
             cls("pkg/\$Foo\$Intercepted\$Exec", "pkg/Foo")
         )
-        val shaped = ClassMerger.mergeNestedClasses(jar)
-        val external = ExternalDependencies.build(DomainModel.build(shaped), shaped, jar)
+        val analysedClasses = ClassMerger.mergeNestedClasses(jar)
+        val external = ExternalDependencies.build(DomainModel.build(analysedClasses), analysedClasses, jar)
 
-        shaped.map { it.name }.sorted() shouldBe listOf("pkg/Foo", "pkg/\$Foo").sorted()
+        analysedClasses.map { it.name }.sorted() shouldBe listOf("pkg/Foo", "pkg/\$Foo").sorted()
         external.map { it.to } shouldBe listOf("java.util.List")
     }
 })

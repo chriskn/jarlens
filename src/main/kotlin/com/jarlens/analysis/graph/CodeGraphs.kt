@@ -22,7 +22,7 @@ import com.jarlens.parser.resolve.NestNames
 // TODO Refactor: rename CodeGraph oder CodeGraphStep
 internal object CodeGraphs {
 
-    fun build(packages: List<Package>, shaped: List<ParsedClass>, jar: JarInfo): CodeGraph {
+    fun build(packages: List<Package>, analysedClasses: List<ParsedClass>, jar: JarInfo): CodeGraph {
         val builder = CodeGraph.Builder()
         val classes = LinkedHashMap<String, ClassNode>()
         packages.forEach { pkg ->
@@ -40,7 +40,7 @@ internal object CodeGraphs {
             generateSequence(internalName) { name -> NestNames.enclosing(name).takeIf { it != name } }
                 .firstNotNullOfOrNull(::node)
 
-        shaped.forEach { parsed ->
+        analysedClasses.forEach { parsed ->
             val cls = node(parsed.name) ?: return@forEach
             val outer = parsed.innerClassInfo?.outerName?.let(::hostNode)
             val superclass = parsed.superName?.let(::node)
@@ -48,7 +48,7 @@ internal object CodeGraphs {
             superclass?.let { builder.inherits(cls, it, InheritanceKind.EXTENDS) }
             parsed.interfaces.mapNotNull(::node).forEach { builder.inherits(cls, it, InheritanceKind.IMPLEMENTS) }
         }
-        addDependencies(builder, packages, shaped, classes)
+        addDependencies(builder, packages, analysedClasses, classes)
         return builder.build(jar)
     }
 
@@ -56,10 +56,10 @@ internal object CodeGraphs {
     private fun addDependencies(
         builder: CodeGraph.Builder,
         packages: List<Package>,
-        shaped: List<ParsedClass>,
+        analysedClasses: List<ParsedClass>,
         classes: Map<String, ClassNode>
     ) {
-        val parsedByName = shaped.associateBy { TypeConverter.internalToClassName(it.name) }
+        val parsedByName = analysedClasses.associateBy { TypeConverter.internalToClassName(it.name) }
         val edges = packages.flatMap { it.classes }.flatMap { cls ->
             parsedByName.getValue(cls.name).typedDependencies.mapNotNull { (internalName, type) ->
                 val target = classes[TypeConverter.internalToClassName(internalName)]?.takeIf { it.name != cls.name }

@@ -380,7 +380,7 @@ class ClassInfoVisitorTest : FunSpec({
     }
 
     context("method columns from compiled fixtures") {
-        /** Parses a compiled fixture class with debug info, as the Parse stage (ParseClasses) does. */
+        /** Parses a compiled fixture class with debug info, as the Parse stage (ParseClassesStep) does. */
         fun parseFixture(path: String): Map<String, ParsedMethod> {
             val bytes = checkNotNull(ClassInfoVisitorTest::class.java.classLoader.getResourceAsStream(path)).readBytes()
             val visitor = ClassInfoVisitor()

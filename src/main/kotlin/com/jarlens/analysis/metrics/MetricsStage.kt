@@ -22,7 +22,7 @@ import com.jarlens.pipeline.Stage
  * per category is needed.
  */
 // TODO Refactor: use MetricStage. lets find naming pattern for stages
-object Metrics {
+object MetricsStage {
     /** The values of the methods of each class, by class name, in the order of `Class.methods`. */
     val METHOD_VALUES = ResultKey<Map<String, List<MetricValues>>>("methodValues")
 

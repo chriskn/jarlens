@@ -11,7 +11,7 @@ import com.jarlens.pipeline.Results
 import com.jarlens.pipeline.Stage
 import com.jarlens.pipeline.Step
 
-/** A step of the Resolve or Shape stage: new parsed classes from earlier results. */
+/** A step of the Resolve or FilterAndMerge stage: new parsed classes from earlier results. */
 private class ClassesStep(
     override val name: String,
     override val produces: ResultKey<List<ParsedClass>>,
@@ -22,16 +22,16 @@ private class ClassesStep(
 }
 
 /**
- * The Resolve and Shape stages. Their steps run one after another; the order is part of the result.
+ * The Resolve and FilterAndMerge stages. Their steps run one after another; the order is part of the result.
  * - **Resolve** classifies classes and methods while every declaring class is still separate, so companions,
  *   synthetic accessors of other classes and the JAR boundary are known. Foreign data needs the kinds, and the true
  *   declaring classes and supertypes of fields. Framework reasons need the return types of all classes and must not
  *   pass from a nested class to its outer class. A companion's class kind needs its outer class.
-// TODO Refactor: ok, know I see where "shape" term comes from. make suggestions
- * - **Shape** decides which classes the analysis sees: anonymous classes merged, Kotlin artifacts dropped, user
- *   exclusions applied, nested classes merged with `--merge-nested`, and local classes left without host dropped.
+ * - **FilterAndMerge** decides which classes the analysis sees: anonymous classes merged, Kotlin artifacts dropped,
+ *   user exclusions applied, nested classes merged with `--merge-nested`, and local classes left without host
+ *   dropped.
  */
-object ResolveAndShape {
+object ResolveAndFilterStages {
     /** Input: the options. */
     val OPTIONS = ResultKey<ParseOptions>("parseOptions")
 
@@ -44,8 +44,8 @@ object ResolveAndShape {
     val INCLUDED = ResultKey<List<ParsedClass>>("included")
     val NESTED_MERGED = ResultKey<List<ParsedClass>>("nestedMerged")
 
-    /** The classes the analysis sees: the result of the Shape stage. */
-    val SHAPED = ResultKey<List<ParsedClass>>("shaped")
+    /** The classes the analysis sees: the result of the FilterAndMerge stage. */
+    val ANALYSED_CLASSES = ResultKey<List<ParsedClass>>("analysedClasses")
 
     /**
      * Kotlin compiler-generated classes, dropped BEFORE any class merging so their content is never absorbed into
@@ -59,7 +59,7 @@ object ResolveAndShape {
 
     /** The two stages; they read the parsed classes under [parsed] and the service entries of [contents]. */
     fun stages(parsed: ResultKey<ParsedJar>, contents: ResultKey<JarContents>): List<Stage> =
-        listOf(resolve(parsed, contents), shape())
+        listOf(resolve(parsed, contents), filterAndMerge())
 
     private fun resolve(parsed: ResultKey<ParsedJar>, contents: ResultKey<JarContents>) = Stage(
         "Resolve",
@@ -87,8 +87,8 @@ object ResolveAndShape {
         )
     )
 
-    private fun shape() = Stage(
-        "Shape",
+    private fun filterAndMerge() = Stage(
+        "FilterAndMerge",
         listOf(
             // Anonymous and lambda classes are implementation details of their host: always merged
             ClassesStep("MergeAnonymousClasses", ANONYMOUS_MERGED, setOf(FRAMEWORK)) {
@@ -106,7 +106,11 @@ object ResolveAndShape {
                 if (it[OPTIONS].mergeNested) ClassMerger.mergeNestedClasses(it[INCLUDED]) else it[INCLUDED]
             },
             // Anonymous and local classes whose enclosing class is not in the JAR
-            ClassesStep("DropLocalClasses", SHAPED, setOf(NESTED_MERGED)) { it[NESTED_MERGED].filterNot(::isLocal) }
+            ClassesStep(
+                "DropLocalClasses",
+                ANALYSED_CLASSES,
+                setOf(NESTED_MERGED)
+            ) { it[NESTED_MERGED].filterNot(::isLocal) }
         )
     )
 

@@ -17,7 +17,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
-private val SHAPED = ResultKey<List<ParsedClass>>("shaped")
+private val ANALYSED_CLASSES = ResultKey<List<ParsedClass>>("analysedClasses")
 private val JAR_CLASSES = ResultKey<List<ParsedClass>>("jarClasses")
 private val JAR_PATH = ResultKey<String>("jarPath")
 private val CONTENTS = ResultKey<JarContents>("contents")
@@ -25,7 +25,7 @@ private val CONTENTS = ResultKey<JarContents>("contents")
 class GraphStagesTest : FunSpec({
 
     test("the Model stage runs its steps one after another, in this order") {
-        val stage = GraphStages.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)
+        val stage = GraphStages.model(ANALYSED_CLASSES, JAR_CLASSES, JAR_PATH, CONTENTS)
 
         stage.name shouldBe "Model"
         stage.mode shouldBe StageMode.SEQUENTIAL
@@ -41,18 +41,18 @@ class GraphStagesTest : FunSpec({
             visibility = Visibility.PRIVATE,
             kind = MethodKind.CONSTRUCTOR
         )
-        val shaped = listOf(
+        val analysedClasses = listOf(
             ParsedClass("com/a/Kind", null, emptyList(), listOf(constructor), emptySet(), emptyMap(), null)
         )
         val input = PipelineInput.Builder()
-            .with(SHAPED, shaped)
-            .with(JAR_CLASSES, shaped)
+            .with(ANALYSED_CLASSES, analysedClasses)
+            .with(JAR_CLASSES, analysedClasses)
             .with(JAR_PATH, "a.jar")
             .with(CONTENTS, JarContents(emptyMap(), emptySet()))
             .build()
 
         val run = PipelineRunner().run(
-            Pipeline(listOf(GraphStages.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
+            Pipeline(listOf(GraphStages.model(ANALYSED_CLASSES, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
         )
 
         val method = run.shouldBeInstanceOf<PipelineRun.Completed>().results[GraphStages.PACKAGES]
@@ -64,7 +64,7 @@ class GraphStagesTest : FunSpec({
 
     test("a call to an inherited method resolves to the superclass that declares it") {
         val call = Invocation("com/a/Job", "run()V", "com/a/Job", "log()V", DependencyType.DEPENDENCY)
-        val shaped = listOf(
+        val analysedClasses = listOf(
             // the root of the JAR's hierarchy: no superclass, as java/lang/Object or module-info
             ParsedClass(
                 "com/a/Base",
@@ -86,14 +86,14 @@ class GraphStagesTest : FunSpec({
             )
         )
         val input = PipelineInput.Builder()
-            .with(SHAPED, shaped)
-            .with(JAR_CLASSES, shaped)
+            .with(ANALYSED_CLASSES, analysedClasses)
+            .with(JAR_CLASSES, analysedClasses)
             .with(JAR_PATH, "a.jar")
             .with(CONTENTS, JarContents(emptyMap(), emptySet()))
             .build()
 
         val run = PipelineRunner().run(
-            Pipeline(listOf(GraphStages.model(SHAPED, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
+            Pipeline(listOf(GraphStages.model(ANALYSED_CLASSES, JAR_CLASSES, JAR_PATH, CONTENTS)), input)
         )
 
         val packages = run.shouldBeInstanceOf<PipelineRun.Completed>().results[GraphStages.PACKAGES]

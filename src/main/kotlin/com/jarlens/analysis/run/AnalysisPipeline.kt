@@ -2,21 +2,24 @@ package com.jarlens.analysis.run
 
 import com.jarlens.analysis.components.CycleComponentStage
 import com.jarlens.analysis.graph.GraphStages
-import com.jarlens.analysis.metrics.Metrics
+import com.jarlens.analysis.metrics.MetricsStage
 import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.filter.ExclusionFilter
 import com.jarlens.model.thresholds.ThresholdConfig
-import com.jarlens.parser.ParseClasses
+import com.jarlens.parser.ParseClassesStep
 import com.jarlens.parser.ParseOptions
-import com.jarlens.parser.ResolveAndShape
+import com.jarlens.parser.ResolveAndFilterStages
 import com.jarlens.parser.resolve.FrameworkAnnotations
 import com.jarlens.pipeline.Pipeline
 import com.jarlens.pipeline.PipelineInput
 import com.jarlens.pipeline.Stage
-import com.jarlens.reader.ReadJar
+import com.jarlens.reader.ReadJarStep
 
-/** The stages of one analysis (Read, Parse, Resolve, Shape, Model, Structure, Metrics, Components) and their input. */
+/**
+ * The stages of one analysis (Read, Parse, Resolve, FilterAndMerge, Model, Structure, Metrics, Components) and their
+ * input.
+ */
 class AnalysisPipeline(
     private val mergeNested: Boolean = false,
     private val exclusionFilter: ExclusionFilter = ExclusionFilter.NONE,
@@ -26,25 +29,25 @@ class AnalysisPipeline(
     /** The pipeline of one analysis of the JAR at [jarPath]. */
     fun pipeline(jarPath: String): Pipeline {
         val input = PipelineInput.Builder()
-            .with(ReadJar.JAR_PATH, jarPath)
-            .with(ResolveAndShape.OPTIONS, ParseOptions(mergeNested, exclusionFilter, frameworkAnnotations))
-            .with(Metrics.THRESHOLDS, thresholds)
+            .with(ReadJarStep.JAR_PATH, jarPath)
+            .with(ResolveAndFilterStages.OPTIONS, ParseOptions(mergeNested, exclusionFilter, frameworkAnnotations))
+            .with(MetricsStage.THRESHOLDS, thresholds)
             .build()
         return Pipeline(
             listOf(
-                Stage("Read", listOf(ReadJar())),
-                Stage("Parse", listOf(ParseClasses(ReadJar.JAR_CONTENTS)))
+                Stage("Read", listOf(ReadJarStep())),
+                Stage("Parse", listOf(ParseClassesStep(ReadJarStep.JAR_CONTENTS)))
             ) +
-                ResolveAndShape.stages(ParseClasses.PARSED_JAR, ReadJar.JAR_CONTENTS) +
+                ResolveAndFilterStages.stages(ParseClassesStep.PARSED_JAR, ReadJarStep.JAR_CONTENTS) +
                 listOf(
                     GraphStages.model(
-                        ResolveAndShape.SHAPED,
-                        ResolveAndShape.CLASS_KINDS,
-                        ReadJar.JAR_PATH,
-                        ReadJar.JAR_CONTENTS
+                        ResolveAndFilterStages.ANALYSED_CLASSES,
+                        ResolveAndFilterStages.CLASS_KINDS,
+                        ReadJarStep.JAR_PATH,
+                        ReadJarStep.JAR_CONTENTS
                     ),
                     StructureStages.structure(),
-                    Metrics.stage(),
+                    MetricsStage.stage(),
                     CycleComponentStage.stage()
                 ),
             input

@@ -15,16 +15,16 @@ private val CONTENTS = ResultKey<JarContents>("contents")
 
 private fun classBytes(className: String): ByteArray =
     checkNotNull(
-        ParseClassesTest::class.java.classLoader.getResourceAsStream("$className.class")
+        ParseClassesStepTest::class.java.classLoader.getResourceAsStream("$className.class")
     ).use { it.readBytes() }
 
 private fun parse(classes: Map<String, ByteArray>): ParsedJar {
     val input = PipelineInput.Builder().with(CONTENTS, JarContents(classes, emptySet())).build()
-    val run = PipelineRunner().run(Pipeline(listOf(Stage("Parse", listOf(ParseClasses(CONTENTS)))), input))
-    return run.shouldBeInstanceOf<PipelineRun.Completed>().results[ParseClasses.PARSED_JAR]
+    val run = PipelineRunner().run(Pipeline(listOf(Stage("Parse", listOf(ParseClassesStep(CONTENTS)))), input))
+    return run.shouldBeInstanceOf<PipelineRun.Completed>().results[ParseClassesStep.PARSED_JAR]
 }
 
-class ParseClassesTest : FunSpec({
+class ParseClassesStepTest : FunSpec({
 
     test("parses the classes of the contents it is given, in their order") {
         val parsed = parse(

@@ -4,7 +4,7 @@ import com.jarlens.filter.ExclusionFilter
 import com.jarlens.parser.resolve.FrameworkAnnotations
 import com.jarlens.parser.resolve.NestNames
 
-/** The options of the Resolve and Shape stages: `--merge-nested`, the exclusions and the framework annotations. */
+/** The options of the Resolve and FilterAndMerge stages: `--merge-nested`, exclusions and framework annotations. */
 data class ParseOptions(
     val mergeNested: Boolean = false,
     val exclusionFilter: ExclusionFilter = ExclusionFilter.NONE,

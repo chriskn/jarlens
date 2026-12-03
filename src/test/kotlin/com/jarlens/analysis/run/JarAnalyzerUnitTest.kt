@@ -3,7 +3,7 @@ package com.jarlens.analysis.run
 import com.jarlens.analysis.AnalysisResult
 import com.jarlens.analysis.components.CycleComponentStage
 import com.jarlens.analysis.graph.GraphStages
-import com.jarlens.analysis.metrics.Metrics
+import com.jarlens.analysis.metrics.MetricsStage
 import com.jarlens.analysis.structure.StructureStages
 import com.jarlens.analysis.thresholds.ThresholdLoader
 import com.jarlens.model.code.Dependency
@@ -38,9 +38,9 @@ private fun structureOf(packages: List<Package>): AnalysisResult.Success {
     val input = PipelineInput.Builder()
         .with(GraphStages.PACKAGES, packages)
         .with(GraphStages.CODE_GRAPH, graph)
-        .with(Metrics.THRESHOLDS, ThresholdLoader.defaults())
+        .with(MetricsStage.THRESHOLDS, ThresholdLoader.defaults())
         .build()
-    val stages = listOf(StructureStages.structure(), Metrics.stage(), CycleComponentStage.stage())
+    val stages = listOf(StructureStages.structure(), MetricsStage.stage(), CycleComponentStage.stage())
     val run = PipelineRunner().run(Pipeline(stages, input))
     val results = run.shouldBeInstanceOf<PipelineRun.Completed>().results
     return anAnalysisResult(
@@ -53,10 +53,10 @@ private fun structureOf(packages: List<Package>): AnalysisResult.Success {
         dsmClusters = results[StructureStages.DSM_CLUSTERS],
         packageCycleCounts = results[StructureStages.PACKAGE_CYCLE_COUNTS],
         classCycleCounts = results[StructureStages.CLASS_CYCLE_COUNTS],
-        methodValues = results[Metrics.METHOD_VALUES],
-        classValues = results[Metrics.CLASS_VALUES],
-        packageValues = results[Metrics.PACKAGE_VALUES],
-        jarValues = results[Metrics.JAR_VALUES],
+        methodValues = results[MetricsStage.METHOD_VALUES],
+        classValues = results[MetricsStage.CLASS_VALUES],
+        packageValues = results[MetricsStage.PACKAGE_VALUES],
+        jarValues = results[MetricsStage.JAR_VALUES],
         cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS]
     )
 }
