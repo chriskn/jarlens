@@ -1,7 +1,12 @@
 package com.jarlens.parser
 
-/** One recorded instruction of a method body. Unused operands stay at their defaults. */
-// TODO Refactor: was ist Insn? Hole class is hard to understand/need explenation
+/**
+ * One recorded instruction of a method body ("insn" is the short form of instruction that ASM uses). [opcode] is the
+ * JVM opcode (`org.objectweb.asm.Opcodes`), for example `GETFIELD` or `ARETURN`. Only the operands the classifier
+ * reads are kept, and the ones an opcode does not use stay at their defaults: [owner], [name] and [descriptor] of the
+ * field or method it refers to, and [varIndex] of the local variable of a load or store (`aload_0` is the opcode
+ * `ALOAD` with 0).
+ */
 data class ShapeInsn(
     val opcode: Int,
     val owner: String = "",

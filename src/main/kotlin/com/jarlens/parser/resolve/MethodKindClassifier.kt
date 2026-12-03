@@ -8,8 +8,6 @@ import com.jarlens.parser.ShapeInsn
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
-// TODO Refactor: complex and specififc logic. needs more explanation
-
 /** What the classifier needs to know about the surrounding JAR. All names are internal names. */
 interface KindContext {
     /** The declaring class, plus the outer class if the declaring class is a Kotlin companion. */
@@ -23,7 +21,23 @@ interface KindContext {
 
 data class KindResult(val kind: MethodKind, val accessedField: FieldRef? = null)
 
-/** Classifies a method by its bytecode shape, never by its name. Pure: no ASM reader involved. */
+/**
+ * Classifies a method by its bytecode shape, never by its name. Pure: no ASM reader involved.
+ *
+ * The rules look at the recorded instructions of a small body ([BodyShape]) and accept only the exact patterns that
+ * the Java and Kotlin compilers emit:
+ * - **getter**: reads one own field and returns it (`aload_0; getfield F; xreturn`, or `getstatic F; xreturn`);
+ *   a Kotlin `lateinit` getter has an extra null check that throws, which is recognised as a fixed tail.
+ *   A call of a synthetic static accessor counts when [KindContext.syntheticFieldAccessor] knows its field.
+ * - **setter**: one parameter is stored into one own field, then `return`.
+ * - **factory**: `new X; dup; <loads>; invokespecial X.<init>; areturn` where X is not an own type, so a method that
+ *   only creates another class is not counted as work on the own state.
+ * - **delegate**: loads a receiver (an own field or a parameter, never a bare `this`) and the arguments, calls one
+ *   method of another class of the JAR and returns its result; nothing else happens in the body.
+ *
+ * Constructors are recognised by name; synthetic methods, lambdas, `<clinit>` and bodies that are not simple are
+ * OTHER. The rules run in the order above and the first match wins.
+ */
 @Suppress("TooManyFunctions") // One small function per kind rule
 object MethodKindClassifier {
 
