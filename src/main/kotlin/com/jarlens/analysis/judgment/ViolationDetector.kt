@@ -103,84 +103,52 @@ class ViolationDetector(
     /**
      * Detect coupling violations (high CBO, high coupling packages).
      */
-    // TODO Refactor: extract violation creation. remove suppress
-    @Suppress("LongMethod")
     private fun detectCouplingViolations(result: AnalysisResult.Success): List<Violation> {
-        val violations = mutableListOf<Violation>()
-        val allClasses = result.packages.flatMap { it.classes }
-
-        // High coupling classes
-        allClasses.forEach { clazz ->
-            if (!isAcceptable(
-                    "couplingBetweenObjects",
-                    // TODO Refactor: thats complicated. refactor. at least asign to variable
-
-                    (result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS)).toDouble()
-                )
-            ) {
-                violations.add(
-                    Violation(
-                        id = nextId("HIGH_CBO"),
-                        type = ViolationType.HIGH_COUPLING_CLASS,
-                        severity = severityOf(
-                            "couplingBetweenObjects",
-                            result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS).toDouble()
-                        ),
-                        category = ViolationCategory.COUPLING,
-                        title = "High coupling class: ${clazz.name}",
-                        description = "Class has CBO of ${result.valuesOf(
-                            clazz
-                        ).int(
-                            MetricMetadata.COUPLING_BETWEEN_OBJECTS
-                        )}, exceeding threshold of ${limitText("couplingBetweenObjects")}",
-                        location = Location(
-                            `package` = findPackageName(result, clazz),
-                            `class` = clazz.name,
-                            classKind = clazz.kind.label
-                        ),
-                        metric = MetricViolation(
-                            name = "CBO",
-                            value = result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS).toDouble(),
-                            threshold = limitOf("couplingBetweenObjects")
-                        ),
-                        impact = "High coupling makes classes hard to change and test in isolation",
-                        suggestion = "Apply dependency inversion, introduce interfaces, or split responsibilities"
-                    )
-                )
-            }
+        val classViolations = result.packages.flatMap { it.classes }.mapNotNull { clazz ->
+            val cbo = result.valuesOf(clazz).int(MetricMetadata.COUPLING_BETWEEN_OBJECTS)
+            if (isAcceptable("couplingBetweenObjects", cbo.toDouble())) null else highCouplingClass(result, clazz, cbo)
         }
-
-        // Highly coupled packages
-        result.packages.forEach { pkg ->
-            if (pkg.classes.isNotEmpty()) {
-                val avgCBO = result.valuesOf(pkg)[MetricMetadata.AVG_CBO_PKG]
-                if (!isAcceptable("avgCboPkg", avgCBO)) {
-                    violations.add(
-                        Violation(
-                            id = nextId("HIGH_PKG_COUPLING"),
-                            type = ViolationType.HIGH_COUPLING_PACKAGE,
-                            severity = severityOf("avgCboPkg", avgCBO),
-                            category = ViolationCategory.COUPLING,
-                            title = "Highly coupled package: ${pkg.name}",
-                            description = "Package has average CBO of ${
-                                String.format(java.util.Locale.US, "%.1f", avgCBO)
-                            }, exceeding threshold of ${limitText("avgCboPkg")}",
-                            location = Location(`package` = pkg.name),
-                            metric = MetricViolation(
-                                name = "Average CBO",
-                                value = avgCBO,
-                                threshold = limitOf("avgCboPkg")
-                            ),
-                            impact = "Package-level coupling makes the package hard to reuse and maintain",
-                            suggestion = "Refactor to reduce inter-class dependencies within the package"
-                        )
-                    )
-                }
-            }
+        val packageViolations = result.packages.filter { it.classes.isNotEmpty() }.mapNotNull { pkg ->
+            val avgCbo = result.valuesOf(pkg)[MetricMetadata.AVG_CBO_PKG]
+            if (isAcceptable("avgCboPkg", avgCbo)) null else highCouplingPackage(pkg.name, avgCbo)
         }
-
-        return violations
+        return classViolations + packageViolations
     }
+
+    private fun highCouplingClass(result: AnalysisResult.Success, clazz: Class, cbo: Int) = Violation(
+        id = nextId("HIGH_CBO"),
+        type = ViolationType.HIGH_COUPLING_CLASS,
+        severity = severityOf("couplingBetweenObjects", cbo.toDouble()),
+        category = ViolationCategory.COUPLING,
+        title = "High coupling class: ${clazz.name}",
+        description = "Class has CBO of $cbo, exceeding threshold of ${limitText("couplingBetweenObjects")}",
+        location = Location(
+            `package` = findPackageName(result, clazz),
+            `class` = clazz.name,
+            classKind = clazz.kind.label
+        ),
+        metric = MetricViolation(
+            name = "CBO",
+            value = cbo.toDouble(),
+            threshold = limitOf("couplingBetweenObjects")
+        ),
+        impact = "High coupling makes classes hard to change and test in isolation",
+        suggestion = "Apply dependency inversion, introduce interfaces, or split responsibilities"
+    )
+
+    private fun highCouplingPackage(packageName: String, avgCbo: Double) = Violation(
+        id = nextId("HIGH_PKG_COUPLING"),
+        type = ViolationType.HIGH_COUPLING_PACKAGE,
+        severity = severityOf("avgCboPkg", avgCbo),
+        category = ViolationCategory.COUPLING,
+        title = "Highly coupled package: $packageName",
+        description = "Package has average CBO of ${String.format(java.util.Locale.US, "%.1f", avgCbo)}, " +
+            "exceeding threshold of ${limitText("avgCboPkg")}",
+        location = Location(`package` = packageName),
+        metric = MetricViolation(name = "Average CBO", value = avgCbo, threshold = limitOf("avgCboPkg")),
+        impact = "Package-level coupling makes the package hard to reuse and maintain",
+        suggestion = "Refactor to reduce inter-class dependencies within the package"
+    )
 
     /**
      * Detect complexity violations (god classes, high complexity methods).
