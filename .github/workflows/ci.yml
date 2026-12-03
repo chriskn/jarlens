@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  detekt:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,5 +23,46 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test with coverage gates and static analysis
-        run: ./gradlew test detekt --console=plain
+      - name: Static analysis
+        run: ./gradlew detekt --console=plain
+      - name: Upload the detekt report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-report
+          path: build/reports/detekt/
+          retention-days: 7
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests and coverage gates
+        run: ./gradlew test --console=plain
+      - name: Show tests and coverage in the job summary
+        if: always()
+        run: python3 .github/scripts/coverage_summary.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-coverage-reports
+          path: |
+            build/reports/tests/
+            build/reports/jacoco/
+          retention-days: 14
+
+  # One stable name for branch protection, whatever jobs are added above
+  ci:
+    if: always()
+    needs: [detekt, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false"

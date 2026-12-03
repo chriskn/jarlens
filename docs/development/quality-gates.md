@@ -2,7 +2,7 @@
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs `./gradlew test detekt` for every push to `main` and every pull request. The coverage and architecture gates below are part of `test`.
+`.github/workflows/ci.yml` runs `detekt` and `test` as separate jobs for every push to `main` and every pull request. The coverage and architecture gates below are part of `test`. The job summary shows the test counts and the coverage per package, and the HTML reports of the test run are attached to the run as an artifact (`build/reports/jacoco/test/html`, `build/reports/tests`).
 
 ## Coverage
 

@@ -157,7 +157,8 @@ tasks.named("processResources") {
 detekt {
     buildUponDefaultConfig = true
     allRules = false
-    autoCorrect = true
+    // Locally detekt fixes formatting; on CI (the CI variable is set) it only reports, so the build fails instead of fixing silently
+    autoCorrect = System.getenv("CI") == null
     config.setFrom(files("$projectDir/config/detekt.yml"))
 }
 
