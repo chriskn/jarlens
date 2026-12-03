@@ -8,7 +8,7 @@
 
 `packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Component, Source File`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
 
-`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
+`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`.
 
 ## Excel
 

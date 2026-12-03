@@ -46,7 +46,7 @@ Notes:
 
 ### ATFD Resolved
 
-`ATFD Resolved` adds the data a class reaches through calls to interface or abstract methods whose implementations in the JAR are all plain getters or setters. On interface-heavy code this is most of the data access: Checkstyle's checks read the AST through the `DetailAST` interface, whose only implementation has plain getters. `ATFD` itself is unchanged, so its numbers stay comparable.
+`ATFD Resolved` adds the data a class reaches through calls to interface or abstract methods whose implementations in the JAR are all plain getters or setters. On interface-heavy code this is most of the data access. `ATFD` itself does not include these calls.
 
 - The implementations are the classes of the JAR (without excluded ones) that have the called type among their supertypes and declare the method with a body. If one has logic, or there is none, the call is not counted.
 - The fields behind the implementations follow the ATFD rules above (constants, related classes, exclusions).
@@ -56,6 +56,6 @@ Notes:
 
 | Java | Kotlin | ATFD Resolved |
 |------|--------|---------------|
-| `ast.getType()`, `DetailAST` has one implementation with a plain getter | interface property with one implementation | its field |
+| `node.getType()`, `Node` has one implementation with a plain getter | interface property with one implementation | its field |
 | `shape.getName()`, two implementations with plain getters | `shape.name`, two implementations | 1 for `Shape` |
 | `named.getName()`, the implementation computes the name | custom getter in the implementation | not counted |

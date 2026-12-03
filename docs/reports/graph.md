@@ -18,7 +18,7 @@ The dependency graph as tables, so a graph tool or a script loads it without par
 
 ## Cycle components
 
-The cycle files list paths; the components say how many separate tangles there are and what to cut. One row per strongly connected component of two or more packages or classes: keycloak-services has 496 package cycles, but they are two tangles of 113 and 2 packages.
+The cycle files list paths; the components say how many separate tangles there are and what to cut. One row per strongly connected component of two or more packages or classes: many cycle paths can lie in a single tangle.
 
 `ID, Level, Size, Paths, ParentChildOnly, Hubs, BackEdges, BackEdgeTotal, Members`
 

@@ -20,6 +20,6 @@ The [design decisions](design-decisions.md) page lists the deliberate trade-offs
 
 **Classification.** Which class is a data class, which method is a getter and which methods count as generated is decided from the bytecode; the rules are in [How JarLens reads bytecode](../bytecode.md).
 
-**Limits.** Colors, violations and health points come from [thresholds](../thresholds.md). The default limits are in-sample, set by looking at a handful of JARs, and not validated on a holdout. Read them as a starting point.
+**Limits.** Colors, violations and health points come from [thresholds](../thresholds.md). The default limits are heuristic values, not validated against independent data.
 
 Sources of the metrics are listed on the [Sources](../sources.md) page.

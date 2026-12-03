@@ -14,7 +14,7 @@
 | **ATFD** | Access To Foreign Data - distinct fields of unrelated classes of the JAR that the class reads or writes, directly or through getters and setters. See [ATFD](methods.md#atfd) | ≤5 | >5 with WMC ≥ 47 and TCC < 1/3 = God Class (Lanza & Marinescu) |
 | **ATFD Classes** | distinct classes whose fields make up ATFD | - | - |
 | **ATFD Resolved / ATFD Classes Resolved** | ATFD plus data reached through interface or abstract accessors whose implementations are all plain. See [ATFD Resolved](methods.md#atfd-resolved) | - | ≥ ATFD |
-| **Kind** | Annotation, Interface, Enum, Record, FileFacade, Synthetic, Companion, Object, DataClass, Abstract or Class. See [Class Kinds](../bytecode.md#class-kinds). The `Type` column is unchanged | - | - |
+| **Kind** | The kind of the class, derived from the bytecode. See [Class Kinds](../bytecode.md#class-kinds) | - | - |
 | **Generated Methods** | compiler-generated methods, including synthetic ones that are not in Method Count. See [Generated Methods](../bytecode.md#generated-methods) | - | - |
 | **Framework Instantiated** | how a framework creates the class, e.g. `services;spi-factory`, `annotation:Path`. Empty if not detected. See [Framework Instantiated](../bytecode.md#framework-instantiated) | - | set with Ca = 0 = used by the framework, not unused |
 | **WMC** | Weighted Methods per Class - sum of cyclomatic complexity of the class's methods (compiler-generated bridge/synthetic methods excluded, lambda bodies included) | <=100 | >100 = god class |

@@ -49,7 +49,7 @@ These filters are safe on Java JARs too — the patterns don't appear in Java by
 | `Abstract` | `ACC_ABSTRACT` | abstract and sealed classes |
 | `Class` | everything else | |
 
-The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `violations.csv` and `violations.json`, a violation of a class or method carries the kind (`Class Kind`, `classKind`), so file facades, companions and data classes can be told apart in the violation lists. Method violations also carry the method's JVM descriptor (`Descriptor`) and its declaring class (`Declaring Class`, since 0.7.1), which tell overloads and methods of merged classes apart.
+The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` field stays a `Class`. Anonymous and synthetic classes are merged into their host, so `Synthetic` rarely appears in `classes.csv`. With `--merge-nested` a merged class keeps the kind of its top-level class. In `violations.csv` and `violations.json`, a violation of a class or method carries the kind (`Class Kind`, `classKind`), so file facades, companions and data classes can be told apart in the violation lists. Method violations also carry the method's JVM descriptor (`Descriptor`) and its declaring class (`Declaring Class`), which tell overloads and methods of merged classes apart.
 
 ## Generated Methods
 
