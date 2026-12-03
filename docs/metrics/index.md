@@ -16,7 +16,7 @@ Three more pages explain what is built on top of them:
 
 The [design decisions](design-decisions.md) page lists the deliberate trade-offs, for example why constructors count for WMC but not for LCOM4.
 
-**Scope.** Only classes inside the analyzed JAR count. Dependencies on the JDK and on third-party libraries are ignored, so Ce, CBO, RFC and DIT are smaller than the values of tools that follow the full class path.
+**Scope.** Only classes inside the analyzed JAR count; see [Scope](../scope.md).
 
 **Classification.** Which class is a data class, which method is a getter and which methods count as generated is decided from the bytecode; the rules are in [How JarLens reads bytecode](../bytecode.md).
 

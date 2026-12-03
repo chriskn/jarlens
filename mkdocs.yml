@@ -40,6 +40,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - Scope: scope.md
   - CLI reference: cli.md
   - Reports:
       - Overview: reports/index.md

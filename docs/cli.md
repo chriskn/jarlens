@@ -55,7 +55,7 @@ java -jar jarlens-<version>.jar \
   -o reports/
 ```
 
-`--exclude-class` patterns support only `*` as a wildcard; every other character (`.`, `$`, `[`, `?`, ...) matches literally. Exclusions are applied before `--merge-nested`, so a pattern such as `*$Builder` also works together with `--merge-nested`, and with `--merge-nested` the nested classes of an excluded class are excluded too. Excluded classes are removed completely: they don't appear in any metric, edge or cycle.
+`--exclude-class` patterns support only `*` as a wildcard; every other character (`.`, `$`, `[`, `?`, ...) matches literally. Exclusions are applied before `--merge-nested`, so a pattern such as `*$Builder` also works together with `--merge-nested`, and with `--merge-nested` the nested classes of an excluded class are excluded too. What an exclusion means for the analysis is described under [Scope](scope.md#excluded-code).
 
 ## Merge nested classes
 
@@ -70,7 +70,7 @@ This merges named nested classes — companion objects, data class helpers, seal
 
 A merged nested class takes its edges with it: dependencies, calls and foreign fields that point to `Owner$Part` point to `Owner`, from every class, also from classes that are not merged themselves.
 
-Anonymous, lambda and local classes are always merged into their enclosing class, and Kotlin compiler artifacts (`$WhenMappings`, `$$serializer`, `$DefaultImpls`) are always filtered; see [How JarLens reads bytecode](bytecode.md#merged-and-filtered-classes).
+Anonymous, lambda and local classes are always merged into their enclosing class, and Kotlin compiler artifacts (`$WhenMappings`, `$$serializer`, `$DefaultImpls`) are always filtered; see [How JarLens reads bytecode](scope.md#merged-and-filtered-classes).
 
 For Kotlin code, without the flag companion objects and sealed class variants appear as separate classes (for example `MyClass$Companion` with its own Ca and Ce), which can distort coupling figures.
 

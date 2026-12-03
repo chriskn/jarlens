@@ -8,6 +8,7 @@ JarLens is a static analyzer for compiled Java and Kotlin code. It reads the byt
 | Section | Content |
 |---|---|
 | [Getting started](getting-started.md) | requirements, build and a first run |
+| [Scope](scope.md) | which classes count and what surrounding code means |
 | [CLI reference](cli.md) | options, exclusions, nested classes, framework annotations |
 | [Reports](reports/index.md) | the files of each format and their columns |
 | [Thresholds](thresholds.md) | the limits behind colors, violations and scores |

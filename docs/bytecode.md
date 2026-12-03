@@ -13,23 +13,7 @@ Each class-to-class edge has the strongest type found between the two classes (I
 | **ANNOTATION** | annotation on a class, field, method or parameter (any retention) | `@Entity class User` |
 | **DEPENDENCY** | method calls, field access, `new`, casts, `instanceof`, class literals, method references, parameter/return/`throws` types and generic signatures of methods, catch types | `User find(UserId id) throws NotFound` |
 
-Only classes inside the analyzed JAR count; dependencies on the JDK and third-party libraries are ignored.
-
-## Merged and filtered classes
-
-**Named nested classes** are merged into their parent only with `--merge-nested` (see the [CLI reference](cli.md)).
-
-**Always merged (regardless of flag):** anonymous classes, lambda classes and local classes (`MyClass$1`, `MyClass$myMethod$1`, `MyClass$1Helper`). They are implementation details and are merged into their nearest enclosing class (`Outer$Inner$1` merges into `Outer$Inner`). Merging them never changes dependencies on named nested classes.
-
-**Always filtered (regardless of flag):** Kotlin compiler-generated artifacts whose bytecode structure inflates metrics with no real design information:
-
-| Pattern | What it is | Why filtered |
-|---|---|---|
-| `$WhenMappings` | Ordinal lookup table for `when` on enums | `<clinit>` uses try/catch per enum constant, inflating CC artificially |
-| `$$serializer` | kotlinx.serialization plugin output | 8 boilerplate methods (~15–23 WMC) per `@Serializable` class |
-| `$DefaultImpls` | Java 7 compatibility holder for interface default methods | Static shim with no independent design meaning |
-
-These filters are safe on Java JARs too — the patterns don't appear in Java bytecode, so the filter is a no-op.
+Only classes inside the analyzed JAR count, see [Scope](scope.md).
 
 ## Class Kinds
 

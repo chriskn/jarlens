@@ -18,17 +18,6 @@ These decisions reflect deliberate tradeoffs — documented here so future chang
 
 ## averageMethodComplexity (AMC)
 
-JarLens computes AMC as **average cyclomatic complexity across methods**, not as average instruction count (which is what ckjm's AMC measures per Bansiya & Davis 2002).
+JarLens computes AMC as the **average cyclomatic complexity across methods**. The definition of Bansiya & Davis (2002) averages the method size in instructions instead. Cyclomatic complexity is more useful for finding classes with consistently complex methods; for a size-based value, divide `totalInstructionCount` by `methodCount`.
 
-The cyclomatic complexity definition is more useful for the goal of identifying classes with consistently complex methods. If you need a size-based metric, use `totalInstructionCount / methodCount`.
-
-## Scope: DIT, RFC, Ce, CBO
-
-JarLens only tracks classes and calls **within the analyzed JAR**. External dependencies (JDK, Kotlin stdlib, third-party libraries) are not part of the coupling graph.
-
-| Metric | JarLens scope | ckjm scope |
-|--------|--------------|------------|
-| `depthOfInheritance` (DIT) | Walks superclass chain within the JAR only | Walks full JDK hierarchy — enums get DIT=2 (Object→Enum→Class), jarlens gives DIT=1 |
-| `responseForClass` (RFC) | Methods in class + internal method calls only | Also counts all JDK calls |
-| `efferentCoupling` (Ce) | Unique jar-internal classes this class depends on | Also counts JDK coupling |
-| `couplingBetweenObjects` (CBO) | Union of Ca + Ce (jar-internal only) | ≈ Ce only (follows C&K original) |
+For which classes and calls the coupling metrics count, see [Scope](../scope.md).
