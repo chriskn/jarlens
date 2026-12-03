@@ -159,3 +159,6 @@ core.*
 
 # MkDocs output
 site/
+
+# Generated from CHANGELOG.md by the docs workflow
+docs/changelog.md
