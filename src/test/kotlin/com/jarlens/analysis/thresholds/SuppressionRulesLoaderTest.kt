@@ -23,7 +23,7 @@ class SuppressionRulesLoaderTest : FunSpec({
                 ClassKind.COMPANION
             )
             rules.godClassMaxCbo!!.test(0.0) shouldBe false
-            rules.godClassMaxCbo!!.test(15.0) shouldBe false
+            rules.godClassMaxCbo.test(15.0) shouldBe false
         }
 
         test("low cohesion is not reported for the data kinds, nor for an entity with accessors") {
@@ -41,11 +41,11 @@ class SuppressionRulesLoaderTest : FunSpec({
 
         test("a leaf package has no dependents and at least one dependency; a data package has a share of 0.5") {
             rules.leafAfferent!!.test(0.0) shouldBe true
-            rules.leafAfferent!!.test(1.0) shouldBe false
+            rules.leafAfferent.test(1.0) shouldBe false
             rules.leafEfferent!!.test(1.0) shouldBe true
-            rules.leafEfferent!!.test(0.0) shouldBe false
+            rules.leafEfferent.test(0.0) shouldBe false
             rules.dataPackageShare!!.test(0.5) shouldBe true
-            rules.dataPackageShare!!.test(0.49) shouldBe false
+            rules.dataPackageShare.test(0.49) shouldBe false
         }
 
         test("a generated method is not reported for complexity") {
@@ -80,7 +80,7 @@ class SuppressionRulesLoaderTest : FunSpec({
             val rules = ThresholdLoader.defaults().overriddenBy(file).suppression
 
             rules.godClassMaxCbo!!.test(20.0) shouldBe true
-            rules.godClassMaxCbo!!.test(21.0) shouldBe false
+            rules.godClassMaxCbo.test(21.0) shouldBe false
             rules.entityAnnotations shouldBe setOf("Entity")
             rules.godClassKinds!! shouldContain ClassKind.DATA_CLASS
             rules.lowCohesionKinds!! shouldContain ClassKind.FILE_FACADE

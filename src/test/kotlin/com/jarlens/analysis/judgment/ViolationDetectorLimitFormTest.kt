@@ -20,7 +20,7 @@ class ViolationDetectorLimitFormTest : FunSpec({
         val result = anAnalysisResult(listOf(aPackage("app", listOf(aClass("app.Big", methods)))))
 
         return ViolationDetector(thresholds).detectAll(result).byPackage.values.flatten()
-            .single { it.type == ViolationType.GOD_CLASS }.metric!!.threshold
+            .single { it.type == ViolationType.GOD_CLASS }.metric.threshold
     }
 
     test("a limit written with <= is reported as it is") {

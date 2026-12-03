@@ -17,18 +17,18 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
 
         test("a dominant method: max method CC of 20, and a hotspot top method of CC 15 with 16 locals") {
             rules.maxMethodCc!!.test(20.0) shouldBe true
-            rules.maxMethodCc!!.test(19.0) shouldBe false
+            rules.maxMethodCc.test(19.0) shouldBe false
             rules.hotspotMethodCc!!.test(15.0) shouldBe true
-            rules.hotspotMethodCc!!.test(14.0) shouldBe false
+            rules.hotspotMethodCc.test(14.0) shouldBe false
             rules.hotspotMaxLocals!!.test(16.0) shouldBe true
-            rules.hotspotMaxLocals!!.test(15.0) shouldBe false
+            rules.hotspotMaxLocals.test(15.0) shouldBe false
         }
 
         test("a broad class: WMC of 100 with 40 methods") {
             rules.wmc!!.test(100.0) shouldBe true
-            rules.wmc!!.test(99.0) shouldBe false
+            rules.wmc.test(99.0) shouldBe false
             rules.methodCount!!.test(40.0) shouldBe true
-            rules.methodCount!!.test(39.0) shouldBe false
+            rules.methodCount.test(39.0) shouldBe false
         }
 
         test("the list has 25 rows") {
@@ -54,7 +54,7 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
             val rules = ThresholdLoader.defaults().overriddenBy(file).reviewCandidates
 
             rules.maxMethodCc!!.test(29.0) shouldBe false
-            rules.maxMethodCc!!.test(30.0) shouldBe true
+            rules.maxMethodCc.test(30.0) shouldBe true
             rules.rows shouldBe 40
             rules.wmc!!.test(100.0) shouldBe true
         }
