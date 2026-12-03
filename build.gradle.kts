@@ -169,9 +169,14 @@ tasks.withType<Detekt>().configureEach {
     }
 }
 
+// The plain jar keeps a classifier so that the fat jar is the one called jarlens-<version>.jar
+tasks.jar {
+    archiveClassifier.set("plain")
+}
+
 tasks.shadowJar {
     archiveBaseName.set("jarlens")
-    archiveClassifier.set("all")
+    archiveClassifier.set("")
     archiveVersion.set(project.version.toString())
     manifest {
         attributes["Main-Class"] = "com.jarlens.MainKt"

@@ -31,7 +31,8 @@ class VisibilityParsingTest : FunSpec({
         process.waitFor()
 
         val libsDir = File("build/libs")
-        val source = libsDir.listFiles()?.firstOrNull { it.name.matches(Regex("jarlens-\\d+\\.\\d+\\.\\d+\\.jar")) }
+        val plainJar = Regex("jarlens-\\d+\\.\\d+\\.\\d+-plain\\.jar")
+        val source = libsDir.listFiles()?.firstOrNull { it.name.matches(plainJar) }
         val dest = File("build/libs/jarlens.jar")
         if (source != null && source.exists()) {
             source.copyTo(dest, overwrite = true)
