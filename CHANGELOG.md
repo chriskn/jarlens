@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.2 – Package structure
+
+**Refactoring, no change of the output.** Every file, the stdout, the stderr, the exit codes and the XML parts of the xlsx are identical to 0.16.1 (compared on JarLens itself, spring-webmvc, exposed-core, kafka-clients, keycloak-services, ktor-server-core-jvm, checkstyle and hibernate-core, each with `csv,excel,json,html`, with and without `--merge-nested`, and for `--help`, `--version` and the error cases). Run time and live heap of hibernate-core with `-Xmx1200m` are the same (68 to 73 s for both jars, three alternating runs each; live set about 690 MB at the end).
+
+- **Internal:** subpackages for `model` (`code`, `metrics`, `jar`, `structure`, `findings`, `thresholds`, `graph`), `parser` (`asm`, `resolve`), `analysis` (the former `analyzer`: `graph`, `structure`, `metrics`, `components`, `judgment`, `summary`, `thresholds`, `run`) and `export` (`table.csv`, `table.excel`, `html.graph`, `html.dsm`).
+- `PackageAnalyzer` is split into `JarAnalyzer`, `AnalysisPipeline` and `Judgment`; `ModelAndStructure` into `GraphStages` and `StructureStages`.
+- Dependency versions are variables at the top of `build.gradle.kts`; the version catalog is gone.
+- ArchUnit: rule 1 names `AnalysisResult` as the one class of `analysis` that `export` may read.
+
 ## 0.16.1 – The writers read the registry
 
 **Refactoring, no change of the output.** Every file, the stdout, the stderr, the exit codes and the XML parts of the xlsx are identical to 0.16.0 (compared on JarLens itself, spring-webmvc, exposed-core, kafka-clients, keycloak-services, ktor-server-core-jvm, checkstyle and hibernate-core, each with `csv,excel,json,html`, with and without `--merge-nested`).
