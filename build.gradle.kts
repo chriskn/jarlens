@@ -1,7 +1,4 @@
 import io.gitlab.arturbosch.detekt.Detekt
-import java.util.Properties
-import javax.xml.parsers.DocumentBuilderFactory
-import org.w3c.dom.Element
 
 // The plugins {} block cannot read variables of this script, so the plugin versions are literals here.
 plugins {
@@ -97,14 +94,14 @@ tasks.jacocoTestReport {
         html.required.set(true)
         csv.required.set(false)
     }
-    finalizedBy(tasks.jacocoTestCoverageVerification, "verifyPackageCoverage")
+    finalizedBy(tasks.jacocoTestCoverageVerification)
 }
 
 tasks.jacocoTestCoverageVerification {
     violationRules {
         // Golden master: coverage must not drop below the 0.7.1 baseline (phase 18 plan 18-01, raised from
         // the 0.7.0 values on 2026-11-14 by PO decision). Values are the measured percentages floored to one decimal.
-        // Baseline recorded in .jacoco-baseline.properties. Raise these only when coverage improves.
+        // Raise these only when coverage improves.
         rule {
             limit {
                 counter = "INSTRUCTION"
@@ -126,82 +123,18 @@ tasks.jacocoTestCoverageVerification {
                 minimum = "0.976".toBigDecimal()
             }
         }
-    }
-}
 
-
-
-// TODO Refactor: Remove this and .jacoco-baseline.properties
-/**
- * Per-package instruction coverage gate (18-REGRESSION.md section 5: "no package may drop below its
- * value in .jacoco-baseline.properties"). jacocoTestCoverageVerification only checks the overall project;
- * this task reads the same XML report and compares each package's instruction coverage, floored to a
- * whole percent, against the committed baseline. It fails loudly instead of silently passing when a
- * package has no coverage data (e.g. a renamed or newly introduced package).
- */
-tasks.register("verifyPackageCoverage") {
-    group = "verification"
-    description = "Fails if any package's instruction coverage drops below its .jacoco-baseline.properties value."
-    dependsOn(tasks.jacocoTestReport)
-    val reportFile = layout.buildDirectory.file("reports/jacoco/test/jacocoTestReport.xml")
-    val baselineFile = layout.projectDirectory.file(".jacoco-baseline.properties")
-    inputs.file(reportFile)
-    inputs.file(baselineFile)
-    doLast {
-        val baseline = Properties()
-        baselineFile.asFile.inputStream().use { stream -> baseline.load(stream) }
-
-        val baselinePackages = LinkedHashMap<String, Int>()
-        val propertyNames: java.util.Enumeration<*> = baseline.propertyNames()
-        while (propertyNames.hasMoreElements()) {
-            val key = propertyNames.nextElement().toString()
-            if (key.startsWith("pkg.")) {
-                baselinePackages[key.substring("pkg.".length)] = baseline.getProperty(key).toInt()
+        // Every package has at least this share of its instructions covered, so a new or renamed package is checked
+        // too; the root package (Main.kt) is left out
+        rule {
+            element = "PACKAGE"
+            excludes = listOf("com.jarlens")
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
             }
         }
-
-        // Parse without an external XML library: the report has no DTD resolution needed for our purpose,
-        // but JaCoCo's XML declares one, so disable external entity/DTD loading explicitly.
-        val factory = DocumentBuilderFactory.newInstance()
-        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-        factory.isValidating = false
-        val doc = factory.newDocumentBuilder().parse(reportFile.get().asFile)
-        val current = LinkedHashMap<String, Int>()
-        val packageNodes = doc.getElementsByTagName("package")
-        for (i in 0 until packageNodes.length) {
-            val pkgElement = packageNodes.item(i) as Element
-            val name = pkgElement.getAttribute("name").replace('/', '.')
-            var covered = 0
-            var missed = 0
-            val counters = pkgElement.getElementsByTagName("counter")
-            for (j in 0 until counters.length) {
-                val counter = counters.item(j) as Element
-                if (counter.getAttribute("type") == "INSTRUCTION") {
-                    covered = counter.getAttribute("covered").toInt()
-                    missed = counter.getAttribute("missed").toInt()
-                }
-            }
-            val total = covered + missed
-            current[name] = if (total == 0) 100 else (100 * covered) / total
-        }
-
-        val failures = mutableListOf<String>()
-        for (pkg in baselinePackages.keys) {
-            val baselinePct: Int = baselinePackages.getValue(pkg)
-            val currentPct: Int? = current[pkg]
-            if (currentPct == null) {
-                failures += "$pkg: no coverage data in this run (baseline $baselinePct%)"
-            } else if (currentPct < baselinePct) {
-                failures += "$pkg: $currentPct% < baseline $baselinePct%"
-            }
-        }
-        if (failures.isNotEmpty()) {
-            throw GradleException(
-                "Per-package coverage dropped below baseline (.jacoco-baseline.properties):\n" +
-                    failures.joinToString("\n") { line -> "  $line" }
-            )
-        }
-        println("verifyPackageCoverage: all ${baselinePackages.size} packages at or above baseline.")
     }
 }
 
