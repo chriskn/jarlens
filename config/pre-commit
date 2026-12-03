@@ -1,0 +1,20 @@
+#!/bin/bash
+
+echo "Running detekt checks..."
+
+# Run detekt
+./gradlew detekt --console=plain
+
+# Capture the exit code
+RESULT=$?
+
+# If detekt fails, prevent the commit
+if [ $RESULT -ne 0 ]; then
+    echo ""
+    echo "Detekt checks failed!"
+    echo ""
+    exit 1
+fi
+
+echo "✓ Detekt checks passed!"
+exit 0
