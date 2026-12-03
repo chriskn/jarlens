@@ -6,7 +6,9 @@
 - A compiled JAR to analyze. Java and Kotlin bytecode are supported.
 - JDK 21 to build JarLens from source. Gradle downloads a matching JDK if none is installed.
 
-## Build
+## Get the JAR
+
+Download `jarlens-<version>.jar` from the [releases](https://github.com/chriskn/jarlens/releases), or build it:
 
 ```bash
 git clone https://github.com/chriskn/jarlens.git

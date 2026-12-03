@@ -60,4 +60,4 @@ KDoc on public classes and on functions whose behavior is not obvious from the n
 
 ## Commits
 
-Commit types are `feat`, `fix`, `test`, `refactor`, `perf`, `chore` and `docs`, with messages in English. One task per commit. A change that must not alter the output is verified as described under [Build and test](build-and-test.md#changes-that-must-not-alter-the-output). A release updates `CHANGELOG.md` and the version in `build.gradle.kts`; a refactoring-only release raises the patch number.
+Commit types are `feat`, `fix`, `test`, `refactor`, `perf`, `chore` and `docs`, with messages in English. One task per commit. A change that must not alter the output is verified as described under [Build and test](build-and-test.md#changes-that-must-not-alter-the-output). A release updates `CHANGELOG.md` and the version in `build.gradle.kts`; a refactoring-only release raises the patch number. Pushing the tag `v<version>` runs the release workflow, which builds the JAR and publishes it with the changelog entry as release notes. The tag must match the version in `build.gradle.kts`.

@@ -21,9 +21,10 @@ JarLens is a static analyzer for compiled Java and Kotlin code. It reads the byt
 
 ## Usage
 
+Download `jarlens-<version>.jar` from the [releases](https://github.com/chriskn/jarlens/releases) or build it with `./gradlew shadowJar` (the JAR is in `build/libs`). Then run:
+
 ```bash
-./gradlew shadowJar
-java -jar build/libs/jarlens-<version>.jar -i myapp.jar -o reports/
+java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 ```
 
 The default formats are `csv` and `html`; `excel` and `json` are available with `-f csv,excel,json,html`. Exclusions, nested class merging, framework annotations and thresholds are options of the same command, see the [CLI reference](docs/cli.md).

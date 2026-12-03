@@ -1,5 +1,9 @@
 # Quality gates
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs `./gradlew test detekt` for every push to `main` and every pull request. The coverage and architecture gates below are part of `test`.
+
 ## Coverage
 
 `./gradlew test` fails when JaCoCo coverage drops below:
