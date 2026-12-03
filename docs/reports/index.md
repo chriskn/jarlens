@@ -1,5 +1,22 @@
 # Reports
 
-<!-- from: README: Output format details (overview) -->
+JarLens writes one directory of reports. The formats are described on [Formats](formats.md); what the files contain on [Summary](summary.md), [Graph and cycle files](graph.md) and [Violations](violations.md). The columns of the entity files (packages, classes, methods) are in `metrics-legend.csv` and in the [metrics](../metrics/index.md).
 
-To be written.
+| Report | CSV | Excel (`metrics.xlsx`, one workbook) | JSON |
+|---|---|---|---|
+| packages | `packages.csv` | sheet `Packages` | `packages.json` |
+| classes | `classes.csv` | sheet `Classes` | `classes.json` |
+| methods | `methods.csv` | sheet `Methods` | `methods.json` |
+| violations | `violations.csv` | sheet `Violations` | `violations.json` |
+| package dependencies | `package-dependencies.csv` | sheet `Package Dependencies` | `package-dependencies.json` |
+| class dependencies | `class-dependencies.csv` | sheet `Class Dependencies` | `class-dependencies.json` |
+| summary | `summary.csv` | sheets `Overview`, `Summary`, `Health` | `summary.json` |
+| cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
+| cycle components | `cycle-components.csv` | sheet `Cycle Components` | `cycle-components.json` |
+| cycle members | `cycle-members.csv` | sheet `Cycle Members` | `cycle-members.json` |
+| cycle back edges | `cycle-back-edges.csv` | sheet `Cycle Back Edges` | `cycle-back-edges.json` |
+| external dependencies | `external-dependencies.csv` | sheet `External Dependencies` | `external-dependencies.json` |
+| nodes | `nodes.csv` | sheet `Nodes` | `nodes.json` |
+| synthetic methods | `synthetic-methods.csv` | sheet `Synthetic Methods` | `synthetic-methods.json` |
+
+Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `html` in `--format`: `report.html`.

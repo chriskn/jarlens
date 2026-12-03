@@ -44,7 +44,9 @@ nav:
   - Reports:
       - Overview: reports/index.md
       - Formats: reports/formats.md
-      - Files and columns: reports/files.md
+      - Summary: reports/summary.md
+      - Graph and cycle files: reports/graph.md
+      - Violations: reports/violations.md
   - Thresholds: thresholds.md
   - How bytecode is read: bytecode.md
   - Metrics:

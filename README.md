@@ -70,22 +70,7 @@ java -jar jarlens.jar -i myapp.jar -o reports/ --top 25
 
 `--format` takes `csv`, `excel`, `json` and `html`, separated by commas (default `csv,html`). `html` writes `report.html`. All files go to one directory.
 
-| Report | CSV | Excel (`metrics.xlsx`, one workbook) | JSON |
-|---|---|---|---|
-| packages | `packages.csv` | sheet `Packages` | `packages.json` |
-| classes | `classes.csv` | sheet `Classes` | `classes.json` |
-| methods | `methods.csv` | sheet `Methods` | `methods.json` |
-| violations | `violations.csv` | sheet `Violations` | `violations.json` |
-| package dependencies | `package-dependencies.csv` | sheet `Package Dependencies` | `package-dependencies.json` |
-| class dependencies | `class-dependencies.csv` | sheet `Class Dependencies` | `class-dependencies.json` |
-| summary | `summary.csv` | sheets `Overview`, `Summary`, `Health` | `summary.json` |
-| cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
-| cycle components | `cycle-components.csv` | sheet `Cycle Components` | `cycle-components.json` |
-| cycle members | `cycle-members.csv` | sheet `Cycle Members` | `cycle-members.json` |
-| cycle back edges | `cycle-back-edges.csv` | sheet `Cycle Back Edges` | `cycle-back-edges.json` |
-| external dependencies | `external-dependencies.csv` | sheet `External Dependencies` | `external-dependencies.json` |
-| nodes | `nodes.csv` | sheet `Nodes` | `nodes.json` |
-| synthetic methods | `synthetic-methods.csv` | sheet `Synthetic Methods` | `synthetic-methods.json` |
+The files per format are listed in the [reports documentation](docs/reports/index.md).
 
 Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `html` in `--format`: `report.html`.
 
@@ -192,7 +177,7 @@ Merge rules: a metric the file does not name keeps its defaults; of a metric the
 
 #### Suppression (`suppression:`)
 
-A violation that is true but expected for the kind of class is not dropped: it stays in `violations.*` with a reason, and the summary counts it in `raw` but leaves it out of `afterFilter` (see [Suppressed violations](#suppressed-violations)). The rules are data, in a `suppression:` section next to the metric ids. A part you name replaces the default part as a whole; an empty list switches that rule off.
+A violation that is true but expected for the kind of class is not dropped: it stays in `violations.*` with a reason, and the summary counts it in `raw` but leaves it out of `afterFilter` (see [Suppressed violations](docs/reports/violations.md#suppressed-violations)). The rules are data, in a `suppression:` section next to the metric ids. A part you name replaces the default part as a whole; an empty list switches that rule off.
 
 ```yaml
 suppression:
@@ -242,7 +227,7 @@ reviewCandidates:
   rows: 25                    # how many candidates are listed (1 to 100)
 ```
 
-See [Review candidates](#review-candidates). Unknown parts, a malformed condition and a `rows` outside 1 to 100 stop the run with a message that names the file and the part. All values are in-sample (the 110 verified classes of the classification study), not validated on a holdout.
+See [Review candidates](docs/reports/summary.md#review-candidates). Unknown parts, a malformed condition and a `rows` outside 1 to 100 stop the run with a message that names the file and the part. All values are in-sample (the 110 verified classes of the classification study), not validated on a holdout.
 
 #### Distributions (`distributions:`)
 
@@ -256,7 +241,7 @@ distributions:
   confidence: 0.95    # level of every interval, above 0 and below 1
 ```
 
-`methodExclude` takes `lambda`, `generated`, `bodiless` (abstract and native), `constructor`, `getter`, `setter`, `factory` and `delegate`; the default keeps constructors. The limit of a metric is the `acceptable` range of `weightedMethodsPerClass`, `couplingBetweenObjects` and `cyclomaticComplexity`; remove it and the metric has no limit and no shares. An unknown kind or method type, a `minN` below 1 and a `confidence` outside 0 to 1 stop the run with a message that names the file and the part. See [Distributions](#distributions). The defaults are in-sample (22 services, 22 to 473 classes); `minN` 30 is a convenience, not a statistical limit.
+`methodExclude` takes `lambda`, `generated`, `bodiless` (abstract and native), `constructor`, `getter`, `setter`, `factory` and `delegate`; the default keeps constructors. The limit of a metric is the `acceptable` range of `weightedMethodsPerClass`, `couplingBetweenObjects` and `cyclomaticComplexity`; remove it and the metric has no limit and no shares. An unknown kind or method type, a `minN` below 1 and a `confidence` outside 0 to 1 stop the run with a message that names the file and the part. See [Distributions](docs/reports/summary.md#distributions). The defaults are in-sample (22 services, 22 to 473 classes); `minN` 30 is a convenience, not a statistical limit.
 
 ### View Version
 
@@ -273,167 +258,7 @@ java -jar jarlens.jar --help
 
 ## Output format details
 
-### Interactive HTML Report
-
-The HTML report 
-
-### JSON Output (--format json)
-
-`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `synthetic-methods.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json` (the filtered counts are objects since 0.10.0), 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](docs/metrics/undefined-values.md)). They hold one object per line, so a large JAR does not need a large heap:
-
-```json
-{
-  "schemaVersion": 1,
-  "classes": [
-    {"class":"com.myapp.service.UserService","package":"com.myapp.service","instability":0.6,"afferentCoupling":8,"wmc":35,"lcom4":1,"tcc":null,"cycles":1,"kind":"Class"}
-  ]
-}
-```
-
-### Summary (`summary.*`)
-
-One report with the judgment and the numbers behind it, in every format: `summary.csv` is a long table with the columns `Section, Rank, Subject, Metric, Value` (scalars have no rank and subject; top-list entries have both), `summary.json` nests the same sections, and the Excel sheet `Overview` has the table.
-
-| Section | Content |
-|---|---|
-| Provenance | JAR, JarLens version, analysis date, the options of the run (`--merge-nested`, exclusions, annotation and threshold files, `--top`), excluded and skipped classes, warnings |
-| Thresholds | the acceptable range of every metric that has one, as used in this run |
-| Size | packages, classes, methods, instructions |
-| Health | the four health scores and the overall score (0 to 100) |
-| Judgment Inputs | the counts behind the scores: package cycles, packages in cycles, tangle percent, the number and size of the cycle components, unstable and highly coupled packages; and `God Classes`, `High Coupling Classes`, `Complex Methods` and `Low Cohesion Classes`, each as `raw` and `afterFilter` (two rows in the CSV, the second ending in `After Filter`) |
-| Violations, Violations by Type, Violations by Severity | counts; every type and severity is present, also with 0 |
-| Classes by Kind, Classes | classes per kind, framework-instantiated classes, generated methods |
-| Top Methods, Largest Classes | the worst `--top` entries by cyclomatic complexity (as objects with the fields to join with the entity files) and by WMC, without the suppressed ones |
-| Suppressed In Top Lists | how many suppressed methods and classes the two lists passed over to fill their entries |
-| Review Candidates | up to 25 classes of each group that deserve a human look: a dominant method or both, ranked by impact, then broad classes, ranked by WMC (see [Review candidates](#review-candidates)) |
-| Review Candidate Counts | the classes of each type before the cut, and the classes the hotspot filter dropped |
-| Distributions | percentiles with intervals and the share above the limit of WMC, CBO, Ce and the method complexity (see [Distributions](#distributions)) |
-| List Definitions | the order and the filter of every top list, with the values of the thresholds of the run |
-| Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
-| Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes (`summaryLists.zoneOfPainMinClasses`), data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
-| Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more (`summaryLists.mostDependentMinClasses`), with their cycle count beside it |
-
-### Graph Files (`class-dependencies`, `external-dependencies`, `nodes`, `cycle-members`, `cycle-back-edges`)
-
-The dependency graph as tables, so a graph tool or a script loads it without parsing text cells. Every table is written as CSV, as a sheet and as JSON; numbers are numeric cells, flags are booleans.
-
-| File | Columns | Rows |
-|---|---|---|
-| `class-dependencies` | `From, To, Type, Component, Cyclic, Weight` | one per pair of classes |
-| `external-dependencies` | `From, To, To Package, Type, Weight, JDK` | one per class of the JAR and class outside the JAR it depends on |
-| `nodes` | `Name, Level, Kind, Package, External` | one per package (`package`), per class (`class`, with its kind) and per external class (`external`) |
-| `cycle-members` | `Component, Member` | one per member of a tangle (the rows of a component equal its `Size`) |
-| `cycle-back-edges` | `Component, From, To, Count` | one per dependency to cut first (as the packed `BackEdges` cell, up to 10 per tangle); `Count` is its class dependencies |
-
-- **`Weight`** is the number of members of the `From` class (class header, each field, each method including lambda bodies) that name the `To` class. A member counts once however often it names the target, so a method that calls it ten times weighs 1. The weight is at least 1. Under `--merge-nested` the weights of the merged classes are summed.
-- **External dependencies** are the classes the JAR uses but does not contain. `JDK` is true for the packages `java.`, `javax.`, `jdk.` and `sun.` (the Kotlin standard library is not marked). Classes of `--exclude` are left out. The graph itself stays inside the JAR: cycles, Ca and Ce do not count external classes. A nested external class keeps the `$` of its bytecode name.
-- **Nodes** carry no metrics: join by `Name` to `packages.csv` and `classes.csv`. An isolated class is a node without an edge.
-- **`synthetic-methods`** (`Package, Class, Method, Descriptor, Kind, Declaring Class`) lists the methods the compiler generated and `methods.csv` leaves out: bridges (`Kind` `BRIDGE`, e.g. `compareTo(Object)`), `$values`, `access$000` accessors and Kotlin `foo$default` stubs (`SYNTHETIC`). The key columns are those of `methods.csv`, so a finding of another tool joins by `Declaring Class`, `Method` and `Descriptor` into one of the two files. Lambda bodies stay in `methods.csv`; no metric is computed for a synthetic method.
-- An Excel sheet holds at most 1,048,575 rows and JarLens does not cut a table to fit; `external-dependencies` is the largest (hibernate-core: 252,066 rows). Use the CSV or JSON beyond the limit.
-
-### Cycle Components (`cycle-components.*`)
-
-The cycle files list paths; the components say how many separate tangles there are and what to cut. One row per strongly connected component of two or more packages or classes: keycloak-services has 496 package cycles, but they are two tangles of 113 and 2 packages.
-
-`ID, Level, Size, Paths, ParentChildOnly, Hubs, BackEdges, BackEdgeTotal, Members`
-
-| Column | Meaning |
-|---|---|
-| `ID` | `PKGSCC_nnn` (package tangle) or `CLSSCC_nnn` (class tangle), largest first; packages come before classes |
-| `Level` | `package` or `class` |
-| `Size` | packages or classes in the tangle |
-| `Paths` | cycles of `package-cycles.txt` / `class-cycles.txt` that lie inside it; every listed cycle lies in exactly one component |
-| `ParentChildOnly` | package level: one hub package with its direct sub-packages, and every dependency inside the tangle touches the hub (no dependency between two children); a package and one sub-package is the smallest case. Class level: all classes belong to one top-level class (the outer class and its nested classes). The cheapest kind of tangle to fix |
-| `Hubs` | the up to 5 members in the most cycles, each as `name [cycles n, ca n, ce n]`, joined with `;` |
-| `BackEdges` | the up to 10 dependencies to cut first, each as `from -> to (class dependencies)`, joined with `;`. They come from a greedy feedback arc set; dependencies where a stable package depends on a less stable one come first, then those with the fewest class dependencies |
-| `BackEdgeTotal` | the number of all back edges of the tangle; `BackEdges` lists the first 10 of them, so a total above 10 means the list is cut (checkstyle: 2,391 back edges in the largest class tangle) |
-| `Members` | every package or class of the tangle, joined with `;` |
-
-In JSON (`cycle-components.json`, `schemaVersion` and `components`) the hubs (`name, inCycles, ca, ce`), back edges (`from, to, classEdges`) and members are arrays; `backEdgeTotal` is a number. Excel has a sheet `Cycle Components`; an Excel cell holds at most 32,767 characters, so a tangle with thousands of members is cut after the last whole entry with a marker (the CSV and JSON files keep all of it). The CSV cell can be longer than the 131,072 characters that Python's `csv` module reads by default (hibernate-core: 4,566 classes in one tangle); raise `csv.field_size_limit` or read the JSON.
-
-`packages.csv` and `classes.csv` end with `Component` (the id of the tangle the package or class is in, empty if none). `package-dependencies` and `class-dependencies` end with `Component` and `Cyclic`: `Cyclic` is true when both ends are in the same tangle, so the dependencies inside tangles are a filter on that column. The summary's Judgment Inputs count `Package Components`, `Class Components`, the `Largest Component` (packages) and `Largest Class Component`, and `Parent Child Only` (package tangles) and `Nested Only Class Components`.
-
-### Review candidates
-
-`summary.reviewCandidates` (the section `Review Candidates` of `summary.csv` and of the sheet `Overview`) lists up to 25 classes that deserve a human look. It replaces the verdict "God class" in the summary: classes with one tangled method, or many unrelated ones, are only worth reading first.
-
-| Type | Rule (defaults) |
-|---|---|
-| `dominant method` | the most complex method has a cyclomatic complexity of 20 or more, and its top method is a hotspot: complexity 15 or more with 16 or more local variable slots. The hotspot filter drops the flat switches: a method of CC 197 with 3 locals (`ExcelExporter.getMetricDescription`) is a table, not a tangle |
-| `broad` | WMC of 100 or more in 40 or more methods |
-| `both` | both rules apply |
-
-A class of a kind whose God class violation is expected (data class, record, enum, annotation, synthetic, companion) is skipped. A class that is big but not coupled (suppressed by `rule:wmc-cbo`) stays: that is what the list is for. **Each type is ranked by its own key and cut to its own rows** (the `rows` threshold, 25 by default): the dominant methods and the classes that are both first, by `Impact` (the complexity of the top method times (1 + Ca), so heavily used classes come first), then the broad ones by `WMC`; ties by class name. So at most 50 candidates are listed, and many broad classes cannot push out the dominant ones. The section `Review Candidate Counts` (`reviewCandidateCounts`) says how many classes of each type the rules found before the cut and how many the hotspot filter dropped (a method of the complexity of a dominant method, but neither a hotspot nor a broad class), so the list stays explainable: on checkstyle the filter dropped 149 classes and 60 qualify as dominant method or both.
-
-Fields of a candidate (JSON key in brackets): `Class` (`class`, the join key into `classes.csv`), `Package`, `Kind`, `Type`, `Reasons` (the metrics that fired, such as `maxCc=34`, `topMethodMaxLocals=22`, `wmc=140`, `methodCount=45`), `Top Method` (`topMethod`: an object with `name`, `descriptor`, `cyclomaticComplexity`, `firstLine`, `maxLocals` and `declaringClass`; one text in the CSV), `Ca`, `CBO`, `LCOM4`, `Framework Instantiated`, `Impact` and `WMC` (what ordered the broad classes). The section `List Definitions` (`listDefinitions`) states the order and the filter of every top list, with the values of the thresholds of the run.
-
-The top methods of the summary are objects too: `class` (the join key into `classes.csv`), `name`, `descriptor`, `firstLine`, `kind` (of the class), `cyclomaticComplexity`, `instructions` and `declaringClass`. A host class that merged anonymous classes can hold several methods with the same name and descriptor; `declaringClass` tells them apart, as in `methods.csv`.
-
-### Distributions
-
-`summary.distributions` (the section `Distributions` of `summary.csv` and of the sheet `Overview`) describes the shape of the class and method metrics of one JAR with numbers that compare across JARs without a corpus. It has no mean, ranking, score, corpus percentile or size adjustment.
-
-- **Population:** the logic classes (`Class`, `Object`, `FileFacade`, `Abstract`, so data classes, interfaces, enums, records and annotations are out) for WMC, CBO and Ce, and the methods of those classes for the cyclomatic complexity, without lambdas, generated, accessor and bodiless methods (constructors stay in). `population` gives the counts, the instructions and `methodRule`, the rule in words as it was applied.
-- **Statistics:** `n`, `lowN` (true below `minN`), p50, p75 and p90 (linear interpolation, type 7; the method complexity has no p50, it is 1 for nearly every JAR), and `max`. Each percentile has `lo` and `hi`, a distribution-free interval from order statistics at `confidence`, and the flags `loOpen` and `hiOpen`: true if the sample cannot bound the percentile on that side and the end is the sample minimum or maximum. Expect `hiOpen` for p90 on small JARs.
-- **Limits:** `limit` is the effective limit of the metric from the thresholds, `shareAbove` the percent of the entities above it and `instructionShareAbove` the percent of the instructions that sit in them. Without a limit (Ce has none) they are empty.
-- **In `summary.csv`** the block is one row per value: the subject is `population`, `settings` or the metric (`class.wmc`, `method.cc`), the metric is the statistic (`p90`, `p90 Lo`, `p90 Hi Open`, `Share Above`). The `Legend` describes every field.
-- **Read it with care:** everything was set on 22 services and is in-sample; the intervals at another `confidence` are not comparable with those at 0.95; the method rule has the largest effect on the method percentiles. `--merge-nested` is honoured: classes and methods are those of the merged view.
-
-### Violations (`violations.*`)
-
-One row per violation: `ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title, Cycle, Suppressed, Framework Instantiated`. For a circular dependency, `ID` is the id of its [cycle component](#cycle-components-cycle-components) (`PKGSCC_nnn`, `CLSSCC_nnn`), `Value` its size and `Cycle` its hubs (joined with semicolons, an array in JSON; empty for other violations); there is one such violation per component, not one per path, so keycloak-services has 2 instead of 496 (the paths stay in `package-cycles.txt`). Package tangles are CRITICAL from 3 packages, HIGH for 2, MEDIUM for a package with its direct sub-packages; class tangles are MEDIUM within one package, HIGH from 3 classes across packages, never CRITICAL, and an outer class with only its nested classes has none (severities are the thresholds `packageComponentSize`, `packageParentChildComponent`, `classComponentWithinPackage`, `classComponentAcrossPackages`; `violations.json` has `schemaVersion` 2); `Suppressed` is explained below, and `Framework Instantiated` lists how a framework creates the class (joined with semicolons, an array in JSON). The entity files carry no violations; join on `Class` and `Method` (and `Descriptor`, which tells overloads apart).
-
-#### Suppressed violations
-
-`Suppressed` holds the reason a violation is expected for the kind of class, and is empty for a finding:
-
-| Reason | Violation | When |
-|---|---|---|
-| `kind:<Kind>` | `GOD_CLASS`, `LOW_COHESION_CLASS`, `HIGH_COUPLING_CLASS` | the class is of a kind that rule names (a data class, record, enum, ...) |
-| `rule:wmc-cbo` | `GOD_CLASS` | WMC is over its limit but CBO is at most `maxCbo`: a big class that is not coupled. Off by default since 0.12.0 (`maxCbo: "<= -1"`) |
-| `rule:entity-accessors` | `LOW_COHESION_CLASS` | a framework entity (`annotation:Entity`, `DynamoDbBean`, ...) with the accessor ratio of a data holder |
-| `generated-method` | `HIGH_COMPLEXITY_METHOD` | the method is generated (data class, record and enum members) |
-| `leaf-package` | `UNSTABLE_PACKAGE` | nobody depends on the package (Ca = 0) and it depends on something (Ce of 1 or more) |
-
-A suppressed violation stays in the file, so nothing is lost and the filter can be audited; only `-ep` and `-ec` remove a class. The summary counts `godClasses`, `highCouplingClasses`, `lowCohesionClasses` and `complexMethods` twice: `raw` is every violation of the type (the count of 0.9.1) and `afterFilter` leaves out the suppressed ones. `largestClasses` and `topMethods` skip a class whose God class violation, or a method whose complexity violation, is suppressed, and the section `suppressedInTopLists` says how many were passed over. On keycloak-services the God classes drop from 139 to 55 (83 by `rule:wmc-cbo`, one enum) and the low cohesion classes from 457 to 381. The rules are the `suppression:` section of the [thresholds](#thresholds).
-
-### CSV Output (--format csv)
-
-`packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; ratios have three decimals, counts none; undefined values are empty fields.
-
-`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Component, Source File`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
-
-`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`. A large JAR has tens of thousands of rows (Hibernate: ~76,000).
-
-### Excel Output (--format excel → metrics.xlsx)
-
-One workbook with every report in its own sheet:
-- **Summary** - the 35 JAR columns
-- **Health** - the health scores, the counts behind them (after the filter) and the thresholds they were counted with. `Cycle Paths` is the number of paths of `package-cycles.txt`, for information; `Structural Violations` counts the cycle components
-- **Packages**, **Classes** - package and class metrics
-- **Methods** - One row per method, with numeric metric cells, an autofilter and a frozen header row
-- **Package Cycles**, **Class Cycles** - the cycles
-- **Violations** - one row per violation
-- **Package Dependencies**, **Class Dependencies** - the edges of the dependency graphs
-- **Overview** - the [summary](#summary-summary) as a long table
-- **Legend** - the description of every column of the sheets Packages, Classes, Methods, Violations, the two dependency sheets, Cycle Components and Overview, as `metrics-legend.csv` has it (with the sheet name instead of the file name)
-
-### Text Output (--format csv → package-cycles.txt, class-cycles.txt)
-
-Human-readable lists of all detected cycles (see [Cycles](docs/metrics/cycles.md)), one closed path per line:
-
-**package-cycles.txt:**
-```
-Package-Level Circular Dependencies
-============================================================
-
-Total package cycles detected: 2
-
-com.myapp.repository -> com.myapp.service -> com.myapp.repository
-com.myapp.model -> com.myapp.util -> com.myapp.model
-```
-
-`class-cycles.txt` has the same layout with fully qualified class names.
+The formats, the summary, the graph and cycle files and the violations are described in the [reports documentation](docs/reports/index.md).
 
 ## 📐 Metrics Reference
 
@@ -459,7 +284,7 @@ The package, class and method metrics, the health score, cycles, undefined value
 
 0.11.0 adds the section `distributions` to the summary. **Nothing else changes:** every other file is byte-identical to 0.10.1 (checked on 9 JARs, among them the 8 of Iteration 16 and JarLens itself); `summary.json`, `summary.csv`, the sheet `Overview` and the legend gain rows, and `summary.thresholds` echoes the four `distributions.*` settings. `schemaVersion` of `summary.json` stays 2 (a key was added).
 
-- **Distributions:** p50, p75, p90 and max of WMC, CBO and Ce over the logic classes and of the cyclomatic complexity over their methods, each percentile with a 95 % order-statistic interval, `lowN`, and the share of entities and of instructions above the limit. See [Distributions](#distributions).
+- **Distributions:** p50, p75, p90 and max of WMC, CBO and Ce over the logic classes and of the cyclomatic complexity over their methods, each percentile with a 95 % order-statistic interval, `lowN`, and the share of entities and of instructions above the limit. See [Distributions](docs/reports/summary.md#distributions).
 - **New thresholds section `distributions:`** (`logicKinds`, `methodExclude`, `minN`, `confidence`); all values are in-sample.
 
 Details are in the CHANGELOG.
