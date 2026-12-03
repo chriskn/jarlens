@@ -28,6 +28,32 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 - A class that cannot be read is skipped with a warning in the result, not an exception.
 - A broad `Exception` is caught only where ASM parsing needs it, with `@Suppress("TooGenericExceptionCaught")`.
 
+## Documentation
+
+The documentation is part of the code. A change that alters behavior, output or a rule updates the pages that describe it in the same commit; a change without its documentation is not finished.
+
+| A change to | Updates |
+|---|---|
+| an option of the command line | [CLI reference](../cli.md) |
+| a column, file or format | the pages under [Reports](../reports/index.md); `metrics-legend.csv` follows from the rows object |
+| a metric, its definition or its scope | the pages under [Metrics](../metrics/index.md) and [Scope](../scope.md) |
+| how classes, methods or dependencies are classified | [How JarLens reads bytecode](../bytecode.md) |
+| a default limit or a thresholds section | [Thresholds](../thresholds.md) and `default-thresholds.yaml` |
+| the pipeline, the model or a package rule | the pages under [Architecture](../architecture/index.md) and [Quality gates](quality-gates.md) |
+| anything a user can notice | `CHANGELOG.md`, in the section of the release |
+
+State a fact in one place and link to it from the others. Version history belongs in the changelog and not on the pages.
+
+Build the site before you commit a documentation change:
+
+```bash
+pip install -r requirements-docs.txt
+cp CHANGELOG.md docs/changelog.md
+mkdocs build --strict
+```
+
+The strict build fails on a broken link or a missing page. The same build runs for every pull request.
+
 ## Comments
 
 KDoc on public classes and on functions whose behavior is not obvious from the name. A comment says why, not what.
