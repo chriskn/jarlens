@@ -28,6 +28,15 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 - A class that cannot be read is skipped with a warning in the result, not an exception.
 - A broad `Exception` is caught only where ASM parsing needs it, with `@Suppress("TooGenericExceptionCaught")`.
 
+## Pull requests
+
+`main` is protected: every change comes in through a pull request that passes the `ci` check, and is squash-merged.
+
+- Branch from `main`; one concern per pull request.
+- The title is a conventional commit (`fix: ...`, `feat: ...`, `docs: ...`; types `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `revert`). It becomes the commit message, so it is checked.
+- Fill in the template; a user-visible change adds a line to `## Unreleased` in `CHANGELOG.md`.
+- Dependency updates arrive as Renovate pull requests and need the same checks.
+
 ## Documentation
 
 The documentation is part of the code. A change that alters behavior, output or a rule updates the pages that describe it in the same commit; a change without its documentation is not finished.
