@@ -27,7 +27,7 @@ val slf4jVersion = "2.0.9"
 val log4jVersion = "2.20.0"
 
 group = "com.github.chriskn"
-version = "0.16.3"
+version = "0.16.4"
 
 repositories {
     mavenCentral()
