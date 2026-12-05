@@ -47,7 +47,7 @@ class CycleRegressionTest : FunSpec({
         }
     }
 
-    context("B15: cycle membership counts each cycle once per node") {
+    context("cycle membership counts each cycle once per node") {
         // One cycle: alpha -> zeta -> alpha (classes alpha.A -> zeta.Z -> alpha.A)
         val result = FixtureJar.analyze("fixtures/cycles/zeta", "fixtures/cycles/alpha")
 

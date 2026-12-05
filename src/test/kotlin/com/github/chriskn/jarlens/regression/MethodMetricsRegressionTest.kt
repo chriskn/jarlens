@@ -103,7 +103,7 @@ class MethodMetricsRegressionTest : FunSpec({
         }
     }
 
-    context("B11: cyclomatic complexity counts decisions only") {
+    context("cyclomatic complexity counts decisions only") {
         val flow = result.classNamed("fixtures.metrics.Flow")
 
         test("finally handlers are not decisions") {
@@ -156,7 +156,7 @@ class MethodMetricsRegressionTest : FunSpec({
         }
     }
 
-    context("B12: loop metrics replace the meaningless nesting depth") {
+    context("loop metrics, no nesting depth") {
         fun loopsOf(method: String): Pair<Int, Int> {
             val json = methodJson(result, "fixtures.metrics.Loops", method)
             val loopCount = json.getValue("loops").jsonPrimitive.int
@@ -179,7 +179,7 @@ class MethodMetricsRegressionTest : FunSpec({
             loopsOf("forWithContinue") shouldBe (1 to 1)
         }
 
-        test("the old nesting depth is gone from methods.json") {
+        test("methods.json has loop nesting and no nesting depth") {
             val methods = ReportJson.text(result, "methods")
             methods shouldNotContain "maxNestingDepth"
             methods shouldContain "maxLoopNesting"

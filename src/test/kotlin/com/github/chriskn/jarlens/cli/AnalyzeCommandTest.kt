@@ -21,7 +21,7 @@ import io.kotest.matchers.collections.shouldNotContain as shouldNotContainElemen
 
 class AnalyzeCommandTest : FunSpec({
 
-    context("CLI-04: Help option") {
+    context("--help") {
         test("--help displays usage information") {
             val result = AnalyzeCommand().test("--help")
 
@@ -71,12 +71,12 @@ class AnalyzeCommandTest : FunSpec({
         }
     }
 
-    context("CLI-05: Version option") {
+    context("--version") {
         test("--version displays version string") {
             val result = AnalyzeCommand().test("--version")
 
             result.statusCode shouldBe 0
-            // Version output should contain a semver version number (e.g., "0.3.1")
+            // Version output should contain a semver version number (e.g., "1.2.3")
             result.output shouldMatch Regex(".*\\d+\\.\\d+\\.\\d+.*", RegexOption.DOT_MATCHES_ALL)
         }
 
@@ -88,7 +88,7 @@ class AnalyzeCommandTest : FunSpec({
         }
     }
 
-    context("IO-01, CLI-01: Input JAR argument") {
+    context("input JAR argument") {
         test("missing --input produces error") {
             val result = AnalyzeCommand().test("")
 
@@ -147,7 +147,7 @@ class AnalyzeCommandTest : FunSpec({
         }
     }
 
-    context("IO-04, CLI-02: Output file argument") {
+    context("output file argument") {
         test("--output without --input still requires input") {
             val result = AnalyzeCommand().test("--output report.html")
 
@@ -164,7 +164,7 @@ class AnalyzeCommandTest : FunSpec({
         }
     }
 
-    context("CLI-03: Format options") {
+    context("format options") {
         val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
 
         fun outputDir(): File = File.createTempFile("out", "").apply { delete() }
@@ -225,7 +225,7 @@ class AnalyzeCommandTest : FunSpec({
             out.deleteRecursively()
         }
 
-        test("--html is no longer an option") {
+        test("--html is not an option") {
             val out = outputDir()
 
             run("--html", out).statusCode shouldNotBe 0
@@ -234,7 +234,7 @@ class AnalyzeCommandTest : FunSpec({
             out.deleteRecursively()
         }
 
-        test("json is a format of its own, no longer a default") {
+        test("json is a format of its own, not a default") {
             val out = outputDir()
 
             run("--format json", out).statusCode shouldBe 0
@@ -281,7 +281,7 @@ class AnalyzeCommandTest : FunSpec({
             AnalyzeCommand().test("--top 100 --help").statusCode shouldBe 0
         }
 
-        test("the options of 0.8 are gone") {
+        test("--for, --for-all and --server are not options") {
             listOf("--for human", "-f human --for app", "--for-all", "--server").forEach { args ->
                 val result = AnalyzeCommand().test("--input $jarPath $args")
 
@@ -290,7 +290,7 @@ class AnalyzeCommandTest : FunSpec({
         }
     }
 
-    context("IO-02: JAR file validation") {
+    context("JAR file validation") {
         test("unreadable file produces error") {
             // Note: This test may be platform-dependent
             // On Unix, we could create a file and remove read permission
@@ -345,7 +345,7 @@ class AnalyzeCommandTest : FunSpec({
         }
     }
 
-    context("IO-05: Output directory I/O errors") {
+    context("output directory I/O errors") {
         test("output path under existing file cannot be created and produces actionable error") {
             // A path like /tmp/abc.tmp/subdir cannot be mkdir'd because abc.tmp is a file
             val existingFile = File.createTempFile("output", ".tmp")

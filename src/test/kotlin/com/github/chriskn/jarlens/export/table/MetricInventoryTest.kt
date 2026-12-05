@@ -21,10 +21,10 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 
 /*
- * The inventory of 18-04 step 1 (see 18-04-INVENTORY.md): every column of the tabular outputs (CSV and Excel) is
+ * The inventory: every column of the tabular outputs (CSV and Excel) is
  * a metric of the registry on the level of its table, a value descriptor (property, classification, relation), or an
- * identity column named here, so that a new column cannot appear unclassified. The Health sheet is the one open
- * part: its values join the registry (category HEALTH) in 18-05.
+ * identity column named here, so that a new column cannot appear unclassified. The values of the Health sheet are
+ * listed here by name; they are not in the registry.
  */
 
 // Identity and owner columns: not metrics and not descriptors of a property or classification.
@@ -47,7 +47,7 @@ private val SUMMARY_METRICS = listOf(
     "Avg CBO", "Max CBO", "Public Classes %"
 )
 
-// The Health sheet: identity, then the health scores, violation counts and threshold values (HEALTH, 18-05).
+// The Health sheet: identity, then the health scores, violation counts and threshold values.
 private val HEALTH_IDENTITY = listOf("JAR", "Analysis Date")
 private val HEALTH_VALUES = listOf(
     "Overall Health", "Coupling Health", "Complexity Health", "Cohesion Health", "Design Quality Health",

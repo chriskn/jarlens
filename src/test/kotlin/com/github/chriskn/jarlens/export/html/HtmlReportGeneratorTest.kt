@@ -485,10 +485,7 @@ class HtmlReportGeneratorTest : FunSpec({
             html shouldContain "metric-medium"
         }
 
-        // Bug 2 (18-RESEARCH.md section 6, 18-01 step 2): TCC's inverted scale compared
-        // `>= thresholds.high` (0.2) before `>= thresholds.medium` (0.5). Since 0.2 < 0.5, every
-        // TCC >= 0.2 matched the first branch, so "metric-medium" was unreachable: a class with
-        // TCC in [0.2, 0.5) showed green ("metric-low") instead of orange.
+        // TCC's scale is inverted: a class with TCC in [0.2, 0.5) is medium (orange), not low (green).
         test("TCC below 0.2 uses metric-high (low cohesion is bad)") {
             // 4 methods, each touching its own field: 0 of 6 pairs share a field, TCC = 0.0
             val result = analysisResultOf(classWithTcc(connectedPairs = 0))
@@ -667,8 +664,6 @@ class HtmlReportGeneratorTest : FunSpec({
             html shouldContain "layout:"
             html shouldContain "fcose"
         }
-
-        // Test removed: "configures physics" - specific to VisNetwork, not applicable to Cytoscape
 
         test("high coupling nodes have distinct color") {
             // Create 6 packages so top 5 can be identified
@@ -1035,9 +1030,6 @@ class HtmlReportGeneratorTest : FunSpec({
             html shouldContain "cy.on('mouseout'"
         }
 
-        // Tests removed: VisNetwork-specific APIs (selectNodes, unselectAll, selectEdges)
-        // Not applicable to Cytoscape which uses different selection APIs
-
         // State Management Tests
         test("tracks Cytoscape instance") {
             val result = createSimpleAnalysisResult()
@@ -1254,7 +1246,7 @@ private fun createClassWithDependencies(
  * A class with 4 methods and instance fields arranged so that exactly [connectedPairs] of the
  * 6 possible method pairs share a field (TCC's definition), giving TCC = connectedPairs / 6.0.
  * Supports 0 (TCC 0.0, below 0.2), 2 (TCC 0.333, in [0.2, 0.5)) and 4 (TCC 0.667, at or above 0.5),
- * covering the three color bands exactly (18-01 step 2).
+ * covering the three color bands exactly.
  */
 private fun classWithTcc(connectedPairs: Int): Class {
     val fieldAccessesByMethod: List<Set<String>> = when (connectedPairs) {

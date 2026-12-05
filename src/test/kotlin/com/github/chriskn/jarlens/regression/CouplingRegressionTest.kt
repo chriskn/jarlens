@@ -130,7 +130,7 @@ class CouplingRegressionTest : FunSpec({
         }
     }
 
-    test("B13: an exclusion pattern on a nested class also works with --merge-nested") {
+    test("an exclusion pattern on a nested class also works with --merge-nested") {
         val result = FixtureJar.analyze(
             "fixtures/anon",
             mergeNested = true,
@@ -140,7 +140,7 @@ class CouplingRegressionTest : FunSpec({
         result.classNamed("fixtures.anon.Outer").methods.map { it.name } shouldNotContain "build"
     }
 
-    test("B14: dependencies of a JAR whose code lives in a kotlinx/javax/... namespace are kept") {
+    test("dependencies of a JAR whose code lives in a kotlinx/javax/... namespace are kept") {
         val result = FixtureJar.analyze("kotlinx/jarlensfixture")
         val a = result.classNamed("kotlinx.jarlensfixture.A")
 

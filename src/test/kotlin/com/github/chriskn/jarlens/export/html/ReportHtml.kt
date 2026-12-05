@@ -5,8 +5,8 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * The single-file HTML report as production writes it: [HtmlReportGenerator.generate] streams it into `report.html`
- * (18-02 step 1a). Tests read the report through this.
+ * The single-file HTML report as production writes it: [HtmlReportGenerator.generate] streams it into `report.html`.
+ * Tests read the report through this.
  */
 fun HtmlReportGenerator.reportHtml(result: AnalysisResult.Success): String {
     val dir = Files.createTempDirectory("html-report").toFile()

@@ -486,7 +486,7 @@ class CsvExporterTest : FunSpec({
         }
     }
 
-    context("machine-readable CSV files (B20)") {
+    context("machine-readable CSV files") {
         val singleClassResult = anAnalysisResult(
             packages = listOf(
                 aPackage(
@@ -554,8 +554,7 @@ class CsvExporterTest : FunSpec({
         }
     }
 
-    // Bug 3 (18-RESEARCH.md section 6, 18-01 step 4): the comments named a utilization score that
-    // does not exist, abstractness instead of tangle, and violation parts the sums do not add.
+    // The comments describe the scores that exist, tangle (not abstractness), and violation parts that add up.
     context("Excel Health sheet comments") {
         fun healthComments(): Map<String, String> {
             val exportResult = exporter.exportWithExcel(
@@ -908,7 +907,7 @@ class CsvExporterTest : FunSpec({
                     val sheet = workbook.getSheet("Packages")
                     val headerRow = sheet.getRow(0)
                     val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
-                    // The 0.6.1 columns keep their order; later columns are appended after Cycles
+                    // The existing columns keep their order; new columns are appended after Cycles
                     val instability = header.indexOf("Instability")
                     header.subList(instability, instability + 4) shouldBe
                         listOf("Instability", "Abstractness", "Distance", "Cycles")
@@ -958,7 +957,7 @@ class CsvExporterTest : FunSpec({
                     val sheet = workbook.getSheet("Classes")
                     val headerRow = sheet.getRow(0)
                     val header = (0 until headerRow.lastCellNum.toInt()).map { headerRow.getCell(it).stringCellValue }
-                    // Cycles keeps its 0.6.1 position; later columns are appended after it
+                    // Cycles keeps its position; new columns are appended after it
                     header[header.indexOf("ATFD Classes") + 1] shouldBe "Cycles"
                     (1..4).associate { r ->
                         sheet.getRow(r).getCell(0).stringCellValue to
