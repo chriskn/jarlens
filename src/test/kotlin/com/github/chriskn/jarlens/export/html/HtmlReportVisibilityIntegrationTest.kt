@@ -14,11 +14,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
- * Integration tests for visibility extraction using the project's own JAR.
+ * The visibility columns of the HTML report on the old JAR (`src/test/resources/jarlens.jar`).
  * Verifies that bytecode parsing correctly extracts visibility modifiers
  * and that visibility counts match total member counts.
  */
-class VisibilityIntegrationTest : FunSpec({
+class HtmlReportVisibilityIntegrationTest : FunSpec({
 
     val analyzer = JarAnalyzer()
     val projectJarPath = JarFixture.JAR_PATH

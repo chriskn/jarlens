@@ -2,7 +2,7 @@ package com.github.chriskn.jarlens.cli
 
 import com.github.ajalt.clikt.testing.test
 import com.github.chriskn.jarlens.FixtureJar
-import com.github.chriskn.jarlens.regression.OutputComparison
+import com.github.chriskn.jarlens.testdata.OutputComparison
 import com.github.chriskn.jarlens.tools.FRAMEWORK_SERVICES
 import com.github.chriskn.jarlens.tools.JAVA_FIXTURE_PACKAGES
 import io.kotest.core.spec.style.FunSpec
@@ -26,7 +26,7 @@ import kotlin.io.path.createTempDirectory
  * `--thresholds` end to end: the CLI on the Java fixture JAR with every kind of config, and the effect
  * in every format. Each case compares with the run without a file: only what the config changes may change.
  */
-class ThresholdConfigIntegrationTest : FunSpec({
+class ThresholdsOptionIntegrationTest : FunSpec({
 
     val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
     val work = createTempDirectory("thresholds-it").toFile()
