@@ -7,8 +7,10 @@ description: "Build JarLens from source with Gradle and run its tests, coverage 
 
 ```bash
 ./gradlew shadowJar   # build/libs/jarlens-<version>.jar
-./gradlew test        # all tests and the coverage gates
+./gradlew check       # all tests, the coverage gates, the smoke test of the fat JAR and detekt
+./gradlew test        # the tests only, without the coverage gates
 ./gradlew detekt      # static analysis
+./gradlew test --tests com.github.chriskn.jarlens.model.code.FieldTest   # one spec, by its fully qualified name
 ```
 
 The tests use Kotest 6 (FunSpec) on JUnit 5, MockK where needed, Apache POI to read the Excel output and ArchUnit for the architecture. Dependency versions are variables at the top of `build.gradle.kts`; there is no version catalog.
@@ -32,7 +34,7 @@ Tests build data through the builders in `testdata/TestData.kt` (`aClass`, `aPac
 
 ## Before a commit
 
-Run the full test suite with its coverage gates, then detekt. Detekt corrects formatting on its first run, so run it twice and fix what remains.
+Run `./gradlew check` (the full suite, the coverage gates, the smoke test and detekt). Detekt corrects formatting on its first run, so run it twice and fix what remains.
 
 ## Changes that must not alter the output
 

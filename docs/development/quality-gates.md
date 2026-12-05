@@ -7,11 +7,11 @@ description: "The continuous integration jobs, coverage thresholds and architect
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs `detekt` and `test` as separate jobs for every push to `main` and every pull request. The coverage and architecture gates below are part of `test`. The job summary shows the test counts and the coverage per package, and the HTML reports of the test run are attached to the run as an artifact (`build/reports/jacoco/test/html`, `build/reports/tests`).
+`.github/workflows/ci.yml` runs `detekt` and `check` (without detekt) as separate jobs for every push to `main` and every pull request. The coverage and architecture gates below are part of `check`; so is the smoke test, which starts the built fat JAR as a process (`smokeTest`). The job summary shows the test counts and the coverage per package, and the HTML reports of the test run are attached to the run as an artifact (`build/reports/jacoco/test/html`, `build/reports/tests`).
 
 ## Coverage
 
-`./gradlew test` fails when JaCoCo coverage drops below:
+`./gradlew check` fails when JaCoCo coverage drops below (`./gradlew test` alone does not check the gates):
 
 | Scope | Instruction | Branch | Line |
 |---|---|---|---|

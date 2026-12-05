@@ -5,7 +5,7 @@ description: "How to contribute to JarLens: where to add a metric, a judgment or
 
 # Contributing
 
-Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.md) first. Run `./gradlew test detekt` before every commit.
+Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.md) first. Run `./gradlew check` before every commit.
 
 ## Where to put things
 
