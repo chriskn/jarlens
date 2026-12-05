@@ -4,7 +4,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 REPORT = "build/reports/jacoco/test/jacocoTestReport.xml"
-RESULTS = "build/test-results/test/*.xml"
+RESULTS = ["build/test-results/test/*.xml", "build/test-results/smokeTest/*.xml"]
 COUNTERS = ["INSTRUCTION", "BRANCH", "LINE", "METHOD", "CLASS"]
 
 
@@ -19,7 +19,7 @@ def percent(node, kind):
 
 def tests():
     total = failed = skipped = 0
-    for path in glob.glob(RESULTS):
+    for path in (p for pattern in RESULTS for p in glob.glob(pattern)):
         suite = ET.parse(path).getroot()
         total += int(suite.get("tests", 0))
         failed += int(suite.get("failures", 0)) + int(suite.get("errors", 0))

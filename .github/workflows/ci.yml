@@ -43,8 +43,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Tests and coverage gates
-        run: ./gradlew test --console=plain
+      - name: Tests, coverage gates and smoke test of the fat JAR
+        run: ./gradlew check -x detekt --console=plain
       - name: Show tests and coverage in the job summary
         if: always()
         run: python3 .github/scripts/coverage_summary.py >> "$GITHUB_STEP_SUMMARY"
