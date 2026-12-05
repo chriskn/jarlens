@@ -1,9 +1,9 @@
 package com.github.chriskn.jarlens.analysis.run
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
-import com.github.chriskn.jarlens.model.code.Dependency
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Package
+import com.github.chriskn.jarlens.testdata.Dependency
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.structureOf
 import io.kotest.core.spec.style.FunSpec

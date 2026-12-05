@@ -3,8 +3,8 @@ package com.github.chriskn.jarlens.regression
 import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.export.exportWithExcel
 import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
-import com.github.chriskn.jarlens.export.html.reportHtml
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
+import com.github.chriskn.jarlens.testdata.reportHtml
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain

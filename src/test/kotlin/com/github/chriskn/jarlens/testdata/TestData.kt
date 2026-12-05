@@ -17,7 +17,6 @@ import com.github.chriskn.jarlens.analysis.summary.ReportSummaryCalculator
 import com.github.chriskn.jarlens.analysis.thresholds.ThresholdLoader
 import com.github.chriskn.jarlens.model.code.Class
 import com.github.chriskn.jarlens.model.code.ClassKind
-import com.github.chriskn.jarlens.model.code.Dependency
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Field
 import com.github.chriskn.jarlens.model.code.FieldRef
@@ -26,7 +25,6 @@ import com.github.chriskn.jarlens.model.code.MethodCall
 import com.github.chriskn.jarlens.model.code.MethodKind
 import com.github.chriskn.jarlens.model.code.Package
 import com.github.chriskn.jarlens.model.code.PackageDependency
-import com.github.chriskn.jarlens.model.code.PackageLevelMetrics
 import com.github.chriskn.jarlens.model.code.Visibility
 import com.github.chriskn.jarlens.model.findings.ViolationCatalog
 import com.github.chriskn.jarlens.model.findings.ViolationSummary

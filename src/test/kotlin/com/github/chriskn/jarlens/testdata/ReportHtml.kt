@@ -1,6 +1,7 @@
-package com.github.chriskn.jarlens.export.html
+package com.github.chriskn.jarlens.testdata
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
+import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
 import java.io.File
 import java.nio.file.Files
 

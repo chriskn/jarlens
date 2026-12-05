@@ -6,6 +6,7 @@ import com.github.chriskn.jarlens.testdata.aMethod
 import com.github.chriskn.jarlens.testdata.aPackage
 import com.github.chriskn.jarlens.testdata.aPackageLevelMetrics
 import com.github.chriskn.jarlens.testdata.anAnalysisResult
+import com.github.chriskn.jarlens.testdata.reportHtml
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain

@@ -1,12 +1,12 @@
 package com.github.chriskn.jarlens.analysis.metrics
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
-import com.github.chriskn.jarlens.model.code.Dependency
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Field
 import com.github.chriskn.jarlens.model.code.Method
 import com.github.chriskn.jarlens.model.code.MethodCall
 import com.github.chriskn.jarlens.model.code.Package
+import com.github.chriskn.jarlens.testdata.Dependency
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.afferentCoupling
 import com.github.chriskn.jarlens.testdata.couplingBetweenObjects

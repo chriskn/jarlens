@@ -1,4 +1,4 @@
-package com.github.chriskn.jarlens.regression
+package com.github.chriskn.jarlens.testdata
 
 import java.io.File
 import java.util.zip.GZIPInputStream

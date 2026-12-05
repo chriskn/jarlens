@@ -1,4 +1,4 @@
-package com.github.chriskn.jarlens.model.code
+package com.github.chriskn.jarlens.testdata
 
 /**
  * The package values a test states by hand (Ca, Ce, instability, ...): the description of what the Metrics stage would

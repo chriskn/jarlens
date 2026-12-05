@@ -2,6 +2,7 @@ package com.github.chriskn.jarlens.export.html
 
 import com.github.chriskn.jarlens.testdata.aPackageDependency
 import com.github.chriskn.jarlens.testdata.anAnalysisResult
+import com.github.chriskn.jarlens.testdata.reportHtml
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.string.shouldContain
 

@@ -2,7 +2,7 @@ package com.github.chriskn.jarlens
 
 import com.github.ajalt.clikt.testing.test
 import com.github.chriskn.jarlens.cli.AnalyzeCommand
-import com.github.chriskn.jarlens.regression.OutputComparison
+import com.github.chriskn.jarlens.testdata.OutputComparison
 import com.github.chriskn.jarlens.tools.FRAMEWORK_SERVICES
 import com.github.chriskn.jarlens.tools.JAVA_FIXTURE_PACKAGES
 import io.kotest.core.spec.style.FunSpec

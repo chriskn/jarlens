@@ -4,8 +4,8 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.model.code.Class
 import com.github.chriskn.jarlens.model.code.Method
 import com.github.chriskn.jarlens.model.code.Package
-import com.github.chriskn.jarlens.model.code.PackageLevelMetrics
 import com.github.chriskn.jarlens.model.code.Visibility
+import com.github.chriskn.jarlens.testdata.PackageLevelMetrics
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aMethod
 import com.github.chriskn.jarlens.testdata.aPackage
