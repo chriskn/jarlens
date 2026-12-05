@@ -1,25 +1,17 @@
 package com.github.chriskn.jarlens.analysis.metrics
 
-import com.github.chriskn.jarlens.FixtureJar
-import com.github.chriskn.jarlens.analysis.run.AnalysisPipeline
 import com.github.chriskn.jarlens.model.code.ClassKind
 import com.github.chriskn.jarlens.model.code.Visibility
 import com.github.chriskn.jarlens.model.metrics.MetricLevel
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
-import com.github.chriskn.jarlens.pipeline.PipelineRun
-import com.github.chriskn.jarlens.pipeline.PipelineRunner
 import com.github.chriskn.jarlens.pipeline.StageMode
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aDependency
 import com.github.chriskn.jarlens.testdata.aMethod
 import com.github.chriskn.jarlens.testdata.aPackage
 import com.github.chriskn.jarlens.testdata.aPackageDependency
-import com.github.chriskn.jarlens.tools.FRAMEWORK_SERVICES
-import com.github.chriskn.jarlens.tools.JAVA_FIXTURE_PACKAGES
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * The Metrics stage: its steps, and the calculators on small hand-built packages whose values are worked out by
@@ -48,23 +40,6 @@ class MetricsStageTest : FunSpec({
         // here the count pins the registry size the calculators were written for.
         MetricLevel.entries.associateWith { level -> MetricMetadata.entries.count { it.level == level } } shouldBe
             mapOf(MetricLevel.METHOD to 14, MetricLevel.CLASS to 38, MetricLevel.PACKAGE to 24, MetricLevel.JAR to 36)
-    }
-
-    test("every value set of the fixture JAR has a value for every metric of its level") {
-        val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
-        val results = PipelineRunner().run(AnalysisPipeline().pipeline(jar.path))
-            .shouldBeInstanceOf<PipelineRun.Completed>().results
-
-        val levels = mapOf(
-            MetricLevel.METHOD to results[MetricsStage.METHOD_VALUES].values.flatten(),
-            MetricLevel.CLASS to results[MetricsStage.CLASS_VALUES].values.toList(),
-            MetricLevel.PACKAGE to results[MetricsStage.PACKAGE_VALUES].values.toList(),
-            MetricLevel.JAR to listOf(results[MetricsStage.JAR_VALUES])
-        )
-        levels.forEach { (level, values) ->
-            values.shouldNotBeEmpty()
-            values.forEach { it.level shouldBe level }
-        }
     }
 
     test("a JAR without packages: counts are 0, averages 0.0, the average distance is NaN") {

@@ -35,7 +35,7 @@ import java.io.File
 import java.nio.file.Files
 
 /** The summary and the violations in CSV, Excel and JSON: the same parts and the same numbers. */
-class SummaryAndViolationsExportTest : FunSpec({
+class SummaryAndViolationsExportIntegrationTest : FunSpec({
 
     val packages = listOf(
         "fixtures/cycles/zeta",
