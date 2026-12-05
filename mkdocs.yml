@@ -59,7 +59,7 @@ nav:
       - Cycles: metrics/cycles.md
       - Undefined values: metrics/undefined-values.md
       - Design decisions: metrics/design-decisions.md
-  - Sources: sources.md
+  - Sources and related work: sources.md
   - Architecture:
       - Overview: architecture/index.md
       - Pipeline: architecture/pipeline.md
