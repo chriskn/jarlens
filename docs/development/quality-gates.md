@@ -7,11 +7,11 @@ description: "The continuous integration jobs, coverage thresholds and architect
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs `detekt` and `test` as separate jobs for every push to `main` and every pull request. The coverage and architecture gates below are part of `test`. The job summary shows the test counts and the coverage per package, and the HTML reports of the test run are attached to the run as an artifact (`build/reports/jacoco/test/html`, `build/reports/tests`).
+`.github/workflows/ci.yml` runs `detekt` and `check` (without detekt) as separate jobs for every push to `main` and every pull request. The coverage and architecture gates below are part of `check`; so is the smoke test, which starts the built fat JAR as a process (`smokeTest`). The job summary shows the test counts and the coverage per package, and the HTML reports of the test run are attached to the run as an artifact (`build/reports/jacoco/test/html`, `build/reports/tests`).
 
 ## Coverage
 
-`./gradlew test` fails when JaCoCo coverage drops below:
+`./gradlew check` fails when JaCoCo coverage drops below (`./gradlew test` alone does not check the gates):
 
 | Scope | Instruction | Branch | Line |
 |---|---|---|---|
@@ -54,5 +54,5 @@ These are held by review and by tests that catch a deviation, not by a rule that
 - **Writers only read.** No arithmetic, aggregation or judgment in `export`.
 - **Judging happens in the judgment step.** Writers only map to colors and texts.
 - **No rule value in the code.** A limit is in `default-thresholds.yaml`, including the lengths of the top lists (`summaryLists`).
-- **Columns are defined once.** Column and description texts come from the registry or from the `COLUMNS` list of a rows object. New columns are appended, and a change of meaning raises the `schemaVersion` of that JSON file. `TableColumnsTest` checks legend texts and column order.
+- **Columns are defined once.** Column and description texts come from the registry or from the `COLUMNS` list of a rows object. New columns are appended, and a change of meaning raises the `schemaVersion` of that JSON file. `TableColumnsIntegrationTest` checks legend texts and column order.
 - **The pipeline has typed results** that are not persisted. Steps name their inputs, and the runner checks the order.

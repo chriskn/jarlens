@@ -20,7 +20,7 @@ private fun coupledTo(count: Int, from: String) =
     (1..count).map { aDependency(from, "com.other.Target$it") }.toSet()
 
 /**
- * What the health scores read since 0.10.0: the share of the classes in class tangles instead of the path count, and
+ * What the health scores read: the share of the classes in class tangles instead of the path count, and
  * the violation counts after the filter.
  */
 class HealthScoreInputsTest : FunSpec({
@@ -79,7 +79,7 @@ class HealthScoreInputsTest : FunSpec({
         }
     }
 
-    test("the path count of the cycles no longer changes the coupling score") {
+    test("the path count of the cycles does not change the coupling score") {
         val result = anAnalysisResult()
 
         HealthScoreCalculator.calculate(summary.copy(cycles = 5000), result).couplingHealth shouldBe
@@ -104,7 +104,7 @@ class HealthScoreInputsTest : FunSpec({
                             "com.example.Big",
                             ClassKind.CLASS,
                             3
-                        ), // a finding too: rule:wmc-cbo is off since 0.12.0
+                        ), // a finding too: rule:wmc-cbo is off in the defaults
                         godClass("com.example.Service", ClassKind.CLASS, 20) // a finding
                     )
                 )
@@ -117,7 +117,7 @@ class HealthScoreInputsTest : FunSpec({
             health.highComplexityClasses shouldBe 2
         }
 
-        test("complex methods are counted as before: nothing suppressed them") {
+        test("complex methods are all counted when nothing is suppressed") {
             health.complexMethods shouldBe 21
         }
 
@@ -130,7 +130,7 @@ class HealthScoreInputsTest : FunSpec({
         }
     }
 
-    context("violation totals (B17)") {
+    context("violation totals") {
         fun packageTangle(id: String, vararg members: String) =
             CycleComponent(id, CycleLevel.PACKAGE, members.toList(), 1, false, emptyList(), emptyList())
 
@@ -212,7 +212,7 @@ class HealthScoreInputsTest : FunSpec({
                 20.0
         }
 
-        test("the old share of packages in cycles no longer changes the design score") {
+        test("the share of packages in cycles does not change the design score") {
             val result = resultWith(0)
 
             HealthScoreCalculator.calculate(summary.copy(packageTanglePercent = 95.0), result)

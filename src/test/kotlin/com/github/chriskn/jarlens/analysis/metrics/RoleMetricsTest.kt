@@ -1,5 +1,7 @@
-package com.github.chriskn.jarlens.model.code
+package com.github.chriskn.jarlens.analysis.metrics
 
+import com.github.chriskn.jarlens.model.code.Method
+import com.github.chriskn.jarlens.model.code.MethodKind
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.accessorRatio
 import com.github.chriskn.jarlens.testdata.constructorCount
@@ -22,7 +24,7 @@ private fun classOf(vararg methods: Method) = aClass(
     outgoingDependencies = emptySet()
 )
 
-class ClassKindMetricsTest : FunSpec({
+class RoleMetricsTest : FunSpec({
 
     context("Method.isKotlinDataClassGenerated") {
         test("componentN, copy and copy\$default are generated") {
@@ -159,7 +161,7 @@ class ClassKindMetricsTest : FunSpec({
         }
 
         test("the name rule for componentN and copy still applies to every class") {
-            // 0.6.0 behaviour, kept so that no ratio of a class without generated methods changes
+            // A class without generated methods keeps its ratio
             val cls = classOf(method("copy", MethodKind.OTHER), method("getA", MethodKind.GETTER))
 
             cls.accessorRatio shouldBe 1.0

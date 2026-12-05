@@ -26,17 +26,13 @@ import java.util.Locale
 
 /**
  * One fixture, written to every output format, every shared metric cross-checked against
- * `classes.csv` / `packages.csv`. Keeps every later refactoring step honest: a value that
- * disagrees between formats fails here before it reaches a real JAR (18-01, step 1,
- * `18-RESEARCH.md` bug 1 — the HTML class Cycles column diverged from `classes.csv` on every
- * real JAR tested, because both HTML generators detected class cycles themselves instead of
- * reading `result.classCycles`).
+ * `classes.csv` / `packages.csv`. A value that disagrees between formats fails here
+ * before it reaches a real JAR (for example an HTML class Cycles column that differs from `classes.csv`).
  *
  * Metric precision differs legitimately by design (CSV/Excel use 3 decimals, HTML uses 1-3
  * depending on the metric), so numeric comparisons round to 3 decimals before comparing, and
  * the HTML class/package tables are checked only for the two columns that are exact integers
- * or plain text there (Cycles, Kind) — the columns the 2026-11-13 investigation (`cmp_html_cycles.py`)
- * showed could silently diverge.
+ * or plain text there (Cycles, Kind), the columns that could silently diverge.
  */
 private const val DECIMALS = 3
 
@@ -135,7 +131,7 @@ class CrossFormatConsistencyTest : FunSpec({
                     jsonClass.getValue("kind").jsonPrimitive.content shouldBe csvKind
                 }
 
-                // --- single-file report.html class table (bug 1: this is exactly where it diverged) ---
+                // --- single-file report.html class table (Cycles and Kind must agree with the CSV) ---
                 val htmlRow = htmlClasses.getValue(name)
                 withClue("report.html") {
                     htmlRow.cycles shouldBe csvCycles

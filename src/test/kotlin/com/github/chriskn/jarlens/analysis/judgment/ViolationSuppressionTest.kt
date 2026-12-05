@@ -21,7 +21,7 @@ import io.kotest.matchers.shouldBe
 class ViolationSuppressionTest : FunSpec({
     val suppression = ViolationSuppression(ThresholdLoader.defaults().suppression)
 
-    // The rule for a big class with low CBO is off in the defaults since 0.12.0; a config can switch it on
+    // The rule for a big class with low CBO is off in the defaults; a config can switch it on
     val withCboRule = ThresholdLoader.parse("suppression:\n  godClass:\n    maxCbo: \"<= 15\"\n", "t.yaml")
     val cboRule = ViolationSuppression(withCboRule.suppression)
 

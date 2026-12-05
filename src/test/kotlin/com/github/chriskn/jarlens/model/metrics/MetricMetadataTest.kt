@@ -29,7 +29,7 @@ class MetricMetadataTest : FunSpec({
         ValueDescriptor.entries.filter { it.description.isBlank() }.shouldBeEmpty()
     }
 
-    test("the registry holds metrics on all four levels and in all categories but HEALTH (18-05)") {
+    test("the registry holds metrics on all four levels and in all categories but HEALTH") {
         MetricMetadata.entries.map { it.level }.toSet() shouldBe MetricLevel.entries.toSet()
         MetricMetadata.entries.map { it.category }.toSet() shouldBe
             MetricCategory.entries.toSet() - MetricCategory.HEALTH

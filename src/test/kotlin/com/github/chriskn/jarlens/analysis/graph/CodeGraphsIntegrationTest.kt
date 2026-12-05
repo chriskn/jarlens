@@ -17,10 +17,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
- * The code graph of the Java fixture JAR equals the data of 0.7.1 it is built next to (18-03 step 1): the dependency
- * sets of every class, the package dependencies, nesting and inheritance.
+ * The code graph of the Java fixture JAR equals the data it is built next to: the dependency sets of every class,
+ * the package dependencies, nesting and inheritance.
  */
-class CodeGraphsTest : FunSpec({
+class CodeGraphsIntegrationTest : FunSpec({
 
     val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
     val results = PipelineRunner().run(AnalysisPipeline().pipeline(jar.path))

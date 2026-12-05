@@ -2,7 +2,7 @@ package com.github.chriskn.jarlens.cli
 
 import com.github.ajalt.clikt.testing.test
 import com.github.chriskn.jarlens.FixtureJar
-import com.github.chriskn.jarlens.regression.OutputComparison
+import com.github.chriskn.jarlens.testdata.OutputComparison
 import com.github.chriskn.jarlens.tools.FRAMEWORK_SERVICES
 import com.github.chriskn.jarlens.tools.JAVA_FIXTURE_PACKAGES
 import io.kotest.core.spec.style.FunSpec
@@ -23,10 +23,10 @@ import java.io.FileInputStream
 import kotlin.io.path.createTempDirectory
 
 /**
- * `--thresholds` end to end (18-05 step 5): the CLI on the Java fixture JAR with every kind of config, and the effect
+ * `--thresholds` end to end: the CLI on the Java fixture JAR with every kind of config, and the effect
  * in every format. Each case compares with the run without a file: only what the config changes may change.
  */
-class ThresholdConfigIntegrationTest : FunSpec({
+class ThresholdsOptionIntegrationTest : FunSpec({
 
     val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
     val work = createTempDirectory("thresholds-it").toFile()
@@ -195,7 +195,7 @@ class ThresholdConfigIntegrationTest : FunSpec({
         AnalyzeCommand().test("--help").output shouldContain "--thresholds"
     }
 
-    test("the severities of the defaults are still the ones of 0.7.1") {
+    test("the defaults give violations with their fixed severities") {
         val severities = violations(defaultsRun)
             .map { it.jsonObject.getValue("severity").jsonPrimitive.content }.distinct()
         severities shouldContain "CRITICAL"

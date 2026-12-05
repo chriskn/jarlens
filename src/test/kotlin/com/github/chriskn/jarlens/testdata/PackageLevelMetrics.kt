@@ -1,9 +1,9 @@
-package com.github.chriskn.jarlens.model.code
+package com.github.chriskn.jarlens.testdata
 
 /**
  * The package values a test states by hand (Ca, Ce, instability, ...): the description of what the Metrics stage would
  * calculate. `anAnalysisResult` turns it into package values; a result shows them again through
- * `AnalysisResult.Success.packageMetrics` (testdata). It was the model type of the same name until 18-04 step 4c.
+ * `AnalysisResult.Success.packageMetrics` (testdata).
  */
 data class PackageLevelMetrics(
     val afferentCoupling: Int, // Number of inter-package class dependencies coming into this package

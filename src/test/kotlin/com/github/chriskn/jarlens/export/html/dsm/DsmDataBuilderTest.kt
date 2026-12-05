@@ -1,11 +1,11 @@
 package com.github.chriskn.jarlens.export.html.dsm
 
 import com.github.chriskn.jarlens.model.code.Class
-import com.github.chriskn.jarlens.model.code.Dependency
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Package
 import com.github.chriskn.jarlens.model.code.PackageDependency
-import com.github.chriskn.jarlens.model.code.PackageLevelMetrics
+import com.github.chriskn.jarlens.testdata.Dependency
+import com.github.chriskn.jarlens.testdata.PackageLevelMetrics
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aCodeGraph
 import com.github.chriskn.jarlens.testdata.aPackage

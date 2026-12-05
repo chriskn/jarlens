@@ -55,7 +55,7 @@ private val ENTITY_LEVELS = mapOf(
  */
 private val OWN_TEXT = setOf("Cycles")
 
-class TableColumnsTest : FunSpec({
+class TableColumnsIntegrationTest : FunSpec({
 
     val result = FixtureJar.analyze(
         "fixtures/cycles/zeta",

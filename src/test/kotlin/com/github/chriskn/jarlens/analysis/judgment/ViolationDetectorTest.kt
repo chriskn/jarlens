@@ -5,13 +5,13 @@ import com.github.chriskn.jarlens.analysis.components.CycleComponentCalculator
 import com.github.chriskn.jarlens.model.code.ClassKind
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Package
-import com.github.chriskn.jarlens.model.code.PackageLevelMetrics
 import com.github.chriskn.jarlens.model.code.Visibility
 import com.github.chriskn.jarlens.model.findings.Severity
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.jar.JarSummary
 import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.testdata.PackageLevelMetrics
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aDependency
 import com.github.chriskn.jarlens.testdata.aField
@@ -194,7 +194,7 @@ class ViolationDetectorTest : FunSpec({
             violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.classKind shouldBe null
         }
 
-        test("method violations carry the method descriptor; class and package violations have none (bug 4)") {
+        test("method violations carry the method descriptor; class and package violations have none") {
             val overloads = listOf(
                 aMethod(name = "m", descriptor = "(I)V", cyclomaticComplexity = 60),
                 aMethod(name = "m", descriptor = "(Ljava/lang/String;)V", cyclomaticComplexity = 60),
@@ -220,7 +220,7 @@ class ViolationDetectorTest : FunSpec({
             violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.descriptor shouldBe null
         }
 
-        test("method violations name the declaring class of a merged method; others have none (bug 4)") {
+        test("method violations name the declaring class of a merged method; others have none") {
             val runs = listOf(
                 aMethod(
                     name = "run",

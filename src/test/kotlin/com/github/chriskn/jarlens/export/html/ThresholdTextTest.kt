@@ -25,7 +25,7 @@ class ThresholdTextTest : FunSpec({
         config.cssClass("metricWithoutThreshold", 5.0) shouldBe "metric-na"
     }
 
-    test("a limit is written as the JavaScript of 0.7.1 wrote it") {
+    test("a limit is written as the JavaScript literal the report uses") {
         val config = ThresholdLoader.defaults()
 
         config.js("cyclomaticComplexity", 0) shouldBe "15"

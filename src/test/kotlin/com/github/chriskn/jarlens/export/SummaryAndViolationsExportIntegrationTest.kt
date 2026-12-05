@@ -35,7 +35,7 @@ import java.io.File
 import java.nio.file.Files
 
 /** The summary and the violations in CSV, Excel and JSON: the same parts and the same numbers. */
-class SummaryAndViolationsExportTest : FunSpec({
+class SummaryAndViolationsExportIntegrationTest : FunSpec({
 
     val packages = listOf(
         "fixtures/cycles/zeta",
@@ -306,14 +306,14 @@ class SummaryAndViolationsExportTest : FunSpec({
             "complexMethods" to
                 Triple(ViolationType.HIGH_COMPLEXITY_METHOD, "Complex Methods", result.health.complexMethods)
         ).forEach { (key, expected) ->
-            val (type, label, legacy) = expected
+            val (type, label, healthCount) = expected
             val rows = violations.filter { it.type == type }
             val count = inputs[key]!!.jsonObject
 
             count.keys.toList() shouldBe listOf("raw", "afterFilter")
             count["raw"]!!.jsonPrimitive.int shouldBe rows.size
             count["afterFilter"]!!.jsonPrimitive.int shouldBe rows.count { it.suppressed == null }
-            legacy?.let { count["afterFilter"]!!.jsonPrimitive.int shouldBe it } // the health counts are filtered
+            healthCount?.let { count["afterFilter"]!!.jsonPrimitive.int shouldBe it } // the health counts are filtered
             csvInputs[label] shouldBe rows.size.toString()
             csvInputs["$label After Filter"] shouldBe rows.count { it.suppressed == null }.toString()
         }

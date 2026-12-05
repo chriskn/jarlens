@@ -50,7 +50,7 @@ class CycleDetectorTest : FunSpec({
             cycle.dropLast(1).toSet() shouldBe setOf("A", "B")
         }
 
-        test("closes a rotated cycle with its own first node (B3)") {
+        test("closes a rotated cycle with its own first node") {
             // Z is visited first, so the raw DFS path starts at Z and must be rotated to start at A
             val cycles = detector.detectCycles(listOf(dep("Z", "A"), dep("A", "Z")))
 
@@ -142,7 +142,7 @@ class CycleDetectorTest : FunSpec({
         }
     }
 
-    context("completeness and determinism (B2)") {
+    context("completeness and determinism") {
         test("finds a cycle that runs through an already finished node") {
             // DFS from 1 visits 1 -> 2 -> 3 -> 1 first; the cycle 1 -> 3 -> 1 goes through finished node 3
             val deps = listOf(
