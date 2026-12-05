@@ -21,7 +21,7 @@ class ClassAnalyzerTest : FunSpec({
     val analyzer = JarAnalyzer()
     val projectJarPath = JarFixture.JAR_PATH
 
-    context("ANLY-07: class extraction within packages") {
+    context("class extraction within packages") {
         test("each package contains classes") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -46,7 +46,7 @@ class ClassAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-08/09/10: class-level coupling metrics") {
+    context("class-level coupling") {
         test("classes have coupling metrics") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -88,7 +88,7 @@ class ClassAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-11: class-to-class dependencies") {
+    context("class-to-class dependencies") {
         test("classes have incoming and outgoing dependencies") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -118,7 +118,7 @@ class ClassAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-12: method signature extraction") {
+    context("method signature extraction") {
         test("classes contain methods with signatures") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -152,7 +152,7 @@ class ClassAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-13/14: method call tracking") {
+    context("method call tracking") {
         test("methods have call relationship sets") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -209,7 +209,7 @@ class ClassAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-15: inheritance tracking") {
+    context("inheritance tracking") {
         // Inheritance is tracked via INHERITANCE dependency type
         test("inheritance dependencies are tracked") {
             val result = analyzer.analyze(projectJarPath)
@@ -226,7 +226,7 @@ class ClassAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-16: method-level coupling metrics") {
+    context("method-level coupling") {
         test("methods have fanIn and fanOut metrics") {
             val result = analyzer.analyze(projectJarPath)
 

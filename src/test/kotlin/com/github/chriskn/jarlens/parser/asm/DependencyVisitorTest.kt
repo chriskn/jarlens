@@ -43,7 +43,7 @@ class DependencyVisitorTest : FunSpec({
         }
     }
 
-    context("field access (B19)") {
+    context("field access") {
         test("field access to another class is a dependency, not a method call") {
             val visitor = DependencyVisitor("com/example/Foo", "bar()V")
 

@@ -118,7 +118,7 @@ class JarSummaryCalculatorTest : FunSpec({
         }
 
         test("empty packageMetrics - all package-level metrics zero") {
-            // Every package has package values since 18-04 step 4c, so "no package metrics" is a JAR without packages
+            // Every package has package values, so "no package metrics" is a JAR without packages
             val result = createAnalysisResult(packages = emptyList(), packageMetrics = emptyMap())
 
             val summary = JarSummaryCalculator.calculate(result, "test.jar")

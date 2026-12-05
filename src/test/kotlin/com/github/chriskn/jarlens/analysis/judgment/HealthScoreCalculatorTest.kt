@@ -645,7 +645,7 @@ class HealthScoreCalculatorTest : FunSpec({
         }
     }
 
-    context("health score uses real data (B16)") {
+    context("health score uses real data") {
         fun resultWithDistance(distance: Double) = anAnalysisResult(
             packages = emptyList(),
             cycles = emptyList(),

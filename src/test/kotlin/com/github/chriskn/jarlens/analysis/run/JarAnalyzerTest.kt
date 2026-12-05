@@ -20,7 +20,7 @@ class JarAnalyzerTest : FunSpec({
     val analyzer = JarAnalyzer()
     val projectJarPath = JarFixture.JAR_PATH
 
-    context("ANLY-01: package extraction") {
+    context("package extraction") {
         test("returns Success with non-empty packages") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -42,7 +42,7 @@ class JarAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-02/03/04: package-level coupling metrics") {
+    context("package-level coupling") {
         test("packageMetrics map contains entries for all packages") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -127,7 +127,7 @@ class JarAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-05: circular dependency detection") {
+    context("circular dependency detection") {
         test("cycles list is present in result") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -158,7 +158,7 @@ class JarAnalyzerTest : FunSpec({
         }
     }
 
-    context("ANLY-06: package-to-package dependencies") {
+    context("package-to-package dependencies") {
         test("packageDependencies list is present") {
             val result = analyzer.analyze(projectJarPath)
 
@@ -231,17 +231,17 @@ class JarAnalyzerTest : FunSpec({
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
-            // ANLY-01: Packages extracted
+            // Packages extracted
             success.packages.shouldNotBeEmpty()
 
-            // ANLY-02/03/04: Package metrics calculated
+            // Package metrics calculated
             (success.packageMetrics.isNotEmpty()) shouldBe true
             success.packageMetrics.size shouldBe success.packages.size
 
-            // ANLY-05: Cycles detected (list present, may be empty)
+            // Cycles detected (list present, may be empty)
             success.cycles shouldNotBe null
 
-            // ANLY-06: Package dependencies extracted
+            // Package dependencies extracted
             success.graph.packageDependencies() shouldNotBe null
         }
 

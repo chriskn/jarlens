@@ -17,9 +17,8 @@ import io.kotest.matchers.shouldBe
 import java.time.LocalDateTime
 
 /**
- * The default config reproduces the judgments of 0.7.1 (18-05 step 2): every rule below is restated from the code
- * that makes the judgment today, and compared over a grid of values with their boundaries. The code goes in steps 3
- * and 4, and these tests then pin the config instead.
+ * The default config pins the judgments: every rule below is restated here and compared over a grid of values with
+ * their boundaries.
  */
 class DefaultThresholdsTest : FunSpec({
 
@@ -28,8 +27,8 @@ class DefaultThresholdsTest : FunSpec({
 
     fun color(id: String, value: Double) = config.evaluate(id, value).color
 
-    // The color bands MetricMetadata held until 18-05 step 4, with CBO and LCOM4 aligned with their violation limits
-    // in step 6 (red from above 10 and above 2): id to (high, medium, inverted: higher is better)
+    // The color bands, with CBO and LCOM4 aligned with their violation limits (red from above 10 and above 2):
+    // id to (high, medium, inverted: higher is better)
     val bands = mapOf(
         "parameterCount" to Triple(5.0, 3.0, false),
         "cyclomaticComplexity" to Triple(15.0, 10.0, false),
@@ -72,7 +71,7 @@ class DefaultThresholdsTest : FunSpec({
     }
 
     context("colors the JavaScript of the HTML reports decides") {
-        test("instability colors: green below 0.3, yellow below 0.8, red from 0.8 (aligned in step 6)") {
+        test("instability colors: green below 0.3, yellow below 0.8, red from 0.8") {
             grid.forEach { v ->
                 color("instabilityNode", v) shouldBe when {
                     v < 0.3 -> ThresholdColor.LOW
@@ -99,7 +98,7 @@ class DefaultThresholdsTest : FunSpec({
     }
 
     context("colors the HTML report decides itself") {
-        test("instability: red above 0.8 (aligned in step 6); abstractness above 0.7; green below 0.3; N/A has none") {
+        test("instability: red above 0.8; abstractness above 0.7; green below 0.3; N/A has none") {
             mapOf("instabilityPkg" to 0.8, "instabilityClass" to 0.8, "abstractness" to 0.7).forEach { (id, red) ->
                 (grid + Double.NaN).forEach { v ->
                     color(id, v) shouldBe when {
@@ -156,8 +155,8 @@ class DefaultThresholdsTest : FunSpec({
         }
     }
 
-    context("violations: the limit and the fixed severity of 0.7.1") {
-        // The violation limits of 0.7.1 (the ViolationThresholds defaults, which went with the detector's literals)
+    context("violations: the limit and the fixed severity") {
+        // The violation limits (the ViolationThresholds defaults)
         val limits = object {
             val wmc = 100
             val cc = 15
@@ -166,7 +165,7 @@ class DefaultThresholdsTest : FunSpec({
             val lcom4 = 2
         }
 
-        // Severity bands of 0.12.0: id to (limit, from HIGH, from MEDIUM); CBO and LCOM4 are informational (always LOW)
+        // Severity bands: id to (limit, from HIGH, from MEDIUM); CBO and LCOM4 are informational (always LOW)
         fun severityOf(value: Double, high: Double?, medium: Double?) = when {
             high != null && value >= high -> ThresholdSeverity.HIGH
             medium != null && value >= medium -> ThresholdSeverity.MEDIUM

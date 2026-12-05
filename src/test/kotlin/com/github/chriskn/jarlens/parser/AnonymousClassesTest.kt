@@ -114,9 +114,9 @@ class AnonymousClassesTest : FunSpec({
             .find { it.name == "com.jarlens.analyzer.CycleDetector" }
 
         cycleDetector shouldNotBe null
-        // CycleDetector's own WMC is unaffected — WhenMappings was always a separate class
+        // CycleDetector's own WMC does not include WhenMappings, a separate class
         // 26: Kotlin's `when` on an enum is a tableswitch over -1..3 whose slot 0 is an unused
-        // filler jumping to default; it is not a case (B11)
+        // filler jumping to default; it is not a case
         cycleDetector!!.weightedMethodsPerClass shouldBe 26
     }
 
@@ -125,8 +125,7 @@ class AnonymousClassesTest : FunSpec({
     ).config(
         enabled = File(projectJarPath).exists()
     ) {
-        // Before fix: CycleDetector merged WMC was 35 (WhenMappings <clinit> CC=4 absorbed)
-        // After fix:  CycleDetector merged WMC is  31 (WhenMappings dropped before merge)
+        // CycleDetector merged WMC is 31: WhenMappings is dropped before the merge (its <clinit> CC=4 is not absorbed)
         val analyzer = JarAnalyzer(mergeNested = true)
         val result = analyzer.analyze(projectJarPath)
 
@@ -137,7 +136,7 @@ class AnonymousClassesTest : FunSpec({
 
         cycleDetector shouldNotBe null
         // 31: the synthetic enum helper NodeColor.$values() (CC 1) is not counted (B7) and the
-        // unused tableswitch filler slot of the enum `when` is not a case (B11)
+        // unused tableswitch filler slot of the enum `when` is not a case
         cycleDetector!!.weightedMethodsPerClass shouldBe 31
     }
 
@@ -181,8 +180,7 @@ class AnonymousClassesTest : FunSpec({
     ).config(
         enabled = File(projectJarPath).exists()
     ) {
-        // Before fix: GraphData merged WMC was 43 ($$serializer 8 methods + WMC≈14 absorbed)
-        // After fix:  GraphData merged WMC is  29 (only $Companion's 1 method absorbed)
+        // GraphData merged WMC is 29: only $Companion's 1 method is absorbed, not the 8 methods of $$serializer
         val analyzerPlain = JarAnalyzer(mergeNested = false)
         val analyzerMerged = JarAnalyzer(mergeNested = true)
         val classes = { p: JarAnalyzer ->

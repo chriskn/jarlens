@@ -194,7 +194,7 @@ class ViolationDetectorTest : FunSpec({
             violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.classKind shouldBe null
         }
 
-        test("method violations carry the method descriptor; class and package violations have none (bug 4)") {
+        test("method violations carry the method descriptor; class and package violations have none") {
             val overloads = listOf(
                 aMethod(name = "m", descriptor = "(I)V", cyclomaticComplexity = 60),
                 aMethod(name = "m", descriptor = "(Ljava/lang/String;)V", cyclomaticComplexity = 60),
@@ -220,7 +220,7 @@ class ViolationDetectorTest : FunSpec({
             violations.single { it.type == ViolationType.CIRCULAR_DEPENDENCY }.location.descriptor shouldBe null
         }
 
-        test("method violations name the declaring class of a merged method; others have none (bug 4)") {
+        test("method violations name the declaring class of a merged method; others have none") {
             val runs = listOf(
                 aMethod(
                     name = "run",
