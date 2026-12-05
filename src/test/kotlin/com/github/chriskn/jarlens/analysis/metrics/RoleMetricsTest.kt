@@ -1,5 +1,7 @@
-package com.github.chriskn.jarlens.model.code
+package com.github.chriskn.jarlens.analysis.metrics
 
+import com.github.chriskn.jarlens.model.code.Method
+import com.github.chriskn.jarlens.model.code.MethodKind
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.accessorRatio
 import com.github.chriskn.jarlens.testdata.constructorCount
@@ -22,7 +24,7 @@ private fun classOf(vararg methods: Method) = aClass(
     outgoingDependencies = emptySet()
 )
 
-class ClassKindMetricsTest : FunSpec({
+class RoleMetricsTest : FunSpec({
 
     context("Method.isKotlinDataClassGenerated") {
         test("componentN, copy and copy\$default are generated") {
