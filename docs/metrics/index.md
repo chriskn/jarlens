@@ -1,3 +1,8 @@
+---
+title: "Software metrics for Java and Kotlin"
+description: "Overview of the package, class and method metrics JarLens computes: coupling, instability, WMC, CBO, LCOM4, cyclomatic complexity and more."
+---
+
 # Metrics
 
 JarLens computes metrics on three levels from the classes of one JAR:

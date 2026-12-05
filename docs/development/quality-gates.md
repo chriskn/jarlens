@@ -1,3 +1,8 @@
+---
+title: "Quality gates"
+description: "The continuous integration jobs, coverage thresholds and architecture tests that every JarLens change must pass."
+---
+
 # Quality gates
 
 ## Continuous integration

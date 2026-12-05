@@ -1,3 +1,8 @@
+---
+title: "Package metrics: Ca, Ce, instability, abstractness"
+description: "Afferent and efferent coupling, instability, abstractness and distance from the main sequence of a package, as JarLens computes them."
+---
+
 # Package metrics
 
 | Metric | Symbol | Description | Interpretation |

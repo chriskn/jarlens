@@ -1,3 +1,8 @@
+---
+title: "Analysis pipeline"
+description: "The stages and steps of the JarLens pipeline, the package of each, and what each produces."
+---
+
 # Pipeline
 
 All stages run sequentially. A step lives in the package of its stage.

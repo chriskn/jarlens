@@ -1,3 +1,8 @@
+---
+title: "Sources of the metrics"
+description: "The publications behind the JarLens metrics: Chidamber and Kemerer, McCabe, Martin and others, and where JarLens deviates."
+---
+
 # Sources
 
 The metrics of JarLens follow these publications. Where JarLens deviates, the metric page says so; the thresholds and the health score are JarLens' own.

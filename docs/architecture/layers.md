@@ -1,3 +1,8 @@
+---
+title: "Packages and layers"
+description: "The package layers of the JarLens code base and the architecture rules that keep them apart."
+---
+
 # Packages and layers
 
 ## Layers

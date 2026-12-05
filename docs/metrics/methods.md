@@ -1,3 +1,8 @@
+---
+title: "Method metrics: cyclomatic complexity"
+description: "Method-level metrics in JarLens: cyclomatic complexity, instruction count, loops and nesting, fan-in and fan-out."
+---
+
 # Method metrics
 
 | Metric | Description |

@@ -1,3 +1,8 @@
+---
+title: "Architecture overview"
+description: "How JarLens is built: a pipeline of stages from reading the JAR to metrics, judgment and report writers."
+---
+
 # Architecture overview
 
 JarLens is a pipeline of stages and steps with typed results. Each step names what it needs and what it produces; the runner checks the order before it runs anything and then runs the stages one after another. The report writers only read the finished `AnalysisResult`.

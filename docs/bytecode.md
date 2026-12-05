@@ -1,3 +1,8 @@
+---
+title: "How JarLens reads Java and Kotlin bytecode"
+description: "How JarLens classifies classes and methods and finds class dependencies in bytecode: dependency types, nested and generated classes, Kotlin artifacts."
+---
+
 # How JarLens reads bytecode
 
 JarLens reads the class files of a JAR and derives its facts mainly from the bytecode shape: access flags, instructions, descriptors and the `kotlin.Metadata` annotation. Names matter only for nested, anonymous and compiler-generated classes. The rules on this page decide how classes and methods are classified and which dependencies exist. The metrics built on them are described under [Metrics](metrics/index.md).

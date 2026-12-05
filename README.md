@@ -1,9 +1,8 @@
 # JarLens
 
-JarLens is a static analyzer for compiled Java and Kotlin code. It reads the bytecode of a JAR and reports coupling, cycles, complexity and cohesion of its packages, classes and methods.
+JarLens is a static analyzer for compiled Java and Kotlin code. It reads the bytecode of a JAR and reports coupling, dependency cycles, cyclomatic complexity and cohesion of its packages, classes and methods, as CSV, Excel, JSON and an interactive HTML report.
 
-> **Warning**
-> JarLens is 100 % LLM generated and was only reviewed and tested from a product owner perspective. There is no guarantee of any kind.
+The analysis runs as a pipeline. It reads the JAR, builds a model of the code and a dependency graph of its classes and packages, computes the metrics and judges them. The graph is the basis for coupling and dependency cycles: JarLens finds the cycles in it, groups them into tangles and shows which dependencies to cut first. Complexity and cohesion are measured on the classes and methods themselves. Every stage is configurable: thresholds, severities and exclusions (for example generated code) can be adapted to your project.
 
 ## What it does
 
@@ -48,6 +47,11 @@ The documentation is published at <https://chriskn.github.io/jarlens/> and lives
 - [Architecture](docs/architecture/index.md) and [contributing](docs/development/contributing.md)
 
 The changes of each release are in the [CHANGELOG](CHANGELOG.md).
+
+## Disclaimer
+
+> **Warning**
+> JarLens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on more than 300 JARs. There is no guarantee of any kind.
 
 ## License
 

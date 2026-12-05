@@ -1,3 +1,8 @@
+---
+title: "Scope: what JarLens analyzes"
+description: "Which classes count in a JarLens analysis, and how the JDK, the Kotlin standard library, third-party libraries and fat JARs are treated."
+---
+
 # Scope
 
 JarLens analyzes the classes of one JAR. Everything outside it is surrounding code: the JDK, the Kotlin standard library and third-party libraries. This page collects what is inside the analysis and what is not.

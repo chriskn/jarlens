@@ -1,3 +1,8 @@
+---
+title: "Getting started: analyze a JAR"
+description: "Install JarLens, run it on a compiled Java or Kotlin JAR and open the HTML, CSV, Excel or JSON reports it writes."
+---
+
 # Getting started
 
 ## Requirements
