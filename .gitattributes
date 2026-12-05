@@ -1,2 +1,8 @@
+# Text files are stored and checked out with LF on every platform.
+* text=auto eol=lf
+
 # The golden outputs of regression/GoldenOutputTest are compared byte for byte: no line-end conversion.
 src/test/resources/golden/** -text
+
+# Windows scripts need CRLF.
+*.bat text eol=crlf
