@@ -4,7 +4,15 @@
   "dependencyDashboard": true,
   "commitMessagePrefix": "build(deps):",
   "lockFileMaintenance": { "enabled": false },
+  "platformAutomerge": true,
+  "automergeStrategy": "squash",
+  "minimumReleaseAge": "3 days",
   "packageRules": [
+    {
+      "description": "Merge minor, patch, pin and digest updates once the required checks pass; major updates wait for review",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
     {
       "description": "Kotlin compiler and its serialization plugin move together",
       "matchPackageNames": ["org.jetbrains.kotlin.jvm", "org.jetbrains.kotlin.plugin.serialization"],
