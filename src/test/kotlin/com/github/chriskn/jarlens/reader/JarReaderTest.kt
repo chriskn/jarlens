@@ -1,7 +1,7 @@
 package com.github.chriskn.jarlens.reader
 
+import com.github.chriskn.jarlens.FixtureJar
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -13,41 +13,19 @@ class JarReaderTest : FunSpec({
 
     val reader = JarReader()
 
-    test("readClasses successfully reads .class files from project JAR") {
-        // Assume JAR was built by gradle task before tests (./gradlew jar && ./gradlew test)
-        val jarPath = "build/libs/jarlens.jar"
+    test("readClasses reads exactly the .class entries of a JAR, with their bytecode") {
+        val jar = FixtureJar.build(
+            listOf("fixtures/visibility"),
+            mapOf("META-INF/MANIFEST.MF" to "Manifest-Version: 1.0\n", "data/readme.txt" to "text")
+        )
 
-        // Skip test if JAR doesn't exist
-        if (!File(jarPath).exists()) {
-            println("Skipping test - JAR not found at $jarPath")
-            return@test
-        }
-
-        val result = reader.readClasses(jarPath)
+        val result = reader.readClasses(jar.path)
 
         result.shouldBeInstanceOf<JarReadResult.Success>()
-        val success = result
-
-        success.classes.shouldNotBeEmpty()
-
-        // Verify all keys end with ".class"
-        success.classes.keys.forEach { key ->
-            key.endsWith(".class") shouldBe true
-        }
-
-        // Verify no directory entries (would have "/" suffix without ".class")
-        success.classes.keys.forEach { key ->
-            // Directory entries would end with "/" but we filtered them out
-            if (key.endsWith("/")) {
-                key.endsWith(".class") shouldBe true
-            }
-        }
-
-        // Verify we got some bytecode
-        success.classes.values.forEach { bytes ->
-            bytes.shouldNotBe(null)
-            bytes.size shouldNotBe 0
-        }
+        result.classes.keys shouldBe setOf("fixtures/visibility/Visibilities.class")
+        // Every class file starts with the magic number 0xCAFEBABE
+        result.classes.getValue("fixtures/visibility/Visibilities.class").take(4) shouldBe
+            listOf(0xCA, 0xFE, 0xBA, 0xBE).map { it.toByte() }
     }
 
     test("readClasses returns Failure for non-existent file") {

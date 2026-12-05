@@ -180,33 +180,6 @@ class ClassAnalyzerTest : FunSpec({
             // A real codebase should have method calls
             methodsWithCalls.shouldNotBeEmpty()
         }
-
-        test("method calls are bidirectional") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // For each outgoing call, there should be a corresponding incoming call
-            val allMethods = success.packages.flatMap { it.classes }.flatMap { it.methods }
-            val methodMap = allMethods.associateBy { "${it.name}${it.descriptor}" }
-
-            // Check a sample of calls
-            allMethods.take(10).forEach { caller ->
-                caller.outgoingCalls.forEach { call ->
-                    // The target method should have this as incoming (if in JAR)
-                    val targetSig = call.toMethod
-                    val targetMethod = methodMap[targetSig]
-                    if (targetMethod != null) {
-                        // Verify incoming call exists (best-effort check)
-                        targetMethod.incomingCalls.any {
-                            it.fromMethod == caller.signature
-                        }
-                        // Note: Might not always match due to internal name conversion
-                    }
-                }
-            }
-        }
     }
 
     context("inheritance tracking") {
@@ -287,54 +260,52 @@ class ClassAnalyzerTest : FunSpec({
         test("at least some methods have call relationships") {
             val result = analyzer.analyze(projectJarPath)
 
-            if (result is AnalysisResult.Success) {
-                val allMethods = result.packages
-                    .flatMap { it.classes }
-                    .flatMap { it.methods }
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val allMethods = result.packages
+                .flatMap { it.classes }
+                .flatMap { it.methods }
 
-                // At least some methods should have outgoing or incoming calls
-                val methodsWithCalls = allMethods.filter {
-                    it.outgoingCalls.isNotEmpty() || it.incomingCalls.isNotEmpty()
-                }
-                // Not all methods have calls (e.g., simple getters, setters, data class methods)
-                // but there should be many that do
-                methodsWithCalls.isNotEmpty() shouldBe true
-                // At least 30% of methods should have some call relationships
-                val percentage = methodsWithCalls.size.toDouble() / allMethods.size
-                (percentage > 0.3) shouldBe true
+            // At least some methods should have outgoing or incoming calls
+            val methodsWithCalls = allMethods.filter {
+                it.outgoingCalls.isNotEmpty() || it.incomingCalls.isNotEmpty()
             }
+            // Not all methods have calls (e.g., simple getters, setters, data class methods)
+            // but there should be many that do
+            methodsWithCalls.isNotEmpty() shouldBe true
+            // At least 30% of methods should have some call relationships
+            val percentage = methodsWithCalls.size.toDouble() / allMethods.size
+            (percentage > 0.3) shouldBe true
         }
 
         test("method calls are bidirectional") {
             val result = analyzer.analyze(projectJarPath)
 
-            if (result is AnalysisResult.Success) {
-                // Build a map of all methods
-                val methodMap = mutableMapOf<String, com.github.chriskn.jarlens.model.code.Method>()
-                result.packages.forEach { pkg ->
-                    pkg.classes.forEach { cls ->
-                        cls.methods.forEach { method ->
-                            val key = "${cls.name}#${method.signature}"
-                            methodMap[key] = method
-                        }
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            // Build a map of all methods
+            val methodMap = mutableMapOf<String, com.github.chriskn.jarlens.model.code.Method>()
+            result.packages.forEach { pkg ->
+                pkg.classes.forEach { cls ->
+                    cls.methods.forEach { method ->
+                        val key = "${cls.name}#${method.signature}"
+                        methodMap[key] = method
                     }
                 }
+            }
 
-                // Verify bidirectional consistency
-                methodMap.forEach { (key, method) ->
-                    method.outgoingCalls.forEach { call ->
-                        val targetKey = "${call.toClass}#${call.toMethod}"
-                        val targetMethod = methodMap[targetKey]
-                        if (targetMethod != null) {
-                            // Target should have this call in incoming
-                            val hasIncoming = targetMethod.incomingCalls.any {
-                                it.fromClass == call.fromClass &&
-                                    it.fromMethod == call.fromMethod &&
-                                    it.toClass == call.toClass &&
-                                    it.toMethod == call.toMethod
-                            }
-                            hasIncoming shouldBe true
+            // Verify bidirectional consistency
+            methodMap.forEach { (key, method) ->
+                method.outgoingCalls.forEach { call ->
+                    val targetKey = "${call.toClass}#${call.toMethod}"
+                    val targetMethod = methodMap[targetKey]
+                    if (targetMethod != null) {
+                        // Target should have this call in incoming
+                        val hasIncoming = targetMethod.incomingCalls.any {
+                            it.fromClass == call.fromClass &&
+                                it.fromMethod == call.fromMethod &&
+                                it.toClass == call.toClass &&
+                                it.toMethod == call.toMethod
                         }
+                        hasIncoming shouldBe true
                     }
                 }
             }

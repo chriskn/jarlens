@@ -53,7 +53,7 @@ class ParsingUnitTest : FunSpec({
             }
         }
 
-        test("returns Failure for empty JAR file") {
+        test("an empty JAR gives a result without packages") {
             val tempFile = File.createTempFile("empty", ".jar")
             try {
                 // Create an empty ZIP/JAR file
@@ -61,7 +61,6 @@ class ParsingUnitTest : FunSpec({
 
                 val result = analyzer.analyze(tempFile.absolutePath)
 
-                // Empty JAR should still parse successfully, just with no packages
                 result.shouldBeInstanceOf<AnalysisResult.Success>()
                 result.packages.size shouldBe 0
             } finally {
@@ -97,27 +96,25 @@ class ParsingUnitTest : FunSpec({
             // Module-info.class files should be skipped during parsing
             val result = analyzer.analyze(JarFixture.JAR_PATH)
 
-            if (result is AnalysisResult.Success) {
-                // Verify no class named module-info
-                val hasModuleInfo = result.packages
-                    .flatMap { it.classes }
-                    .any { it.name.contains("module-info") }
-                hasModuleInfo shouldBe false
-            }
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            // Verify no class named module-info
+            val hasModuleInfo = result.packages
+                .flatMap { it.classes }
+                .any { it.name.contains("module-info") }
+            hasModuleInfo shouldBe false
         }
 
         test("filters out anonymous inner classes") {
             // Anonymous classes should be filtered during parsing
             val result = analyzer.analyze(JarFixture.JAR_PATH)
 
-            if (result is AnalysisResult.Success) {
-                // Check that no classes have names like Class$1, Class$2, etc.
-                val hasAnonymous = result.packages
-                    .flatMap { it.classes }
-                    .any { it.name.matches(Regex(".*\\$\\d+$")) }
-                // Anonymous classes should be filtered
-                hasAnonymous shouldBe false
-            }
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            // Check that no classes have names like Class$1, Class$2, etc.
+            val hasAnonymous = result.packages
+                .flatMap { it.classes }
+                .any { it.name.matches(Regex(".*\\$\\d+$")) }
+            // Anonymous classes should be filtered
+            hasAnonymous shouldBe false
         }
     }
 
@@ -125,12 +122,11 @@ class ParsingUnitTest : FunSpec({
         test("groups classes by package correctly") {
             val result = analyzer.analyze(JarFixture.JAR_PATH)
 
-            if (result is AnalysisResult.Success) {
-                // Each class in a package should have a name starting with the package name
-                result.packages.forEach { pkg ->
-                    pkg.classes.forEach { cls ->
-                        cls.name.startsWith(pkg.name) shouldBe true
-                    }
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            // Each class in a package should have a name starting with the package name
+            result.packages.forEach { pkg ->
+                pkg.classes.forEach { cls ->
+                    cls.name.startsWith(pkg.name) shouldBe true
                 }
             }
         }
@@ -139,14 +135,13 @@ class ParsingUnitTest : FunSpec({
             // Classes in default package (no dots in name) should be in "" package
             val result = analyzer.analyze(JarFixture.JAR_PATH)
 
-            if (result is AnalysisResult.Success) {
-                val defaultPackage = result.packages.find { it.name == "" }
-                // Modern projects typically don't have default package classes
-                // but the parser should handle them if they exist
-                if (defaultPackage != null) {
-                    defaultPackage.classes.forEach { cls ->
-                        cls.name.contains(".") shouldBe false
-                    }
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val defaultPackage = result.packages.find { it.name == "" }
+            // Modern projects typically don't have default package classes
+            // but the parser should handle them if they exist
+            if (defaultPackage != null) {
+                defaultPackage.classes.forEach { cls ->
+                    cls.name.contains(".") shouldBe false
                 }
             }
         }
@@ -156,22 +151,21 @@ class ParsingUnitTest : FunSpec({
         test("bidirectional dependencies are consistent") {
             val result = analyzer.analyze(JarFixture.JAR_PATH)
 
-            if (result is AnalysisResult.Success) {
-                val classMap = result.packages
-                    .flatMap { it.classes }
-                    .associateBy { it.name }
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val classMap = result.packages
+                .flatMap { it.classes }
+                .associateBy { it.name }
 
-                // For each outgoing dependency, verify the target has incoming
-                result.packages.flatMap { it.classes }.forEach { cls ->
-                    result.outgoingOf(cls).forEach { dep ->
-                        val target = classMap[dep.to]
-                        if (target != null) {
-                            // Target should have this class in its incoming dependencies
-                            val hasIncoming = result.incomingOf(target).any {
-                                it.from == cls.name && it.to == dep.to
-                            }
-                            hasIncoming shouldBe true
+            // For each outgoing dependency, verify the target has incoming
+            result.packages.flatMap { it.classes }.forEach { cls ->
+                result.outgoingOf(cls).forEach { dep ->
+                    val target = classMap[dep.to]
+                    if (target != null) {
+                        // Target should have this class in its incoming dependencies
+                        val hasIncoming = result.incomingOf(target).any {
+                            it.from == cls.name && it.to == dep.to
                         }
+                        hasIncoming shouldBe true
                     }
                 }
             }
@@ -180,20 +174,19 @@ class ParsingUnitTest : FunSpec({
         test("excludes external library dependencies") {
             val result = analyzer.analyze(JarFixture.JAR_PATH)
 
-            if (result is AnalysisResult.Success) {
-                val internalClasses = result.packages
-                    .flatMap { it.classes }
-                    .map { it.name }
-                    .toSet()
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val internalClasses = result.packages
+                .flatMap { it.classes }
+                .map { it.name }
+                .toSet()
 
-                // All dependencies should point to internal classes
-                result.packages.flatMap { it.classes }.forEach { cls ->
-                    result.outgoingOf(cls).forEach { dep ->
-                        internalClasses.contains(dep.to) shouldBe true
-                    }
-                    result.incomingOf(cls).forEach { dep ->
-                        internalClasses.contains(dep.from) shouldBe true
-                    }
+            // All dependencies should point to internal classes
+            result.packages.flatMap { it.classes }.forEach { cls ->
+                result.outgoingOf(cls).forEach { dep ->
+                    internalClasses.contains(dep.to) shouldBe true
+                }
+                result.incomingOf(cls).forEach { dep ->
+                    internalClasses.contains(dep.from) shouldBe true
                 }
             }
         }
