@@ -105,10 +105,15 @@ tasks.jacocoTestReport {
         html.required.set(true)
         csv.required.set(false)
     }
-    finalizedBy(tasks.jacocoTestCoverageVerification)
+}
+
+// The gates belong to check, so a single spec (test --tests <fully qualified name>) passes without them
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
 }
 
 tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
     violationRules {
         // Coverage must not drop below these values, the measured percentages floored to one decimal.
         // Raise them only when coverage improves.
