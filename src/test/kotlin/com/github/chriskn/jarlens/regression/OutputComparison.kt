@@ -10,9 +10,10 @@ private const val CONTEXT_WIDTH = 70
  * The comparison rules of `18-REGRESSION.md` section 1, with the masks of `tools/compare_reports.py`: every file byte
  * for byte, apart from the run-dependent timestamps.
  * - `.json`: the `timestamp` and `analysisDate` values;
+ * - `.csv`: the ISO analysis date;
  * - `.html`: the `Generated:` timestamp;
  * - `.xlsx`: part by part; `dcterms:created` and `modified` in `docProps/core.xml`, the Analysis Date in
- *   `xl/sharedStrings.xml`;
+ *   `xl/sharedStrings.xml` and in the worksheets;
  * - everything else, including the `.json.gz` files of `--server`, byte for byte.
  *
  * Masks use the replacements of `compare_reports.py`, so masking a masked file changes nothing.
@@ -24,6 +25,7 @@ object OutputComparison {
     private val GENERATED = Regex("""Generated:\s*\d{4}-\d{2}-\d{2}T[\d:.]+""")
     private val DCTERMS = Regex("""(<dcterms:(?:created|modified)[^>]*>)[^<]*(</dcterms:(?:created|modified)>)""")
     private val XLSX_ANALYSIS_DATE = Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}""")
+    private val ISO_ANALYSIS_DATE = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[\d.]*""")
 
     /** Every difference between two case trees, the file set and each file's content; empty when they are equal. */
     fun compareTrees(expected: File, actual: File): List<String> {
@@ -56,6 +58,7 @@ object OutputComparison {
         relativePath.endsWith(".json") -> bytes.replace(TIMESTAMP, "\"timestamp\": \"<MASKED>\"")
             .replace(ANALYSIS_DATE, "\"analysisDate\": \"<MASKED>\"")
         relativePath.endsWith(".html") -> bytes.replace(GENERATED, "Generated: <MASKED>")
+        relativePath.endsWith(".csv") -> bytes.replace(ISO_ANALYSIS_DATE, "<MASKED>")
         else -> bytes
     }
 
@@ -66,7 +69,7 @@ object OutputComparison {
     private fun maskedPart(part: String, bytes: ByteArray): ByteArray = when (part) {
         "docProps/core.xml" -> bytes.replace(DCTERMS, "$1<MASKED>$2")
         "xl/sharedStrings.xml" -> bytes.replace(XLSX_ANALYSIS_DATE, "<MASKED>")
-        else -> bytes
+        else -> if (part.startsWith("xl/worksheets/")) bytes.replace(ISO_ANALYSIS_DATE, "<MASKED>") else bytes
     }
 
     private fun compareXlsx(expected: File, actual: File): String? {
