@@ -49,7 +49,7 @@ import com.github.chriskn.jarlens.model.thresholds.ThresholdConfig
 import java.time.LocalDateTime
 
 /*
- * Test data builders (18-02 step 1a): tests build analysis results and model elements here, never through the model
+ * Test data builders: tests build analysis results and model elements here, never through the model
  * constructors, so a model change touches this file and not the tests.
  *
  * Each builder takes the parameters of its constructor with the same names, order and defaults. Parameters the
@@ -99,7 +99,7 @@ fun anAnalysisResult(
     return judged.copy(report = ReportSummaryCalculator.calculate(judged, RunInfo("test"), defaultRunOptions(), 0))
 }
 
-/** The detector as tests called it before 18-06: the summary was never read. */
+/** The detector as tests call it: without a summary, which the detector does not read. */
 fun ViolationDetector.detectAll(
     result: AnalysisResult.Success,
     @Suppress("UNUSED_PARAMETER") summary: JarSummary
@@ -213,7 +213,7 @@ val AnalysisResult.Success.packageMetrics: Map<String, PackageLevelMetrics>
     }
 
 /*
- * The package getters that 18-04 step 4c removed, as test-side views on the calculated values.
+ * Views on the calculated package values: a test reads the value of a hand-built package like a property.
  */
 val Package.afferentCoupling: Int get() = packageCouplingOf(this).int(MetricMetadata.AFFERENT_COUPLING_PKG)
 val Package.efferentCoupling: Int get() = packageCouplingOf(this).int(MetricMetadata.EFFERENT_COUPLING_PKG)
@@ -252,8 +252,8 @@ fun metricsOf(method: Method): MetricValues = MetricValues.Builder(MetricLevel.M
 }.build()
 
 /*
- * The method getters that 18-04 step 4a removed, as test-side views on the calculated values: tests that assert on a
- * hand-built or parsed method keep their expectations and read the value the Metrics stage attaches.
+ * Views on the calculated method values: a test of a hand-built or parsed method reads the value the Metrics stage
+ * attaches.
  */
 val Method.fanIn: Int get() = metricsOf(this).int(MetricMetadata.FAN_IN)
 val Method.fanOut: Int get() = metricsOf(this).int(MetricMetadata.FAN_OUT)
@@ -263,8 +263,7 @@ val Method.atfd: Int get() = metricsOf(this).int(MetricMetadata.ATFD_METHOD)
 val Method.atfdResolved: Int get() = metricsOf(this).int(MetricMetadata.ATFD_RESOLVED_METHOD)
 
 /*
- * The class getters that 18-04 step 4b removed, as test-side views on the calculated values (see the method
- * views above).
+ * Views on the calculated class values (see the method views above).
  */
 val Class.afferentCoupling: Int get() = couplingOf(this).int(MetricMetadata.AFFERENT_COUPLING_CLASS)
 val Class.efferentCoupling: Int get() = couplingOf(this).int(MetricMetadata.EFFERENT_COUPLING_CLASS)
@@ -388,7 +387,7 @@ fun aClass(
 
 /*
  * The class dependencies a test states with `aClass` (incoming and outgoing), by the identity of the class: the
- * model has no dependency sets since 18-04 step 4d, so `aCodeGraph` turns these into `DependsOn` edges.
+ * model has no dependency sets, so `aCodeGraph` turns these into `DependsOn` edges.
  */
 private val declaredDependencies = java.util.IdentityHashMap<Class, Pair<Set<Dependency>, Set<Dependency>>>()
 
@@ -572,7 +571,7 @@ fun aJarSummary(
 )
 
 /**
- * The violation thresholds of a test as a [ThresholdConfig]: the limits it names, and the severities of 0.7.1 scaled
+ * The violation thresholds of a test as a [ThresholdConfig]: the limits it names, and the default severities scaled
  * with them (MEDIUM from 1.5 x the limit, HIGH from 2 x, for LCOM4 3 x), so tests keep their limits and severities.
  */
 @Suppress("FunctionName", "LongParameterList")

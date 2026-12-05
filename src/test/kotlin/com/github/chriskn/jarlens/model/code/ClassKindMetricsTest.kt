@@ -159,7 +159,7 @@ class ClassKindMetricsTest : FunSpec({
         }
 
         test("the name rule for componentN and copy still applies to every class") {
-            // 0.6.0 behaviour, kept so that no ratio of a class without generated methods changes
+            // A class without generated methods keeps its ratio
             val cls = classOf(method("copy", MethodKind.OTHER), method("getA", MethodKind.GETTER))
 
             cls.accessorRatio shouldBe 1.0
