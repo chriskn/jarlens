@@ -1,3 +1,8 @@
+---
+title: "Summary report"
+description: "The JarLens summary: provenance, thresholds, health scores, review candidates and metric distributions."
+---
+
 # Summary
 
 One report with the judgment and the numbers behind it, in every format: `summary.csv` is a long table with the columns `Section, Rank, Subject, Metric, Value` (scalars have no rank and subject; top-list entries have both), `summary.json` nests the same sections, and the Excel sheet `Overview` has the table.

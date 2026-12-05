@@ -1,3 +1,8 @@
+---
+title: "Violations report"
+description: "The violations JarLens reports: columns, severities, circular dependencies, and suppressed findings for data classes and generated code."
+---
+
 # Violations
 
 One row per violation: `ID, Type, Severity, Category, Package, Class, Method, Descriptor, Declaring Class, Class Kind, Metric, Value, Threshold, Unit, Title, Cycle, Suppressed, Framework Instantiated`. For a circular dependency, `ID` is the id of its [cycle component](graph.md#cycle-components) (`PKGSCC_nnn`, `CLSSCC_nnn`), `Value` its size and `Cycle` its hubs (joined with semicolons, an array in JSON; empty for other violations); there is one such violation per component, not one per path (the paths stay in `package-cycles.txt`). Package tangles are CRITICAL from 3 packages, HIGH for 2, MEDIUM for a package with its direct sub-packages; class tangles are MEDIUM within one package, HIGH from 3 classes across packages, never CRITICAL, and an outer class with only its nested classes has none (severities are the thresholds `packageComponentSize`, `packageParentChildComponent`, `classComponentWithinPackage`, `classComponentAcrossPackages`); `Suppressed` is explained [below](#suppressed-violations), and `Framework Instantiated` lists how a framework creates the class (joined with semicolons, an array in JSON). The entity files carry no violations; join on `Class` and `Method` (and `Descriptor`, which tells overloads apart).

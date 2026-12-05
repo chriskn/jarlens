@@ -1,3 +1,8 @@
+---
+title: "Health score: coupling, complexity, cohesion, design"
+description: "How JarLens turns metrics into a 0-100 health score from four component scores for coupling, complexity, cohesion and design."
+---
+
 # Health score
 
 The overall health (0-100) is the average of four component scores (each 0-100):

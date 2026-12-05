@@ -1,3 +1,8 @@
+---
+title: "Code model and dependency graph"
+description: "The JarLens data model and its JGraphT-based code graph of packages, classes and dependencies."
+---
+
 # Model
 
 The `model` package holds plain data. It uses no ASM, no kaml and no serialization library, and JGraphT only in `model.graph`.

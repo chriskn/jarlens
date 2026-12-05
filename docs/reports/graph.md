@@ -1,3 +1,8 @@
+---
+title: "Dependency graph and cycle files"
+description: "JarLens writes the class and package dependency graph and its cycle components as tables for graph tools and scripts."
+---
+
 # Graph and cycle files
 
 The dependency graph as tables, so a graph tool or a script loads it without parsing text cells. Every table is written as CSV, as a sheet and as JSON; numbers are numeric cells, flags are booleans.

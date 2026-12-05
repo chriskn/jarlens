@@ -1,3 +1,8 @@
+---
+title: "Thresholds for violations and health scores"
+description: "How JarLens judges metrics: default thresholds for complexity, coupling and cohesion, severities, and how to override them with a YAML file."
+---
+
 # Thresholds
 
 Every judgment in the reports (colors, violations and their severity, health points, grades, the data holder rule, which violations are expected for a kind of class, which classes are review candidates) comes from a threshold. The defaults are bundled in the JAR; [`default-thresholds.yaml`](https://github.com/chriskn/jarlens/blob/main/src/main/resources/default-thresholds.yaml) lists them with comments. They are heuristic values, not validated against independent data. Override some of them with `--thresholds`:

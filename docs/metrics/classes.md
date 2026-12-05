@@ -1,3 +1,8 @@
+---
+title: "Class metrics: WMC, CBO, LCOM4, DIT, RFC"
+description: "Class-level metrics in JarLens: weighted methods per class, coupling between objects, lack of cohesion (LCOM4), TCC, inheritance depth and more."
+---
+
 # Class metrics
 
 | Metric | Description | Good Range | Interpretation |

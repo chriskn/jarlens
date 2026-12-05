@@ -1,3 +1,8 @@
+---
+title: "Metric design decisions"
+description: "Deliberate tradeoffs in how JarLens counts constructors, accessors, generated code and other edge cases in its metrics."
+---
+
 # Design decisions
 
 These decisions reflect deliberate tradeoffs — documented here so future changes are made with the same intent.

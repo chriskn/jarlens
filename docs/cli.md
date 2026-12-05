@@ -1,3 +1,8 @@
+---
+title: "CLI reference"
+description: "All command line options of JarLens: input and output, report formats, exclusions, nested class merging, framework annotations and thresholds."
+---
+
 # CLI reference
 
 ```bash

@@ -1,3 +1,8 @@
+---
+title: "Report formats: CSV, Excel, JSON, HTML"
+description: "What the CSV, Excel, JSON and interactive HTML reports of JarLens contain and how to choose them with --format."
+---
+
 # Formats
 
 `--format` takes `csv`, `excel`, `json` and `html`, separated by commas (default `csv,html`).

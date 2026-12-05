@@ -1,3 +1,8 @@
+---
+title: "Build and test"
+description: "Build JarLens from source with Gradle and run its tests, coverage gates and static analysis."
+---
+
 # Build and test
 
 ```bash

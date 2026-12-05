@@ -1,3 +1,8 @@
+---
+title: "Contributing"
+description: "How to contribute to JarLens: where to add a metric, a judgment or a report, and the checks to run before a commit."
+---
+
 # Contributing
 
 Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.md) first. Run `./gradlew test detekt` before every commit.

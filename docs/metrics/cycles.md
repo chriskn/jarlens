@@ -1,3 +1,8 @@
+---
+title: "Dependency cycles and tangles"
+description: "How JarLens finds package and class dependency cycles, groups them into tangles and ranks the dependencies to cut first."
+---
+
 # Cycles
 
 Cycles are found on the dependency edges described in [How JarLens reads bytecode](../bytecode.md#dependency-types).
