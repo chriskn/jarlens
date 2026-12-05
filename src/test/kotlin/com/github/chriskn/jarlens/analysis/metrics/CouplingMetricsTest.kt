@@ -1,5 +1,6 @@
 package com.github.chriskn.jarlens.analysis.metrics
 
+import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.model.code.Dependency
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Field
@@ -15,10 +16,13 @@ import com.github.chriskn.jarlens.testdata.efferentCoupling
 import com.github.chriskn.jarlens.testdata.fanIn
 import com.github.chriskn.jarlens.testdata.fanOut
 import com.github.chriskn.jarlens.testdata.instability
+import com.github.chriskn.jarlens.testdata.packageMetrics
 import com.github.chriskn.jarlens.testdata.responseForClass
+import com.github.chriskn.jarlens.testdata.structureOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeNaN
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.math.abs
 
 @Suppress("LargeClass")
@@ -561,6 +565,79 @@ class CouplingMetricsTest : FunSpec({
             // I = Ce / (Ca + Ce) = 2 / (1 + 2) = 0.666...
             val expected = 2.0 / 3.0
             abs(multiClassPkg.instability - expected) shouldBe 0.0
+        }
+    }
+
+    context("package coupling of an assembled analysis") {
+        test("calculates correct afferent and efferent coupling") {
+            val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
+            val dep2 = Dependency("com.c.ClassC", "com.b.ClassB", DependencyType.DEPENDENCY)
+
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(dep1))
+            val classB = aClass("com.b.ClassB", emptyList(), setOf(dep1, dep2), emptySet())
+            val classC = aClass("com.c.ClassC", emptyList(), emptySet(), setOf(dep2))
+
+            val pkgA = Package("com.a", listOf(classA))
+            val pkgB = Package("com.b", listOf(classB))
+            val pkgC = Package("com.c", listOf(classC))
+
+            val packages = listOf(pkgA, pkgB, pkgC)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Package B should have Ca=2 (from A and C), Ce=0
+            val metricsB = success.packageMetrics["com.b"]!!
+            metricsB.afferentCoupling shouldBe 2
+            metricsB.efferentCoupling shouldBe 0
+
+            // Package A should have Ca=0, Ce=1 (to B)
+            val metricsA = success.packageMetrics["com.a"]!!
+            metricsA.afferentCoupling shouldBe 0
+            metricsA.efferentCoupling shouldBe 1
+        }
+
+        test("calculates NaN instability for isolated packages") {
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), emptySet())
+            val pkgA = Package("com.a", listOf(classA))
+
+            val packages = listOf(pkgA)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Package with no dependencies should have NaN instability
+            val metricsA = success.packageMetrics["com.a"]!!
+            metricsA.instability.isNaN() shouldBe true
+        }
+
+        test("calculates correct instability values") {
+            val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
+
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(dep1))
+            val classB = aClass("com.b.ClassB", emptyList(), setOf(dep1), emptySet())
+
+            val pkgA = Package("com.a", listOf(classA))
+            val pkgB = Package("com.b", listOf(classB))
+
+            val packages = listOf(pkgA, pkgB)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Package A: Ca=0, Ce=1 -> I = 1/(0+1) = 1.0
+            val metricsA = success.packageMetrics["com.a"]!!
+            metricsA.instability shouldBe 1.0
+
+            // Package B: Ca=1, Ce=0 -> I = 0/(1+0) = 0.0
+            val metricsB = success.packageMetrics["com.b"]!!
+            metricsB.instability shouldBe 0.0
         }
     }
 })

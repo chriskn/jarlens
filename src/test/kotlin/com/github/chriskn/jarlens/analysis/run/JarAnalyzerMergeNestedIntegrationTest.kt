@@ -1,26 +1,31 @@
-package com.github.chriskn.jarlens.parser
+package com.github.chriskn.jarlens.analysis.run
 
 import com.github.chriskn.jarlens.JarFixture
 import com.github.chriskn.jarlens.analysis.AnalysisResult
-import com.github.chriskn.jarlens.analysis.run.JarAnalyzer
 import com.github.chriskn.jarlens.testdata.weightedMethodsPerClass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import java.io.File
 
-class AnonymousClassesTest : FunSpec({
+/**
+ * What the Kotlin compiler adds to a class (`$WhenMappings`, `$$serializer`, lambda classes, companions) with and
+ * without `--merge-nested`, on the old JAR (`src/test/resources/jarlens.jar`): which classes remain and what the
+ * merged complexity of a class is.
+ */
+class JarAnalyzerMergeNestedIntegrationTest : FunSpec({
     val projectJarPath = JarFixture.JAR_PATH
+    val analyses = mutableMapOf<Boolean, AnalysisResult.Success>()
 
-    test(
-        "ViolationDetector includes lambda complexity without merge flag"
-    ).config(enabled = File(projectJarPath).exists()) {
+    fun analysis(mergeNested: Boolean): AnalysisResult.Success = analyses.getOrPut(mergeNested) {
+        JarAnalyzer(mergeNested = mergeNested).analyze(projectJarPath) as AnalysisResult.Success
+    }
+
+    test("ViolationDetector includes lambda complexity without merge flag") {
         // Parse WITHOUT --merge-nested
-        val analyzer = JarAnalyzer(mergeNested = false)
-        val result = analyzer.analyze(projectJarPath)
+        val result = analysis(false)
 
-        val violationDetector = (result as AnalysisResult.Success)
+        val violationDetector = result
             .packages
             .flatMap { it.classes }
             .find { it.name == "com.jarlens.analyzer.ViolationDetector" }
@@ -30,7 +35,7 @@ class AnonymousClassesTest : FunSpec({
         // Should have 17 methods (13 original + 4 constructors from merged lambda classes)
         // JAR contains: ViolationDetector + Companion + WhenMappings + 2 lambda classes
         // Lambda classes are merged, WhenMappings is filtered (compiler artifact), Companion remains separate.
-        // The synthetic accessor access$severityOrder (CC 1) is not counted (B7).
+        // The synthetic accessor access$severityOrder (CC 1) is not counted.
         violationDetector!!.methods.size shouldBe 17
 
         // Should have WMC of 78 (74 original + 4 from merged lambda constructors)
@@ -40,11 +45,10 @@ class AnonymousClassesTest : FunSpec({
         violationDetector.methods.map { it.name } shouldContain "compare"
     }
 
-    test("no anonymous classes in output without merge flag").config(enabled = File(projectJarPath).exists()) {
-        val analyzer = JarAnalyzer(mergeNested = false)
-        val result = analyzer.analyze(projectJarPath)
+    test("no anonymous classes in output without merge flag") {
+        val result = analysis(false)
 
-        val allClassNames = (result as AnalysisResult.Success)
+        val allClassNames = result
             .packages
             .flatMap { it.classes }
             .map { it.name }
@@ -56,11 +60,10 @@ class AnonymousClassesTest : FunSpec({
         allClassNames.none { it.contains("\$lambda\$") } shouldBe true
     }
 
-    test("Companion objects remain separate without merge flag").config(enabled = File(projectJarPath).exists()) {
-        val analyzer = JarAnalyzer(mergeNested = false)
-        val result = analyzer.analyze(projectJarPath)
+    test("Companion objects remain separate without merge flag") {
+        val result = analysis(false)
 
-        val allClassNames = (result as AnalysisResult.Success)
+        val allClassNames = result
             .packages
             .flatMap { it.classes }
             .map { it.name }
@@ -71,15 +74,10 @@ class AnonymousClassesTest : FunSpec({
 
     // --- WhenMappings filter tests ---
 
-    test(
-        "WhenMappings classes are always filtered out without merge flag"
-    ).config(
-        enabled = File(projectJarPath).exists()
-    ) {
-        val analyzer = JarAnalyzer(mergeNested = false)
-        val result = analyzer.analyze(projectJarPath)
+    test("WhenMappings classes are always filtered out without merge flag") {
+        val result = analysis(false)
 
-        val allClassNames = (result as AnalysisResult.Success)
+        val allClassNames = result
             .packages
             .flatMap { it.classes }
             .map { it.name }
@@ -88,15 +86,10 @@ class AnonymousClassesTest : FunSpec({
         allClassNames.none { it.endsWith("\$WhenMappings") } shouldBe true
     }
 
-    test(
-        "WhenMappings classes are always filtered out with merge flag"
-    ).config(
-        enabled = File(projectJarPath).exists()
-    ) {
-        val analyzer = JarAnalyzer(mergeNested = true)
-        val result = analyzer.analyze(projectJarPath)
+    test("WhenMappings classes are always filtered out with merge flag") {
+        val result = analysis(true)
 
-        val allClassNames = (result as AnalysisResult.Success)
+        val allClassNames = result
             .packages
             .flatMap { it.classes }
             .map { it.name }
@@ -104,11 +97,10 @@ class AnonymousClassesTest : FunSpec({
         allClassNames.none { it.endsWith("\$WhenMappings") } shouldBe true
     }
 
-    test("filtering WhenMappings does not affect outer class WMC").config(enabled = File(projectJarPath).exists()) {
-        val analyzer = JarAnalyzer(mergeNested = false)
-        val result = analyzer.analyze(projectJarPath)
+    test("filtering WhenMappings does not affect outer class WMC") {
+        val result = analysis(false)
 
-        val cycleDetector = (result as AnalysisResult.Success)
+        val cycleDetector = result
             .packages
             .flatMap { it.classes }
             .find { it.name == "com.jarlens.analyzer.CycleDetector" }
@@ -120,37 +112,27 @@ class AnonymousClassesTest : FunSpec({
         cycleDetector!!.weightedMethodsPerClass shouldBe 26
     }
 
-    test(
-        "WhenMappings content is not absorbed into parent WMC with merge flag"
-    ).config(
-        enabled = File(projectJarPath).exists()
-    ) {
+    test("WhenMappings content is not absorbed into parent WMC with merge flag") {
         // CycleDetector merged WMC is 31: WhenMappings is dropped before the merge (its <clinit> CC=4 is not absorbed)
-        val analyzer = JarAnalyzer(mergeNested = true)
-        val result = analyzer.analyze(projectJarPath)
+        val result = analysis(true)
 
-        val cycleDetector = (result as AnalysisResult.Success)
+        val cycleDetector = result
             .packages
             .flatMap { it.classes }
             .find { it.name == "com.jarlens.analyzer.CycleDetector" }
 
         cycleDetector shouldNotBe null
-        // 31: the synthetic enum helper NodeColor.$values() (CC 1) is not counted (B7) and the
+        // 31: the synthetic enum helper NodeColor.$values() (CC 1) is not counted and the
         // unused tableswitch filler slot of the enum `when` is not a case
         cycleDetector!!.weightedMethodsPerClass shouldBe 31
     }
 
     // --- $$serializer filter tests ---
 
-    test(
-        "serializer classes are always filtered out without merge flag"
-    ).config(
-        enabled = File(projectJarPath).exists()
-    ) {
-        val analyzer = JarAnalyzer(mergeNested = false)
-        val result = analyzer.analyze(projectJarPath)
+    test("serializer classes are always filtered out without merge flag") {
+        val result = analysis(false)
 
-        val allClassNames = (result as AnalysisResult.Success)
+        val allClassNames = result
             .packages
             .flatMap { it.classes }
             .map { it.name }
@@ -159,15 +141,10 @@ class AnonymousClassesTest : FunSpec({
         allClassNames.none { it.endsWith("\$\$serializer") } shouldBe true
     }
 
-    test(
-        "serializer classes are always filtered out with merge flag"
-    ).config(
-        enabled = File(projectJarPath).exists()
-    ) {
-        val analyzer = JarAnalyzer(mergeNested = true)
-        val result = analyzer.analyze(projectJarPath)
+    test("serializer classes are always filtered out with merge flag") {
+        val result = analysis(true)
 
-        val allClassNames = (result as AnalysisResult.Success)
+        val allClassNames = result
             .packages
             .flatMap { it.classes }
             .map { it.name }
@@ -175,26 +152,17 @@ class AnonymousClassesTest : FunSpec({
         allClassNames.none { it.endsWith("\$\$serializer") } shouldBe true
     }
 
-    test(
-        "serializer content is not absorbed into parent WMC with merge flag"
-    ).config(
-        enabled = File(projectJarPath).exists()
-    ) {
+    test("serializer content is not absorbed into parent WMC with merge flag") {
         // GraphData merged WMC is 29: only $Companion's 1 method is absorbed, not the 8 methods of $$serializer
-        val analyzerPlain = JarAnalyzer(mergeNested = false)
-        val analyzerMerged = JarAnalyzer(mergeNested = true)
-        val classes = { p: JarAnalyzer ->
-            (p.analyze(projectJarPath) as AnalysisResult.Success)
-                .packages.flatMap { it.classes }
-        }
-
-        val graphDataPlain = classes(analyzerPlain).find { it.name == "com.jarlens.export.GraphData" }
-        val graphDataMerged = classes(analyzerMerged).find { it.name == "com.jarlens.export.GraphData" }
+        val graphDataPlain = analysis(false).packages.flatMap { it.classes }
+            .find { it.name == "com.jarlens.export.GraphData" }
+        val graphDataMerged = analysis(true).packages.flatMap { it.classes }
+            .find { it.name == "com.jarlens.export.GraphData" }
 
         graphDataPlain shouldNotBe null
         graphDataMerged shouldNotBe null
         // 18: copy$default, write$Self, serializer accessors and anonymous serializer lambdas
-        // (CC 11 in total) are compiler/plugin-generated and not counted (B7)
+        // (CC 11 in total) are compiler/plugin-generated and not counted
         graphDataPlain!!.weightedMethodsPerClass shouldBe 18
         graphDataMerged!!.weightedMethodsPerClass shouldBe 20 // +2 from GraphData <init> + $Companion <init>
     }

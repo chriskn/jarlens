@@ -1,7 +1,7 @@
 package fixtures.overload;
 
 /**
- * Two anonymous classes, each with {@code run()V} (18-01 step 3, bug 4). Anonymous classes are
+ * Two anonymous classes, each with {@code run()V}. Anonymous classes are
  * merged into their host, so {@code AnonymousRuns} ends up with two methods named {@code run} with
  * the same descriptor: the one of {@code AnonymousRuns$1} has cyclomatic complexity 17, the one of
  * {@code AnonymousRuns$2} has 1. Name and descriptor cannot tell them apart; the declaring class can.

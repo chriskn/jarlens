@@ -1,6 +1,6 @@
 package fixtures.metrics;
 
-/** Loop probes; expected values in MethodMetricsRegressionTest (B12). */
+/** Loop probes; expected values in MethodMetricsRegressionTest. */
 public class Loops {
     void a() {
     }

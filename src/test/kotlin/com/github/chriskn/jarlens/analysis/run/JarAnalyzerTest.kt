@@ -1,264 +1,318 @@
 package com.github.chriskn.jarlens.analysis.run
 
-import com.github.chriskn.jarlens.JarFixture
 import com.github.chriskn.jarlens.analysis.AnalysisResult
-import com.github.chriskn.jarlens.model.metrics.MetricMetadata
-import com.github.chriskn.jarlens.testdata.afferentCoupling
-import com.github.chriskn.jarlens.testdata.efferentCoupling
-import com.github.chriskn.jarlens.testdata.instability
-import com.github.chriskn.jarlens.testdata.packageMetrics
+import com.github.chriskn.jarlens.model.code.Dependency
+import com.github.chriskn.jarlens.model.code.DependencyType
+import com.github.chriskn.jarlens.model.code.Package
+import com.github.chriskn.jarlens.testdata.aClass
+import com.github.chriskn.jarlens.testdata.structureOf
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldContainAll
-import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual as intShouldBeGreaterThanOrEqual
+import java.io.File
+import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class JarAnalyzerTest : FunSpec({
+
     val analyzer = JarAnalyzer()
-    val projectJarPath = JarFixture.JAR_PATH
 
-    context("package extraction") {
-        test("returns Success with non-empty packages") {
-            val result = analyzer.analyze(projectJarPath)
+    context("Error handling") {
+        test("returns Failure with the message of the step that failed") {
+            val missing = File("does-not-exist.jar").absolutePath
 
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-            success.packages.shouldNotBeEmpty()
-        }
-
-        test("extracts com.jarlens packages") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            val jouplinkPackages = success.packages.filter {
-                it.name.startsWith("com.jarlens")
-            }
-            jouplinkPackages.shouldNotBeEmpty()
-        }
-    }
-
-    context("package-level coupling") {
-        test("packageMetrics map contains entries for all packages") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // Every package should have metrics
-            success.packageMetrics.keys shouldContainAll success.packages.map { it.name }
-        }
-
-        test("package-level Ca/Ce count distinct packages not classes") {
-            // Example: if com.jarlens.analyzer depends on com.jarlens.model,
-            // Ce for analyzer should be 1 (one package), not N (N classes)
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // Get analyzer package metrics
-            val analyzerMetrics = success.packageMetrics["com.jarlens.analyzer"]
-            analyzerMetrics shouldNotBe null
-
-            // Verify efferent coupling is count of distinct packages
-            analyzerMetrics!!.efferentCoupling.intShouldBeGreaterThanOrEqual(0)
-            analyzerMetrics.afferentCoupling.intShouldBeGreaterThanOrEqual(0)
-        }
-
-        test("package instability calculated from package-level Ca/Ce") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // Verify instability calculation for all packages
-            success.packageMetrics.values.forEach { metrics ->
-                val total = metrics.afferentCoupling + metrics.efferentCoupling
-                if (total > 0) {
-                    val expected = metrics.efferentCoupling.toDouble() / total
-                    metrics.instability shouldBe expected
-                } else {
-                    metrics.instability.isNaN() shouldBe true
-                }
-            }
-        }
-
-        test("package-level metrics differ from class-level Package properties") {
-            // PackageLevelMetrics counts packages, Package.afferentCoupling counts classes
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // At least one package should have different values
-            // (unless it only depends on 1 class in 1 package)
-            success.packages.shouldNotBeEmpty()
-
-            // Find a package that has both class-level and package-level metrics
-            val pkg = success.packages.find { it.name == "com.jarlens.analyzer" }
-            if (pkg != null) {
-                val pkgMetrics = success.packageMetrics[pkg.name]
-                pkgMetrics shouldNotBe null
-
-                // These might be equal in some cases, but at least verify both exist
-                success.valuesOf(pkg).int(MetricMetadata.EFFERENT_COUPLING_PKG).intShouldBeGreaterThanOrEqual(0)
-                pkgMetrics!!.efferentCoupling.intShouldBeGreaterThanOrEqual(0)
-            }
-        }
-
-        test("all packages have valid instability values") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            success.packageMetrics.values.forEach { metrics ->
-                // Instability should be NaN, or in range [0.0, 1.0]
-                if (!metrics.instability.isNaN()) {
-                    metrics.instability.shouldBeGreaterThanOrEqual(0.0)
-                    (metrics.instability <= 1.0) shouldBe true
-                }
-            }
-        }
-    }
-
-    context("circular dependency detection") {
-        test("cycles list is present in result") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // Cycles list exists (may be empty if no cycles)
-            success.cycles shouldNotBe null
-        }
-
-        test("if cycles exist, they are valid paths") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // Each cycle should be list of package names that form a loop
-            success.cycles.forEach { cycle ->
-                // Cycle should have at least 2 elements (node + loop back)
-                cycle.size.intShouldBeGreaterThanOrEqual(2)
-                // First and last should be the same (forms loop)
-                cycle.first() shouldBe cycle.last()
-                // All nodes in cycle should be valid package names
-                cycle.dropLast(1).forEach { pkgName ->
-                    pkgName.isNotEmpty() shouldBe true
-                }
-            }
-        }
-    }
-
-    context("package-to-package dependencies") {
-        test("packageDependencies list is present") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            success.graph.packageDependencies() shouldNotBe null
-        }
-
-        test("dependencies have from and to packages") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            success.graph.packageDependencies().forEach { dep ->
-                dep.from.isNotEmpty() shouldBe true
-                dep.to.isNotEmpty() shouldBe true
-                dep.classCount.intShouldBeGreaterThanOrEqual(1)
-            }
-        }
-
-        test("dependencies exclude intra-package references") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // from != to for all package dependencies
-            success.graph.packageDependencies().forEach { dep ->
-                dep.from shouldNotBe dep.to
-            }
-        }
-
-        test("package dependencies aggregate multiple class dependencies") {
-            val result = analyzer.analyze(projectJarPath)
-
-            result.shouldBeInstanceOf<AnalysisResult.Success>()
-            val success = result
-
-            // At least some dependencies should have classCount > 1
-            // (if com.jarlens.analyzer uses multiple classes from com.jarlens.model)
-            if (success.graph.packageDependencies().isNotEmpty()) {
-                // At least verify classCount is positive
-                success.graph.packageDependencies().forEach { dep ->
-                    dep.classCount.intShouldBeGreaterThanOrEqual(1)
-                }
-            }
-        }
-    }
-
-    context("error handling") {
-        test("returns Failure for non-existent file") {
-            val result = analyzer.analyze("/non/existent/file.jar")
+            val result = JarAnalyzer().analyze(missing)
 
             result.shouldBeInstanceOf<AnalysisResult.Failure>()
+            result.error shouldStartWith "Failed to read JAR file: "
         }
 
-        test("returns Failure for invalid file") {
-            val result = analyzer.analyze("build.gradle.kts")
+        test("returns Failure for non-existent JAR file") {
+            val result = analyzer.analyze("non-existent-file.jar")
 
             result.shouldBeInstanceOf<AnalysisResult.Failure>()
+            val failure = result
+            failure.error shouldBe "Failed to read JAR file: non-existent-file.jar"
+        }
+
+        test("returns Failure for invalid JAR file") {
+            // Create a temp file with invalid content
+            val tempFile = File.createTempFile("invalid", ".jar")
+            try {
+                tempFile.writeText("This is not a valid JAR file")
+
+                val result = analyzer.analyze(tempFile.absolutePath)
+
+                result.shouldBeInstanceOf<AnalysisResult.Failure>()
+                result.error.contains("Failed to read JAR") shouldBe true
+            } finally {
+                tempFile.delete()
+            }
+        }
+
+        test("returns Failure for directory instead of JAR") {
+            val tempDir = Files.createTempDirectory("test-dir").toFile()
+            try {
+                val result = analyzer.analyze(tempDir.absolutePath)
+
+                result.shouldBeInstanceOf<AnalysisResult.Failure>()
+            } finally {
+                tempDir.delete()
+            }
+        }
+
+        test("an empty JAR gives a result without packages") {
+            val tempFile = File.createTempFile("empty", ".jar")
+            try {
+                // Create an empty ZIP/JAR file
+                ZipOutputStream(tempFile.outputStream()).use { }
+
+                val result = analyzer.analyze(tempFile.absolutePath)
+
+                result.shouldBeInstanceOf<AnalysisResult.Success>()
+                result.packages.size shouldBe 0
+            } finally {
+                tempFile.delete()
+            }
+        }
+
+        test("skips corrupt class bytes and reports a warning") {
+            val tempFile = File.createTempFile("corrupt-class", ".jar")
+            try {
+                ZipOutputStream(tempFile.outputStream()).use { zip ->
+                    zip.putNextEntry(ZipEntry("com/example/Corrupt.class"))
+                    // Random bytes — not a valid class file; ClassReader throws IllegalArgumentException
+                    zip.write(byteArrayOf(0, 1, 2, 3, 4, 5))
+                    zip.closeEntry()
+                }
+
+                val result = analyzer.analyze(tempFile.absolutePath)
+
+                result.shouldBeInstanceOf<AnalysisResult.Success>()
+                result.packages.size shouldBe 0
+                result.warnings.size shouldBe 1
+                result.warnings.first().contains("com/example/Corrupt.class") shouldBe true
+            } finally {
+                tempFile.delete()
+            }
         }
     }
 
-    context("end-to-end integration") {
-        test("complete analysis workflow produces all required data") {
-            val result = analyzer.analyze(projectJarPath)
+    context("Package dependency aggregation") {
+        test("filters out intra-package dependencies") {
+            // Create a class with dependencies within same package
+            val dep1 = Dependency("com.example.ClassA", "com.example.ClassB", DependencyType.DEPENDENCY)
+            val dep2 = Dependency("com.example.ClassA", "com.other.ClassC", DependencyType.DEPENDENCY)
+
+            val class1 = aClass(
+                name = "com.example.ClassA",
+                methods = emptyList(),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = setOf(dep1, dep2)
+            )
+
+            val pkg = Package("com.example", listOf(class1))
+
+            val packages = listOf(pkg)
+
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
-            // Packages extracted
-            success.packages.shouldNotBeEmpty()
-
-            // Package metrics calculated
-            (success.packageMetrics.isNotEmpty()) shouldBe true
-            success.packageMetrics.size shouldBe success.packages.size
-
-            // Cycles detected (list present, may be empty)
-            success.cycles shouldNotBe null
-
-            // Package dependencies extracted
-            success.graph.packageDependencies() shouldNotBe null
+            // Should only have inter-package dependency to com.other
+            success.graph.packageDependencies().shouldHaveSize(1)
+            success.graph.packageDependencies().first().from shouldBe "com.example"
+            success.graph.packageDependencies().first().to shouldBe "com.other"
         }
 
-        test("analyzer parses the classes of the JAR into packages") {
-            val result = analyzer.analyze(projectJarPath)
+        test("filters out dependencies to empty package names") {
+            // Class name without package (edge case)
+            val dep = Dependency("com.example.ClassA", "SingleNameClass", DependencyType.DEPENDENCY)
+
+            val class1 = aClass(
+                name = "com.example.ClassA",
+                methods = emptyList(),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = setOf(dep)
+            )
+
+            val pkg = Package("com.example", listOf(class1))
+
+            val packages = listOf(pkg)
+
+            val result = structureOf(packages)
 
             result.shouldBeInstanceOf<AnalysisResult.Success>()
             val success = result
 
-            // Packages should have classes (from the Parse stage)
-            success.packages.forEach { pkg ->
-                // Most packages should have classes
-                if (pkg.classes.isNotEmpty()) {
-                    // Classes should have methods
-                    pkg.classes.flatMap { it.methods }.shouldNotBeEmpty()
-                }
-            }
+            // Should filter out dependency to empty package
+            success.graph.packageDependencies().shouldBeEmpty()
+        }
+
+        test("aggregates multiple class dependencies into package count") {
+            val dep1 = Dependency("com.example.ClassA", "com.other.ClassX", DependencyType.DEPENDENCY)
+            val dep2 = Dependency("com.example.ClassA", "com.other.ClassY", DependencyType.DEPENDENCY)
+            val dep3 = Dependency("com.example.ClassB", "com.other.ClassZ", DependencyType.INHERITANCE)
+
+            val class1 = aClass(
+                name = "com.example.ClassA",
+                methods = emptyList(),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = setOf(dep1, dep2)
+            )
+
+            val class2 = aClass(
+                name = "com.example.ClassB",
+                methods = emptyList(),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = setOf(dep3)
+            )
+
+            val pkg = Package("com.example", listOf(class1, class2))
+
+            val packages = listOf(pkg)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Should have 1 package dependency with count = 3
+            success.graph.packageDependencies().shouldHaveSize(1)
+            success.graph.packageDependencies().first().classCount shouldBe 3
+        }
+    }
+
+    context("Integration with cycle detector") {
+        test("detects cycles in package dependencies") {
+            val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
+            val dep2 = Dependency("com.b.ClassB", "com.a.ClassA", DependencyType.DEPENDENCY)
+
+            val classA = aClass("com.a.ClassA", emptyList(), setOf(dep2), setOf(dep1))
+            val classB = aClass("com.b.ClassB", emptyList(), setOf(dep1), setOf(dep2))
+
+            val pkgA = Package("com.a", listOf(classA))
+            val pkgB = Package("com.b", listOf(classB))
+
+            val packages = listOf(pkgA, pkgB)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Should detect cycle between com.a and com.b
+            success.cycles.shouldHaveSize(1)
+            val cycle = success.cycles.first()
+            cycle.dropLast(1).toSet() shouldBe setOf("com.a", "com.b")
+        }
+
+        test("a cycle between two packages and two classes is one component on each level") {
+            val dep1 = Dependency("com.a.ClassA", "com.b.ClassB", DependencyType.DEPENDENCY)
+            val dep2 = Dependency("com.b.ClassB", "com.a.ClassA", DependencyType.DEPENDENCY)
+            val dep3 = Dependency("com.c.ClassC", "com.a.ClassA", DependencyType.DEPENDENCY)
+            val packages = listOf(
+                Package("com.a", listOf(aClass("com.a.ClassA", emptyList(), setOf(dep2, dep3), setOf(dep1)))),
+                Package("com.b", listOf(aClass("com.b.ClassB", emptyList(), setOf(dep1), setOf(dep2)))),
+                Package("com.c", listOf(aClass("com.c.ClassC", emptyList(), emptySet(), setOf(dep3))))
+            )
+
+            val components = structureOf(packages).cycleComponents
+
+            components.packages.map { it.id } shouldBe listOf("PKGSCC_001")
+            components.packages.single().members shouldBe listOf("com.a", "com.b")
+            components.packages.single().paths shouldBe 1
+            components.packages.single().parentChildOnly shouldBe false
+            components.packageComponent("com.a") shouldBe "PKGSCC_001"
+            components.packageComponent("com.c") shouldBe ""
+            components.classes.single().id shouldBe "CLSSCC_001"
+            components.classes.single().members shouldBe listOf("com.a.ClassA", "com.b.ClassB")
+            components.classComponent("com.b.ClassB") shouldBe "CLSSCC_001"
+            components.classComponent("com.c.ClassC") shouldBe ""
+            components.all().map { it.id } shouldBe listOf("PKGSCC_001", "CLSSCC_001")
+            val hub = components.packages.single().hubs.first()
+            hub.name shouldBe "com.a"
+            hub.inCycles shouldBe 1
+            hub.ca shouldBe 2
+            hub.ce shouldBe 1
+        }
+
+        test("a result without a calculated tangle has no components") {
+            com.github.chriskn.jarlens.model.structure.CycleComponents.NONE.all().shouldBeEmpty()
+            com.github.chriskn.jarlens.model.structure.CycleComponents.NONE.packageComponent("x") shouldBe ""
+        }
+    }
+
+    context("Exclusion filter integration") {
+        test("JarAnalyzer passes filter to parser") {
+            // This test verifies that JarAnalyzer is constructed with the filter properly
+            val filter = com.github.chriskn.jarlens.filter.ExclusionFilter(packagePrefixes = listOf("com.generated"))
+            val analyzer = JarAnalyzer(exclusionFilter = filter)
+
+            // The actual filtering behavior is tested in the parser and filter tests
+            // This just ensures the filter is wired through correctly
+            analyzer.shouldBeInstanceOf<JarAnalyzer>()
+        }
+
+        test("analyzes results with filtered packages excluded") {
+            // Simulate parser returning already-filtered results
+            // (as it would after applying the exclusion filter)
+            val dep = Dependency("com.app.ClassA", "com.other.ClassC", DependencyType.DEPENDENCY)
+
+            val classA = aClass("com.app.ClassA", emptyList(), setOf(dep), emptySet())
+            val classC = aClass("com.other.ClassC", emptyList(), emptySet(), setOf(dep))
+
+            val pkgApp = Package("com.app", listOf(classA))
+            val pkgOther = Package("com.other", listOf(classC))
+
+            val packages = listOf(pkgApp, pkgOther)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Should only have packages that parser returned
+            success.packages.map { it.name }.toSet() shouldBe setOf("com.app", "com.other")
+        }
+
+        test("analyzes results with filtered classes excluded from packages") {
+            // Simulate parser returning packages with some classes filtered out
+            val classA = aClass("com.app.Foo", emptyList(), emptySet(), emptySet())
+            val classC = aClass("com.app.Bar", emptyList(), emptySet(), emptySet())
+
+            val pkgApp = Package("com.app", listOf(classA, classC))
+
+            val packages = listOf(pkgApp)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Should have classes that parser returned
+            val appPackage = success.packages.first()
+            appPackage.classes.map { it.name }.toSet() shouldBe setOf("com.app.Foo", "com.app.Bar")
+        }
+
+        test("handles empty package list from parser") {
+            // Simulate all packages/classes being filtered out
+            val packages = emptyList<Package>()
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // Should handle empty results gracefully
+            success.packages.shouldBeEmpty()
+            success.graph.packageDependencies().shouldBeEmpty()
+            success.cycles.shouldBeEmpty()
         }
     }
 })

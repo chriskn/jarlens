@@ -1,13 +1,20 @@
 package com.github.chriskn.jarlens.analysis.metrics
 
+import com.github.chriskn.jarlens.analysis.AnalysisResult
+import com.github.chriskn.jarlens.model.code.Dependency
+import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Field
 import com.github.chriskn.jarlens.model.code.Method
+import com.github.chriskn.jarlens.model.code.Package
 import com.github.chriskn.jarlens.model.code.Visibility
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.lackOfCohesionOfMethods4
+import com.github.chriskn.jarlens.testdata.packageMetrics
+import com.github.chriskn.jarlens.testdata.structureOf
 import com.github.chriskn.jarlens.testdata.tightClassCohesion
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 class CohesionMetricsTest : FunSpec({
 
@@ -239,6 +246,49 @@ class CohesionMetricsTest : FunSpec({
                 )
             )
             cls.tightClassCohesion.isNaN() shouldBe true
+        }
+    }
+
+    context("package cohesion of an assembled analysis") {
+        test("internalDependencies counts intra-package class dependencies") {
+            val depInternal = Dependency("com.a.ClassA", "com.a.ClassB", DependencyType.DEPENDENCY)
+            val depExternal = Dependency("com.a.ClassA", "com.b.ClassC", DependencyType.DEPENDENCY)
+
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(depInternal, depExternal))
+            val classB = aClass("com.a.ClassB", emptyList(), setOf(depInternal), emptySet())
+            val classC = aClass("com.b.ClassC", emptyList(), emptySet(), setOf(depExternal))
+
+            val pkgA = Package("com.a", listOf(classA, classB))
+            val pkgB = Package("com.b", listOf(classC))
+
+            val packages = listOf(pkgA, pkgB)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // ClassA → ClassB is intra-package; ClassA → ClassC is inter-package
+            success.packageMetrics["com.a"]!!.internalDependencies shouldBe 1
+        }
+
+        test("relationalCohesion is (internalDeps + 1) divided by classCount") {
+            val depInternal = Dependency("com.a.ClassA", "com.a.ClassB", DependencyType.DEPENDENCY)
+
+            val classA = aClass("com.a.ClassA", emptyList(), emptySet(), setOf(depInternal))
+            val classB = aClass("com.a.ClassB", emptyList(), setOf(depInternal), emptySet())
+
+            val pkg = Package("com.a", listOf(classA, classB))
+
+            val packages = listOf(pkg)
+
+            val result = structureOf(packages)
+
+            result.shouldBeInstanceOf<AnalysisResult.Success>()
+            val success = result
+
+            // R = 1 internal dep, N = 2 classes → H = (1 + 1) / 2 = 1.0
+            success.packageMetrics["com.a"]!!.relationalCohesion shouldBe 1.0
         }
     }
 })
