@@ -1,3 +1,4 @@
+import com.adarshr.gradle.testlogger.theme.ThemeType
 import io.gitlab.arturbosch.detekt.Detekt
 
 // The plugins {} block cannot read variables of this script, so the plugin versions are literals here.
@@ -6,6 +7,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization") version "2.3.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
     id("com.gradleup.shadow") version "8.3.5"
+    id("com.adarshr.test-logger") version "4.0.0"
     application
     jacoco
 }
@@ -86,6 +88,14 @@ application {
 tasks.test {
     useJUnitPlatform()
     finalizedBy(tasks.jacocoTestReport)
+}
+
+// Every test with its result, a summary at the end and the slow tests. CI logs have no colors: plain theme.
+testlogger {
+    theme = if (System.getenv("CI") != null) ThemeType.PLAIN else ThemeType.STANDARD
+    showSummary = true
+    slowThreshold = 5000
+    showFullStackTraces = false
 }
 
 tasks.jacocoTestReport {
