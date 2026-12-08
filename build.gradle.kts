@@ -14,7 +14,7 @@ plugins {
 
 // Versions of the dependencies: the only place where they are written down.
 val asmVersion = "9.11.1"
-val cliktVersion = "5.1.0"
+val cliktVersion = "5.2.1"
 val kotlinxHtmlVersion = "0.12.0"
 val kotlinxSerializationVersion = "1.8.1"
 val kotlinCsvVersion = "1.10.0"
