@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.jvm") version "2.3.0"
     id("org.jetbrains.kotlin.plugin.serialization") version "2.3.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
-    id("com.gradleup.shadow") version "8.3.5"
+    id("com.gradleup.shadow") version "8.3.11"
     id("com.adarshr.test-logger") version "4.0.0"
     application
     jacoco
