@@ -24,7 +24,7 @@ val archunitVersion = "1.5.1"
 val poiVersion = "6.0.0"
 val jgraphtVersion = "1.5.3"
 val kamlVersion = "0.83.0"
-val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
+val detektVersion = "1.23.8" // detekt-formatting; must equal the version of the detekt plugin above
 val slf4jVersion = "2.0.20"
 val log4jVersion = "2.20.0"
 
