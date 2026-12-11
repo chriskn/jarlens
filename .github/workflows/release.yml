@@ -29,7 +29,7 @@ jobs:
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
@@ -43,11 +43,11 @@ jobs:
         run: |
           awk -v v="$VERSION" '$0 ~ "^## " v " " {found=1; next} /^## / {found=0} found' CHANGELOG.md > notes.md
           test -s notes.md || { echo "no changelog entry for $VERSION"; exit 1; }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: Static analysis, tests, coverage gates and smoke test
         run: ./gradlew check --console=plain
       - name: Build the jar
@@ -55,7 +55,7 @@ jobs:
       - name: Checksum
         working-directory: build/libs
         run: sha256sum "jarlens-$VERSION.jar" > "jarlens-$VERSION.jar.sha256"
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: build/libs/jarlens-${{ env.VERSION }}.jar
       - name: Publish the release
