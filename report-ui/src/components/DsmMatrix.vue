@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import type { Row } from '../data/loader';
 import { blend, cellKind, cellsByPair, parseColor, strength, textOn, type CellKind } from '../dsmCells';
 import { cellRect, clampPan, fitView, gutterOf, hitTest, revealIndex, visibleRange, zoomAt, zoomLimits, type CellPos, type Size, type View } from '../dsmLayout';
-import { aggregate, buildTree, dependenciesByCell, displayName, outlineName, rowsOfNode, startExpansion, packageOfId, siblingDependencies, visibleRows, type ClassDep, type TreeFilter } from '../dsmTree';
+import { aggregate, buildFlatTree, buildTree, dependenciesByCell, displayName, outlineName, rowsOfNode, startExpansion, packageOfId, siblingDependencies, visibleRows, type ClassDep, type TreeFilter } from '../dsmTree';
 import { link } from '../links';
 
 const props = defineProps<{
@@ -11,6 +11,8 @@ const props = defineProps<{
   packageDependencies: Row[];
   classDependencies: Row[];
   filter?: TreeFilter;
+  /** The classes of `filter.classes` as one flat list, without packages. */
+  flat?: boolean;
   /** The diagonal: internal coupling by package or class name. */
   internal?: ReadonlyMap<string, number>;
 }>();
@@ -21,7 +23,7 @@ const ZOOM_STEP = 1.25;
 const LIGHT_TEXT = '#ffffff';
 const DARK_TEXT = '#14171c';
 
-const tree = computed(() => buildTree(props.nodes, props.filter, { groupOwnClasses: true }));
+const tree = computed(() => (props.flat ? buildFlatTree(props.nodes, props.filter?.classes ?? []) : buildTree(props.nodes, props.filter, { groupOwnClasses: true })));
 const deps = computed<ClassDep[]>(() => props.classDependencies.map((d) => ({ from: String(d.from), to: String(d.to), cyclic: d.cyclic === true })));
 const siblings = computed(() => siblingDependencies(tree.value, deps.value));
 
@@ -407,7 +409,7 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
 <template>
   <div class="dsm">
     <div class="controls">
-      <section>
+      <section v-if="!flat">
         <h4>Hierarchy</h4>
         <div class="row">
           <button type="button" :disabled="expanded.size === pinned.size" @click="collapseAll">Collapse all</button>

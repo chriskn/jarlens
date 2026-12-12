@@ -100,6 +100,20 @@ export function buildTree(nodeRows: Row[], filter: TreeFilter = {}, options: Tre
   return { nodes, roots };
 }
 
+/**
+ * The classes alone, no packages: every shown class is a root, so the matrix is one flat list of classes (the package only
+ * in the name). Names that are no class of the nodes, and external classes, are left out.
+ */
+export function buildFlatTree(nodeRows: Row[], classNames: readonly string[]): Tree {
+  const wanted = new Set(classNames);
+  const names = nodeRows
+    .filter((n) => n.level === 'class' && !n.external && wanted.has(String(n.name)))
+    .map((n) => String(n.name))
+    .sort((a, b) => a.localeCompare(b));
+  const nodes = new Map<string, TreeNode>(names.map((id) => [id, { id, level: 'class', parent: null, children: [], size: 1 }]));
+  return { nodes, roots: names };
+}
+
 function ownGroup(nodes: Map<string, TreeNode>, pkgId: string): string {
   const id = ownClassesId(pkgId);
   if (!nodes.has(id)) {

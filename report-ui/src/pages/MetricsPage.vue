@@ -10,6 +10,10 @@ import Layout from '../components/Layout.vue';
 import { columnKeys, DataError, guard, loadFile, loadManifest, loadRows, loadShardRows, shardOf, type Row, type ShardEntry } from '../data/loader';
 import { internalOf } from '../dsmCells';
 import { DSM_HELP } from '../dsmHelp';
+import { TREEMAP_HELP } from '../treemapHelp';
+import { SCATTER_HELP } from '../scatterHelp';
+import { CLASS_DSM_HELP, CLASS_SCATTER_HELP, CLASS_TREEMAP_HELP } from '../classHelp';
+import { classModel } from '../classScatterModel';
 import { columnsFor } from '../grid';
 import { link, parseParams, type LinkParams } from '../links';
 
@@ -117,47 +121,110 @@ function pickPackage(row: object | null) {
   applyPackage();
   applyClass();
 }
+// Clearing the filters of the class table also drops the choice of a package that set one of them; likewise for the methods.
+function resetClassFilter() {
+  packageGrid.value?.clearSelection();
+  pickPackage(null);
+}
+function resetMethodFilter() {
+  classGrid.value?.clearSelection();
+  pickClass(null);
+}
 function pickClass(row: object | null) {
   selectedClass.value = row ? String((row as Row).class) : undefined;
   applyClass();
 }
 
-type Tool = 'dsm' | 'treemap' | 'scatter';
+type Tool = 'dsm' | 'treemap' | 'scatter' | 'classDsm' | 'classTreemap' | 'classScatter';
+const isClassTool = (t: Tool | undefined) => t === 'classDsm' || t === 'classTreemap' || t === 'classScatter';
 const tool = ref<Tool | undefined>();
 const packageGrid = ref<InstanceType<typeof DataGrid>>();
 // The tools work on the packages that pass the filter of the table.
-const visiblePackages = ref<Row[]>([]);
+const filteredPackages = ref<Row[]>([]);
+// The tools may take only the first rows of the table, in the order the table shows them (sort the table to choose which).
+const LIMITS = [5, 10, 20, 50, 100];
+const limit = ref<number | 'all'>('all');
+const visiblePackages = computed(() => (limit.value === 'all' ? filteredPackages.value : filteredPackages.value.slice(0, limit.value)));
+// The class tools take the first rows of the class table, in its order; there is no "all": a DSM of more than 100 classes
+// is unreadable, while the treemap and the scatter plot stay legible up to 1000.
+const filteredClasses = ref<Row[]>([]);
+const CLASS_LIMITS = [10, 20, 50, 100];
+const CLASS_LIMITS_WIDE = [10, 20, 50, 100, 200, 500, 1000];
+const classLimit = ref(50);
+const classLimits = computed(() => (tool.value === 'classDsm' ? CLASS_LIMITS : CLASS_LIMITS_WIDE));
+const shownClasses = computed(() => filteredClasses.value.slice(0, classLimit.value));
+const shownClassNames = computed(() => shownClasses.value.map((c) => String(c.class)));
+// The packages whose class dependencies the DSM needs: those of the tool's rows.
+const neededPackages = computed(() => (isClassTool(tool.value) ? [...new Set(shownClasses.value.map((c) => String(c.package)))] : visibleNames.value));
 const visibleNames = computed(() => visiblePackages.value.map((p) => String(p.package)));
 const visibleClasses = computed(() => (data?.classes ?? []).filter((c) => visibleNames.value.includes(String(c.package))));
 // The DSM drills down into classes: it needs the class dependencies of the visible packages, loaded when it opens.
 const classDependencies = ref<Row[]>([]);
+const loadedShards = new Set<ShardEntry>();
 const toolError = ref<string>();
 // While the DSM loads and is built, the button says so (as Apply layout does in the graph); the browser must paint
 // that first, because building the matrix blocks the page.
 const opening = ref(false);
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+// The class dependencies of the packages shown that are not loaded yet; raising the limit loads only the added ones.
+async function loadClassDependencies() {
+  const entries = [...new Set(neededPackages.value.flatMap((name) => shardOf(data?.manifest.classDependencies ?? [], name) ?? []) as ShardEntry[])]
+    .filter((e) => !loadedShards.has(e));
+  if (entries.length === 0) return;
+  try {
+    const rows = await loadShardRows(entries.flatMap((e) => e.keys), 'dependencies');
+    classDependencies.value = [...classDependencies.value, ...rows];
+    entries.forEach((e) => loadedShards.add(e));
+  } catch (e) {
+    if (!(e instanceof DataError)) throw e;
+    toolError.value = e.message;
+  }
+}
+async function changeLimit() {
+  if (tool.value !== 'dsm' && tool.value !== 'classDsm') return;
+  opening.value = true;
+  await nextFrame();
+  await loadClassDependencies();
+  await nextTick();
+  opening.value = false;
+}
 async function open(which: Tool) {
-  if (which === 'dsm') {
+  if (which === 'dsm' || which === 'classDsm') {
     opening.value = true;
     await nextFrame();
   }
-  visiblePackages.value = (packageGrid.value?.visibleRows() ?? data?.packages ?? []) as Row[];
-  toolError.value = undefined;
-  if (which === 'dsm') {
-    const entries = visibleNames.value.flatMap((name) => shardOf(data?.manifest.classDependencies ?? [], name) ?? []) as ShardEntry[];
-    try {
-      classDependencies.value = await loadShardRows(entries.flatMap((e) => e.keys), 'dependencies');
-    } catch (e) {
-      if (!(e instanceof DataError)) throw e;
-      toolError.value = e.message;
-    }
+  if (isClassTool(which)) {
+    filteredClasses.value = (classGrid.value?.visibleRows() ?? data?.classes ?? []) as Row[];
+    classLimit.value = 50;
+  } else {
+    filteredPackages.value = (packageGrid.value?.visibleRows() ?? data?.packages ?? []) as Row[];
+    limit.value = 'all';
   }
+  classDependencies.value = [];
+  loadedShards.clear();
+  toolError.value = undefined;
+  // set before the shards load: the packages they are needed for follow the tool
   tool.value = which;
+  if (which === 'dsm' || which === 'classDsm') {
+    await loadClassDependencies();
+  }
   await nextTick();
   opening.value = false;
 }
 const internal = computed(() => internalOf(data?.packages ?? [], data?.classes ?? []));
-const TITLES: Record<Tool, string> = { dsm: 'Dependency Structure Matrix', treemap: 'Treemap', scatter: 'Scatter plot' };
+const TOOL_HELP: Partial<Record<Tool, { label: string; text: string[] }>> = {
+  dsm: { label: 'How to read the DSM', text: DSM_HELP },
+  treemap: { label: 'How to read the treemap', text: TREEMAP_HELP },
+  scatter: { label: 'How to read the scatter plot', text: SCATTER_HELP },
+  classDsm: { label: 'How to read the DSM', text: CLASS_DSM_HELP },
+  classTreemap: { label: 'How to read the treemap', text: CLASS_TREEMAP_HELP },
+  classScatter: { label: 'How to read the scatter plot', text: CLASS_SCATTER_HELP }
+};
+const TITLES: Record<Tool, string> = {
+  dsm: 'Dependency Structure Matrix', treemap: 'Treemap', scatter: 'Scatter plot',
+  classDsm: 'Dependency Structure Matrix of classes', classTreemap: 'Treemap of classes', classScatter: 'Scatter plot of classes'
+};
+const toolCount = computed(() => (isClassTool(tool.value) ? `${shownClasses.value.length} classes` : `${visiblePackages.value.length} packages`));
 
 const HELP = [
   'Three tables, from the coarse to the fine: packages, the classes of a package, the methods of a class. Click a row of a table to narrow the table below it: a package shows its classes and its methods, a class shows only its methods.',
@@ -171,28 +238,54 @@ const HELP = [
   <Layout page="metrics" title="Metrics" :error="loaded.error" wide :help="HELP">
     <template v-if="data">
       <h2 id="packages">Packages ({{ data.packages.length }})</h2>
-      <DataGrid ref="packageGrid" :rows="data.packages" :columns="packageColumns" :groups="withFindings(data.groups.packages)" height="240px" empty="No packages" selectable @select="pickPackage">
+      <DataGrid ref="packageGrid" :page-size="10" :rows="data.packages" :columns="packageColumns" :groups="withFindings(data.groups.packages)" height="240px" empty="No packages" selectable @select="pickPackage">
         <template #toolbar>
-          <button type="button" title="Dependency Structure Matrix of the visible packages" :disabled="opening" @click="open('dsm')">{{ opening ? 'Opening DSM ...' : 'Open DSM' }}</button>
-          <button type="button" title="Treemap of the classes of the visible packages" @click="open('treemap')">Treemap</button>
+          <button type="button" title="Dependency Structure Matrix of the visible packages" :disabled="opening" @click="open('dsm')">{{ opening ? 'Opening DSM ...' : 'DSM' }}</button>
+          <button type="button" title="Treemap of the visible packages and their classes" @click="open('treemap')">Treemap</button>
           <button type="button" title="Scatter plot of the visible packages" @click="open('scatter')">Scatter</button>
         </template>
       </DataGrid>
 
       <h2 id="classes">Classes <span class="muted">{{ selectedPackage ? `in ${selectedPackage}` : '' }} ({{ classCount }})</span></h2>
-      <DataGrid ref="classGrid" :rows="data.classes" :columns="classColumns" @ready="applyPackage" :groups="withFindings(data.groups.classes)" height="300px" empty="No classes" selectable @select="pickClass" />
+      <DataGrid ref="classGrid" :page-size="10" @filter-reset="resetClassFilter" :rows="data.classes" :columns="classColumns" @ready="applyPackage" :groups="withFindings(data.groups.classes)" height="300px" empty="No classes" selectable @select="pickClass">
+        <template #toolbar>
+          <button type="button" title="Dependency Structure Matrix of the first classes of the table (at most 100)" :disabled="opening" @click="open('classDsm')">{{ opening ? 'Opening DSM ...' : 'DSM' }}</button>
+          <button type="button" title="Treemap of the first classes of the table" @click="open('classTreemap')">Treemap</button>
+          <button type="button" title="Scatter plot of the first classes of the table" @click="open('classScatter')">Scatter</button>
+        </template>
+      </DataGrid>
 
       <h2 id="methods">Methods <span class="muted">{{ selectedClass ? `of ${selectedClass}` : selectedPackage ? `of ${selectedPackage}` : '' }} ({{ methodCount }})</span></h2>
       <p v-if="methodError" class="muted" role="alert">{{ methodError }}</p>
       <p v-else-if="!methodPackage" class="muted">Select a package or a class to see its methods.</p>
       <p v-else-if="methodsLoading" class="muted">Loading the methods of {{ methodPackage }} ...</p>
-      <DataGrid v-if="methodColumns && methods.length > 0" ref="methodGrid" :rows="methods" :columns="methodColumns" @ready="applyClass" :groups="withFindings(data.groups.methods)" height="300px" empty="No methods" />
+      <DataGrid v-if="methodColumns && methods.length > 0" ref="methodGrid" :page-size="10" @filter-reset="resetMethodFilter" :rows="methods" :columns="methodColumns" @ready="applyClass" :groups="withFindings(data.groups.methods)" height="300px" empty="No methods" />
 
-      <Modal v-if="tool" :title="`${TITLES[tool]}: ${visiblePackages.length} packages`" :help="tool === 'dsm' ? DSM_HELP : undefined" help-label="How to read the DSM" @close="tool = undefined">
+      <Modal v-if="tool" :full="tool !== 'dsm' && tool !== 'classDsm'" :title="`${TITLES[tool]}: ${toolCount}`" :help="TOOL_HELP[tool]?.text" :help-label="TOOL_HELP[tool]?.label" @close="tool = undefined">
+        <template v-if="isClassTool(tool)" #tools>
+          <label class="limit" style="display: inline-flex; gap: var(--space-1); align-items: center" title="Show only the first rows of the class table, in the order the table shows them">
+            Classes
+            <select v-model.number="classLimit" aria-label="Classes shown" @change="changeLimit">
+              <option v-for="n in classLimits" :key="n" :value="n">First {{ n }}</option>
+            </select>
+          </label>
+        </template>
+        <template v-else #tools>
+          <label class="limit" style="display: inline-flex; gap: var(--space-1); align-items: center" title="Show only the first rows of the package table, in the order the table shows them">
+            Packages
+            <select v-model="limit" aria-label="Packages shown" @change="changeLimit">
+              <option value="all">All {{ filteredPackages.length }}</option>
+              <option v-for="n in LIMITS.filter((q) => q < filteredPackages.length)" :key="n" :value="n">First {{ n }}</option>
+            </select>
+          </label>
+        </template>
         <p v-if="toolError" role="alert">{{ toolError }}</p>
-        <DsmMatrix v-else-if="tool === 'dsm'" :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="{ packages: visibleNames }" :internal="internal" />
+        <DsmMatrix v-else-if="tool === 'classDsm'" :key="String(classLimit)" flat :nodes="data.nodes" :package-dependencies="[]" :class-dependencies="classDependencies" :filter="{ classes: shownClassNames }" :internal="internal" />
+        <MetricTreemap v-else-if="tool === 'classTreemap'" flat :classes="shownClasses" :thresholds="data.thresholds" />
+        <MetricScatter v-else-if="tool === 'classScatter'" :rows="shownClasses" :model="classModel" :thresholds="data.thresholds" />
+        <DsmMatrix v-else-if="tool === 'dsm'" :key="String(limit)" :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="{ packages: visibleNames }" :internal="internal" />
         <MetricTreemap v-else-if="tool === 'treemap'" :packages="visiblePackages" :classes="visibleClasses" :thresholds="data.thresholds" />
-        <MetricScatter v-else :packages="visiblePackages" :thresholds="data.thresholds" />
+        <MetricScatter v-else :rows="visiblePackages" :thresholds="data.thresholds" />
       </Modal>
     </template>
   </Layout>

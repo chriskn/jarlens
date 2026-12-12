@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregate, buildTree, dependenciesByCell, leavesOf, outlineName, packageOfId, rowsOfNode, startExpansion, siblingDependencies, visibleRows, type ClassDep } from '../src/dsmTree';
+import { aggregate, buildFlatTree, buildTree, dependenciesByCell, leavesOf, outlineName, packageOfId, rowsOfNode, startExpansion, siblingDependencies, visibleRows, type ClassDep } from '../src/dsmTree';
 
 const pkg = (name: string) => ({ name, level: 'package', kind: '', package: '', external: false });
 const cls = (name: string, p: string) => ({ name, level: 'class', kind: 'Class', package: p, external: false });
@@ -183,5 +183,28 @@ describe('startExpansion', () => {
   it('is empty for an empty tree and for a root without children', () => {
     expect(startExpansion(buildTree([])).size).toBe(0);
     expect(startExpansion(buildTree([pkg('solo')])).size).toBe(0);
+  });
+});
+
+describe('buildFlatTree', () => {
+  const shown = ['org.app.web.Page', 'org.app.core.Svc', 'org.app.core.Repo', 'java.util.List', 'missing.Gone'];
+  const tree = buildFlatTree(NODES, shown);
+
+  it('makes every shown class a root and leaves out packages, external classes and unknown names', () => {
+    expect(tree.roots).toEqual(['org.app.core.Repo', 'org.app.core.Svc', 'org.app.web.Page']);
+    expect([...tree.nodes.keys()].sort()).toEqual([...tree.roots].sort());
+    expect(tree.nodes.get('org.app.core.Svc')).toEqual({ id: 'org.app.core.Svc', level: 'class', parent: null, children: [], size: 1 });
+  });
+
+  it('counts only the dependencies between two shown classes', () => {
+    const rows = visibleRows(tree, new Set(), siblingDependencies(tree, DEPS), none);
+    expect(rows).toHaveLength(3);
+    const cells = aggregate(tree, rows, DEPS, none).map((c) => [rows[c.row], rows[c.col]]);
+    expect(cells).toEqual(expect.arrayContaining([['org.app.web.Page', 'org.app.core.Svc'], ['org.app.core.Svc', 'org.app.core.Repo']]));
+    expect(cells).toHaveLength(2);
+  });
+
+  it('has nothing to open', () => {
+    expect(startExpansion(tree).size).toBe(0);
   });
 });

@@ -13,6 +13,9 @@ const LABELS: Record<string, string> = {
   instructions: 'Instructions', totalInstructions: 'Instructions', avgInstructions: 'Average instructions', maxInstructions: 'Most instructions',
   methodCount: 'Methods', classes: 'Classes', cycles: 'Cycles', cohesion: 'Package cohesion',
   dataClassShare: 'Share of data classes', priority: 'Priority', inTangle: 'In a tangle',
+  tcc: 'Tight class cohesion (TCC)', atfd: 'Foreign data (ATFD)', rfc: 'Response for class (RFC)', dit: 'Inheritance depth (DIT)', noc: 'Subclasses (NOC)',
+  maxLocals: 'Most local variables', maxParams: 'Most parameters', publicMethods: 'Public methods', internalCoupling: 'Internal coupling',
+  accessorRatio: 'Accessor ratio', delegationRatio: 'Delegation ratio', avgMethodCc: 'Average method CC',
   topMethod: 'Method', reasons: 'Reason', impact: 'Impact', topMethodCc: 'Method CC', topMethodLine: 'Method line'
 };
 

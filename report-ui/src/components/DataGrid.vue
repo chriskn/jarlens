@@ -2,7 +2,6 @@
 import { AgGridVue } from 'ag-grid-vue3';
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type GridApi, type GridReadyEvent, type SelectionChangedEvent } from 'ag-grid-community';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
-import { density, ROW_HEIGHT, toggleDensity } from '../density';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -36,7 +35,8 @@ const props = withDefaults(defineProps<{ rows: object[]; columns: ColDef[]; heig
   groups: undefined,
   empty: 'No rows'
 });
-const emit = defineEmits<{ ready: [api: GridApi]; select: [row: object | null] }>();
+// filter-reset: the reader cleared all filters of this table (a filter set by a selection in another table is gone then too).
+const emit = defineEmits<{ ready: [api: GridApi]; select: [row: object | null]; filterReset: [] }>();
 const api = shallowRef<GridApi>();
 
 // Paging as in the old report: rows per page 5, 10, 20, 50, 100 or all, first, previous, next and last page.
@@ -59,7 +59,7 @@ function updatePager() {
   pager.last = Math.min(total, pager.page * perPage);
 }
 
-const rowHeight = computed(() => ROW_HEIGHT[density.value]);
+const rowHeight = 40;
 const noRows = computed(() => `<span class="no-rows">${props.empty}</span>`);
 
 // Shift+click on a second header adds it to the sort (AG Grid Community multi-sort); the Columns menu hides columns.
@@ -108,12 +108,23 @@ function setAll(visible: boolean) {
   }
   api.value?.setColumnsVisible(props.columns.map((c) => String(c.colId)), visible);
 }
-function reset() {
+// The sort is part of AG Grid's column state: a reset of the columns puts the sort back as it was.
+function resetColumns() {
+  const sorted = (api.value?.getColumnState() ?? []).filter((c) => c.sort).map(({ colId, sort, sortIndex }) => ({ colId, sort, sortIndex }));
   api.value?.resetColumnState();
-  api.value?.setFilterModel(null);
+  if (sorted.length > 0) api.value?.applyColumnState({ state: sorted });
   for (const c of props.columns) {
     shown[String(c.colId)] = c.hide !== true;
   }
+}
+
+function resetSort() {
+  api.value?.applyColumnState({ defaultState: { sort: null } });
+}
+
+function resetFilters() {
+  api.value?.setFilterModel(null);
+  emit('filterReset');
 }
 
 /** The rows that pass the filter, in the displayed order (what the buttons above a table work on). */
@@ -255,8 +266,9 @@ defineExpose({ visibleRows, filterColumn, clearSelection });
           </section>
         </div>
       </details>
-      <button type="button" title="Show the default columns, clear sorting and filters" @click="reset">Reset</button>
-      <button type="button" title="Row height of all tables" @click="toggleDensity">{{ density === 'compact' ? 'Comfortable rows' : 'Compact rows' }}</button>
+      <button type="button" title="Show the default columns, order and widths; the sort stays" @click="resetColumns">Reset columns</button>
+      <button type="button" title="Clear the sorting" @click="resetSort">Reset sort</button>
+      <button type="button" title="Clear the filters of all columns" @click="resetFilters">Reset filter</button>
       <span class="muted hint">Sort: click a header; Shift+click or Ctrl+click adds a column to the sort.</span>
       <span class="spacer" />
       <slot name="toolbar" />
