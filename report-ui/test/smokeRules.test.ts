@@ -16,6 +16,12 @@ describe('a request of a page', () => {
     expect(isInsideFolder('file:///C:/work/report/violations.html?type=GOD_CLASS#x', folder)).toBe(true);
   });
 
+  it('is fine inside a folder whose path has spaces or non-ASCII characters, which the browser reports percent-encoded', () => {
+    const folder = folderUrl('C:/Users/John Doe/Björn/report');
+    expect(isInsideFolder('file:///C:/Users/John%20Doe/Bj%C3%B6rn/report/data/summary.js', folder)).toBe(true);
+    expect(isInsideFolder('file:///C:/Users/John%20Doe/other/data.js', folder)).toBe(false);
+  });
+
   it('is fine for data and blob URLs, which stay in the page', () => {
     expect(isInsideFolder('data:image/png;base64,AAAA', folder)).toBe(true);
     expect(isInsideFolder('blob:null/1234', folder)).toBe(true);

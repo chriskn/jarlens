@@ -24,7 +24,16 @@ export function folderUrl(path: string): string {
 
 /** A report works offline: a request is fine inside its own folder, and data or blob URLs never leave the page. */
 export function isInsideFolder(url: string, folder: string): boolean {
-  return url.startsWith(folder) || url.startsWith('data:') || url.startsWith('blob:');
+  return decoded(url).startsWith(decoded(folder)) || url.startsWith('data:') || url.startsWith('blob:');
+}
+
+/** The browser reports a request percent-encoded (a space is %20), the folder comes from a path as it is: both are compared decoded. */
+function decoded(url: string): string {
+  try {
+    return decodeURIComponent(url);
+  } catch {
+    return url;
+  }
 }
 
 /** The warnings that stay: the graph zooms by 0.6 of the wheel step on purpose (GraphView), and Cytoscape says so on every start. */
