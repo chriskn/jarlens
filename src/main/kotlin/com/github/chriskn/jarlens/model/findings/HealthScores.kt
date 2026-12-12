@@ -2,8 +2,11 @@ package com.github.chriskn.jarlens.model.findings
 
 import java.time.LocalDateTime
 
-/** One input of a health score: the id of its points rule and the measured [value] (NaN if undefined). */
-data class HealthInput(val id: String, val value: Double)
+/**
+ * One input of a health score: the id of its points rule, the measured [value] (NaN if undefined), the [points] the
+ * rule gives for it and the place of the band that gave them ([matched], as in `StepRule.bandOf`).
+ */
+data class HealthInput(val id: String, val value: Double, val points: Int, val matched: Int)
 
 /**
  * Architecture health scores and violation counts.

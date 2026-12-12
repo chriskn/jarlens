@@ -113,11 +113,6 @@ internal object ScoringDocument {
     private fun input(result: AnalysisResult.Success, input: HealthInput): InputRow {
         val rule = checkNotNull(result.thresholds[input.id]?.healthPoints) { "No health points for ${input.id}" }
         val bands = bands(rule)
-        val matched = if (input.value.isNaN()) {
-            bands.indexOfFirst { it.rule == UNDEFINED }
-        } else {
-            bands.indexOfFirst { it.condition?.test(input.value) == true }
-        }
         val maxPoints = bands.maxOf { it.points }
         return InputRow(
             JsonObject(
@@ -126,9 +121,9 @@ internal object ScoringDocument {
                     "title" to JsonPrimitive(INPUT_TITLES.getValue(input.id)),
                     "note" to (INPUT_NOTES[input.id]?.let(::JsonPrimitive) ?: JsonNull),
                     "value" to MetricText.json(input.value),
-                    "points" to JsonPrimitive(bands[matched].points),
+                    "points" to JsonPrimitive(input.points),
                     "maxPoints" to JsonPrimitive(maxPoints),
-                    "matched" to JsonPrimitive(matched),
+                    "matched" to JsonPrimitive(input.matched),
                     "bands" to JsonArray(
                         bands.map { band ->
                             JsonObject(
@@ -142,13 +137,13 @@ internal object ScoringDocument {
         )
     }
 
-    /** One band of a points rule: the condition (null for the one that takes an undefined value), text and points. */
-    private class Band(val condition: Condition?, val rule: String, val points: Int)
+    /** One band of a points rule: its text and points. */
+    private class Band(val rule: String, val points: Int)
 
     /** The bands in the order of the rule: the one for an undefined value first, then the steps. */
     private fun bands(rule: StepRule<Int>): List<Band> =
-        listOfNotNull(rule.missing?.let { Band(null, UNDEFINED, it) }) +
-            rule.steps.map { Band(it.condition, text(it.condition), it.outcome) }
+        listOfNotNull(rule.missing?.let { Band(UNDEFINED, it) }) +
+            rule.steps.map { Band(text(it.condition), it.outcome) }
 
     private fun grade(result: AnalysisResult.Success, id: String, score: Int): JsonElement =
         result.thresholds.evaluate(id, score.toDouble()).classification?.let(::JsonPrimitive) ?: JsonNull

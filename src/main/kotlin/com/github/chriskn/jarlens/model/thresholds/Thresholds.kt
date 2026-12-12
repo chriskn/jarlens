@@ -76,6 +76,22 @@ data class Step<T>(val condition: Condition, val outcome: T)
 data class StepRule<T>(val steps: List<Step<T>>, val missing: T? = null) {
     fun evaluate(value: Double): T? =
         if (value.isNaN()) missing else steps.firstOrNull { it.condition.test(value) }?.outcome
+
+    /**
+     * The place of the outcome [evaluate] gives in [outcomes], or null if none: the one for a value that is not a
+     * number comes first (if the rule has it), then the steps in order.
+     */
+    fun bandOf(value: Double): Int? {
+        val first = if (missing != null) 1 else 0
+        return if (value.isNaN()) {
+            if (missing != null) 0 else null
+        } else {
+            steps.indexOfFirst { it.condition.test(value) }.takeIf { it >= 0 }?.plus(first)
+        }
+    }
+
+    /** The outcomes in the order of [bandOf]: the missing one first (if the rule has it), then those of the steps. */
+    fun outcomes(): List<T> = listOfNotNull(missing) + steps.map { it.outcome }
 }
 
 /**

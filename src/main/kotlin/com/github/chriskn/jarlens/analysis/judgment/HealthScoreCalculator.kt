@@ -6,7 +6,6 @@ import com.github.chriskn.jarlens.model.findings.HealthScores
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.jar.JarSummary
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
-import com.github.chriskn.jarlens.model.thresholds.ThresholdConfig
 
 /**
  * Calculates architecture health scores and violation counts.
@@ -58,7 +57,7 @@ object HealthScoreCalculator {
 
         // Calculate health scores (0-100)
         val inputs = inputs(summary, result)
-        fun score(component: String) = inputs.getValue(component).sumOf { points(thresholds, it.id, it.value) }
+        fun score(component: String) = inputs.getValue(component).sumOf { it.points }
         fun value(id: String) = inputs.values.flatten().first { it.id == id }.value
         val classTanglePercent = value("jarClassTanglePercent")
         val packageComponentPercent = value("jarPackageComponentPercent")
@@ -138,22 +137,22 @@ object HealthScoreCalculator {
         result: AnalysisResult.Success
     ): Map<String, List<HealthInput>> = linkedMapOf(
         HealthScores.COUPLING to listOf(
-            HealthInput("jarAvgInstability", summary.avgInstability),
-            HealthInput("jarAvgCbo", summary.avgCBO),
-            HealthInput("jarClassTanglePercent", classTanglePercent(result))
+            input(result, "jarAvgInstability", summary.avgInstability),
+            input(result, "jarAvgCbo", summary.avgCBO),
+            input(result, "jarClassTanglePercent", classTanglePercent(result))
         ),
         HealthScores.COMPLEXITY to listOf(
-            HealthInput("jarAvgWmc", summary.avgWMC),
-            HealthInput("jarAvgMethodCc", summary.avgMethodCC),
-            HealthInput("jarMaxWmc", summary.maxWMC.toDouble())
+            input(result, "jarAvgWmc", summary.avgWMC),
+            input(result, "jarAvgMethodCc", summary.avgMethodCC),
+            input(result, "jarMaxWmc", summary.maxWMC.toDouble())
         ),
         HealthScores.COHESION to listOf(
-            HealthInput("jarAvgLcom4", summary.avgLCOM4),
-            HealthInput("jarAvgPackageCohesion", summary.avgPackageCohesion)
+            input(result, "jarAvgLcom4", summary.avgLCOM4),
+            input(result, "jarAvgPackageCohesion", summary.avgPackageCohesion)
         ),
         HealthScores.DESIGN to listOf(
-            HealthInput("jarPackageComponentPercent", packageComponentPercent(result)),
-            HealthInput("jarAvgDistance", averageDistance(result))
+            input(result, "jarPackageComponentPercent", packageComponentPercent(result)),
+            input(result, "jarAvgDistance", averageDistance(result))
         )
     )
 
@@ -171,8 +170,12 @@ object HealthScoreCalculator {
         return if (packages == 0) 0.0 else 100.0 * tangled / packages
     }
 
-    private fun points(thresholds: ThresholdConfig, id: String, value: Double): Int =
-        checkNotNull(thresholds.evaluate(id, value).healthPoints) { "No health points for $id" }
+    /** The input [id] with its [value], the points its rule gives and the band that gave them. */
+    private fun input(result: AnalysisResult.Success, id: String, value: Double): HealthInput {
+        val rule = checkNotNull(result.thresholds[id]?.healthPoints) { "No health points for $id" }
+        val band = checkNotNull(rule.bandOf(value)) { "No health points for $id" }
+        return HealthInput(id, value, rule.outcomes()[band], band)
+    }
 
     /** Average distance from the main sequence over packages with coupling (NaN if none). */
     private fun averageDistance(result: AnalysisResult.Success): Double =
