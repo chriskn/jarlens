@@ -11,6 +11,9 @@ import com.github.chriskn.jarlens.model.findings.ViolationCatalog
 import com.github.chriskn.jarlens.model.findings.ViolationCategory
 import com.github.chriskn.jarlens.model.findings.ViolationSummary
 import com.github.chriskn.jarlens.model.findings.ViolationType
+import com.github.chriskn.jarlens.model.structure.CycleComponent
+import com.github.chriskn.jarlens.model.structure.CycleComponents
+import com.github.chriskn.jarlens.model.structure.CycleLevel
 import com.github.chriskn.jarlens.model.summary.RunOptions
 import com.github.chriskn.jarlens.model.thresholds.Condition
 import com.github.chriskn.jarlens.model.thresholds.Threshold
@@ -370,6 +373,37 @@ class ReportSummaryCalculatorTest : FunSpec({
 
         test("the list is cut to the top length") {
             hotspots(top = 2).map { it.className } shouldBe listOf("p.Mid", "p.Big")
+        }
+
+        test("an outer class with only its nested class is no tangle and is not weighted") {
+            val nested = anAnalysisResult(
+                packages = listOf(
+                    aPackage(
+                        "p",
+                        listOf(cls("p.Outer", 20, uses = "p.Outer\$Inner"), cls("p.Outer\$Inner", 5, uses = "p.Outer"))
+                    )
+                ),
+                classCycles = listOf(listOf("p.Outer", "p.Outer\$Inner", "p.Outer")),
+                cycleComponents = CycleComponents(
+                    emptyList(),
+                    listOf(
+                        CycleComponent(
+                            "CLSSCC_001",
+                            CycleLevel.CLASS,
+                            listOf("p.Outer", "p.Outer\$Inner"),
+                            1,
+                            true,
+                            emptyList(),
+                            emptyList()
+                        )
+                    )
+                )
+            )
+
+            val list = ReportSummaryCalculator.calculate(nested, RunInfo("1"), options, 0).complexAndWidelyUsed
+
+            list.map { it.inTangle } shouldBe listOf(false, false)
+            list.forEach { it.impact shouldBe it.wmc * (1 + it.afferent).toLong() }
         }
 
         fun hotspotsWith(yaml: String) = ReportSummaryCalculator.calculate(

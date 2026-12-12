@@ -2,7 +2,6 @@ package com.github.chriskn.jarlens.analysis.summary
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.analysis.RunInfo
-import com.github.chriskn.jarlens.analysis.thresholds.ThresholdLoader
 import com.github.chriskn.jarlens.model.code.ClassKind
 import com.github.chriskn.jarlens.model.findings.Severity
 import com.github.chriskn.jarlens.model.findings.Violation
@@ -222,18 +221,22 @@ object ReportSummaryCalculator {
 
     /**
      * The classes of the logic kinds with at least `summaryLists.complexAndWidelyUsedMinWmc` by WMC x (1 + Ca),
-     * multiplied by `summaryLists.complexAndWidelyUsedTangleFactor` for a class in a class tangle.
+     * multiplied by `summaryLists.complexAndWidelyUsedTangleFactor` for a class in a class tangle (an outer class with
+     * only its nested classes is no tangle, as for the violations and the health scores).
      */
     private fun complexAndWidelyUsed(result: AnalysisResult.Success, top: Int): List<ComplexAndWidelyUsedClass> {
-        val kinds = logicKinds(result)
+        val kinds = DistributionCalculator.logicKinds(result)
         val rules = riskRules(result)
+        val tangled = result.cycleComponents.classes.filterNot { it.parentChildOnly }.flatMapTo(
+            HashSet()
+        ) { it.members }
         return result.packages.flatMap { it.classes }
             .filter { it.kind in kinds }
             .map { cls ->
                 val values = result.valuesOf(cls)
                 val wmc = values.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
                 val afferent = values.int(MetricMetadata.AFFERENT_COUPLING_CLASS)
-                val inTangle = result.cycleComponents.classComponent(cls.name).isNotEmpty()
+                val inTangle = cls.name in tangled
                 ComplexAndWidelyUsedClass(
                     cls.name,
                     cls.kind.label,
@@ -250,25 +253,19 @@ object ReportSummaryCalculator {
 
     private class RiskRules(val minWmc: Int, val tangleFactor: Int)
 
-    /** The settings of the complex and widely used list; the bundled defaults fill what the thresholds leave unset. */
+    /** The settings of the complex and widely used list: one that is not set cuts and weights nothing. */
     private fun riskRules(result: AnalysisResult.Success): RiskRules {
-        val rules = ThresholdLoader.defaults().summaryLists.overriddenBy(result.thresholds.summaryLists)
-        return RiskRules(
-            checkNotNull(rules.complexAndWidelyUsedMinWmc),
-            checkNotNull(rules.complexAndWidelyUsedTangleFactor)
-        )
+        val rules = result.thresholds.summaryLists
+        return RiskRules(rules.complexAndWidelyUsedMinWmc ?: 0, rules.complexAndWidelyUsedTangleFactor ?: 1)
     }
-
-    /** The kinds the distributions count as logic; the bundled defaults fill what the thresholds leave unset. */
-    private fun logicKinds(result: AnalysisResult.Success): Set<ClassKind> =
-        checkNotNull(ThresholdLoader.defaults().distributions.overriddenBy(result.thresholds.distributions).logicKinds)
 
     /** How each top list is ordered and what it leaves out, from the code and the thresholds of this run. */
     private fun listDefinitions(result: AnalysisResult.Success, top: Int): List<ListDefinition> {
         val zoneOfPainMin = zoneOfPainMin(result)
         val mostDependentMin = mostDependentMin(result)
+        val kinds = DistributionCalculator.logicKinds(result)
         val dataShare = result.thresholds.suppression.dataPackageShare?.let(::describe)
-        val riskKinds = ClassKind.entries.filter { it in logicKinds(result) }.joinToString { it.label }
+        val riskKinds = ClassKind.entries.filter { it in kinds }.joinToString { it.label }
         val risk = riskRules(result)
         val riskMin = if (risk.minWmc > 0) " with WMC of at least ${risk.minWmc}" else ""
         return listOf(

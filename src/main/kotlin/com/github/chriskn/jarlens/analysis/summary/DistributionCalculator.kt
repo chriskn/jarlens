@@ -12,6 +12,7 @@ import com.github.chriskn.jarlens.model.summary.Distributions
 import com.github.chriskn.jarlens.model.summary.HistogramBin
 import com.github.chriskn.jarlens.model.summary.MetricDistribution
 import com.github.chriskn.jarlens.model.thresholds.Condition
+import com.github.chriskn.jarlens.model.thresholds.DistributionRules
 import com.github.chriskn.jarlens.model.thresholds.ExcludedMethod
 
 /**
@@ -22,8 +23,15 @@ import com.github.chriskn.jarlens.model.thresholds.ExcludedMethod
  */
 object DistributionCalculator {
 
+    /** The settings of the distributions: those of the result, the bundled defaults fill what they leave unset. */
+    private fun rules(result: AnalysisResult.Success): DistributionRules =
+        ThresholdLoader.defaults().distributions.overriddenBy(result.thresholds.distributions)
+
+    /** The kinds of class that count as logic: the population of the distributions and of the lists built on it. */
+    fun logicKinds(result: AnalysisResult.Success): Set<ClassKind> = bundled(rules(result).logicKinds)
+
     fun calculate(result: AnalysisResult.Success): Distributions {
-        val rules = ThresholdLoader.defaults().distributions.overriddenBy(result.thresholds.distributions)
+        val rules = rules(result)
         val kinds = bundled(rules.logicKinds)
         val excluded = bundled(rules.methodExclude)
         val minN = bundled(rules.minN)
