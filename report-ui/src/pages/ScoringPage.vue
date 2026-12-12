@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import Layout from '../components/Layout.vue';
 import { guard, loadFile } from '../data/loader';
-import { link } from '../links';
 import { gradeLevel } from '../levels';
 
 interface Input {
@@ -22,18 +21,13 @@ const HELP = [
     'Each score is the sum of the points of two or three JAR-wide values, listed in the table of the score.',
   'Read a row from left to right: the value measured in this JAR, the points it earns of the points it could earn, and below the row all bands of the value with the points of each. ' +
     'The band the measured value falls in is marked; the arrow shows where the value lies.',
-  'The bands and their points are thresholds (healthPoints), not measurements. They change with --thresholds.'
+  'The bands and their points are thresholds (healthPoints), not measurements. They change with --thresholds; the Legend page lists them.'
 ];
 </script>
 
 <template>
   <Layout page="scoring" title="Scoring" :error="loaded.error" :help="HELP">
     <template v-if="scoring">
-      <p class="muted lead">
-        Four health scores from 0 to 100 describe the JAR. Each is the sum of the points of a few JAR-wide values, and the overall score is {{ scoring.overall.formula }}.
-        The points per band are thresholds (<code>healthPoints</code>), not measurements: change them with <code>--thresholds</code>, see <a :href="link('legend')">the Legend</a>.
-      </p>
-
       <section class="card overall">
         <div class="score-box">
           <div class="big">{{ scoring.overall.score }}</div>
@@ -93,7 +87,6 @@ const HELP = [
 </template>
 
 <style scoped>
-.lead { max-width: 80ch; }
 .card { margin-bottom: var(--space-4); min-width: 0; }
 .overall { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
 .score-box { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 120px; }

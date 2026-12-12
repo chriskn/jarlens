@@ -13,8 +13,8 @@ const SECTIONS: { title?: string; pages: { page: Page; label: string }[] }[] = [
   { pages: [{ page: 'legend', label: 'Legend' }] }
 ];
 
-// A group is closed when the page loads, except the one that holds the current page.
-const open = reactive(SECTIONS.map((section) => section.pages.some((p) => p.page === props.page)));
+// Every group is open when the page loads; the title closes it.
+const open = reactive(SECTIONS.map(() => true));
 
 // The width of the navigation is a choice of the reader, kept in this browser.
 const KEY = 'jarlens.nav';

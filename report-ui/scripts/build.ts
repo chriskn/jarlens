@@ -16,7 +16,7 @@ const PAGES: Record<string, { title: string; data: string[] }> = {
   review: { title: 'Review candidates', data: ['summary', 'classes'] },
   metrics: { title: 'Metrics', data: ['legend', 'summary', 'shards', 'packages', 'classes', 'nodes', 'package-dependencies'] },
   tangles: { title: 'Tangles', data: ['summary', 'legend', 'shards', 'cycle-components', 'cycle-members', 'cycle-back-edges', 'nodes', 'package-dependencies'] },
-  graph: { title: 'Graph', data: ['summary', 'shards', 'graph', 'nodes', 'packages', 'classes', 'package-dependencies', 'cycle-members'] },
+  graph: { title: 'Graph', data: ['summary', 'shards', 'graph', 'cycle-members'] },
   legend: { title: 'Legend', data: ['summary', 'legend'] }
 };
 

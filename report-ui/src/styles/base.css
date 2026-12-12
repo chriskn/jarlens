@@ -32,16 +32,22 @@ code, .mono { font-family: var(--mono); font-size: 0.93em; }
 .lv-low { background: var(--level-low-bg); color: var(--level-low); }
 .lv-good { background: var(--level-good-bg); color: var(--level-good); }
 .lv-ok { background: var(--level-ok-bg); color: var(--level-ok); }
+/* a number in a table cell takes the colour of its level; the background stays */
+.lt-critical { color: var(--level-critical); }
+.lt-high { color: var(--level-high); }
+.lt-medium { color: var(--level-medium); }
+.lt-low { color: var(--level-low); }
+.lt-critical a, .lt-high a, .lt-medium a { color: inherit; }
 .lvf-critical { background: var(--level-critical); }
 .lvf-high { background: var(--level-high); }
 .lvf-medium { background: var(--level-medium); }
 .lvf-low { background: var(--level-low); }
 .lvf-good { background: var(--level-good); }
 .lvf-ok { background: var(--level-ok); }
-.chip.shape-critical::before { content: '▲ '; }
-.chip.shape-high::before { content: '◆ '; }
-.chip.shape-medium::before { content: '■ '; }
-.chip.shape-low::before { content: '● '; }
+.chip.shape-critical::before, .sev.shape-critical::before { content: '▲ '; }
+.chip.shape-high::before, .sev.shape-high::before { content: '◆ '; }
+.chip.shape-medium::before, .sev.shape-medium::before { content: '■ '; }
+.chip.shape-low::before, .sev.shape-low::before { content: '● '; }
 
 /* controls share one height, so a toolbar lines up */
 button, select { font: inherit; font-size: var(--fs-2); height: 28px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }

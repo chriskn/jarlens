@@ -49,13 +49,13 @@ function legendOf(file: string | undefined): Map<string, LegendColumn> {
 /** The classes and packages behind the names of these columns lie in the root package; a method or descriptor does not. */
 const PACKAGE_NAMES = new Set(['package', 'class', 'declaringClass', 'member', 'from', 'to', 'name']);
 
-/** The level of the colour of a value from the colour steps of its metric; none for a low value. */
+/** The text colour of a value from the colour steps of its metric; none for a low value. Only the number is coloured. */
 function colorOf(value: unknown, steps: ColorStep[] | undefined): string | undefined {
   if (typeof value !== 'number' || !steps) {
     return undefined;
   }
   const color = stepColor(value, steps);
-  return color === 'HIGH' ? 'ag-right-aligned-cell lv-high' : color === 'MEDIUM' ? 'ag-right-aligned-cell lv-medium' : undefined;
+  return color === 'HIGH' ? 'lt-high' : color === 'MEDIUM' ? 'lt-medium' : undefined;
 }
 
 /** The count columns of the violations by severity, and the severity they stand for. */
@@ -75,8 +75,9 @@ function linkRenderer(page: Page, param: keyof LinkParams) {
 
 function countRenderer(href: (row: Row) => string) {
   return (params: ICellRendererParams) => {
+    // a count is a number: none is 0, not a dash
     if (!params.value) {
-      return '–';
+      return '0';
     }
     const a = document.createElement('a');
     a.href = href(params.data as Row);
@@ -91,7 +92,7 @@ function severityRenderer(params: ICellRendererParams) {
   }
   const badge = document.createElement('span');
   const level = severityLevel(String(params.value));
-  badge.className = `chip lv-${level} shape-${level}`;
+  badge.className = `sev lt-${level} shape-${level}`;
   badge.textContent = String(params.value);
   return badge;
 }
@@ -126,21 +127,20 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
           }
         } else {
           const values = listedValues(key, rows);
-          if (values && values.length > 1) {
+          const hasEmpty = rows.some((r) => isEmpty(r[key]));
+          if (values && (values.length > 1 || (values.length === 1 && hasEmpty))) {
             def.filter = EnumFilter;
-            def.filterParams = { values };
+            def.filterParams = { values, hasEmpty };
           }
         }
       }
       const shown = (r: Row) => (options.counts?.[key] ? String(r[key] ?? '–') : PACKAGE_NAMES.has(key) ? relativeName(formatCell(r[key]), root) : formatCell(r[key]));
       def.width = widthOf(label, rows.map(shown), named);
-      if (typeof sample === 'number' && entry?.colors) {
-        const steps = entry.colors;
-        def.cellClass = (p) => colorOf(p.value, steps) ?? 'ag-right-aligned-cell';
-      }
+      // the number takes the colour of its level, the cell keeps its background
+      const steps = entry?.colors;
       const severity = SEVERITY_COUNTS[key];
-      if (severity) {
-        def.cellClass = (p) => (p.value ? `ag-right-aligned-cell lv-${severityLevel(severity)}` : 'ag-right-aligned-cell');
+      if (typeof sample === 'number' && (steps || severity)) {
+        def.cellClass = (p) => ['ag-right-aligned-cell', severity ? (p.value ? `lt-${severityLevel(severity)}` : '') : (colorOf(p.value, steps) ?? '')];
       }
       if (options.regex?.includes(key)) {
         def.filter = RegexFilter;
@@ -148,7 +148,7 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       const count = options.counts?.[key];
       if (count) {
         def.cellRenderer = countRenderer(count);
-        def.cellClass = ['num-link', 'ag-right-aligned-cell'];
+        def.cellClass ??= 'ag-right-aligned-cell';
       }
       if (key === 'severity') {
         def.cellRenderer = severityRenderer;

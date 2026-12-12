@@ -150,8 +150,7 @@ const HELP = [
   'Three tables, from the coarse to the fine: packages, the classes of a package, the methods of a class. Click a row of a table to narrow the table below it: a package shows its classes and its methods, a class shows only its methods.',
   'Every table starts with the columns that matter most; the Columns menu has all others, grouped by what they measure. Point at a column header for what the metric means. Violations is a number that links to the violations of that place, also split by severity.',
   'A coloured cell is a value beyond a limit of the thresholds: yellow is worth a look, orange is clearly too much. The limits are in the Legend.',
-  'The buttons over the package table open the Dependency Structure Matrix, a treemap and a scatter plot of the packages the table shows now, so a filter in the table narrows them.',
-  'ATFD (access to foreign data) counts the fields of other classes that a class reads or writes. Many of them mean the class works with data that belongs elsewhere (feature envy). ATFD Resolved also follows getters and setters that are declared on an interface or an abstract class, when every implementation in the JAR is a plain accessor; use it when the code works through interfaces, otherwise it equals ATFD.'
+  'The buttons over the package table open the Dependency Structure Matrix, a treemap and a scatter plot of the packages the table shows now, so a filter in the table narrows them.'
 ];
 </script>
 

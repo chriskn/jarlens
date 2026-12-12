@@ -8,6 +8,8 @@
 - **Method instability:** the column `Coupling` of `methods` (CSV, JSON, Excel, legend) is now `Instability` (`instability` in JSON): its value, Fan-Out / (Fan-In + Fan-Out), is the instability of classes and packages applied to a method, and it was easily mistaken for the `Coupling` of packages and classes (Ca + Ce). The value is unchanged; the threshold id `couplingFactor` stays.
 - **Root package:** the summary (`provenance`, in every format) has an entry `Root Package`: the longest package path all packages share, or empty. A single package has its parent as root.
 
+- **Histograms:** every metric of the summary distributions (`distributions.class.wmc|cbo|ce`, `distributions.method.cc`) has a `histogram`: how many entities lie in each of 12 fixed bins (0, 1, 2, 3-4, 5-9, 10-14, 15-19, 20-29, 30-49, 50-99, 100-199, 200 and more). In JSON an array of `from`, `to` (null for the last bin) and `count`; in `summary.csv` and the Overview sheet one text per metric (`0: 4; 1: 9; 3-4: 7; ...`). The bins are the same for every JAR.
+
 ## 0.16.4 – Root package
 
 The reports do not change.

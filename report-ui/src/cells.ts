@@ -42,10 +42,10 @@ export function compareCells(a: unknown, b: unknown, descending: boolean): numbe
 const CHAR = 7.6;
 const MONO_CHAR = 8.2;
 const CELL_PADDING = 36;
-const HEADER_EXTRA = 60;
+const HEADER_EXTRA = 84;
 /** A cell shows at most this many characters; longer text is cut with an ellipsis (the tooltip has all of it). */
 const MAX_CHARS = 100;
-const MIN_WIDTH = 72;
+const MIN_WIDTH = 60;
 
 /** Width of a column that shows its header and its widest cell whole (at most 100 characters); a sort leaves it alone. */
 export function widthOf(label: string, texts: Iterable<string>, mono: boolean): number {
@@ -54,7 +54,8 @@ export function widthOf(label: string, texts: Iterable<string>, mono: boolean): 
     longest = Math.max(longest, Math.min(text.length, MAX_CHARS));
   }
   const cells = longest * (mono ? MONO_CHAR : CHAR) + CELL_PADDING;
-  const header = label.length * CHAR + HEADER_EXTRA;
+  // a header wraps at its spaces, so only its longest word has to fit
+  const header = Math.max(...label.split(/\s+/).map((word) => word.length)) * CHAR + HEADER_EXTRA;
   return Math.ceil(Math.max(MIN_WIDTH, cells, header));
 }
 

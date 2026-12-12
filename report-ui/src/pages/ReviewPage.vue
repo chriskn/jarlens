@@ -56,7 +56,7 @@ const columns = columnsFor(KEYS, rows, {
     topMethodLine: 'First line of the top method'
   },
   links: { class: { page: 'metrics', param: 'class' }, package: { page: 'metrics', param: 'pkg' } },
-  hide: ['rank', 'kind', 'topMethodCc', 'topMethodLine', 'wmc', 'ca', 'cbo', 'lcom4', 'frameworkInstantiated', ...SEVERITY_KEYS],
+  hide: ['rank', 'kind', 'topMethodCc', 'topMethodLine', 'wmc', 'ca', 'cbo', 'lcom4', 'frameworkInstantiated', 'violationsMedium', 'violationsLow'],
   counts: Object.fromEntries(['violations', ...SEVERITY_KEYS].map((k) => [k, violationLink]))
 });
 

@@ -10,6 +10,7 @@ package com.github.chriskn.jarlens.model.summary
  * @property minN a population of fewer entities than this is flagged small ([MetricDistribution.lowN])
  * @property classMetrics `wmc`, `cbo` and `ce` over the logic classes
  * @property methodMetrics `cc` over the methods of the population
+ * @property bins the bins of every [MetricDistribution.histogram], in the order of its counts
  */
 data class Distributions(
     val population: DistributionPopulation,
@@ -17,7 +18,8 @@ data class Distributions(
     val confidence: Double,
     val minN: Int,
     val classMetrics: Map<String, MetricDistribution>,
-    val methodMetrics: Map<String, MetricDistribution>
+    val methodMetrics: Map<String, MetricDistribution>,
+    val bins: List<HistogramBin> = HistogramBin.FIXED
 ) {
     companion object {
         /** The distributions before they are calculated, for the result the calculator itself reads. */
@@ -64,6 +66,8 @@ data class DistributionPopulation(
  * @property shareAbove percent of the entities above [limit]; null without a limit or without entities
  * @property instructionShareAbove percent of the instructions of the population in entities above [limit]; null
  *   without a limit or without instructions
+ * @property histogram how many entities lie in each of the fixed bins ([HistogramBin]), the same bins for every JAR;
+ *   empty for an empty population
  */
 data class MetricDistribution(
     val n: Int,
@@ -72,8 +76,20 @@ data class MetricDistribution(
     val max: Double?,
     val limit: Double?,
     val shareAbove: Double?,
-    val instructionShareAbove: Double?
+    val instructionShareAbove: Double?,
+    val histogram: List<Int> = emptyList()
 )
+
+/** A bin of the histograms: the whole numbers from [from] up to and including [to] (no upper end for null). */
+data class HistogramBin(val from: Int, val to: Int?) {
+    companion object {
+        /** The bins of every histogram, the same for every JAR and metric: 0, 1, 2, 3-4, 5-9, ... 200 and more. */
+        @Suppress("MagicNumber")
+        val FIXED: List<HistogramBin> = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 50, 100, 200).let { starts ->
+            starts.mapIndexed { index, start -> HistogramBin(start, starts.getOrNull(index + 1)?.minus(1)) }
+        }
+    }
+}
 
 /** A percentile of a sample and its confidence interval. */
 data class Percentile(val value: Double, val interval: PercentileInterval)

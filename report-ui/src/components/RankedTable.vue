@@ -10,7 +10,7 @@ export interface RankedColumn {
   numeric?: boolean;
 }
 
-defineProps<{ title: string; columns: RankedColumn[]; rows: Record<string, unknown>[]; definition?: { order: string; filter: string } }>();
+defineProps<{ title: string; columns: RankedColumn[]; rows: Record<string, unknown>[]; definition?: { order: string; filter: string }; note?: string }>();
 
 // names show relative to the root package of the JAR; the tooltip has the whole name
 const root = rootPackage();
@@ -22,6 +22,7 @@ const href = (column: RankedColumn, row: Record<string, unknown>) =>
 <template>
   <section class="panel ranked">
     <h3>{{ title }}</h3>
+    <p v-if="note" class="muted note">{{ note }}</p>
     <div class="scroll">
       <table>
         <thead>
@@ -48,6 +49,7 @@ const href = (column: RankedColumn, row: Record<string, unknown>) =>
 
 <style scoped>
 .ranked { min-width: 0; }
+.note { margin: 0 0 var(--space-2); font-size: var(--fs-1); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }

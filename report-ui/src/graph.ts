@@ -1,131 +1,147 @@
 import type { ElementDefinition } from 'cytoscape';
 import type { Row } from './data/loader';
 
-/** The old report kept the most coupled classes of a package only; a package of thousands of classes is no picture. */
-export const CLASSES_PER_PACKAGE = 50;
+/** The size of a package box; the JVM layout of graph.js places the boxes with these sizes. */
+export const NODE_WIDTH = 160;
+export const NODE_HEIGHT = 48;
 
-export const CYCLE_COLOR = '#9b59b6';
+/** From this many classes on, the classes are laid out by force instead of in layers. */
+export const FORCE_LAYOUT_FROM = 40;
 
-export interface GraphInput {
-  nodes: Row[];
-  packageDependencies: Row[];
-  classDependencies: Row[];
-  packages: Row[];
-  classes: Row[];
-}
+/** A package with more classes than this draws the most important ones first; the rest is listed, never dropped. */
+export const CLASS_LIMIT = 150;
+export const DRAW_MORE = 50;
 
-const shortName = (name: string) => name.slice(name.lastIndexOf('.') + 1);
+export const CYCLE_COLOR = '#b3261e';
+
 const num = (value: unknown) => Number(value) || 0;
+const text = (value: unknown) => String(value ?? '');
+const plural = (n: number, one: string, many = `${one}es`) => `${n} ${n === 1 ? one : many}`;
+
+/** The packages directly below [id] (the empty id is the top of the tree), in the order of graph.js. */
+export const childrenOf = (nodes: Row[], id: string): Row[] => nodes.filter((n) => text(n.parent) === id);
+
+/** The packages from the top of the tree down to [id], [id] included; empty for the empty id. */
+export function pathOf(nodes: Row[], id: string): Row[] {
+  const byId = new Map(nodes.map((n) => [text(n.id), n]));
+  const path: Row[] = [];
+  for (let node = byId.get(id); node; node = byId.get(text(node.parent))) {
+    path.unshift(node);
+  }
+  return path;
+}
 
 /**
- * The elements of the hierarchical graph: a package is a compound node holding its classes. A package edge is the
- * package dependency (labelled with its class count); a class edge is a class dependency with its type, and it is a
- * cycle edge if the dependency of its two packages is part of a package tangle.
+ * Where the page starts: a JAR has one top package most of the time, and a picture of one box says nothing, so the
+ * page opens inside the first package that has several children (or classes of its own).
  */
-export function buildElements(input: GraphInput): ElementDefinition[] {
-  const packageRows = new Map(input.packages.map((p) => [String(p.package), p]));
-  const classRows = new Map(input.classes.map((c) => [String(c.class), c]));
-  const elements: ElementDefinition[] = [];
-
-  const packageNames = input.nodes.filter((n) => n.level === 'package').map((n) => String(n.name));
-  for (const name of packageNames) {
-    const row = packageRows.get(name);
-    const ca = num(row?.ca);
-    const ce = num(row?.ce);
-    elements.push({
-      group: 'nodes',
-      data: { id: name, label: name, coupling: ca + ce, title: `${name}\nCa: ${ca}, Ce: ${ce}, I: ${num(row?.instability)}`, isPackage: true },
-      classes: 'package'
-    });
-  }
-  const packages = new Set(packageNames);
-
-  // classes per package, the most coupled first, cut to the limit
-  const coupling = (name: string) => num(classRows.get(name)?.afferentCoupling) + num(classRows.get(name)?.efferentCoupling);
-  const byPackage = new Map<string, string[]>();
-  for (const n of input.nodes.filter((x) => x.level === 'class' && !x.external)) {
-    const pkg = String(n.package);
-    if (packages.has(pkg)) byPackage.set(pkg, [...(byPackage.get(pkg) ?? []), String(n.name)]);
-  }
-  const classes = new Set<string>();
-  for (const [pkg, names] of byPackage) {
-    for (const name of [...names].sort((a, b) => coupling(b) - coupling(a) || a.localeCompare(b)).slice(0, CLASSES_PER_PACKAGE)) {
-      const row = classRows.get(name);
-      classes.add(name);
-      elements.push({
-        group: 'nodes',
-        data: {
-          id: name, label: shortName(name), parent: pkg, coupling: coupling(name), isPackage: false,
-          title: `${name}\nCa: ${num(row?.afferentCoupling)}, Ce: ${num(row?.efferentCoupling)}, I: ${num(row?.instability)}`
-        },
-        classes: 'class'
-      });
+export function startId(nodes: Row[]): string {
+  let id = '';
+  for (;;) {
+    const children = childrenOf(nodes, id);
+    if (children.length !== 1 || num(children[0].children) === 0) {
+      return id;
     }
+    id = text(children[0].id);
   }
+}
 
-  const cyclicPackagePairs = new Set<string>();
-  for (const d of input.packageDependencies) {
-    if (!packages.has(String(d.from)) || !packages.has(String(d.to))) continue;
-    const cyclic = d.cyclic === true;
-    if (cyclic) cyclicPackagePairs.add(`${d.from}|${d.to}`);
-    elements.push({
+/** The package that holds a class: its name without the last segment (a nested class shares the package). */
+export const packageOfClass = (name: string): string => name.slice(0, Math.max(name.lastIndexOf('.'), 0));
+
+/** The packages a name lies in, from the top: `a.b.c` gives `a`, `a.b`, `a.b.c`. */
+export function ancestorsOf(name: string): string[] {
+  const parts = name.split('.');
+  return parts.map((_, i) => parts.slice(0, i + 1).join('.'));
+}
+
+/** The box of a package: two lines (name, then classes and violations), the place from the JVM layout. */
+function packageNode(n: Row): ElementDefinition {
+  const classes = num(n.classes);
+  const violations = num(n.violations);
+  const opens = num(n.children) > 0;
+  return {
+    group: 'nodes',
+    data: {
+      id: text(n.id),
+      label: `${text(n.label)}${opens ? ' ▸' : ''}\n${plural(classes, 'class')}${violations > 0 ? ` · ${plural(violations, 'violation', 'violations')}` : ''}`,
+      opens,
+      title: `${text(n.package)}\n${classes} classes, ${violations} violations, Ca ${num(n.ca)}, Ce ${num(n.ce)}, instability ${num(n.instability)}`
+    },
+    position: { x: num(n.x), y: num(n.y) },
+    classes: ['package', n.tangle === true ? 'tangle' : '', opens ? 'opens' : ''].filter(Boolean).join(' ')
+  };
+}
+
+/** The elements of one level: its packages as boxes and the dependencies between them, labelled with their class counts. */
+export function packageElements(children: Row[], edges: Row[]): ElementDefinition[] {
+  const ids = new Set(children.map((n) => text(n.id)));
+  const lines = edges
+    .filter((e) => ids.has(text(e.from)) && ids.has(text(e.to)))
+    .map<ElementDefinition>((e) => ({
       group: 'edges',
-      data: { id: `${d.from}-${d.to}`, source: String(d.from), target: String(d.to), label: String(d.classes), isCycle: cyclic, width: cyclic ? 3 : 2, dependencyType: null },
-      classes: 'package-edge'
-    });
-  }
+      data: {
+        id: `${text(e.from)}>${text(e.to)}`, source: text(e.from), target: text(e.to), label: String(num(e.classes)),
+        width: Math.min(8, 1.5 + Math.log10(Math.max(num(e.classes), 1)) * 2)
+      },
+      classes: e.cyclic === true ? 'cycle' : ''
+    }));
+  return [...children.map(packageNode), ...lines];
+}
 
-  const packageOf = (cls: string) => String(classRows.get(cls)?.package ?? '');
-  for (const d of input.classDependencies) {
-    const from = String(d.from);
-    const to = String(d.to);
-    if (!classes.has(from) || !classes.has(to)) continue;
-    const cycle = packageOf(from) !== packageOf(to) && cyclicPackagePairs.has(`${packageOf(from)}|${packageOf(to)}`);
-    elements.push({
+/** The classes in the order they are drawn: tangle first, then violations, then coupling, then name. */
+export function orderClasses(classes: Row[]): Row[] {
+  const coupling = (c: Row) => num(c.ca) + num(c.ce);
+  return [...classes].sort((a, b) =>
+    Number(b.tangle === true) - Number(a.tangle === true)
+    || num(b.violations) - num(a.violations)
+    || coupling(b) - coupling(a)
+    || text(a.class).localeCompare(text(b.class)));
+}
+
+/** The elements of the classes of one package: the classes drawn and the dependencies between those. */
+export function classElements(drawn: Row[], edges: Row[]): ElementDefinition[] {
+  const ids = new Set(drawn.map((c) => text(c.class)));
+  const boxes = drawn.map<ElementDefinition>((c) => ({
+    group: 'nodes',
+    data: {
+      id: text(c.class), label: text(c.label), kind: text(c.kind),
+      title: `${text(c.class)}\n${text(c.kind)}, ${num(c.violations)} violations, Ca ${num(c.ca)}, Ce ${num(c.ce)}, instability ${num(c.instability)}`
+    },
+    classes: ['class', c.tangle === true ? 'tangle' : '', num(c.violations) > 0 ? 'violations' : ''].filter(Boolean).join(' ')
+  }));
+  const lines = edges
+    .filter((e) => ids.has(text(e.from)) && ids.has(text(e.to)))
+    .map<ElementDefinition>((e) => ({
       group: 'edges',
-      data: { id: `${from}-${to}`, source: from, target: to, isCycle: cycle, width: cycle ? 3 : 1.5, dependencyType: String(d.type) },
-      classes: 'class-edge'
-    });
+      data: { id: `${text(e.from)}>${text(e.to)}>${text(e.type)}`, source: text(e.from), target: text(e.to), type: text(e.type) },
+      classes: ['class-edge', e.cyclic === true ? 'cycle' : ''].filter(Boolean).join(' ')
+    }));
+  return [...boxes, ...lines];
+}
+
+/** What a level shows and what it does not draw: said in a line above the picture. */
+export function levelNote(children: Row[], edges: Row[], ownClasses: number): string {
+  const ids = new Set(children.map((n) => text(n.id)));
+  const lines = edges.filter((e) => ids.has(text(e.from)) && ids.has(text(e.to))).length;
+  const base = `${plural(children.length, 'package', 'packages')} and ${plural(lines, 'dependency', 'dependencies')}; the number on a dependency is the class dependencies behind it.`;
+  return ownClasses > 0 ? `${base} ${plural(ownClasses, 'class')} of this package itself ${ownClasses === 1 ? 'is' : 'are'} not drawn here.` : base;
+}
+
+/** What the class view of a package shows and what it does not draw. */
+export function classNote(total: number, drawn: number, external: number): string {
+  const part = drawn < total ? `${drawn} of ${total} classes drawn, tangles first, then violations, then coupling; the others are listed below.` : plural(total, 'class') + '.';
+  return `${part} Dependencies to other packages (${external}) are listed below, not drawn.`;
+}
+
+/** The layout of a package's classes: layered, as there is no position from the JVM for them. */
+export function classLayout(count = 0): Record<string, unknown> {
+  // many classes in layers are one very wide row around a hub; a force layout spreads them
+  if (count > FORCE_LAYOUT_FROM) {
+    return { name: 'cose', fit: true, padding: 30, animate: false, randomize: false, nodeRepulsion: () => 400000, idealEdgeLength: () => 170, nodeOverlap: 40, numIter: 1000, gravity: 0.2, componentSpacing: 100, nestingFactor: 1 };
   }
-  return elements;
+  return { name: 'dagre', rankDir: 'TB', ranker: 'network-simplex', nodeSep: 30, rankSep: 70, edgeSep: 10, fit: true, padding: 30, animate: false };
 }
 
-/**
- * The coupling a node needs to stay when only the top [percentage] percent are shown (at least one node stays);
- * 100 or more keeps everything.
- */
-export function couplingThreshold(couplings: number[], percentage: number): number {
-  if (couplings.length === 0 || percentage >= 100) return 0;
-  const sorted = [...couplings].sort((a, b) => b - a);
-  const keep = Math.max(1, Math.ceil(sorted.length * (percentage / 100)));
-  return sorted[keep - 1] ?? 0;
-}
-
-export type LayoutName = 'dagre' | 'fcose' | 'cose' | 'breadthfirst' | 'circle' | 'grid';
-
-/** The layout options by algorithm and node spacing, as the old sidebar passed them. */
-export function layoutOptions(algorithm: LayoutName, spacing: number, animate: boolean, fit: boolean): Record<string, unknown> {
-  const base = { name: algorithm, animate, animationDuration: 500, fit, padding: 30 };
-  switch (algorithm) {
-    case 'dagre':
-      return { ...base, rankDir: 'TB', ranker: 'network-simplex', nodeSep: spacing, rankSep: spacing * 1.5, edgeSep: 10 };
-    case 'fcose':
-      return {
-        ...base, quality: 'proof', randomize: false, nodeDimensionsIncludeLabels: true, idealEdgeLength: spacing, nodeRepulsion: spacing * 50,
-        nestingFactor: 0.1, gravity: 0.25, numIter: 2500, tile: true, tilingPaddingVertical: 20, tilingPaddingHorizontal: 20,
-        gravityRangeCompound: 1.5, gravityCompound: 1.0, gravityRange: 3.8
-      };
-    case 'cose':
-      return { ...base, idealEdgeLength: spacing, nodeRepulsion: spacing * 50, nodeOverlap: 20, gravity: 1, numIter: 1000 };
-    case 'breadthfirst':
-      return { ...base, directed: true, spacingFactor: spacing / 100 };
-    case 'circle':
-      return { ...base, spacingFactor: spacing / 100 };
-    default:
-      return { ...base, spacingFactor: spacing / 100 };
-  }
-}
-
-/** A big graph gets the cheaper hierarchical layout, as in the old report. */
-export const LARGE_GRAPH = 1000;
-export const defaultAlgorithm = (nodeCount: number): LayoutName => (nodeCount > LARGE_GRAPH ? 'dagre' : 'fcose');
+/** The layout of a level: the boxes stand where the JVM put them. */
+export const presetLayout = (): Record<string, unknown> => ({ name: 'preset', fit: true, padding: 40, animate: false });

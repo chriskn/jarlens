@@ -29,7 +29,9 @@ describe('sorting a column', () => {
 
 describe('the width of a column', () => {
   it('fits the widest cell, the header at least', () => {
-    expect(widthOf('Id', ['a', 'bb'], false)).toBeGreaterThanOrEqual(72);
+    expect(widthOf('Id', ['a', 'bb'], false)).toBeGreaterThanOrEqual(60);
+    // a header wraps at its spaces: two short words are no wider than the longer one
+    expect(widthOf('Violations Critical', ['1'], false)).toBe(widthOf('Violations', ['1'], false));
     expect(widthOf('Package', ['x'.repeat(40)], false)).toBeGreaterThan(widthOf('Package', ['x'.repeat(10)], false));
   });
 

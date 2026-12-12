@@ -3,8 +3,8 @@
  * without an entry is split at its capitals ("maxMethodCc" -> "Max method cc").
  */
 const LABELS: Record<string, string> = {
-  ca: 'Depended on by', afferentCoupling: 'Depended on by',
-  ce: 'Depends on', efferentCoupling: 'Depends on',
+  ca: 'Ca', afferentCoupling: 'Ca',
+  ce: 'Ce', efferentCoupling: 'Ce',
   cbo: 'Coupling (CBO)', coupling: 'Coupling (Ca + Ce)',
   wmc: 'Complexity (WMC)', avgWmc: 'Average complexity (WMC)', maxWmc: 'Highest class complexity (WMC)',
   cc: 'Cyclomatic complexity', cyclomaticComplexity: 'Cyclomatic complexity', maxMethodCc: 'Most complex method (CC)',

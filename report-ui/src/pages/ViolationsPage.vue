@@ -26,7 +26,7 @@ const columns = data
       hide: data.keys.filter((k) => !FIRST.includes(k))
     })
   : [];
-// most severe first; the value of a violation takes the colour of its severity (a low one stays plain)
+// most severe first; the number of a violation takes the colour of its severity, the cell keeps its background (a low one stays plain)
 for (const column of columns) {
   if (column.colId === 'severity') {
     column.sort = 'asc';
@@ -34,7 +34,7 @@ for (const column of columns) {
   if (column.colId === 'value') {
     column.cellClass = (p) => {
       const level = severityLevel(String((p.data as { severity?: string } | undefined)?.severity ?? ''));
-      return level === 'low' ? '' : `lv-${level}`;
+      return level === 'low' ? 'ag-right-aligned-cell' : ['ag-right-aligned-cell', `lt-${level}`];
     };
   }
 }

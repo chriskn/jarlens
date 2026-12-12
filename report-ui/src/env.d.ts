@@ -4,6 +4,4 @@ declare module '*.vue' {
   const component: DefineComponent<object, object, unknown>;
   export default component;
 }
-declare module 'cytoscape-fcose';
 declare module 'cytoscape-dagre';
-declare module 'cytoscape-expand-collapse';

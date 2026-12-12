@@ -63,7 +63,7 @@ const rowHeight = computed(() => ROW_HEIGHT[density.value]);
 const noRows = computed(() => `<span class="no-rows">${props.empty}</span>`);
 
 // Shift+click on a second header adds it to the sort (AG Grid Community multi-sort); the Columns menu hides columns.
-const defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, minWidth: 60, suppressAutoSize: true };
+const defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, minWidth: 60, suppressAutoSize: true, wrapHeaderText: true, autoHeaderHeight: true };
 const shown = reactive<Record<string, boolean>>(Object.fromEntries(props.columns.map((c) => [String(c.colId), c.hide !== true])));
 
 function onReady(event: GridReadyEvent) {

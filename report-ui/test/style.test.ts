@@ -27,8 +27,8 @@ describe('limits', () => {
 
 describe('labels', () => {
   it('uses plain words for known metrics and splits the capitals of the rest', () => {
-    expect(labelOf('ca')).toBe('Depended on by');
-    expect(labelOf('afferentCoupling')).toBe('Depended on by');
+    expect(labelOf('ca')).toBe('Ca');
+    expect(labelOf('afferentCoupling')).toBe('Ca');
     expect(labelOf('someNewMetric')).toBe('Some new metric');
   });
 });

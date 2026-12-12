@@ -101,3 +101,39 @@ describe('the time format', () => {
     expect(formatTime('not a time')).toBe('not a time');
   });
 });
+import { binLabel, binRange, limitPosition, type Bin } from '../src/summary';
+
+const BINS: Bin[] = [
+  { from: 0, to: 0, count: 0 }, { from: 1, to: 1, count: 4 }, { from: 2, to: 2, count: 1 }, { from: 3, to: 4, count: 2 },
+  { from: 5, to: 9, count: 3 }, { from: 10, to: 14, count: 1 }, { from: 15, to: null, count: 1 }
+];
+
+describe('the histogram of a distribution', () => {
+  it('names a bin by its range and labels the axis with its lowest value', () => {
+    expect(binRange(BINS[1])).toBe('1');
+    expect(binRange(BINS[3])).toBe('3-4');
+    expect(binRange(BINS[6])).toBe('15+');
+    expect(binLabel(BINS[4])).toBe('5');
+  });
+
+  it('puts the limit at the boundary above it: more than 9 starts at 10, the start of its bin', () => {
+    expect(limitPosition(BINS, 9)).toBeCloseTo((100 * 5) / 7);
+  });
+
+  it('puts a limit inside a bin in proportion, and one in the open bin at its start', () => {
+    expect(limitPosition(BINS, 11)).toBeCloseTo((100 * (5 + 2 / 5)) / 7);
+    expect(limitPosition(BINS, 40)).toBeCloseTo((100 * 6) / 7);
+  });
+
+  it('has no place for a limit without bins', () => {
+    expect(limitPosition([], 10)).toBeUndefined();
+  });
+});
+
+import { withCounts } from '../src/summary';
+
+describe('the counts of a histogram', () => {
+  it('belong to the bins in their order, and a missing count is 0', () => {
+    expect(withCounts([{ from: 0, to: 0 }, { from: 1, to: null }], [3])).toEqual([{ from: 0, to: 0, count: 3 }, { from: 1, to: null, count: 0 }]);
+  });
+});

@@ -17,6 +17,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
@@ -45,14 +46,15 @@ class DistributionsExportTest : FunSpec({
     )
 
     test("the JSON block has the shape of the requirements") {
-        json.keys.toList() shouldBe listOf("population", "percentileMethod", "confidence", "minN", "class", "method")
+        json.keys.toList() shouldBe
+            listOf("population", "percentileMethod", "confidence", "minN", "bins", "class", "method")
         json["population"]!!.jsonObject.keys.toList() shouldBe listOf(
             "logicKinds", "classes", "logicClasses", "instructions", "logicInstructions", "methods", "methodRule"
         )
         json["class"]!!.jsonObject.keys.toList() shouldBe listOf("wmc", "cbo", "ce")
         json["method"]!!.jsonObject.keys.toList() shouldBe listOf("cc")
         json["method"]!!.jsonObject["cc"]!!.jsonObject.keys.toList() shouldBe listOf(
-            "n", "lowN", "p75", "p90", "max", "limit", "shareAbove", "instructionShareAbove"
+            "n", "lowN", "p75", "p90", "max", "limit", "shareAbove", "instructionShareAbove", "histogram"
         )
         json["class"]!!.jsonObject["wmc"]!!.jsonObject["p50"]!!.jsonObject.keys.toList() shouldBe
             listOf("value", "lo", "hi", "loOpen", "hiOpen")
@@ -97,6 +99,19 @@ class DistributionsExportTest : FunSpec({
             }
             found.size shouldBe rows.size
         }
+    }
+
+    test("the bins are written once, the histogram of a metric is its counts in the order of the bins") {
+        val expected = distributions.classMetrics.getValue("wmc").histogram
+        val bins = json["bins"]!!.jsonArray
+        val counts = json["class"]!!.jsonObject["wmc"]!!.jsonObject["histogram"]!!.jsonArray
+
+        bins.size shouldBe expected.size
+        bins.first().jsonObject.keys.toList() shouldBe listOf("from", "to")
+        bins.last().jsonObject["to"] shouldBe JsonNull
+        counts.map { it.jsonPrimitive.int } shouldBe expected
+        cell("settings", "Bins") shouldBe "0; 1; 2; 3-4; 5-9; 10-14; 15-19; 20-29; 30-49; 50-99; 100-199; 200+"
+        cell("class.wmc", "Histogram") shouldBe expected.joinToString("; ")
     }
 
     test("a null statistic is JSON null: no limit gives no shares") {

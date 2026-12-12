@@ -1,90 +1,97 @@
 import { describe, expect, it } from 'vitest';
-import { buildElements, CLASSES_PER_PACKAGE, couplingThreshold, defaultAlgorithm, layoutOptions } from '../src/graph';
+import {
+  ancestorsOf, CLASS_LIMIT, childrenOf, classElements, classNote, levelNote, orderClasses, packageElements, packageOfClass, pathOf, startId
+} from '../src/graph';
 
-const pkg = (name: string) => ({ name, level: 'package', kind: '', package: '', external: false });
-const cls = (name: string, p: string) => ({ name, level: 'class', kind: 'Class', package: p, external: false });
+const node = (id: string, parent: string, extra: Record<string, unknown> = {}) => ({
+  id, package: id, label: id.slice(id.lastIndexOf('.') + 1), parent, children: 0, ownClasses: 1, classes: 1, violations: 0, tangle: false,
+  ca: 1, ce: 2, instability: 0.5, x: 0, y: 0, width: 0, height: 0, ...extra
+});
 
-const INPUT = {
-  nodes: [pkg('a'), pkg('b'), cls('a.X', 'a'), cls('a.Y', 'a'), cls('b.Z', 'b'), { name: 'ext.E', level: 'external', kind: '', package: 'ext', external: true }],
-  packages: [{ package: 'a', ca: 1, ce: 2, instability: 0.7 }, { package: 'b', ca: 2, ce: 1, instability: 0.3 }],
-  classes: [
-    { class: 'a.X', package: 'a', afferentCoupling: 5, efferentCoupling: 1, instability: 0.2 },
-    { class: 'a.Y', package: 'a', afferentCoupling: 0, efferentCoupling: 1, instability: 1 },
-    { class: 'b.Z', package: 'b', afferentCoupling: 1, efferentCoupling: 1, instability: 0.5 }
-  ],
-  packageDependencies: [{ from: 'a', to: 'b', classes: 2, cyclic: true }, { from: 'b', to: 'a', classes: 1, cyclic: true }, { from: 'a', to: 'ext', classes: 1, cyclic: false }],
-  classDependencies: [
-    { from: 'a.X', to: 'b.Z', type: 'INHERITANCE' }, { from: 'b.Z', to: 'a.Y', type: 'DEPENDENCY' },
-    { from: 'a.X', to: 'a.Y', type: 'COMPOSITION' }, { from: 'a.X', to: 'ext.E', type: 'DEPENDENCY' }
-  ]
-};
+const NODES = [
+  node('app', '', { children: 2 }),
+  node('app.web', 'app'),
+  node('app.core', 'app', { children: 1 }),
+  node('app.core.util', 'app.core', { tangle: true, violations: 4, classes: 7 })
+];
 
-describe('buildElements', () => {
-  const elements = buildElements(INPUT);
-  const node = (id: string) => elements.find((e) => e.group === 'nodes' && e.data.id === id)!;
-  const edges = elements.filter((e) => e.group === 'edges');
-
-  it('makes a package a compound node of its classes, without external classes', () => {
-    expect(node('a.X').data.parent).toBe('a');
-    expect(node('a').classes).toBe('package');
-    expect(elements.some((e) => e.data.id === 'ext.E')).toBe(false);
+describe('the tree of packages', () => {
+  it('lists the packages below one package, the top of the tree for the empty name', () => {
+    expect(childrenOf(NODES, '').map((n) => n.id)).toEqual(['app']);
+    expect(childrenOf(NODES, 'app').map((n) => n.id)).toEqual(['app.web', 'app.core']);
+    expect(childrenOf(NODES, 'app.web')).toEqual([]);
   });
 
-  it('takes the coupling as Ca + Ce and the label of a class as its short name', () => {
-    expect(node('a').data.coupling).toBe(3);
-    expect(node('a.X').data.coupling).toBe(6);
-    expect(node('a.X').data.label).toBe('X');
+  it('gives the path from the top down to a package', () => {
+    expect(pathOf(NODES, 'app.core.util').map((n) => n.id)).toEqual(['app', 'app.core', 'app.core.util']);
+    expect(pathOf(NODES, '')).toEqual([]);
+    expect(pathOf(NODES, 'nothing')).toEqual([]);
   });
 
-  it('labels a package edge with its class count and marks tangle edges, drops edges to unknown nodes', () => {
-    const edge = edges.find((e) => e.data.id === 'a-b')!;
-    expect(edge.data).toMatchObject({ label: '2', isCycle: true, width: 3 });
-    expect(edge.classes).toBe('package-edge');
-    expect(edges.some((e) => e.data.target === 'ext' || e.data.target === 'ext.E')).toBe(false);
+  it('starts inside a single top package, since one box says nothing', () => {
+    expect(startId(NODES)).toBe('app');
+    expect(startId([node('a', ''), node('b', '')])).toBe('');
+    expect(startId([node('only', '')])).toBe('');
   });
 
-  it('types a class edge and marks it a cycle only across the packages of a tangle', () => {
-    const across = edges.find((e) => e.data.id === 'a.X-b.Z')!;
-    const within = edges.find((e) => e.data.id === 'a.X-a.Y')!;
-    expect(across.data).toMatchObject({ dependencyType: 'INHERITANCE', isCycle: true });
-    expect(within.data.isCycle).toBe(false);
-    expect(across.classes).toBe('class-edge');
-  });
-
-  it('keeps only the most coupled classes of a package', () => {
-    const many = Array.from({ length: CLASSES_PER_PACKAGE + 5 }, (_, i) => cls(`a.C${i}`, 'a'));
-    const out = buildElements({ ...INPUT, nodes: [pkg('a'), ...many], classes: many.map((c, i) => ({ class: c.name, package: 'a', afferentCoupling: i, efferentCoupling: 0 })) });
-    const kept = out.filter((e) => e.classes === 'class');
-    expect(kept).toHaveLength(CLASSES_PER_PACKAGE);
-    expect(kept.some((e) => e.data.id === 'a.C54')).toBe(true);
-    expect(kept.some((e) => e.data.id === 'a.C0')).toBe(false);
+  it('knows the package of a class, a nested one included, and the packages a name lies in', () => {
+    expect(packageOfClass('a.b.C$D')).toBe('a.b');
+    expect(packageOfClass('Main')).toBe('');
+    expect(ancestorsOf('a.b.c')).toEqual(['a', 'a.b', 'a.b.c']);
   });
 });
 
-describe('couplingThreshold', () => {
-  const values = [10, 8, 6, 4, 2];
+describe('the boxes of a level', () => {
+  const children = childrenOf(NODES, 'app');
+  const edges = [
+    { from: 'app.web', to: 'app.core', classes: 12, cyclic: false },
+    { from: 'app.core', to: 'app.web', classes: 3, cyclic: true },
+    { from: 'app.web', to: 'elsewhere', classes: 1, cyclic: false }
+  ];
+  const elements = packageElements(children, edges);
 
-  it('keeps everything at 100 percent and at least one node otherwise', () => {
-    expect(couplingThreshold(values, 100)).toBe(0);
-    expect(couplingThreshold(values, 1)).toBe(10);
+  it('has a box per package, marked when it opens and when a tangle is inside', () => {
+    const boxes = elements.filter((e) => e.group === 'nodes');
+    expect(boxes.map((b) => b.data.id)).toEqual(['app.web', 'app.core']);
+    expect(boxes[1].classes).toContain('opens');
+    expect(boxes[1].data.label).toContain('▸');
+    expect(boxes[0].data.label).not.toContain('▸');
   });
 
-  it('finds the coupling of the last node that stays', () => {
-    expect(couplingThreshold(values, 40)).toBe(8);
-    expect(couplingThreshold(values, 60)).toBe(6);
-    expect(couplingThreshold([], 10)).toBe(0);
+  it('has an arrow per dependency between two boxes of the level, labelled with its class count', () => {
+    const lines = elements.filter((e) => e.group === 'edges');
+    expect(lines.map((l) => l.data.label)).toEqual(['12', '3']);
+    expect(lines[1].classes).toBe('cycle');
+  });
+
+  it('says what it shows and what it does not draw', () => {
+    expect(levelNote(children, edges, 0)).toBe('2 packages and 2 dependencies; the number on a dependency is the class dependencies behind it.');
+    expect(levelNote(children, edges, 5)).toContain('5 classes of this package itself are not drawn here');
+    expect(levelNote(children, edges, 1)).toContain('1 class of this package itself is not drawn here');
   });
 });
 
-describe('layouts', () => {
-  it('scales the options of an algorithm with the node spacing', () => {
-    expect(layoutOptions('dagre', 100, false, true)).toMatchObject({ name: 'dagre', nodeSep: 100, rankSep: 150, fit: true });
-    expect(layoutOptions('fcose', 150, true, false)).toMatchObject({ idealEdgeLength: 150, nodeRepulsion: 7500, animate: true });
-    expect(layoutOptions('grid', 200, false, true)).toMatchObject({ spacingFactor: 2 });
+describe('the classes of a package', () => {
+  const cls = (name: string, extra: Record<string, unknown> = {}) => ({ class: name, label: name, kind: 'Class', ca: 0, ce: 0, violations: 0, tangle: false, ...extra });
+
+  it('draws the tangle first, then the violations, then the coupling, then by name', () => {
+    const order = orderClasses([
+      cls('d', { ca: 9 }), cls('c', { violations: 2 }), cls('a'), cls('b', { tangle: true }), cls('e', { ca: 9 })
+    ]).map((c) => c.class);
+    expect(order).toEqual(['b', 'c', 'd', 'e', 'a']);
   });
 
-  it('uses the hierarchical layout for a big graph', () => {
-    expect(defaultAlgorithm(30)).toBe('fcose');
-    expect(defaultAlgorithm(1001)).toBe('dagre');
+  it('draws only the edges between drawn classes, with their type', () => {
+    const elements = classElements([cls('a'), cls('b')], [
+      { from: 'a', to: 'b', type: 'INHERITANCE', cyclic: false },
+      { from: 'a', to: 'gone', type: 'DEPENDENCY', cyclic: false }
+    ]);
+    expect(elements.filter((e) => e.group === 'edges')).toHaveLength(1);
+    expect(elements.find((e) => e.group === 'edges')!.data.type).toBe('INHERITANCE');
+  });
+
+  it('names a cut: how many are drawn, in what order, and where the others are', () => {
+    expect(classNote(300, CLASS_LIMIT, 7)).toContain('150 of 300 classes drawn, tangles first');
+    expect(classNote(40, 40, 0)).toBe('40 classes. Dependencies to other packages (0) are listed below, not drawn.');
   });
 });

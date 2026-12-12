@@ -3,6 +3,7 @@ package com.github.chriskn.jarlens.export.table
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.summary.CandidateMethod
+import com.github.chriskn.jarlens.model.summary.HistogramBin
 import com.github.chriskn.jarlens.model.summary.MetricDistribution
 import com.github.chriskn.jarlens.model.summary.Percentile
 import kotlinx.serialization.json.JsonArray
@@ -100,7 +101,10 @@ internal object SummaryReport {
         "Max" to "Largest value",
         "Limit" to "The acceptable limit of the metric in the thresholds of the run; empty if it has none",
         "Share Above" to "Percent of the entities above the Limit; empty without a limit",
-        "Instruction Share Above" to "Percent of the instructions of the population in entities above the Limit"
+        "Instruction Share Above" to "Percent of the instructions of the population in entities above the Limit",
+        "Bins" to "Settings: the bins of every Histogram, the same for every JAR: 0, 1, 2, 3-4, 5-9, 10-14, 15-19, " +
+            "20-29, 30-49, 50-99, 100-199, 200+",
+        "Histogram" to "Entities per bin, in the order of Bins, joined with semicolons; empty for N 0"
     )
 
     fun sections(result: AnalysisResult.Success): List<SummarySection> {
@@ -273,7 +277,8 @@ internal object SummaryReport {
             settings = listOf(
                 SummaryEntry("Percentile Method", distributions.percentileMethod),
                 SummaryEntry("Confidence", distributions.confidence),
-                SummaryEntry("Min N", distributions.minN)
+                SummaryEntry("Min N", distributions.minN),
+                SummaryEntry("Bins", distributions.bins.map(::binOf))
             ),
             groups = listOf(
                 "class" to distributions.classMetrics.map { (key, metric) -> key to metricEntries(metric) },
@@ -289,8 +294,19 @@ internal object SummaryReport {
                 SummaryEntry("Max", metric.max),
                 SummaryEntry("Limit", metric.limit),
                 SummaryEntry("Share Above", metric.shareAbove),
-                SummaryEntry("Instruction Share Above", metric.instructionShareAbove)
+                SummaryEntry("Instruction Share Above", metric.instructionShareAbove),
+                SummaryEntry("Histogram", metric.histogram)
             )
+
+    /** A bin of the histograms: an object in JSON, its range as text (`3-4`, `200+`) in the CSV. */
+    private fun binOf(bin: HistogramBin): SummaryObject {
+        val range = when (bin.to) {
+            null -> "${bin.from}+"
+            bin.from -> "${bin.from}"
+            else -> "${bin.from}-${bin.to}"
+        }
+        return SummaryObject(listOf("from" to bin.from, "to" to bin.to), range)
+    }
 
     /** The order and the filter of each top list, one object per list. */
     private fun listDefinitions(result: AnalysisResult.Success) = ScalarSection(
@@ -475,7 +491,7 @@ internal object SummaryReport {
     /** A value as a cell of the long table: numbers stay numbers (an undefined ratio is NaN), lists are joined. */
     private fun cell(value: Any?): Any = when (value) {
         null -> ""
-        is List<*> -> value.joinToString("; ")
+        is List<*> -> value.joinToString("; ") { cell(it).toString() }
         is SummaryObject -> value.text
         else -> value
     }
@@ -527,7 +543,9 @@ internal object SummaryReport {
         is Double -> MetricText.json(value)
         is Number -> JsonPrimitive(value)
         is Boolean -> JsonPrimitive(value)
-        is List<*> -> JsonArray(value.map { JsonPrimitive(it.toString()) })
+        is List<*> -> JsonArray(
+            value.map { if (it is SummaryObject || it is Number) jsonValue(it) else JsonPrimitive(it.toString()) }
+        )
         is SummaryObject -> JsonObject(value.fields.associate { it.first to jsonValue(it.second) })
         is Percentile -> JsonObject(
             linkedMapOf(
