@@ -29,7 +29,7 @@ const picked = ref<{ id: string; isPackage: boolean } | undefined>();
 </script>
 
 <template>
-  <Layout page="graph" title="Graph" :error="loaded.error">
+  <Layout page="graph" wide title="Graph" :error="loaded.error">
     <template v-if="data">
       <p class="muted">
         Packages hold their classes; a double click opens or closes one. Red edges are part of a tangle. Package edges show the number of class dependencies.

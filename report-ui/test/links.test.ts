@@ -45,11 +45,19 @@ describe('link helper, filters of the violations page', () => {
   });
 });
 
-import { gradeLevel, nextBand, percentileRows, tangleLevel } from '../src/summary';
+import { bandRank, gradeLevel, severityLevel } from '../src/levels';
+import { nextBand, percentileRows, tangleLevel } from '../src/summary';
 
 describe('summary helpers', () => {
   it('maps grades to colour levels', () => {
-    expect(['Excellent', 'Good', 'Acceptable', 'Poor'].map(gradeLevel)).toEqual(['ok', 'low', 'medium', 'critical']);
+    expect(['Excellent', 'Good', 'Acceptable', 'Poor'].map(gradeLevel)).toEqual(['ok', 'good', 'medium', 'critical']);
+  });
+
+  it('maps severities to levels and ranks the most severe band first', () => {
+    expect(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map(severityLevel)).toEqual(['critical', 'high', 'medium', 'low']);
+    expect(['HIGH', 'LOW', 'CRITICAL', 'MEDIUM'].sort((a, b) => bandRank(a)! - bandRank(b)!)).toEqual(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']);
+    expect(bandRank('Excellent')).toBeLessThan(bandRank('Poor')!);
+    expect(bandRank('something else')).toBeUndefined();
   });
 
   it('colours a tangle share by the band of its health points', () => {
@@ -71,27 +79,25 @@ describe('summary helpers', () => {
   });
 });
 
-import { countViolations, methodKey } from '../src/violationCounts';
-
-describe('violation counts and the method link', () => {
-  const rows = [
-    { package: 'a', class: 'a.X', method: 'run', descriptor: '()V', suppressed: false },
-    { package: 'a', class: 'a.X', method: '', descriptor: '', suppressed: false },
-    { package: 'a', class: 'a.Y', method: 'run', descriptor: '()V', suppressed: true },
-    { package: 'b', class: '', method: '', descriptor: '', suppressed: false }
-  ];
-
-  it('counts per package, class and method, without the suppressed ones', () => {
-    const counts = countViolations(rows);
-    expect(counts.byPackage.get('a')).toBe(2);
-    expect(counts.byPackage.get('b')).toBe(1);
-    expect(counts.byClass.get('a.X')).toBe(2);
-    expect(counts.byClass.has('a.Y')).toBe(false);
-    expect(counts.byMethod.get(methodKey('a.X', 'run', '()V'))).toBe(1);
-  });
-
+describe('the link to the violations of a method', () => {
   it('puts a class and a method into the link to the violations', () => {
     expect(link('violations', { class: 'a.X', method: 'run' })).toBe('violations.html?class=a.X&method=run');
     expect(parseParams('?class=a.X&method=run')).toEqual({ class: 'a.X', method: 'run' });
+  });
+});
+
+describe('a distribution without percentiles', () => {
+  it('shows every missing percentile as a dash instead of failing (the method CC of a JAR without methods)', () => {
+    const d = { n: 0, lowN: true, p50: null, p75: null, p90: null, max: null, limit: 15, shareAbove: null };
+    expect(percentileRows([{ name: 'x', d }])[0]).toMatchObject({ p50: '-', p75: '-', p90: '-', max: '-', limit: '15' });
+  });
+});
+
+import { formatTime } from '../src/time';
+
+describe('the time format', () => {
+  it('shows date and time to the second', () => {
+    expect(formatTime('2026-12-06T18:30:42.455051800')).toBe('2026-12-06 18:30:42');
+    expect(formatTime('not a time')).toBe('not a time');
   });
 });

@@ -24,15 +24,24 @@ code, .mono { font-family: var(--mono); font-size: 0.93em; }
 .card { box-shadow: none; }
 .chip { display: inline-block; padding: 0 var(--space-2); border-radius: var(--radius); font-size: var(--fs-1); font-weight: 600; line-height: 20px; }
 
-/* severity: colour plus a shape, so it reads without colour */
-.sev-CRITICAL { background: var(--level-critical-bg); color: var(--level-critical); }
-.sev-HIGH { background: var(--level-high-bg); color: var(--level-high); }
-.sev-MEDIUM { background: var(--level-medium-bg); color: var(--level-medium); }
-.sev-LOW { background: var(--level-low-bg); color: var(--level-low); }
-.sev-CRITICAL::before { content: '▲ '; }
-.sev-HIGH::before { content: '◆ '; }
-.sev-MEDIUM::before { content: '■ '; }
-.sev-LOW::before { content: '● '; }
+/* the level scale (levels.ts): chip and cell background, text only, bar fill; a shape too, so it reads without colour */
+.lv-critical, .lv-high, .lv-medium, .lv-low, .lv-good, .lv-ok { border-radius: var(--radius); }
+.lv-critical { background: var(--level-critical-bg); color: var(--level-critical); }
+.lv-high { background: var(--level-high-bg); color: var(--level-high); }
+.lv-medium { background: var(--level-medium-bg); color: var(--level-medium); }
+.lv-low { background: var(--level-low-bg); color: var(--level-low); }
+.lv-good { background: var(--level-good-bg); color: var(--level-good); }
+.lv-ok { background: var(--level-ok-bg); color: var(--level-ok); }
+.lvf-critical { background: var(--level-critical); }
+.lvf-high { background: var(--level-high); }
+.lvf-medium { background: var(--level-medium); }
+.lvf-low { background: var(--level-low); }
+.lvf-good { background: var(--level-good); }
+.lvf-ok { background: var(--level-ok); }
+.chip.shape-critical::before { content: '▲ '; }
+.chip.shape-high::before { content: '◆ '; }
+.chip.shape-medium::before { content: '■ '; }
+.chip.shape-low::before { content: '● '; }
 
 /* controls share one height, so a toolbar lines up */
 button, select { font: inherit; font-size: var(--fs-2); height: 28px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }

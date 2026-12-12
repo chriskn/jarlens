@@ -144,7 +144,9 @@ class MetricInventoryTest : FunSpec({
             val keys = legend.single { it.getValue("file").jsonPrimitive.content == file.removeSuffix(".csv") }
                 .getValue("columns").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
 
-            keys shouldBe csvHeader(file).map { SummaryReport.camel(it) }
+            // the report adds the violations per severity to the CSV columns
+            keys.filter { !it.startsWith("violations") || it == "violations" } shouldBe
+                csvHeader(file).map { SummaryReport.camel(it) }
         }
         reportDir.toPath().deleteRecursively()
     }

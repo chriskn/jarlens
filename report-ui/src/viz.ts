@@ -51,28 +51,3 @@ export function buildDsm(names: string[], deps: Dep[], componentOf: (name: strin
     .map((d) => ({ col: index.get(d.to)!, row: index.get(d.from)!, count: 1, cyclic: d.cyclic === true }));
   return { order, cells };
 }
-
-export interface HeatCell { x: number; y: number; norm: number; raw: number }
-
-/**
- * One cell per row and metric. The colour is the rank of the value within its metric (0 to 1), so one outlier
- * does not wash out the rest; ties share the average rank. The raw value stays for the tooltip.
- */
-export function rankHeatmap(rows: Row[], keys: string[]): HeatCell[] {
-  const cells: HeatCell[] = [];
-  keys.forEach((key, x) => {
-    const values = rows.map((r) => Number(r[key]) || 0);
-    const sorted = [...values].sort((a, b) => a - b);
-    const first = new Map<number, number>();
-    const last = new Map<number, number>();
-    sorted.forEach((v, i) => {
-      if (!first.has(v)) first.set(v, i);
-      last.set(v, i);
-    });
-    const span = Math.max(sorted.length - 1, 1);
-    values.forEach((raw, y) => {
-      cells.push({ x, y, raw, norm: (first.get(raw)! + last.get(raw)!) / 2 / span });
-    });
-  });
-  return cells;
-}

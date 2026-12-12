@@ -3,15 +3,15 @@ import { computed, ref } from 'vue';
 import type { Row } from '../data/loader';
 import { labelOf } from '../labels';
 import { limitOf } from '../limits';
+import { relativeName, rootPackage } from '../cells';
 import EChart from './EChart.vue';
 
 const props = defineProps<{ packages: Row[]; thresholds?: Record<string, string> }>();
 
-const METRICS = ['instability', 'abstractness', 'distance', 'cohesion', 'avgWmc', 'maxWmc', 'avgLcom4', 'maxMethodCc', 'ca', 'ce', 'coupling', 'classes', 'totalInstructions', 'cycles', 'dataClassShare'];
 // Code metrics are strongly skewed, so counts start on a log axis; the ratios between 0 and 1 stay linear.
 const RATIOS = new Set(['instability', 'abstractness', 'distance', 'cohesion', 'dataClassShare']);
 
-// The pairs that answer a question each (as in the style guide); choosing an axis yourself switches to "Custom".
+// The pairs that answer a question each; the reader picks the question, not the axes.
 const PRESETS: Record<string, { label: string; x: string; y: string; size: string }> = {
   main: { label: 'Main sequence: abstractness × instability', x: 'instability', y: 'abstractness', size: 'classes' },
   risk: { label: 'Risk: complexity × depended on by', x: 'maxWmc', y: 'ca', size: 'classes' },
@@ -35,12 +35,8 @@ function applyPreset() {
   logX.value = !RATIOS.has(p.x);
   logY.value = !RATIOS.has(p.y);
 }
-function pickAxis() {
-  preset.value = 'custom';
-  logX.value = !RATIOS.has(x.value);
-  logY.value = !RATIOS.has(y.value);
-}
 
+const root = rootPackage();
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const num = (p: Row, key: string) => Number(p[key]) || 0;
 
@@ -95,7 +91,7 @@ const option = computed(() => {
         const name = String(p.package);
         return {
           name, value: [num(p, x.value), num(p, y.value), num(p, size.value)],
-          label: { show: named.value.has(name), position: 'right', color: css('--text'), formatter: name.slice(name.lastIndexOf('.') + 1) }
+          label: { show: named.value.has(name), position: 'right', color: css('--text'), formatter: relativeName(name, root) }
         };
       })
     }]
@@ -109,20 +105,15 @@ const option = computed(() => {
       <label>Question
         <select v-model="preset" @change="applyPreset">
           <option v-for="(p, id) in PRESETS" :key="id" :value="id">{{ p.label }}</option>
-          <option value="custom">Custom</option>
         </select>
       </label>
-      <label>X <select v-model="x" @change="pickAxis"><option v-for="m in METRICS" :key="m" :value="m">{{ labelOf(m) }}</option></select></label>
-      <label><input v-model="logX" type="checkbox" /> log</label>
-      <label>Y <select v-model="y" @change="pickAxis"><option v-for="m in METRICS" :key="m" :value="m">{{ labelOf(m) }}</option></select></label>
-      <label><input v-model="logY" type="checkbox" /> log</label>
-      <label>Size <select v-model="size"><option v-for="m in METRICS" :key="m" :value="m">{{ labelOf(m) }}</option></select></label>
+      <span class="muted">x: {{ labelOf(x) }}{{ logX ? ' (log)' : '' }}, y: {{ labelOf(y) }}{{ logY ? ' (log)' : '' }}, size: {{ labelOf(size) }}</span>
     </div>
     <p class="muted note">
       {{ shown.length }} of {{ packages.length }} packages<span v-if="shown.length < packages.length"> (a value of 0 cannot be drawn on a log axis)</span>.
       Dashed lines are the limits; the five packages furthest out are named.
     </p>
-    <EChart :option="option" height="440px" />
+    <EChart :option="option" height="calc(100vh - 330px)" />
   </div>
 </template>
 

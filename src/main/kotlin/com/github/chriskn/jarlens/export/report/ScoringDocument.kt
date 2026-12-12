@@ -23,7 +23,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * ```
  * { "schemaVersion", "overall": { "id", "score", "grade", "formula" }, "gradeBands": [ { "rule", "label" } ],
  *   "components": [ { "id", "title", "score", "grade", "maxPoints",
- *     "inputs": [ { "id", "title", "value", "points", "maxPoints", "matched",
+ *     "inputs": [ { "id", "title", "note" (null if none), "value", "points", "maxPoints", "matched",
  *       "bands": [ { "rule", "points" } ] } ] } ] }
  * ```
  */
@@ -41,16 +41,22 @@ internal object ScoringDocument {
     private val INPUT_TITLES = mapOf(
         "jarAvgInstability" to "Average instability of the packages",
         "jarAvgCbo" to "Average CBO of the classes",
-        "jarClassTanglePercent" to
-            "Classes in class tangles (percent, without an outer class and its nested classes)",
+        "jarClassTanglePercent" to "Share of the classes that are in a class tangle (%)",
         "jarAvgWmc" to "Average WMC of the classes",
         "jarAvgMethodCc" to "Average cyclomatic complexity of the methods",
         "jarMaxWmc" to "Largest WMC of a class",
         "jarAvgLcom4" to "Average LCOM4 of the classes",
         "jarAvgPackageCohesion" to "Average relational cohesion of the packages",
-        "jarPackageComponentPercent" to
-            "Packages in package tangles (percent, without a package and its sub-packages)",
+        "jarPackageComponentPercent" to "Share of the packages that are in a package tangle (%)",
         "jarAvgDistance" to "Average distance of the packages from the main sequence"
+    )
+
+    // What an input does not count, shown under its title
+    private val INPUT_NOTES = mapOf(
+        "jarClassTanglePercent" to
+            "A tangle of an outer class with its own nested classes is not counted: it is no real cycle.",
+        "jarPackageComponentPercent" to
+            "A tangle of a package with its own sub-packages is not counted: it is no real cycle."
     )
 
     fun json(result: AnalysisResult.Success): JsonObject {
@@ -118,6 +124,7 @@ internal object ScoringDocument {
                 linkedMapOf(
                     "id" to JsonPrimitive(input.id),
                     "title" to JsonPrimitive(INPUT_TITLES.getValue(input.id)),
+                    "note" to (INPUT_NOTES[input.id]?.let(::JsonPrimitive) ?: JsonNull),
                     "value" to MetricText.json(input.value),
                     "points" to JsonPrimitive(bands[matched].points),
                     "maxPoints" to JsonPrimitive(maxPoints),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { AgGridVue } from 'ag-grid-vue3';
-import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type GridApi, type GridReadyEvent, type RowSelectedEvent } from 'ag-grid-community';
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
+import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type GridApi, type GridReadyEvent, type SelectionChangedEvent } from 'ag-grid-community';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 import { density, ROW_HEIGHT, toggleDensity } from '../density';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -31,7 +31,7 @@ export type ColumnGroup = [name: string, keys: readonly string[]];
 
 const props = withDefaults(defineProps<{ rows: object[]; columns: ColDef[]; height?: string; selectable?: boolean; groups?: readonly ColumnGroup[]; pageSize?: number; empty?: string }>(), {
   height: '420px',
-  pageSize: 10,
+  pageSize: 20,
   selectable: false,
   groups: undefined,
   empty: 'No rows'
@@ -63,17 +63,20 @@ const rowHeight = computed(() => ROW_HEIGHT[density.value]);
 const noRows = computed(() => `<span class="no-rows">${props.empty}</span>`);
 
 // Shift+click on a second header adds it to the sort (AG Grid Community multi-sort); the Columns menu hides columns.
-const defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, minWidth: 90 };
+const defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, minWidth: 60, suppressAutoSize: true };
 const shown = reactive<Record<string, boolean>>(Object.fromEntries(props.columns.map((c) => [String(c.colId), c.hide !== true])));
 
 function onReady(event: GridReadyEvent) {
   api.value = event.api;
   updatePager();
+  void nextTick(watchBody);
   emit('ready', event.api);
 }
-function onSelected(event: RowSelectedEvent) {
+// One event per change of the selection, with the row that is selected now. A row-selected event comes per row, and the
+// deselect of the old row can arrive after the select of the new one (after a sort it does): that would clear the choice.
+function onSelectionChanged(event: SelectionChangedEvent) {
   if (props.selectable) {
-    emit('select', event.node.isSelected() ? (event.data as object) : null);
+    emit('select', (event.api.getSelectedRows()[0] as object | undefined) ?? null);
   }
 }
 // Columns in a group of their own; those the groups do not name collect under Other.
@@ -141,22 +144,94 @@ function sortKeys(event: KeyboardEvent) {
     api.value?.setGridOption('multiSortKey', ctrl ? 'ctrl' : undefined);
   }
 }
+
+// The Columns menu closes on a click outside of it (and on Escape).
+const columnsMenu = ref<HTMLDetailsElement>();
+function closeMenu(event: Event) {
+  const menu = columnsMenu.value;
+  if (menu?.open && !(event.target instanceof Node && menu.contains(event.target))) {
+    menu.open = false;
+  }
+}
+function escapeMenu(event: KeyboardEvent) {
+  if (event.key === 'Escape' && columnsMenu.value) {
+    columnsMenu.value.open = false;
+  }
+}
+
+// AG Grid has its horizontal scrollbar below the rows only; this one above the rows is kept in step with it.
+const root = ref<HTMLElement>();
+const topScroll = ref<HTMLElement>();
+const topWidth = ref(0);
+const topVisible = ref(false);
+let syncing = false;
+const viewport = () => root.value?.querySelector<HTMLElement>('.ag-grid-viewport') ?? undefined;
+function measureTop() {
+  const body = viewport();
+  if (!body) {
+    return;
+  }
+  topWidth.value = body.scrollWidth;
+  topVisible.value = body.scrollWidth > body.clientWidth + 1;
+}
+function followBody() {
+  const body = viewport();
+  if (body && topScroll.value && !syncing) {
+    syncing = true;
+    topScroll.value.scrollLeft = body.scrollLeft;
+    requestAnimationFrame(() => (syncing = false));
+  }
+}
+function followTop() {
+  const body = viewport();
+  if (body && topScroll.value && !syncing) {
+    syncing = true;
+    body.scrollLeft = topScroll.value.scrollLeft;
+    requestAnimationFrame(() => (syncing = false));
+  }
+}
+let observer: ResizeObserver | undefined;
+function watchBody() {
+  const body = viewport();
+  if (body && !observer) {
+    observer = new ResizeObserver(measureTop);
+    observer.observe(body);
+    const content = body.querySelector('.ag-grid-scrollable-area');
+    if (content) {
+      observer.observe(content);
+    }
+    body.addEventListener('scroll', followBody, { passive: true });
+  }
+  measureTop();
+}
+
 onMounted(() => {
   window.addEventListener('keydown', sortKeys);
   window.addEventListener('keyup', sortKeys);
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', escapeMenu);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', sortKeys);
   window.removeEventListener('keyup', sortKeys);
+  document.removeEventListener('click', closeMenu);
+  document.removeEventListener('keydown', escapeMenu);
+  observer?.disconnect();
 });
 
-defineExpose({ visibleRows, filterColumn });
+
+/** Deselects the selected row (the selection-changed event follows). */
+function clearSelection() {
+  api.value?.deselectAll();
+}
+
+defineExpose({ visibleRows, filterColumn, clearSelection });
 </script>
 
 <template>
-  <div class="wrap">
+  <div ref="root" class="wrap">
     <div class="toolbar">
-      <details class="columns">
+      <details ref="columnsMenu" class="columns">
         <summary>Columns</summary>
         <div class="menu">
           <div class="menu-actions">
@@ -186,6 +261,7 @@ defineExpose({ visibleRows, filterColumn });
       <span class="spacer" />
       <slot name="toolbar" />
     </div>
+    <div v-show="topVisible" ref="topScroll" class="top-scroll" aria-hidden="true" @scroll="followTop"><div :style="{ width: topWidth + 'px' }" /></div>
     <AgGridVue
       class="grid"
       :style="scrolls ? { height: `max(${height}, 600px)` } : undefined"
@@ -204,9 +280,15 @@ defineExpose({ visibleRows, filterColumn });
       :overlayNoRowsTemplate="noRows"
       :enableBrowserTooltips="true"
       :suppressCellFocus="true"
+      :enableCellTextSelection="true"
+      :ensureDomOrder="true"
       @grid-ready="onReady"
-      @row-selected="onSelected"
+      @selection-changed="onSelectionChanged"
       @pagination-changed="updatePager"
+      @column-resized="measureTop"
+      @column-visible="measureTop"
+      @displayed-columns-changed="measureTop"
+      @first-data-rendered="watchBody"
     />
     <div class="pager">
       <label class="size">
@@ -231,6 +313,8 @@ defineExpose({ visibleRows, filterColumn });
 <style scoped>
 .wrap { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-2); }
 .grid { width: 100%; }
+.top-scroll { overflow-x: auto; overflow-y: hidden; height: 14px; border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
+.top-scroll > div { height: 1px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-subtle); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
 .spacer { flex: 1; }
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-subtle); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
@@ -244,10 +328,11 @@ defineExpose({ visibleRows, filterColumn });
 .columns summary { cursor: pointer; display: inline-flex; align-items: center; height: 28px; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 0 var(--space-3); background: var(--surface); list-style: none; }
 .columns summary:hover { background: var(--bg-subtle); }
 .columns summary::-webkit-details-marker { display: none; }
-.menu { position: absolute; z-index: 20; top: 100%; left: 0; margin-top: var(--space-1); max-height: 420px; overflow: auto; min-width: 220px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-2); }
+.menu { position: absolute; z-index: 20; top: 100%; left: 0; margin-top: var(--space-1); max-height: 420px; overflow: auto; min-width: 220px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-2); box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }
 .menu label { display: block; white-space: nowrap; cursor: pointer; padding: 1px 0; }
-.group + .group { margin-top: var(--space-2); }
-.group-name { font-weight: 600; }
+.group { padding: var(--space-2) 0; }
+.group + .group { border-top: 1px solid var(--border-strong); }
+.group-name { font-weight: 600; background: var(--bg-head); margin: 0 calc(var(--space-2) * -1) var(--space-1); padding: 2px var(--space-2) !important; }
 .indent { padding-left: var(--space-3); }
 .menu-actions { display: flex; gap: var(--space-2); margin-bottom: var(--space-2); }
 </style>

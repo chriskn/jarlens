@@ -5,6 +5,8 @@
 - **Violations column:** `packages`, `classes` and `methods` (CSV, JSON, Excel, `metrics-legend.csv`) have a column `Violations` with the number of violations at that place, without the suppressed ones. In packages and classes it sits before `Component`, in methods it is the last column. No other column changes.
 - **Risk Hotspots:** the summary has a new list `Risk Hotspots` (`riskHotspots` in JSON) and a matching entry in `List Definitions`: classes by WMC x (1 + Ca), doubled for a class in a class tangle. `summaryLists.riskHotspotsMinWmc` (0) and `summaryLists.riskHotspotsTangleFactor` (2) set the minimum WMC and the tangle weight.
 - **Thresholds echo:** the effective thresholds in the summary (`provenance`) now also list the five `summaryLists.*` settings, in every format.
+- **Method instability:** the column `Coupling` of `methods` (CSV, JSON, Excel, legend) is now `Instability` (`instability` in JSON): its value, Fan-Out / (Fan-In + Fan-Out), is the instability of classes and packages applied to a method, and it was easily mistaken for the `Coupling` of packages and classes (Ca + Ce). The value is unchanged; the threshold id `couplingFactor` stays.
+- **Root package:** the summary (`provenance`, in every format) has an entry `Root Package`: the longest package path all packages share, or empty. A single package has its parent as root.
 
 ## 0.16.4 – Root package
 

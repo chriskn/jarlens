@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { link, type LinkParams, type Page } from '../links';
-import { shorten } from '../names';
+import { relativeName, rootPackage } from '../cells';
 
 export interface RankedColumn {
   key: string;
@@ -12,7 +12,9 @@ export interface RankedColumn {
 
 defineProps<{ title: string; columns: RankedColumn[]; rows: Record<string, unknown>[]; definition?: { order: string; filter: string } }>();
 
-const show = (value: unknown) => (typeof value === 'string' ? shorten(value, 40) : value);
+// names show relative to the root package of the JAR; the tooltip has the whole name
+const root = rootPackage();
+const show = (value: unknown) => (typeof value === 'string' ? relativeName(value, root) : value);
 const href = (column: RankedColumn, row: Record<string, unknown>) =>
   column.link ? link(column.link.page, { [column.link.param]: String(row[column.key]) }) : undefined;
 </script>

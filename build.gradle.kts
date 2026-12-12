@@ -191,10 +191,44 @@ val reportUiBuild = tasks.register<com.github.gradle.node.npm.task.NpmTask>("rep
     outputs.dir("report-ui/dist/report")
 }
 
+// The report of JarLens on its own classes: the data the frontend is developed and tested against (report-ui/sample/,
+// not committed). Open report-ui/sample/report/index.html, or run the Vitest tests of report-ui on it.
+tasks.register<JavaExec>("reportUiSample") {
+    description = "Writes the folder report of the own classes to report-ui/sample"
+    dependsOn(tasks.jar, tasks.named("processResources"))
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.github.chriskn.jarlens.MainKt")
+    val input = tasks.jar.flatMap { it.archiveFile }
+    val output = layout.projectDirectory.dir("report-ui/sample")
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf("--input", input.get().asFile.path, "--output-dir", output.asFile.path, "--format", "report")
+        }
+    )
+    // the files, not the folder: an editor or a browser that holds the folder open would fail the delete
+    doFirst { delete(fileTree(output)) }
+    outputs.dir(output)
+}
+
+// Type check and Vitest tests of the frontend, on the sample report of the task above.
+val reportUiTest = tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiTest") {
+    description = "Type checks report-ui and runs its Vitest tests on the sample report"
+    dependsOn(reportUiInstall, "reportUiSample")
+    args.set(listOf("run", "check"))
+    inputs.files("report-ui/package.json", "report-ui/tsconfig.json")
+    inputs.dir("report-ui/src")
+    inputs.dir("report-ui/test")
+    inputs.dir("report-ui/sample")
+    outputs.upToDateWhen { true }
+}
+
+tasks.named("check") {
+    dependsOn(reportUiTest)
+}
+
 tasks.named<ProcessResources>("processResources") {
     from(reportUiBuild) {
         into("report-ui")
-        exclude("data/**") // the dummy data of the skeleton; the writer produces the real data
     }
 }
 

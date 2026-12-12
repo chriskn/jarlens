@@ -51,14 +51,7 @@ internal object LegendDocument {
                             linkedMapOf(
                                 "file" to JsonPrimitive(entry.file.removeSuffix(".csv")),
                                 "columns" to JsonArray(
-                                    entry.columns.map { (column, description) ->
-                                        JsonObject(
-                                            linkedMapOf(
-                                                "key" to JsonPrimitive(SummaryReport.camel(column)),
-                                                "description" to JsonPrimitive(description)
-                                            )
-                                        )
-                                    }
+                                    LegendColumns.of(result, entry.file.removeSuffix(".csv"), entry.columns)
                                 )
                             )
                         )
@@ -81,7 +74,7 @@ internal object LegendDocument {
     private fun groupsOf(headers: List<String>, level: MetricLevel): JsonElement {
         val categoryOf = MetricMetadata.entries.filter { it.level == level }.associate { it.csvHeader to it.category }
         val groups = linkedMapOf<String, MutableList<String>>()
-        headers.filter { it != FINDINGS }.forEach { header ->
+        headers.filter { it != FINDINGS && !it.startsWith("$FINDINGS ") }.forEach { header ->
             val name = when {
                 header in IDENTITY_COLUMNS -> IDENTITY
                 header == COMPONENT -> STRUCTURE

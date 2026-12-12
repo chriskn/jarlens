@@ -161,12 +161,12 @@ enum class MetricMetadata(
     ),
     COUPLING_FACTOR(
         id = "couplingFactor",
-        displayName = "Coupling",
-        description = "Method coupling factor: Fan-Out / (Fan-In + Fan-Out), 0.0 to 1.0. " +
-            "Undefined for methods without calls",
+        displayName = "Instability",
+        description = "Instability of the method, Fan-Out / (Fan-In + Fan-Out) as for classes and packages: " +
+            "0.0 if it is only called, 1.0 if it only calls. Undefined for methods without calls",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
-        csvHeader = "Coupling"
+        csvHeader = "Instability"
     ),
 
     // Ids are keys of the thresholds file, so a rename breaks user files. A level suffix (`Class`, `Pkg`) tells apart

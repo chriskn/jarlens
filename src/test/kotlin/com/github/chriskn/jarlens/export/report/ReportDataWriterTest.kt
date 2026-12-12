@@ -70,9 +70,26 @@ class ReportDataWriterTest : FunSpec({
         data.list()!!.toSet() shouldBe scriptNames.toSet() + listOf("methods", "graph")
     }
 
+    // packages.js and classes.js have the four severity columns the JSON files do not have
+    val withSeverities = setOf("packages", "classes")
+
     test("every script holds the content of the JSON file of the same name") {
-        written.take(9).map { it.substringAfterLast('/').removeSuffix(".js") }.forEach { name ->
-            payload(name) shouldBe Json.parseToJsonElement(File(dir, "$name.json").readText())
+        written.take(9).map { it.substringAfterLast('/').removeSuffix(".js") }
+            .filter { it !in withSeverities }.forEach { name ->
+                payload(name) shouldBe Json.parseToJsonElement(File(dir, "$name.json").readText())
+            }
+    }
+
+    test("the tables of packages and classes carry the violations per severity, the JSON files do not") {
+        withSeverities.forEach { name ->
+            val keys = payload(name).jsonObject.getValue(name).jsonArray.first().jsonObject.keys.toList()
+            val at = keys.indexOf("violations")
+
+            keys.subList(at, at + 5) shouldBe
+                listOf("violations", "violationsCritical", "violationsHigh", "violationsMedium", "violationsLow")
+            val plain = Json.parseToJsonElement(File(dir, "$name.json").readText()).jsonObject.getValue(name)
+            val severityKeys = setOf("violationsCritical", "violationsHigh", "violationsMedium", "violationsLow")
+            plain.jsonArray.first().jsonObject.keys shouldBe (keys - severityKeys).toSet()
         }
     }
 

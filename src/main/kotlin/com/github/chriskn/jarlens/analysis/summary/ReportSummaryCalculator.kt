@@ -51,7 +51,8 @@ object ReportSummaryCalculator {
                 analysisDate = result.summary.analysisDate,
                 thresholds = thresholdEntries(result),
                 options = options,
-                dataQuality = DataQuality(excludedClasses, result.warnings)
+                dataQuality = DataQuality(excludedClasses, result.warnings),
+                rootPackage = rootPackage(result.packages.map { it.name })
             ),
             violations = violationCounts(result),
             classes = classCounts(result),
@@ -82,6 +83,17 @@ object ReportSummaryCalculator {
     }
 
     private fun describe(condition: Condition): String = condition.describe()
+
+    /**
+     * The longest package path that all packages share, by whole segments. A package of the JAR is never the root
+     * itself (a single package has its parent as root), so a shortened name always keeps something.
+     */
+    internal fun rootPackage(packages: List<String>): String {
+        val paths = packages.filter { it.isNotEmpty() }.map { it.split('.') }
+        val shortest = paths.minOfOrNull { it.size } ?: return ""
+        val shared = (0 until shortest - 1).takeWhile { i -> paths.all { it[i] == paths.first()[i] } }.size
+        return paths.first().take(shared).joinToString(".")
+    }
 
     private fun violationCounts(result: AnalysisResult.Success): ViolationCounts {
         val all = result.violations.byCategory.values.flatten()

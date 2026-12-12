@@ -12,7 +12,8 @@ const LABELS: Record<string, string> = {
   instability: 'Instability', abstractness: 'Abstractness', distance: 'Distance from the main sequence',
   instructions: 'Instructions', totalInstructions: 'Instructions', avgInstructions: 'Average instructions', maxInstructions: 'Most instructions',
   methodCount: 'Methods', classes: 'Classes', cycles: 'Cycles', cohesion: 'Package cohesion',
-  dataClassShare: 'Share of data classes', priority: 'Priority', inTangle: 'In a tangle'
+  dataClassShare: 'Share of data classes', priority: 'Priority', inTangle: 'In a tangle',
+  topMethod: 'Method', reasons: 'Reason', impact: 'Impact', topMethodCc: 'Method CC', topMethodLine: 'Method line'
 };
 
 export function labelOf(key: string): string {

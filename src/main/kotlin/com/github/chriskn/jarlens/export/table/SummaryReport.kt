@@ -156,6 +156,7 @@ internal object SummaryReport {
                 SummaryEntry("JAR", provenance.jarName),
                 SummaryEntry("JarLens Version", provenance.jarlensVersion, key = "jarlensVersion"),
                 SummaryEntry("Analysis Date", provenance.analysisDate.toString()),
+                SummaryEntry("Root Package", provenance.rootPackage),
                 SummaryEntry("Merge Nested", options.mergeNested),
                 SummaryEntry("Excluded Packages", options.excludePackages),
                 SummaryEntry("Excluded Class Patterns", options.excludeClasses),

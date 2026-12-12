@@ -1,12 +1,16 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, REVIEW_CANDIDATE_KEYS, type FileName } from '../src/data/columns';
-import { DataError, guard, loadFile, loadRows } from '../src/data/loader';
+import { REVIEW_CANDIDATE_KEYS } from '../src/data/columns';
+import { columnKeys, DataError, guard, loadFile, loadManifest, loadRows, loadShardRows, shardOf } from '../src/data/loader';
 
-const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'dummy', 'data');
+// The data of the tests is the report of JarLens on its own classes, written by `./gradlew reportUiSample`.
+const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'sample', 'report', 'data');
+if (!existsSync(DATA)) {
+  throw new Error(`No sample data in ${DATA}: run ./gradlew reportUiSample first.`);
+}
 
 /** Runs a data file the way the browser does and returns the window it filled. */
 function load(name: string): Window {
@@ -15,40 +19,86 @@ function load(name: string): Window {
   return sandbox.window as unknown as Window;
 }
 
-describe('dummy data', () => {
-  for (const name of Object.keys(COLUMNS) as FileName[]) {
-    it(`${name} has the columns of its JSON file, on every row`, () => {
-      const rows = loadRows(name, COLUMNS[name].array, load(name));
-      expect(rows.length).toBeGreaterThan(0);
+/** Every script of the sample in one window, as the browser has it after the page loaded them all. */
+function loadAll(): Window {
+  const sandbox = { window: {} as Record<string, unknown> };
+  const walk = (dir: string, prefix: string): string[] =>
+    readdirSync(join(DATA, dir)).flatMap((f) => (f.endsWith('.js') ? [`${prefix}${f.replace(/\.js$/, '')}`] : walk(join(dir, f), `${prefix}${f}/`)));
+  for (const name of walk('', '')) {
+    runInNewContext(readFileSync(join(DATA, `${name}.js`), 'utf8'), sandbox);
+  }
+  return sandbox.window as unknown as Window;
+}
+
+const TABLES: Record<string, string> = {
+  violations: 'violations', packages: 'packages', classes: 'classes',
+  'cycle-components': 'components', 'cycle-members': 'members', 'cycle-back-edges': 'backEdges',
+  'package-dependencies': 'dependencies', nodes: 'nodes'
+};
+
+describe('sample data', () => {
+  const all = loadAll();
+
+  for (const [name, array] of Object.entries(TABLES)) {
+    it(`${name}: every row has the columns of the legend, in its order`, () => {
+      const rows = loadRows(name, array, all);
+      const keys = columnKeys(name, all);
       for (const row of rows) {
-        expect(Object.keys(row)).toEqual([...COLUMNS[name].keys]);
+        expect(Object.keys(row)).toEqual(keys);
       }
     });
   }
 
-  it('has a file for every column list, scoring, summary and legend, and nothing else', () => {
-    const files = readdirSync(DATA).map((f) => f.replace(/\.js$/, '')).sort();
-    expect(files).toEqual([...Object.keys(COLUMNS), 'scoring', 'summary', 'legend'].sort());
+  it('has the shards of the methods and the class dependencies, with the columns of the legend', () => {
+    const manifest = loadManifest(all);
+    expect(manifest.methods.length).toBeGreaterThan(0);
+    for (const [entries, array, file] of [[manifest.methods, 'methods', 'methods'], [manifest.classDependencies, 'dependencies', 'class-dependencies']] as const) {
+      const keys = columnKeys(file, all);
+      for (const entry of entries) {
+        let rows = 0;
+        for (const key of entry.keys) {
+          const part = loadRows(key, array, all);
+          rows += part.length;
+          part.forEach((row) => expect(Object.keys(row)).toEqual(keys));
+        }
+        expect(rows).toBe(entry.rows);
+      }
+    }
   });
 
-  it('has the size of the planned project', () => {
-    expect(loadRows('packages', 'packages', load('packages'))).toHaveLength(6);
-    expect(loadRows('classes', 'classes', load('classes'))).toHaveLength(30);
-    expect(loadRows('violations', 'violations', load('violations'))).toHaveLength(12);
-    expect(loadRows('methods', 'methods', load('methods')).length).toBeGreaterThanOrEqual(90);
+  it('puts every class in the shard of its package, so the methods of a class are in one shard', async () => {
+    const manifest = loadManifest(all);
+    const classes = loadRows('classes', 'classes', all);
+    const first = classes[0];
+    const entry = shardOf(manifest.methods, String(first.package));
+    if (entry) {
+      const rows = await loadShardRows(entry.keys, 'methods', all);
+      expect(rows.every((r) => r.package === first.package)).toBe(true);
+    }
   });
 
-  it('refers to known components and classes', () => {
-    const win = load('cycle-components');
-    const ids = loadRows('cycle-components', 'components', win).map((c) => c.id);
-    const classes = new Set(loadRows('classes', 'classes', load('classes')).map((c) => c.class));
-    for (const m of loadRows('cycle-members', 'members', load('cycle-members'))) {
-      expect(ids).toContain(m.component);
+  it('counts the violations of the rows: the column equals the unsuppressed rows of violations', () => {
+    const violations = loadRows('violations', 'violations', all).filter((v) => !v.suppressed);
+    for (const p of loadRows('packages', 'packages', all)) {
+      expect(p.violations).toBe(violations.filter((v) => v.package === p.package).length);
     }
-    for (const d of loadRows('class-dependencies', 'dependencies', load('class-dependencies'))) {
-      expect(classes.has(d.from)).toBe(true);
-      expect(classes.has(d.to)).toBe(true);
+    for (const c of loadRows('classes', 'classes', all)) {
+      expect(c.violations).toBe(violations.filter((v) => v.class === c.class).length);
     }
+  });
+
+  it('splits the violations of a place by severity: the four counts add up to the total', () => {
+    const parts = ['violationsCritical', 'violationsHigh', 'violationsMedium', 'violationsLow'];
+    for (const [file, array] of [['packages', 'packages'], ['classes', 'classes']] as const) {
+      for (const row of loadRows(file, array, all)) {
+        expect(parts.reduce((sum, key) => sum + Number(row[key]), 0)).toBe(row.violations);
+      }
+    }
+  });
+
+  it('has the files of the writer and nothing else at the top', () => {
+    const files = [...new Set(readdirSync(DATA).map((f) => f.replace(/\.js$/, '')))].sort();
+    expect(files).toEqual([...Object.keys(TABLES), 'class-dependencies', 'graph', 'legend', 'methods', 'scoring', 'shards', 'summary'].sort());
   });
 });
 
@@ -58,13 +108,21 @@ describe('loader', () => {
     expect(guard(() => loadFile('violations', {} as Window)).error).toContain('data/violations.js');
   });
 
-  it('reports another schema version', () => {
-    const win = { JARLENS: { violations: { schemaVersion: 2, violations: [] } } } as unknown as Window;
-    expect(guard(() => loadFile('violations', win)).error).toContain('schema version 2');
+  it('reports another schema version, per file', () => {
+    const win = { JARLENS: { violations: { schemaVersion: 3, violations: [] }, packages: { schemaVersion: 2, packages: [] } } } as unknown as Window;
+    expect(guard(() => loadFile('violations', win)).error).toContain('schema version 3, this report reads version 2');
+    expect(guard(() => loadFile('packages', win)).error).toContain('schema version 2, this report reads version 1');
+  });
+
+  it('reads the version the writer gives each file: 2 for summary and violations, 1 for the others', () => {
+    const win = { JARLENS: { violations: { schemaVersion: 2 }, summary: { schemaVersion: 2 }, legend: { schemaVersion: 1 } } } as unknown as Window;
+    for (const name of ['violations', 'summary', 'legend']) {
+      expect(guard(() => loadFile(name, win)).error).toBeUndefined();
+    }
   });
 
   it('reports a missing list', () => {
-    const win = { JARLENS: { violations: { schemaVersion: 1 } } } as unknown as Window;
+    const win = { JARLENS: { violations: { schemaVersion: 2 } } } as unknown as Window;
     expect(guard(() => loadRows('violations', 'violations', win)).error).toContain('"violations"');
   });
 
@@ -79,7 +137,9 @@ describe('column groups of the legend', () => {
   for (const name of ['violations', 'packages', 'classes', 'methods'] as const) {
     it(`${name}: every column is in exactly one group`, () => {
       const grouped = legend.groups[name].flatMap(([, keys]) => keys);
-      expect([...grouped].sort()).toEqual([...COLUMNS[name].keys].sort());
+      // the violations columns are in no group: the page puts them into the group Findings
+      const keys = columnKeys(name, load('legend')).filter((k) => !k.startsWith('violations'));
+      expect([...grouped].sort()).toEqual([...keys].sort());
     });
   }
 
@@ -164,8 +224,62 @@ describe('summary of the index', () => {
   });
 
   it('uses the dependency types of the analysis', () => {
-    const win = load('class-dependencies');
-    const types = new Set(loadRows('class-dependencies', 'dependencies', win).map((d) => d.type));
+    const manifest = loadManifest(load('shards'));
+    const win = loadAll();
+    const types = new Set(manifest.classDependencies.flatMap((e) => e.keys).flatMap((k) => loadRows(k, 'dependencies', win)).map((d) => d.type));
     for (const t of types) expect(['DEPENDENCY', 'INHERITANCE', 'ANNOTATION', 'COMPOSITION']).toContain(t);
+  });
+});
+
+describe('shards', () => {
+  const manifest = { schemaVersion: 1, methods: [{ package: 'a', rows: 2, keys: ['methods/0', 'methods/0-1'] }], classDependencies: [], graph: [] };
+
+  it('finds the entry of a package', () => {
+    const win = { JARLENS: { shards: manifest } } as unknown as Window;
+    expect(shardOf(loadManifest(win).methods, 'a')?.keys).toEqual(['methods/0', 'methods/0-1']);
+    expect(shardOf(loadManifest(win).methods, 'b')).toBeUndefined();
+  });
+
+  /** A document whose scripts "load" the way the browser would: the file runs and sets its data, or fails. */
+  function fakeDocument(win: { JARLENS: Record<string, unknown> }, files: Record<string, unknown>) {
+    const added: string[] = [];
+    const doc = {
+      createElement: () => ({ src: '', onload: () => undefined, onerror: () => undefined }),
+      head: {
+        appendChild(script: { src: string; onload: () => void; onerror: () => void }) {
+          const key = script.src.replace(/^data\//, '').replace(/\.js$/, '');
+          added.push(key);
+          if (key in files) {
+            win.JARLENS[key] = files[key];
+            script.onload();
+          } else {
+            script.onerror();
+          }
+        }
+      }
+    } as unknown as Document;
+    return { doc, added };
+  }
+
+  it('loads the rows of the shards of a package, once', async () => {
+    const win = { JARLENS: {} as Record<string, unknown> };
+    const { doc, added } = fakeDocument(win, {
+      'methods/0': { schemaVersion: 1, methods: [{ method: 'a' }] },
+      'methods/0-1': { schemaVersion: 1, methods: [{ method: 'b' }] }
+    });
+    const source = win as unknown as Window;
+
+    expect(await loadShardRows(['methods/0', 'methods/0-1'], 'methods', source, doc)).toEqual([{ method: 'a' }, { method: 'b' }]);
+    await loadShardRows(['methods/0'], 'methods', source, doc);
+    expect(added).toEqual(['methods/0', 'methods/0-1']);
+  });
+
+  it('names a shard that did not load, and a shard without its list', async () => {
+    const win = { JARLENS: {} as Record<string, unknown> };
+    const { doc } = fakeDocument(win, { 'methods/1': { schemaVersion: 1 } });
+    const source = win as unknown as Window;
+
+    await expect(loadShardRows(['methods/9'], 'methods', source, doc)).rejects.toThrow('data/methods/9.js was not found');
+    await expect(loadShardRows(['methods/1'], 'methods', source, doc)).rejects.toThrow('has no list "methods"');
   });
 });

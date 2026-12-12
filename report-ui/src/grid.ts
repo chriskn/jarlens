@@ -1,9 +1,11 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community';
+import EnumFilter from './components/EnumFilter.vue';
 import RegexFilter from './components/RegexFilter.vue';
 import { labelOf } from './labels';
-import { shorten } from './names';
 import { link, type LinkParams, type Page } from './links';
 import { loadFile, type Row } from './data/loader';
+import { compareCells, formatCell, isEmpty, listedValues, relativeName, rootPackage, stepColor, widthOf, type ColorStep } from './cells';
+import { severityLevel } from './levels';
 
 export interface ColumnOptions {
   /** Columns that show a link: key -> the page and the parameter the value fills. */
@@ -16,25 +18,48 @@ export interface ColumnOptions {
   counts?: Record<string, (row: Row) => string>;
   /** The data file of the rows: the descriptions of its legend entries become the tooltip of the headers. */
   file?: string;
+  /** Columns whose name in the legend differs from their key: key -> key in the legend of [file]. */
+  legendKeys?: Record<string, string>;
+  /** Descriptions of columns the legend does not have: key -> text. */
+  describe?: Record<string, string>;
 }
 
-/** Names of classes, packages and methods: monospace, and a long one is shortened in the middle (the end tells most). */
+/** Names of classes, packages and methods: monospace, relative to the root package, the tooltip has the whole name. */
 const NAME_COLUMNS = new Set(['package', 'class', 'method', 'name', 'declaringClass', 'member', 'from', 'to', 'topMethod', 'descriptor']);
-function descriptionsOf(file: string | undefined): Map<string, string> {
-  const map = new Map<string, string>();
+
+/** What the legend says about a column: the name and description of the model and the colour steps of its values. */
+interface LegendColumn { key: string; label?: string; description: string; colors?: ColorStep[] }
+
+function legendOf(file: string | undefined): Map<string, LegendColumn> {
+  const map = new Map<string, LegendColumn>();
   if (!file) {
     return map;
   }
   try {
-    const legend = loadFile('legend') as unknown as { files: { file: string; columns: { key: string; description: string }[] }[] };
+    const legend = loadFile('legend') as unknown as { files: { file: string; columns: LegendColumn[] }[] };
     for (const c of legend.files.find((f) => f.file === file)?.columns ?? []) {
-      map.set(c.key, c.description);
+      map.set(c.key, c);
     }
   } catch {
     // no legend loaded: the headers have no description
   }
   return map;
 }
+
+/** The classes and packages behind the names of these columns lie in the root package; a method or descriptor does not. */
+const PACKAGE_NAMES = new Set(['package', 'class', 'declaringClass', 'member', 'from', 'to', 'name']);
+
+/** The level of the colour of a value from the colour steps of its metric; none for a low value. */
+function colorOf(value: unknown, steps: ColorStep[] | undefined): string | undefined {
+  if (typeof value !== 'number' || !steps) {
+    return undefined;
+  }
+  const color = stepColor(value, steps);
+  return color === 'HIGH' ? 'ag-right-aligned-cell lv-high' : color === 'MEDIUM' ? 'ag-right-aligned-cell lv-medium' : undefined;
+}
+
+/** The count columns of the violations by severity, and the severity they stand for. */
+const SEVERITY_COUNTS: Record<string, string> = { violationsCritical: 'CRITICAL', violationsHigh: 'HIGH', violationsMedium: 'MEDIUM', violationsLow: 'LOW' };
 
 function linkRenderer(page: Page, param: keyof LinkParams) {
   return (params: ICellRendererParams) => {
@@ -46,11 +71,6 @@ function linkRenderer(page: Page, param: keyof LinkParams) {
     a.textContent = String(params.valueFormatted ?? params.value);
     return a;
   };
-}
-
-function namedObject(v: object): string {
-  const o = v as { name?: string; from?: string; to?: string };
-  return o.name ?? (o.from !== undefined ? `${o.from} -> ${o.to}` : JSON.stringify(v));
 }
 
 function countRenderer(href: (row: Row) => string) {
@@ -70,27 +90,27 @@ function severityRenderer(params: ICellRendererParams) {
     return '';
   }
   const badge = document.createElement('span');
-  badge.className = `chip sev-${String(params.value)}`;
+  const level = severityLevel(String(params.value));
+  badge.className = `chip lv-${level} shape-${level}`;
   badge.textContent = String(params.value);
   return badge;
 }
 
-function formatCell(value: unknown): string {
-  if (Array.isArray(value)) {
-    return value.map((v) => (typeof v === 'object' && v !== null ? (namedObject(v)) : String(v))).join('; ');
-  }
-  return value == null ? '' : String(value);
-}
-
 /** One column per key, in the order of the JSON file; numbers get the number filter, the rest the text filter. */
 export function columnsFor(keys: readonly string[], rows: Row[], options: ColumnOptions = {}): ColDef[] {
-  const descriptions = descriptionsOf(options.file);
+  const legend = legendOf(options.file);
+  const root = rootPackage();
   return keys
     .map((key) => {
-      const sample = rows.find((r) => r[key] !== null && r[key] !== undefined)?.[key];
-      const def: ColDef = { field: key, headerName: labelOf(key), colId: key, hide: options.hide?.includes(key) === true };
-      const description = descriptions.get(key);
-      def.headerTooltip = description ? `${key}: ${description}` : key;
+      const sample = rows.find((r) => !isEmpty(r[key]))?.[key];
+      const entry = legend.get(options.legendKeys?.[key] ?? key);
+      // a header written as one word (ParentChildOnly) is split at its capitals
+      const label = entry?.label ? entry.label.replace(/([a-z])([A-Z])/g, '$1 $2') : labelOf(key);
+      const def: ColDef = { field: key, headerName: label, colId: key, hide: options.hide?.includes(key) === true };
+      const description = options.describe?.[key] ?? entry?.description;
+      def.headerTooltip = description ? `${label}: ${description}` : label;
+      def.comparator = (a, b, _nodeA, _nodeB, descending) => compareCells(a, b, descending);
+      const named = NAME_COLUMNS.has(key);
       if (typeof sample === 'number') {
         def.type = 'numericColumn';
         def.filter = 'agNumberColumnFilter';
@@ -98,11 +118,29 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
         def.valueFormatter = (p) => (p.value ? 'true' : 'false');
       } else {
         def.valueFormatter = (p) => formatCell(p.value);
-        if (NAME_COLUMNS.has(key)) {
+        if (named) {
           def.cellClass = 'mono';
           def.tooltipField = key;
-          def.valueFormatter = (p) => shorten(formatCell(p.value));
+          if (PACKAGE_NAMES.has(key) && root) {
+            def.valueFormatter = (p) => relativeName(formatCell(p.value), root);
+          }
+        } else {
+          const values = listedValues(key, rows);
+          if (values && values.length > 1) {
+            def.filter = EnumFilter;
+            def.filterParams = { values };
+          }
         }
+      }
+      const shown = (r: Row) => (options.counts?.[key] ? String(r[key] ?? '–') : PACKAGE_NAMES.has(key) ? relativeName(formatCell(r[key]), root) : formatCell(r[key]));
+      def.width = widthOf(label, rows.map(shown), named);
+      if (typeof sample === 'number' && entry?.colors) {
+        const steps = entry.colors;
+        def.cellClass = (p) => colorOf(p.value, steps) ?? 'ag-right-aligned-cell';
+      }
+      const severity = SEVERITY_COUNTS[key];
+      if (severity) {
+        def.cellClass = (p) => (p.value ? `ag-right-aligned-cell lv-${severityLevel(severity)}` : 'ag-right-aligned-cell');
       }
       if (options.regex?.includes(key)) {
         def.filter = RegexFilter;
@@ -110,7 +148,7 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       const count = options.counts?.[key];
       if (count) {
         def.cellRenderer = countRenderer(count);
-        def.cellClass = 'num-link';
+        def.cellClass = ['num-link', 'ag-right-aligned-cell'];
       }
       if (key === 'severity') {
         def.cellRenderer = severityRenderer;

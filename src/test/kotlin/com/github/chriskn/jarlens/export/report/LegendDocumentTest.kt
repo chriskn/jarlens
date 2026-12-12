@@ -71,6 +71,38 @@ class LegendDocumentTest : FunSpec({
         groups.values.flatten() shouldContainExactlyInAnyOrder keys(ViolationRows.HEADERS)
     }
 
+    fun JsonObject.column(file: String, key: String): JsonObject =
+        getValue("files").jsonArray.map { it.jsonObject }.first { it.getValue("file").jsonPrimitive.content == file }
+            .getValue(
+                "columns"
+            ).jsonArray.map { it.jsonObject }.first { it.getValue("key").jsonPrimitive.content == key }
+
+    test("a metric column is labelled with the display name of the model, the others with their header") {
+        legend.column("classes", "afferentCoupling").getValue("label").jsonPrimitive.content shouldBe "Ca"
+        legend.column("classes", "efferentCoupling").getValue("label").jsonPrimitive.content shouldBe "Ce"
+        legend.column("classes", "class").getValue("label").jsonPrimitive.content shouldBe "Class"
+    }
+
+    test("a metric with colour steps carries them, in the order the thresholds check them") {
+        val steps = legend.column("classes", "wmc").getValue("colors").jsonArray.map { it.jsonObject }
+
+        steps.map { it.getValue("color").jsonPrimitive.content } shouldBe listOf("HIGH", "MEDIUM", "LOW")
+        steps.first().getValue("op").jsonPrimitive.content shouldBe "gt"
+        steps.last().getValue("op").jsonPrimitive.content shouldBe "else"
+    }
+
+    test("packages, classes and methods list the violations per severity behind the total") {
+        listOf("packages", "classes", "methods").forEach { file ->
+            val keys = legend.getValue("files").jsonArray.map { it.jsonObject }
+                .first { it.getValue("file").jsonPrimitive.content == file }
+                .getValue("columns").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
+            val at = keys.indexOf("violations")
+
+            keys.subList(at, at + 5) shouldBe
+                listOf("violations", "violationsCritical", "violationsHigh", "violationsMedium", "violationsLow")
+        }
+    }
+
     test("the limits are the acceptable ranges with their severity, by the name of the metric") {
         val limits = legend.getValue("thresholds").jsonArray.map { it.jsonObject }
         val wmc = limits.first { it.getValue("metric").jsonPrimitive.content == "WMC" }

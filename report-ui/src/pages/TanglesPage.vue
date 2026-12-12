@@ -4,8 +4,7 @@ import DataGrid from '../components/DataGrid.vue';
 import DsmMatrix from '../components/DsmMatrix.vue';
 import Layout from '../components/Layout.vue';
 import Modal from '../components/Modal.vue';
-import { COLUMNS } from '../data/columns';
-import { guard, loadRows, type Row } from '../data/loader';
+import { columnKeys, DataError, guard, loadManifest, loadRows, loadShardRows, shardOf, type Row } from '../data/loader';
 import { columnsFor } from '../grid';
 import { link, parseParams } from '../links';
 
@@ -15,9 +14,33 @@ const loaded = guard(() => ({
   backEdges: loadRows('cycle-back-edges', 'backEdges'),
   nodes: loadRows('nodes', 'nodes'),
   packageDependencies: loadRows('package-dependencies', 'dependencies'),
-  classDependencies: loadRows('class-dependencies', 'dependencies')
+  manifest: loadManifest(),
+  keys: {
+    components: columnKeys('cycle-components'),
+    members: columnKeys('cycle-members'),
+    backEdges: columnKeys('cycle-back-edges'),
+    classDependencies: columnKeys('class-dependencies')
+  }
 }));
 const data = loaded.value;
+
+// The class dependencies come by the package of the source class; what a selection needs is loaded when it is made.
+const classDependencies = ref<Row[]>([]);
+const loadedPackages = new Set<string>();
+const loadError = ref<string>();
+async function loadDependenciesOf(packages: string[]) {
+  const wanted = [...new Set(packages)].filter((p) => !loadedPackages.has(p));
+  const entries = wanted.flatMap((p) => shardOf(data?.manifest.classDependencies ?? [], p) ?? []);
+  try {
+    const rows = await loadShardRows(entries.flatMap((e) => e.keys), 'dependencies');
+    wanted.forEach((p) => loadedPackages.add(p));
+    classDependencies.value = [...classDependencies.value, ...rows];
+    loadError.value = undefined;
+  } catch (e) {
+    if (!(e instanceof DataError)) throw e;
+    loadError.value = e.message;
+  }
+}
 
 const selected = ref<string | undefined>(parseParams(window.location.search).cycle);
 const selectedEdge = ref<Row | undefined>();
@@ -26,8 +49,15 @@ function select(row: object | null) {
   selected.value = row ? String((row as Row).id) : undefined;
   selectedEdge.value = undefined;
 }
-function selectEdge(row: object | null) {
+async function selectEdge(row: object | null) {
   selectedEdge.value = (row as Row | null) ?? undefined;
+  if (selectedEdge.value) {
+    await loadDependenciesOf([packageNamed(selectedEdge.value.from)]);
+  }
+}
+async function openDsm() {
+  await loadDependenciesOf(members.value.map((m) => packageNamed(m.member)));
+  showDsm.value = true;
 }
 
 const component = computed(() => data?.components.find((c) => c.id === selected.value));
@@ -36,21 +66,34 @@ const backEdges = computed(() => data?.backEdges.filter((r) => r.component === s
 
 // A back edge between packages stands for class dependencies: those are what a developer has to cut.
 const packageOf = computed(() => new Map((data?.nodes ?? []).filter((n) => n.level === 'class').map((n) => [String(n.name), String(n.package)])));
+// A member or an edge end is a package or a class name; the package it belongs to names its shard.
+const packageNamed = (name: unknown): string => packageOf.value.get(String(name)) ?? String(name);
 const breakout = computed<Row[]>(() => {
   const edge = selectedEdge.value;
   if (!edge || !data) return [];
   const level = component.value?.level;
-  return data.classDependencies.filter((d) =>
+  return classDependencies.value.filter((d) =>
     level === 'class'
       ? d.from === edge.from && d.to === edge.to
       : packageOf.value.get(String(d.from)) === edge.from && packageOf.value.get(String(d.to)) === edge.to
   );
 });
 
-const componentColumns = data ? columnsFor(COLUMNS['cycle-components'].keys, data.components, { file: 'cycle-components', hide: ['hubs', 'backEdges', 'members'] }) : [];
-const memberColumns = data ? columnsFor(COLUMNS['cycle-members'].keys, data.members, { file: 'cycle-members' }) : [];
-const edgeColumns = data ? columnsFor(COLUMNS['cycle-back-edges'].keys, data.backEdges, { file: 'cycle-back-edges' }) : [];
-const breakoutColumns = data ? columnsFor(COLUMNS['class-dependencies'].keys, data.classDependencies, {
+const componentColumns = data ? columnsFor(data.keys.components, data.components, { file: 'cycle-components', hide: ['hubs', 'backEdges', 'members'] }) : [];
+// the biggest tangles first, and among equal ones those with the most dependencies to cut
+for (const column of componentColumns) {
+  if (column.colId === 'size') Object.assign(column, { sort: 'desc', sortIndex: 0 });
+  if (column.colId === 'backEdgeTotal') Object.assign(column, { sort: 'desc', sortIndex: 1 });
+}
+
+const HELP = [
+  'A tangle is a set of packages or classes that depend on each other in a circle, so none can be understood, tested or changed alone. The table lists them, the biggest first, and among equal ones those with the most dependencies that close the circle.',
+  'Select a tangle to see its members and its dependencies to cut first. These are the dependencies that run against the direction of the others (from a more stable to a less stable member); cutting or reversing them makes the tangle acyclic.',
+  'Select one of these dependencies to see what is behind it: for a package tangle the class dependencies between the two packages, which are the ones to cut or move. The matrix button opens the Dependency Structure Matrix of the tangle.'
+];
+const memberColumns = data ? columnsFor(data.keys.members, data.members, { file: 'cycle-members' }) : [];
+const edgeColumns = data ? columnsFor(data.keys.backEdges, data.backEdges, { file: 'cycle-back-edges' }) : [];
+const breakoutColumns = data ? columnsFor(data.keys.classDependencies, [], {
   file: 'class-dependencies',
   links: { from: { page: 'metrics', param: 'class' }, to: { page: 'metrics', param: 'class' } }, hide: ['component', 'cyclic']
 }) : [];
@@ -62,7 +105,7 @@ const dsmFilter = computed(() => {
 </script>
 
 <template>
-  <Layout page="tangles" title="Tangles" :error="loaded.error">
+  <Layout page="tangles" wide title="Tangles" :error="loaded.error" :help="HELP">
     <template v-if="data">
       <p class="muted">
         A tangle is a set of packages or classes that depend on each other in a cycle. Select one to see its members and the dependencies to cut first
@@ -73,7 +116,7 @@ const dsmFilter = computed(() => {
       <template v-if="selected && component">
         <h2>{{ selected }}: {{ component.size }} {{ component.level }}s</h2>
         <p>
-          <button type="button" @click="showDsm = true">Open DSM of this tangle</button>
+          <button type="button" @click="openDsm">Open DSM of this tangle</button>
           <a class="gap" :href="link('graph', { cycle: selected })">Show this tangle in the graph</a>
         </p>
         <div class="two">
@@ -96,10 +139,11 @@ const dsmFilter = computed(() => {
           <DataGrid :rows="breakout" :columns="breakoutColumns" height="200px" empty="No class dependencies behind this edge" :page-size="5" />
         </section>
         <p v-else class="muted">Select a dependency to see the class dependencies behind it.</p>
+        <p v-if="loadError" role="alert">{{ loadError }}</p>
       </template>
 
       <Modal v-if="showDsm && selected" :title="`DSM of ${selected}`" @close="showDsm = false">
-        <DsmMatrix :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="data.classDependencies" :filter="dsmFilter" />
+        <DsmMatrix :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="dsmFilter" />
       </Modal>
     </template>
   </Layout>

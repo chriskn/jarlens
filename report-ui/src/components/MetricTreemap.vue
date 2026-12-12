@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import type { Row } from '../data/loader';
 import { labelOf } from '../labels';
 import { limitOf, limitSteps } from '../limits';
+import { relativeName, rootPackage } from '../cells';
 import EChart from './EChart.vue';
 
 const props = defineProps<{ packages: Row[]; classes: Row[]; thresholds?: Record<string, string> }>();
@@ -16,22 +17,21 @@ const PRESETS = [
   { id: 'method', label: 'Most complex method × size', classKey: 'maxMethodCc', packageKey: 'maxMethodCc', packageAgg: 'the most complex method' },
   { id: 'instability', label: 'Instability × size', classKey: 'instability', packageKey: 'instability', packageAgg: 'the package value' }
 ];
-const TOP = [0, 10, 20, 50, 100];
-
-const level = ref<'classes' | 'packages'>('classes');
+// The tiles are the classes, grouped by package; the reader picks the colour.
+const level = 'classes' as 'classes' | 'packages';
 const preset = ref('complexity');
-const top = ref(0);
+const root = rootPackage();
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 const rows = computed(() => {
   const p = PRESETS.find((x) => x.id === preset.value)!;
-  const isClass = level.value === 'classes';
+  const isClass = level === 'classes';
   const key = isClass ? p.classKey : p.packageKey;
   const sizeKey = isClass ? 'instructions' : 'totalInstructions';
   const all = (isClass ? props.classes : props.packages)
     .map((r) => ({ r, name: String(r[isClass ? 'class' : 'package']), size: Number(r[sizeKey]) || 0, color: Number(r[key]) || 0 }))
     .sort((a, b) => b.size - a.size);
-  return { items: top.value > 0 ? all.slice(0, top.value) : all, key, isClass, total: all.length };
+  return { items: all, key, isClass, total: all.length };
 });
 
 // The colour steps are fixed by the limit of the metric, so a dark tile means the same in every project; only a metric
@@ -58,7 +58,7 @@ const option = computed(() => {
         type: 'piecewise', dimension: 1, seriesIndex: 0, orient: 'horizontal', left: 'right', top: 0, itemWidth: 14, itemHeight: 14, textStyle: { color: css('--text-muted') },
         pieces: limitSteps(limit).map((step, i) => ({ ...step, color: [css('--level-ok'), css('--level-low'), css('--level-high'), css('--level-critical')][i] }))
       };
-  const leaves = items.map((i) => ({ name: i.name, value: [i.size, i.color], package: String(i.r.package) }));
+  const leaves = items.map((i) => ({ name: relativeName(i.name, root), value: [i.size, i.color], package: relativeName(String(i.r.package), root) }));
   let data: object[] = leaves;
   if (isClass) {
     const byPackage = new Map<string, object[]>();
@@ -93,19 +93,13 @@ const option = computed(() => {
 <template>
   <div>
     <div class="controls">
-      <label>Show
-        <select v-model="level"><option value="classes">classes by package</option><option value="packages">packages</option></select>
-      </label>
-      <label>Area and colour
+      <label>Colour by
         <select v-model="preset"><option v-for="p in PRESETS" :key="p.id" :value="p.id">{{ p.label }}</option></select>
       </label>
-      <label>Largest
-        <select v-model.number="top"><option v-for="n in TOP" :key="n" :value="n">{{ n === 0 ? 'all' : n }}</option></select>
-      </label>
-      <span class="muted">{{ rows.items.length }} of {{ rows.total }} {{ level }}; hover for the path, click a package to open it.</span>
+      <span class="muted">Area: instructions. {{ rows.total }} classes; hover for the path, click a package to open it.</span>
       <span class="muted">{{ note }}</span>
     </div>
-    <EChart :option="option" height="440px" @pick="emit('pick', $event)" />
+    <EChart :option="option" height="calc(100vh - 330px)" @pick="emit('pick', $event)" />
   </div>
 </template>
 

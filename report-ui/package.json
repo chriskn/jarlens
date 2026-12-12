@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "tsx scripts/build.ts",
-    "dummy": "tsx scripts/make-dummy.ts",
     "test": "vitest run",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "check": "npm run typecheck && npm test"
   },
   "dependencies": {
     "ag-grid-community": "36.3.0",

@@ -59,7 +59,9 @@ data class Provenance(
     val analysisDate: LocalDateTime,
     val thresholds: List<ThresholdEntry>,
     val options: RunOptions,
-    val dataQuality: DataQuality
+    val dataQuality: DataQuality,
+    /** The package every package of the JAR lies in (at least one segment, never a package itself), or empty. */
+    val rootPackage: String = ""
 )
 
 /** The acceptable range of one metric, as text such as `<= 100`. */

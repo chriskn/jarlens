@@ -2,27 +2,49 @@
 import type { GridApi } from 'ag-grid-community';
 import DataGrid, { type ColumnGroup } from '../components/DataGrid.vue';
 import Layout from '../components/Layout.vue';
-import { COLUMNS } from '../data/columns';
-import { guard, loadFile, loadRows } from '../data/loader';
+import { columnKeys, guard, loadFile, loadRows } from '../data/loader';
 import { columnsFor } from '../grid';
 import { parseParams } from '../links';
+import { severityLevel } from '../levels';
 
 interface Legend { groups: { violations: ColumnGroup[] } }
 
 const loaded = guard(() => ({
   rows: loadRows('violations', 'violations'),
+  keys: columnKeys('violations'),
   groups: (loadFile('legend') as unknown as Legend).groups.violations
 }));
 const data = loaded.value;
 
+// The columns a reader needs first, in this order; the others are in the Columns menu.
+const FIRST = ['package', 'class', 'method', 'severity', 'category', 'id', 'metric', 'value', 'threshold', 'unit', 'suppressed', 'cycle'];
 const columns = data
-  ? columnsFor(COLUMNS.violations.keys, data.rows, {
+  ? columnsFor([...FIRST, ...data.keys.filter((k) => !FIRST.includes(k))], data.rows, {
       file: 'violations',
       regex: ['package', 'class', 'title'],
       links: { class: { page: 'metrics', param: 'class' }, package: { page: 'metrics', param: 'pkg' } },
-      hide: ['descriptor', 'declaringClass']
+      hide: data.keys.filter((k) => !FIRST.includes(k))
     })
   : [];
+// most severe first; the value of a violation takes the colour of its severity (a low one stays plain)
+for (const column of columns) {
+  if (column.colId === 'severity') {
+    column.sort = 'asc';
+  }
+  if (column.colId === 'value') {
+    column.cellClass = (p) => {
+      const level = severityLevel(String((p.data as { severity?: string } | undefined)?.severity ?? ''));
+      return level === 'low' ? '' : `lv-${level}`;
+    };
+  }
+}
+
+const HELP = [
+  'Every row is one finding: a metric of a package, class or method is outside its acceptable range. The severity says how far, by the steps of the thresholds; the table starts with the most severe.',
+  'Package, Class and Method say where it is. Metric, Value, Threshold and Unit say what: the value measured and the limit it breaks. Id names the violation, Cycle names the tangle of a circular dependency.',
+  'A suppressed violation is expected for the kind of class (a data class is no God class). It stays in the list, with the reason in Suppressed, but is not counted in the scores or in the violation counts of the tables.',
+  'Severity, Category, Type and the other columns with few values filter from a list. Package, Class and Title take a regular expression. A link from another page opens this table already filtered.'
+];
 
 function onReady(grid: GridApi) {
   const params = parseParams(window.location.search);
@@ -41,9 +63,9 @@ function onReady(grid: GridApi) {
 </script>
 
 <template>
-  <Layout page="violations" title="Violations" :error="loaded.error">
+  <Layout page="violations" wide title="Violations" :error="loaded.error" :help="HELP">
     <template v-if="data">
-      <p class="muted">{{ data.rows.length }} violations. The package, class and title filters take a regular expression.</p>
+      <p class="muted">{{ data.rows.length }} violations.</p>
       <DataGrid :rows="data.rows" :columns="columns" :groups="data.groups" height="520px" empty="No violations found" @ready="onReady" />
     </template>
   </Layout>

@@ -24,9 +24,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 </template>
 
 <style scoped>
-.backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: var(--space-3); }
-.dialog { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); width: min(1200px, 100%); max-height: 100%; display: flex; flex-direction: column; }
+.backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: var(--space-2); }
+.dialog { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); width: min(1800px, 100%); height: min(960px, 100%); display: flex; flex-direction: column; }
 header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
 h2 { margin: 0; }
-.body { padding: var(--space-3); overflow: auto; }
+.body { padding: var(--space-3); overflow: auto; flex: 1; }
 </style>

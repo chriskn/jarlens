@@ -93,7 +93,10 @@ class ReportShardsTest : FunSpec({
                 it["package"]!!.jsonPrimitive.content shouldBe entry["package"]!!.jsonPrimitive.content
             }
         }
-        rows(dir, entries.flatMap { keys(it) }, "methods") shouldContainExactlyInAnyOrder
+        // the shards carry the four severity columns that methods.json does not have
+        val severityKeys = setOf("violationsCritical", "violationsHigh", "violationsMedium", "violationsLow")
+        rows(dir, entries.flatMap { keys(it) }, "methods")
+            .map { row -> JsonObject(row.filterKeys { it !in severityKeys }) } shouldContainExactlyInAnyOrder
             jsonRows(dir, "methods.json", "methods")
     }
 

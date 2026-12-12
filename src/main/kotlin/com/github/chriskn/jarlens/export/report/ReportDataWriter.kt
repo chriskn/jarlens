@@ -2,10 +2,8 @@ package com.github.chriskn.jarlens.export.report
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.export.ReportWriter
-import com.github.chriskn.jarlens.export.json.JsonDocuments
 import com.github.chriskn.jarlens.export.json.JsonTable
 import com.github.chriskn.jarlens.export.table.row.ClassDependencyRows
-import com.github.chriskn.jarlens.export.table.row.MethodRows
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -24,7 +22,7 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
 
     override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
         val dataDir = File(outputDir, DATA_DIR).also(ScriptFile::createDirectory)
-        val documents = JsonDocuments.of(result).filter { it.name !in NOT_WRITTEN && it.name !in SHARDED }
+        val documents = SeverityColumns.documents(result).filter { it.name !in NOT_WRITTEN && it.name !in SHARDED }
         val written = documents.map { document ->
             "$DATA_DIR/" + ScriptFile.write(dataDir, document.name, document.write)
         }
@@ -49,9 +47,9 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
         val methods = writer.write(
             "methods",
             "methods",
-            MethodRows.HEADERS,
+            SeverityColumns.METHOD_HEADERS,
             packages,
-            MethodRows.rows(result).groupBy { index.getValue(it[0] as String) }
+            SeverityColumns.methods(result).groupBy { index.getValue(it[0] as String) }
         )
         val dependencies = writer.write(
             "class-dependencies",

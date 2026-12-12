@@ -3,17 +3,22 @@ import Layout from '../components/Layout.vue';
 import { guard, loadFile } from '../data/loader';
 
 interface Legend {
-  files: { file: string; columns: { key: string; description: string }[] }[];
+  files: { file: string; columns: { key: string; label?: string; description: string }[] }[];
   thresholds: { metric: string; acceptable: string; severity: string }[];
   rules: { id: string; text: string }[];
 }
 
 const loaded = guard(() => loadFile('legend') as unknown as Legend);
 const legend = loaded.value;
+
+const HELP = [
+  'The legend is the reference for the other pages. Thresholds lists the acceptable range of each metric and the severity of a value outside it; the steps are checked from top to bottom. Rules lists the other settings of this run, such as what is suppressed or which classes are review candidates.',
+  'Columns lists every column of every table: the name the pages show, the name in the data files, and what it means. A column header in a table shows the same text as a tooltip.'
+];
 </script>
 
 <template>
-  <Layout page="legend" title="Legend" :error="loaded.error">
+  <Layout page="legend" title="Legend" :error="loaded.error" :help="HELP">
     <template v-if="legend">
       <h2>Thresholds</h2>
       <table>
@@ -35,7 +40,7 @@ const legend = loaded.value;
         <h3><code>{{ file.file }}</code></h3>
         <table>
           <tbody>
-            <tr v-for="column in file.columns" :key="column.key"><td><code>{{ column.key }}</code></td><td>{{ column.description }}</td></tr>
+            <tr v-for="column in file.columns" :key="column.key"><td>{{ column.label }}</td><td><code>{{ column.key }}</code></td><td>{{ column.description }}</td></tr>
           </tbody>
         </table>
       </section>

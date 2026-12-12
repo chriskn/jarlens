@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDsm, rankHeatmap } from '../src/viz';
+import { buildDsm } from '../src/viz';
 
 describe('buildDsm', () => {
   const dep = (from: string, to: string, cyclic = false) => ({ from, to, cyclic });
@@ -27,22 +27,5 @@ describe('buildDsm', () => {
   it('is stable for the same input', () => {
     const deps = [dep('b', 'a'), dep('d', 'c')];
     expect(buildDsm(['d', 'c', 'b', 'a'], deps, () => '').order).toEqual(buildDsm(['a', 'b', 'c', 'd'], deps, () => '').order);
-  });
-});
-
-describe('rankHeatmap', () => {
-  it('colours by rank, so an outlier does not wash out the rest', () => {
-    const cells = rankHeatmap([{ m: 1 }, { m: 2 }, { m: 1000 }], ['m']);
-    expect(cells.map((c) => c.norm)).toEqual([0, 0.5, 1]);
-    expect(cells.map((c) => c.raw)).toEqual([1, 2, 1000]);
-  });
-
-  it('gives ties the average rank and treats missing values as 0', () => {
-    const cells = rankHeatmap([{ m: 5 }, { m: 5 }, { m: null }], ['m']);
-    expect(cells.map((c) => c.norm)).toEqual([0.75, 0.75, 0]);
-  });
-
-  it('handles a single row', () => {
-    expect(rankHeatmap([{ m: 3 }], ['m'])[0].norm).toBe(0);
   });
 });

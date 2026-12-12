@@ -12,7 +12,7 @@ const width = (value: number) => `${Math.min(100, (100 * value) / top.value)}%`;
   <ul class="bars">
     <li v-for="item in items" :key="item.label">
       <component :is="item.href ? 'a' : 'span'" :href="item.href" class="label">{{ item.label }}</component>
-      <span class="track" aria-hidden="true"><span :class="['fill', item.level ? 'lvl-' + item.level : '']" :style="{ width: width(item.value) }" /></span>
+      <span class="track" aria-hidden="true"><span :class="['fill', item.level ? 'lvf-' + item.level : '']" :style="{ width: width(item.value) }" /></span>
       <span class="value">{{ item.value }}{{ unit ?? '' }}</span>
       <span v-if="item.note" class="note muted">{{ item.note }}</span>
     </li>
@@ -26,11 +26,6 @@ li { display: grid; grid-template-columns: minmax(96px, 192px) 1fr 48px; align-i
 a.label { color: var(--accent); }
 .track { height: 8px; background: var(--data-track); border-radius: 2px; overflow: hidden; }
 .fill { display: block; height: 100%; background: var(--data); border-radius: 2px; }
-.lvl-ok { background: var(--level-ok); }
-.lvl-low { background: var(--level-low); }
-.lvl-medium { background: var(--level-medium); }
-.lvl-high { background: var(--level-high); }
-.lvl-critical { background: var(--level-critical); }
 .value { text-align: right; font-variant-numeric: tabular-nums; }
 .note { grid-column: 2 / 4; font-size: var(--fs-1); }
 </style>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import * as echarts from 'echarts/core';
-import { HeatmapChart, ScatterChart, TreemapChart } from 'echarts/charts';
-import { GridComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
+import { HeatmapChart, PieChart, ScatterChart, TreemapChart } from 'echarts/charts';
+import { GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-echarts.use([HeatmapChart, ScatterChart, TreemapChart, GridComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapComponent, CanvasRenderer]);
+echarts.use([HeatmapChart, PieChart, ScatterChart, TreemapChart, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapComponent, CanvasRenderer]);
 
 const props = defineProps<{ option: echarts.EChartsCoreOption; height?: string }>();
 const emit = defineEmits<{ pick: [name: string]; point: [data: unknown] }>();

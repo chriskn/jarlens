@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import BarList, { type BarItem } from '../components/BarList.vue';
+import EChart from '../components/EChart.vue';
 import Layout from '../components/Layout.vue';
 import RankedTable, { type RankedColumn } from '../components/RankedTable.vue';
 import { guard, loadFile } from '../data/loader';
-import { gradeLevel, percentileRows, tangleLevel } from '../summary';
+import { gradeLevel } from '../levels';
+import { percentileRows, tangleLevel } from '../summary';
 import { link } from '../links';
+import { formatTime } from '../time';
 
 type Count = number | { raw: number; afterFilter: number };
 type List = Record<string, unknown>[];
 interface Distribution { n: number; lowN: boolean; p50: { value: number }; p75: { value: number }; p90: { value: number }; max: number; limit: number | null; shareAbove: number | null }
 interface Summary {
   provenance: {
-    jar: string; jarlensVersion: string; analysisDate: string; mergeNested: boolean; excludedPackages: string[]; excludedClassPatterns: string[];
+    jar: string; jarlensVersion: string; analysisDate: string; rootPackage: string; mergeNested: boolean; excludedPackages: string[]; excludedClassPatterns: string[];
     frameworkAnnotationsFile: string | null; thresholdsFile: string | null; top: number; excludedClasses: number; skippedClasses: number; warnings: string[];
   };
   thresholds: Record<string, string>;
@@ -47,7 +50,39 @@ const bySeverity: BarItem[] = Object.entries(s?.violationsBySeverity ?? {}).map(
 const byType: BarItem[] = Object.entries(s?.violationsByType ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({
   label: TYPE_LABEL[name] ?? name, value, href: link('violations', { type: name })
 }));
-const byKind: BarItem[] = Object.entries(s?.classesByKind ?? {}).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }));
+const byKind = Object.entries(s?.classesByKind ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }));
+const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// the kinds of classes as shares of one whole; muted tones, the label carries the meaning
+const KIND_TONES = ['#6b8296', '#8da3b5', '#a9bac8', '#4f6578', '#c5d1db', '#3f5163', '#dfe6ec', '#2d3b49'];
+const kindChart = {
+  tooltip: { trigger: 'item', formatter: '{b}: {c} ({d} %)' },
+  legend: { orient: 'vertical', right: 0, top: 'middle', textStyle: { color: css('--text') } },
+  series: [{
+    type: 'pie', radius: ['48%', '78%'], center: ['34%', '50%'], avoidLabelOverlap: true, label: { show: false },
+    itemStyle: { borderColor: css('--surface'), borderWidth: 2 },
+    data: byKind.map((k, i) => ({ ...k, itemStyle: { color: KIND_TONES[i % KIND_TONES.length] } }))
+  }]
+};
+const TILES = s ? [
+  { value: s.size.packages, label: 'packages', href: link('metrics') + '#packages' },
+  { value: s.size.classes, label: 'classes', href: link('metrics') + '#classes' },
+  { value: s.size.methods, label: 'methods', href: link('metrics') + '#methods' },
+  { value: s.size.instructions, label: 'instructions' },
+  { value: s.classes.generatedMethods, label: 'generated methods', note: 'created by the compiler, not written (lambdas, accessors, bridges)' },
+  { value: s.classes.frameworkInstantiated, label: 'classes created by a framework', note: 'services, SPI factories, beans or classes with a DI, JAX-RS, JPA or serialisation annotation; not unused' }
+] : [];
+const META: [string, string][] = s ? [
+  ['JAR', s.provenance.jar],
+  ['Analysed', formatTime(s.provenance.analysisDate)],
+  ['JarLens version', s.provenance.jarlensVersion],
+  ['Root package', s.provenance.rootPackage || '(none)'],
+  ['Nested classes merged', s.provenance.mergeNested ? 'yes' : 'no'],
+  ['Excluded packages', s.provenance.excludedPackages.join(', ') || 'none'],
+  ['Excluded classes', s.provenance.excludedClassPatterns.join(', ') || 'none'],
+  ['Thresholds file', s.provenance.thresholdsFile ?? 'defaults'],
+  ['Classes excluded', String(s.provenance.excludedClasses)],
+  ['Classes skipped', String(s.provenance.skippedClasses)]
+] : [];
 const tangles: BarItem[] = s ? [
   { label: 'Packages in tangles', percent: s.judgmentInputs.packageComponentPercent as number, kind: 'package' as const },
   { label: 'Classes in tangles', percent: s.judgmentInputs.classTanglePercent as number, kind: 'class' as const }
@@ -73,32 +108,22 @@ const COLUMNS = {
   riskHotspots: [col('class', 'Class', { link: { page: 'metrics', param: 'class' } }), col('priority', 'Priority', { numeric: true }), col('wmc', 'Complexity', { numeric: true }), col('ca', 'Depended on by', { numeric: true }), col('inTangle', 'In tangle')],
   mostDependent: [col('package', 'Package', { link: { page: 'metrics', param: 'pkg' } }), col('ce', 'Depends on', { numeric: true }), col('ca', 'Depended on by', { numeric: true }), col('cycles', 'Cycles', { numeric: true })]
 };
-const headline = s
-  ? `Health ${data!.scoring.overall.score} of 100 (${data!.scoring.overall.grade}). ${s.violations.total} violations, ${s.violationsBySeverity.CRITICAL ?? 0} critical and ${s.violationsBySeverity.HIGH ?? 0} high; ` +
-    `${s.judgmentInputs.packageComponents} package tangle${s.judgmentInputs.packageComponents === 1 ? '' : 's'} and ${s.judgmentInputs.classComponents} class tangle${s.judgmentInputs.classComponents === 1 ? '' : 's'}.`
-  : '';
+const HELP = [
+  'The summary reads from the top down: what was analysed, the four health scores and how they add up (Scoring explains each point), the size of the JAR, what was found, and where to start reading.',
+  'The tiles and numbers link to the page that has the detail: the size tiles to the tables of Metrics, the violations to the Violations table, the health scores to Scoring.',
+  'Where to start lists the places most worth a look, each by its own measure; the definition under each list says how it is ordered and filtered, with the limits of this run. The distributions show how the values of this JAR are spread, to judge a single value against the rest.'
+];
 const firstRanks = (list: List, n: number) => list.slice(0, n);
 </script>
 
 <template>
-  <Layout page="index" title="Summary" :error="loaded.error">
+  <Layout page="index" title="Summary" :error="loaded.error" :help="HELP">
     <template v-if="data && s">
-      <!-- The key statement -->
-      <p class="lead">{{ headline }}</p>
-
       <!-- What was analysed -->
       <section class="provenance">
-        <div>
-          <code class="jar">{{ s.provenance.jar }}</code>
-          <span class="muted"> analysed {{ s.provenance.analysisDate }} with JarLens {{ s.provenance.jarlensVersion }}</span>
-        </div>
-        <div class="muted opts">
-          <span v-if="s.provenance.mergeNested">nested classes merged · </span>
-          <span v-if="s.provenance.excludedPackages.length">excluded packages: {{ s.provenance.excludedPackages.join(', ') }} · </span>
-          <span v-if="s.provenance.excludedClassPatterns.length">excluded classes: {{ s.provenance.excludedClassPatterns.join(', ') }} · </span>
-          <span v-if="s.provenance.thresholdsFile">thresholds: <code>{{ s.provenance.thresholdsFile }}</code> · </span>
-          {{ s.provenance.excludedClasses }} classes excluded, {{ s.provenance.skippedClasses }} skipped
-        </div>
+        <dl>
+          <div v-for="[what, value] in META" :key="what"><dt>{{ what }}:</dt><dd :class="{ mono: what === 'JAR' || what === 'Root package' }">{{ value }}</dd></div>
+        </dl>
         <p v-for="warning in s.provenance.warnings" :key="warning" class="warn">{{ warning }}</p>
       </section>
 
@@ -107,30 +132,30 @@ const firstRanks = (list: List, n: number) => list.slice(0, n);
       <div class="verdict">
         <a class="card overall" :href="link('scoring')" title="How the score is made">
           <div class="kpi">{{ data.scoring.overall.score }}</div>
-          <span :class="['chip', 'grade-' + gradeLevel(data.scoring.overall.grade)]">{{ data.scoring.overall.grade }}</span>
+          <span :class="['chip', 'lv-' + gradeLevel(data.scoring.overall.grade)]">{{ data.scoring.overall.grade }}</span>
           <div class="kpi-label">overall health</div>
         </a>
         <a v-for="c in data.scoring.components" :key="c.id" class="card component" :href="link('scoring') + '#' + c.id">
-          <div class="head"><strong>{{ c.title }}</strong><span :class="['chip', 'grade-' + gradeLevel(c.grade)]">{{ c.grade }}</span></div>
+          <div class="head"><strong>{{ c.title }}</strong><span :class="['chip', 'lv-' + gradeLevel(c.grade)]">{{ c.grade }}</span></div>
           <div class="kpi">{{ c.score }}<span class="muted unit"> / 100</span></div>
-          <span class="track"><span :class="['fill', 'lvl-' + gradeLevel(c.grade)]" :style="{ width: c.score + '%' }" /></span>
+          <span class="track"><span :class="['fill', 'lvf-' + gradeLevel(c.grade)]" :style="{ width: c.score + '%' }" /></span>
         </a>
       </div>
 
       <!-- Size and kinds -->
       <h2>Size</h2>
-      <div class="cols">
+      <div class="cols equal">
         <div class="stats">
-          <div v-for="(value, name) in s.size" :key="name" class="card stat"><div class="kpi">{{ value.toLocaleString('en') }}</div><div class="kpi-label">{{ name }}</div></div>
-          <div class="card stat"><div class="kpi">{{ s.classes.generatedMethods }}</div><div class="kpi-label">generated methods</div></div>
-          <div class="card stat"><div class="kpi">{{ s.classes.frameworkInstantiated }}</div><div class="kpi-label">framework instantiated</div></div>
+          <component :is="t.href ? 'a' : 'div'" v-for="t in TILES" :key="t.label" :href="t.href" :class="['card', 'stat', { linked: t.href }]" :title="t.note">
+            <div class="kpi">{{ t.value.toLocaleString('en') }}</div><div class="kpi-label">{{ t.label }}</div>
+          </component>
         </div>
-        <section class="panel"><h3>Classes by kind</h3><BarList :items="byKind" /></section>
+        <section class="panel"><h3>Classes by kind</h3><EChart :option="kindChart" height="260px" /></section>
       </div>
 
       <!-- Findings -->
       <h2>Findings</h2>
-      <div class="cols">
+      <div class="cols equal">
         <section class="panel">
           <h3><a :href="link('violations')">{{ s.violations.total }} violations</a> by severity</h3>
           <BarList :items="bySeverity" />
@@ -156,14 +181,11 @@ const firstRanks = (list: List, n: number) => list.slice(0, n);
 
       <!-- Structure -->
       <h2>Structure</h2>
-      <div class="cols">
-        <section class="panel">
-          <h3><a :href="link('tangles')">Tangles</a></h3>
-          <p class="muted small">Share of the code that sits in a cycle. Packages count without a package and its sub-packages, classes without an outer class and its nested classes.</p>
+      <section class="panel">
+        <h3><a :href="link('tangles')">Tangles</a></h3>
+        <p class="muted small">Share of the code that sits in a cycle. A package that only holds its own sub-packages, or a class that only holds its own nested classes, is not counted as a cycle.</p>
+        <div class="cols">
           <BarList :items="tangles" :max="100" unit=" %" />
-        </section>
-        <section class="panel">
-          <h3>Tangle facts</h3>
           <table class="plain">
             <tbody>
               <tr><td>Package tangles</td><td class="num">{{ s.judgmentInputs.packageComponents }}</td></tr>
@@ -175,8 +197,8 @@ const firstRanks = (list: List, n: number) => list.slice(0, n);
               <tr><td>Class tangles of an outer class with its nested classes</td><td class="num">{{ s.judgmentInputs.nestedOnlyClassComponents }}</td></tr>
             </tbody>
           </table>
-        </section>
-      </div>
+        </div>
+      </section>
 
       <!-- Where to start -->
       <h2>Where to start</h2>
@@ -197,6 +219,7 @@ const firstRanks = (list: List, n: number) => list.slice(0, n);
           Percentiles over the classes (the logic kinds) and methods, to judge a value against the rest of this JAR. {{ Math.round(s.distributions.confidence * 100) }} %
           intervals; with fewer than {{ s.distributions.minN }} entities the numbers are weak.
         </p>
+        <p class="muted small">The median (p50) of the method complexity is not reported: most methods are trivial, so it says nothing about the complex ones.</p>
         <table class="plain">
           <thead><tr><th>Metric</th><th class="num">n</th><th class="num">p50</th><th class="num">p75</th><th class="num">p90</th><th class="num">Max</th><th class="num">Limit</th><th class="num">Above limit</th></tr></thead>
           <tbody>
@@ -221,9 +244,11 @@ const firstRanks = (list: List, n: number) => list.slice(0, n);
 
 <style scoped>
 .lead { font-size: var(--fs-3); margin-bottom: var(--space-3); }
-.provenance { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-.jar { font-size: var(--fs-3); }
-.opts { font-size: var(--fs-1); }
+.provenance { padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.provenance dl { margin: 0; display: grid; gap: 2px; }
+.provenance dl > div { display: flex; gap: var(--space-2); }
+.provenance dt { flex: 0 0 11em; color: var(--text-muted); }
+.provenance dd { margin: 0; overflow-wrap: anywhere; }
 .warn { color: var(--level-medium); margin: var(--space-1) 0 0; font-size: var(--fs-1); }
 .verdict { display: grid; grid-template-columns: minmax(160px, 200px) repeat(auto-fit, minmax(176px, 1fr)); gap: var(--space-3); }
 a.card { text-decoration: none; color: inherit; }
@@ -233,18 +258,14 @@ a.card:hover { border-color: var(--accent); background: var(--accent-bg); }
 .unit { font-size: var(--fs-2); font-weight: 400; }
 .track { display: block; height: 8px; margin-top: var(--space-2); background: var(--data-track); border-radius: 2px; overflow: hidden; }
 .fill { display: block; height: 100%; }
-.lvl-ok { background: var(--level-ok); }
-.lvl-low { background: var(--level-low); }
-.lvl-medium { background: var(--level-medium); }
-.lvl-critical { background: var(--level-critical); }
 .chip.neutral { background: var(--bg-subtle); color: var(--text); font-weight: 400; margin: 0 var(--space-1) var(--space-1) 0; }
-.grade-ok { background: var(--level-ok-bg); color: var(--level-ok); }
-.grade-low { background: var(--level-low-bg); color: var(--level-low); }
-.grade-medium { background: var(--level-medium-bg); color: var(--level-medium); }
-.grade-critical { background: var(--level-critical-bg); color: var(--level-critical); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: var(--space-3); align-items: start; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: var(--space-3); }
-.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: var(--space-3); align-items: start; }
+.cols.equal { align-items: stretch; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); gap: var(--space-3); }
+.stat { display: flex; flex-direction: column; justify-content: center; text-decoration: none; color: inherit; }
+.stat.linked:hover { border-color: var(--accent); background: var(--accent-bg); }
+.lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+@media (max-width: 800px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 h3.sub { margin-top: var(--space-4); }
 .small { margin-top: 0; }
 .plain { border-collapse: collapse; width: 100%; }

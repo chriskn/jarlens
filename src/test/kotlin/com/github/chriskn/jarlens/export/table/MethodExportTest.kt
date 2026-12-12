@@ -44,7 +44,7 @@ class MethodExportTest : FunSpec({
         val expectedHeader = listOf(
             "Package", "Class", "Method", "Descriptor", "Visibility", "Is Lambda", "Kind",
             "Cyclomatic Complexity", "Instructions", "Loops", "Max Loop Nesting", "Switch Cases",
-            "Max Stack", "Max Locals", "Parameters", "Fan-In", "Fan-Out", "Coupling",
+            "Max Stack", "Max Locals", "Parameters", "Fan-In", "Fan-Out", "Instability",
             "Distinct Called Classes", "ATFD", "ATFD Resolved",
             "Is Static", "Has Body", "Is Generated", "Enclosing Method", "First Line", "Declaring Class",
             "Violations"
@@ -118,7 +118,7 @@ class MethodExportTest : FunSpec({
             run["Parameters"] shouldBe "1"
             run["Fan-In"] shouldBe "0"
             run["Fan-Out"] shouldBe "1"
-            run["Coupling"] shouldBe "1.000"
+            run["Instability"] shouldBe "1.000"
             run["Distinct Called Classes"] shouldBe "1"
             run["ATFD"] shouldBe "2"
             run["ATFD Resolved"] shouldBe "3"
@@ -137,7 +137,7 @@ class MethodExportTest : FunSpec({
                 .single { it["Method"] == "lambda\$run\$0" }
             lambda["Is Lambda"] shouldBe "true"
             lambda["Kind"] shouldBe "OTHER"
-            lambda["Coupling"] shouldBe ""
+            lambda["Instability"] shouldBe ""
             lambda["Is Static"] shouldBe "true"
             lambda["Enclosing Method"] shouldBe "run(I)V"
             lambda["First Line"] shouldBe "" // no debug info

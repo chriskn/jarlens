@@ -72,6 +72,17 @@ class ReportSummaryCalculatorTest : FunSpec({
         provenance.dataQuality.warnings shouldBe listOf("skipped a/Broken.class")
     }
 
+    test("the root package is the longest path all packages share, never a package itself") {
+        ReportSummaryCalculator.rootPackage(
+            listOf("org.acme.web", "org.acme.web.api", "org.acme.core")
+        ) shouldBe "org.acme"
+        ReportSummaryCalculator.rootPackage(listOf("org.acme", "org.acme.web")) shouldBe "org"
+        ReportSummaryCalculator.rootPackage(listOf("org.acme.web")) shouldBe "org.acme"
+        ReportSummaryCalculator.rootPackage(listOf("web", "core")) shouldBe ""
+        ReportSummaryCalculator.rootPackage(listOf("org.acme.web", "com.acme.web")) shouldBe ""
+        ReportSummaryCalculator.rootPackage(emptyList()) shouldBe ""
+    }
+
     test("the distributions are those the calculator gives for the result") {
         summary().distributions shouldBe DistributionCalculator.calculate(result)
     }

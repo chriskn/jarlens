@@ -11,13 +11,13 @@ const OUT = join(ROOT, 'dist', 'report');
 
 const PAGES: Record<string, { title: string; data: string[] }> = {
   index: { title: 'JarLens report', data: ['summary', 'scoring'] },
-  scoring: { title: 'Scoring', data: ['scoring'] },
-  violations: { title: 'Violations', data: ['legend', 'violations'] },
-  review: { title: 'Review candidates', data: ['summary', 'violations'] },
-  metrics: { title: 'Metrics', data: ['legend', 'summary', 'violations', 'packages', 'classes', 'methods', 'nodes', 'package-dependencies', 'class-dependencies'] },
-  tangles: { title: 'Tangles', data: ['legend', 'cycle-components', 'cycle-members', 'cycle-back-edges', 'nodes', 'package-dependencies', 'class-dependencies'] },
-  graph: { title: 'Graph', data: ['nodes', 'packages', 'classes', 'package-dependencies', 'class-dependencies', 'cycle-members'] },
-  legend: { title: 'Legend', data: ['legend'] }
+  scoring: { title: 'Scoring', data: ['summary', 'scoring'] },
+  violations: { title: 'Violations', data: ['summary', 'legend', 'violations'] },
+  review: { title: 'Review candidates', data: ['summary', 'classes'] },
+  metrics: { title: 'Metrics', data: ['legend', 'summary', 'shards', 'packages', 'classes', 'nodes', 'package-dependencies'] },
+  tangles: { title: 'Tangles', data: ['summary', 'legend', 'shards', 'cycle-components', 'cycle-members', 'cycle-back-edges', 'nodes', 'package-dependencies'] },
+  graph: { title: 'Graph', data: ['summary', 'shards', 'graph', 'nodes', 'packages', 'classes', 'package-dependencies', 'cycle-members'] },
+  legend: { title: 'Legend', data: ['summary', 'legend'] }
 };
 
 function html(name: string): string {
@@ -69,14 +69,11 @@ for (const name of Object.keys(PAGES)) {
   sizes[name] = { js: statSync(join(OUT, 'assets', `${name}.js`)).size, css: statSync(join(OUT, 'assets', `${name}.css`)).size };
 }
 
-cpSync(join(ROOT, 'dummy', 'data'), join(OUT, 'data'), { recursive: true });
 cpSync(join(ROOT, 'NOTICE'), join(OUT, 'assets', 'NOTICE'));
-// The Kotlin writer copies the pages and assets named here out of the jar (a jar cannot be listed as a folder); the
-// dummy data stays in the dev folder.
+// The Kotlin writer copies the pages and assets named here out of the jar (a jar cannot be listed as a folder).
 const listed = readdirSync(OUT, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => relative(OUT, join(entry.parentPath, entry.name)).split(sep).join('/'))
-  .filter((file) => !file.startsWith('data/'))
   .sort();
 writeFileSync(join(OUT, 'files.txt'), listed.join('\n') + '\n');
 writeFileSync(join(ROOT, 'dist', 'bundle-sizes.json'), JSON.stringify(sizes, null, 2) + '\n');
