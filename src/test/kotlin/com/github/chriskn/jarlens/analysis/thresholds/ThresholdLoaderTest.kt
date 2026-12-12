@@ -19,7 +19,7 @@ class ThresholdLoaderTest : FunSpec({
         val defaults = ThresholdLoader.defaults()
 
         defaults.ids shouldContainAll listOf(
-            "cyclomaticComplexity", "lcom4", "couplingBetweenObjects", "instabilityNode"
+            "cyclomaticComplexity", "lcom4", "couplingBetweenObjects", "jarLayerQuality"
         )
     }
 
@@ -84,7 +84,7 @@ class ThresholdLoaderTest : FunSpec({
         defaults.colorLimit("cyclomaticComplexity", 1) shouldBe 10.0
         defaults.acceptableLimit("weightedMethodsPerClass") shouldBe 100.0
         shouldThrow<IllegalStateException> { defaults.colorLimit("cyclomaticComplexity", 9) }
-        shouldThrow<IllegalStateException> { defaults.acceptableLimit("instabilityNode") }
+        shouldThrow<IllegalStateException> { defaults.acceptableLimit("jarLayerQuality") }
         shouldThrow<IllegalStateException> { defaults.colorLimit("nonsense", 0) }
         shouldThrow<IllegalStateException> { defaults.colorLimit("accessorRatio", 0) }
         shouldThrow<IllegalStateException> { defaults.acceptableLimit("nonsense") }

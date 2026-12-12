@@ -1,0 +1,8 @@
+/** "How to read the scatter plot": the explanation behind the button in the header of the dialog. */
+export const SCATTER_HELP = [
+  'Every point is a package. Its position is the X and Y metric you choose, its size the Size metric, its colour the Colour metric. The Question menu fills all four with a ready-made pair (main sequence, risk, God classes). Changing any menu afterwards makes it a free choice.',
+  'Counts are skewed: a few packages have most of the instructions or dependencies. They start on a log scale, where each step is ten times the one before, so the small packages do not sit in a corner. Ratios between 0 and 1 and averages are linear. Switch either axis with Log scale. A package with a value of 0 cannot be drawn on a log axis. The line above the chart says how many are left out.',
+  'Dashed lines are the limits of the thresholds, and the shaded area is beyond both. For instability against abstractness the diagonal is the main sequence and the two corners are the Zone of Pain (stable and concrete) and the Zone of Uselessness (unstable and abstract). The colour steps are fixed by the limit of the Colour metric, so a dark point means the same in every project. A metric without a limit is scaled to the data.',
+  'The trend line is the straight line that fits the points best (least squares), with R² saying how much of the spread of Y it explains: near 1 the two metrics move together, near 0 they do not. It needs two linear axes, because a straight line on a log scale means something else.',
+  'Click a package to mark it: it gets a frame and its values show above the chart. Click it again to unmark. The points are the packages the table shows, so a filter there narrows the plot.'
+];

@@ -43,9 +43,9 @@ The Kotlin kinds need `kotlin.Metadata`, so a Java singleton with an `INSTANCE` 
 ## Generated Methods
 
 A method is generated when it is:
-- synthetic or a bridge, including Kotlin `$default` stubs, but not a lambda body;
-- `componentN()`, `copy` returning the own type, or `copy$default` of a `DataClass`;
-- `equals`, `hashCode` or `toString` of a `DataClass` or `Record`, also when written by hand;
+- synthetic or a bridge, including Kotlin `$default` stubs, but not a lambda body,
+- `componentN()`, `copy` returning the own type, or `copy$default` of a `DataClass`,
+- `equals`, `hashCode` or `toString` of a `DataClass` or `Record`, also when written by hand,
 - the static `values()` or `valueOf(String)` of an `Enum`.
 
 Generated methods are not behavioural, so they don't lower the Accessor Ratio: a Kotlin data class or a record with plain properties has Accessor Ratio 1.0. WMC and Method Count are unchanged. `Generated Methods` counts all of them per class, including synthetic methods, which are not in Method Count or `methods.csv`.
@@ -61,9 +61,9 @@ Classes that a framework creates often have Ca = 0, although they are used. `Fra
 | `bean` | returned by a `@Bean` or `@Produces` method |
 | `annotation:<Name>` | the first [framework annotation](cli.md#framework-annotations) on the class, then its methods, then its fields, e.g. `annotation:Component`, `annotation:Path`, `annotation:JsonProperty` |
 
-At most one `annotation:` reason is reported: the column is evidence that a framework creates the class, not a list of its annotations. Nested classes inherit nothing (the `$Builder` of a `@Component` is not flagged); with `--merge-nested` the reasons of nested classes are united into the top-level class. Excluded classes are not reported and create nothing.
+At most one `annotation:` reason is reported: the column is evidence that a framework creates the class, not a list of its annotations. Nested classes inherit nothing (the `$Builder` of a `@Component` is not flagged). With `--merge-nested` the reasons of nested classes are united into the top-level class. Excluded classes are not reported and create nothing.
 
-Known limitation: classes registered in code (Spring default strategies, Ktor `install(...)`, class names in configuration files) leave no trace in bytecode and are not detected. On library JARs the column therefore marks few classes; its target is application code.
+Known limitation: classes registered in code (Spring default strategies, Ktor `install(...)`, class names in configuration files) leave no trace in bytecode and are not detected. On library JARs the column therefore marks few classes. Its target is application code.
 
 ## Method Kinds
 

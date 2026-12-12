@@ -16,6 +16,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.nio.file.Files
 import io.kotest.matchers.collections.shouldNotContain as shouldNotContainElement
 
 /** The command on a fixture JAR and the old JAR: what it writes and prints, and the errors of a run. */
@@ -48,7 +49,7 @@ class AnalyzeCommandIntegrationTest : FunSpec({
                 "package-dependencies.csv", "class-dependencies.csv", "cycle-components.csv", "cycle-members.csv",
                 "cycle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
                 "package-cycles.txt",
-                "class-cycles.txt", "report.html"
+                "class-cycles.txt", "report"
             )
             out.deleteRecursively()
         }
@@ -78,7 +79,7 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             val result = run("--format excel,html", out)
 
             result.statusCode shouldBe 0
-            files(out) shouldBe setOf("metrics.xlsx", "report.html")
+            files(out) shouldBe setOf("metrics.xlsx", "report")
             out.deleteRecursively()
         }
 
@@ -98,7 +99,20 @@ class AnalyzeCommandIntegrationTest : FunSpec({
 
             files(out) shouldContain "summary.json"
             files(out) shouldNotContainElement "packages.csv"
-            files(out) shouldNotContainElement "report.html"
+            files(out) shouldNotContainElement "report"
+            out.deleteRecursively()
+        }
+
+        test("html writes the folder report with its pages and data, and report is no format") {
+            val out = outputDir()
+
+            run("--format html", out).statusCode shouldBe 0
+
+            File(out, "report/index.html").exists() shouldBe true
+            File(out, "report/data/summary.js").exists() shouldBe true
+            File(out, "report/data/legend.js").exists() shouldBe true
+            files(out) shouldBe setOf("report")
+            run("--format report", outputDir()).statusCode shouldNotBe 0
             out.deleteRecursively()
         }
 
@@ -120,7 +134,6 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             val summary = Json.parseToJsonElement(File(out, "summary.json").readText()).jsonObject
             summary.getValue("provenance").jsonObject.getValue("top").jsonPrimitive.int shouldBe 2
             summary.getValue("topMethods").jsonArray.size shouldBe 2
-            summary.getValue("largestClasses").jsonArray.size shouldBe 2
             listOf("cycleHubs", "zoneOfPain", "mostDependent").forEach { key ->
                 (summary.getValue(key).jsonArray.size <= 2) shouldBe true
             }
@@ -200,6 +213,40 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             } finally {
                 existingFile.delete()
             }
+        }
+
+        test("a file named report in the output directory is a failed write, not a stack trace") {
+            val out = Files.createTempDirectory("blocked-report").toFile().apply { deleteOnExit() }
+            File(out, "report").writeText("in the way")
+            val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
+            val outPath = out.absolutePath.replace(File.separatorChar, '/')
+
+            val result = AnalyzeCommand().test("--input $jarPath --output-dir $outPath --format html")
+
+            result.statusCode shouldBe 1
+            result.stderr shouldContain "Failed to write report to"
+            result.stderr shouldContain "Cannot create output directory"
+            out.deleteRecursively()
+        }
+    }
+
+    context("a --thresholds file with an old name") {
+        test("is read, and the run says on stderr that the name is out of date") {
+            val thresholds = File.createTempFile("thresholds", ".yaml").apply {
+                deleteOnExit()
+                writeText("reviewCandidates:\n  hotspotMethodCc: \">= 30\"\n")
+            }
+            val out = File.createTempFile("out", "").apply { delete() }
+            val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
+
+            val result = AnalyzeCommand().test(
+                "--input $jarPath --output-dir ${out.absolutePath.replace('\\', '/')} --format json " +
+                    "--thresholds ${thresholds.absolutePath.replace('\\', '/')}"
+            )
+
+            result.statusCode shouldBe 0
+            result.stderr shouldContain "reviewCandidates.hotspotMethodCc is now reviewCandidates.topMethodCc"
+            out.deleteRecursively()
         }
     }
 })

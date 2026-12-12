@@ -30,6 +30,6 @@ The judgment is a second step on the result (`analysis.judgment`):
 
 1. `ViolationDetector` finds the violations and `ViolationSuppression` marks those that are expected for the kind of class.
 2. `HealthScoreCalculator` counts the violations, so it runs after the detector.
-3. `ReportSummaryCalculator` builds the summary: provenance, counts, top lists, the distributions (`DistributionCalculator`, `Percentiles`) and the review candidates (`ReviewCandidateCalculator`).
+3. `ReportSummaryCalculator` builds the summary: provenance, counts, top lists, the distributions (`DistributionCalculator`, `Percentiles`) and the complex classes (`ReviewCandidateCalculator`).
 
 `RunInfo` carries what the analysis cannot know by itself and the summary reports: the tool version, the option files and `--top`.

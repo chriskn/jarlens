@@ -15,7 +15,7 @@ A layer is used only from above. One door goes sideways: `export` reads the clas
 
 Packages form no cycle at any level, except that a package and its direct children may depend on each other. This is why the entry `JarAnalyzer` is in `analysis.run` and not in the root of `analysis`. The rules and the tests that hold them are listed under [Quality gates](../development/quality-gates.md).
 
-Libraries are confined to the packages that need them: ASM in `reader` and `parser`, JGraphT in `model.graph` and `analysis`, kaml in `ThresholdLoader`, Apache POI in `export.table.excel` and kotlinx.html in `HtmlReportGenerator`.
+Libraries are confined to the packages that need them: ASM in `reader` and `parser`, JGraphT in `model.graph` and `analysis`, kaml in `ThresholdLoader`, and Apache POI in `export.table.excel`.
 
 ## Package tree
 
@@ -42,7 +42,7 @@ src/main/kotlin/com/github/chriskn/jarlens/
 └── export/                   # ReportWriter and the writers
     ├── table/                # row definitions and MetricText; csv/ and excel/
     ├── json/                 # JsonReportWriter
-    └── html/                 # HtmlReportGenerator; graph/ and dsm/ for its data
+    └── report/               # ReportDataWriter: the data scripts of the folder report and its pages
 ```
 
 Resources: `default-thresholds.yaml`, `framework-annotations.txt` and `version.properties` in `src/main/resources`.

@@ -11,8 +11,8 @@ description: "Method-level metrics in JarLens: cyclomatic complexity, instructio
 | **Instructions** | bytecode instructions |
 | **Loops / Max Loop Nesting** | loops (backward jumps grouped by loop header) and their deepest nesting |
 | **Max Stack / Max Locals** | JVM operand stack depth and local variable slots |
-| **Switch Cases** | cases of `tableswitch`/`lookupswitch` instructions; default branch and tableswitch gaps are not counted |
-| **Fan-in / Fan-out** | calls from / to other methods inside the JAR; calls to inherited methods are attributed to the declaring class |
+| **Switch Cases** | cases of `tableswitch`/`lookupswitch` instructions. Default branch and tableswitch gaps are not counted |
+| **Fan-in / Fan-out** | calls from / to other methods inside the JAR. Calls to inherited methods are attributed to the declaring class |
 | **Distinct Called Classes** | distinct classes inside the JAR that the method calls, excluding its own class |
 | **Is Lambda** | the method is the compiled body of a lambda (`lambda$...`), not a declared method |
 | **Kind** | what the method does, see [Method Kinds](../bytecode.md#method-kinds) |
@@ -23,7 +23,7 @@ description: "Method-level metrics in JarLens: cyclomatic complexity, instructio
 | **Is Generated** | the method is [generated](../bytecode.md#generated-methods) |
 | **Enclosing Method** | for a lambda body: name and descriptor of the method of the same class that creates it (for nested lambdas, the outer lambda). For the methods of a Kotlin lambda compiled to a class, such as a suspend lambda: the method that creates the class. Sum a method's CC with its lambdas' through this column |
 | **First Line** | smallest line number of the method in the source file |
-| **Declaring Class** | the class the method was compiled into: the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. One class can hold several methods with the same name and descriptor, such as the `run()` of two anonymous `Runnable`s; the declaring class tells them apart. `Declaring Class` in `violations.csv` and `declaringClass` in `violations.json` (method violations) |
+| **Declaring Class** | the class the method was compiled into: the class itself, or the anonymous class (always merged into its host) or nested class (with `--merge-nested`) it comes from. One class can hold several methods with the same name and descriptor, such as the `run()` of two anonymous `Runnable`s. The declaring class tells them apart. `Declaring Class` in `violations.csv` and `declaringClass` in `violations.json` (method violations) |
 
 The method kinds (`CONSTRUCTOR`, `GETTER`, `SETTER`, `FACTORY`, `DELEGATE`, `OTHER`) are defined in [How JarLens reads bytecode](../bytecode.md#method-kinds).
 

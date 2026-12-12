@@ -2,6 +2,7 @@ package com.github.chriskn.jarlens.regression
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
+import com.github.chriskn.jarlens.export.report.ReportDataWriter
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -20,6 +21,13 @@ object ReportJson {
 
     /** The text of `<name>.json`. */
     fun text(result: AnalysisResult.Success, name: String): String = File(write(result), "$name.json").readText()
+
+    /** The text of the data script `report/data/<name>.js` that the folder report reads. */
+    fun reportScript(result: AnalysisResult.Success, name: String): String {
+        val dir = Files.createTempDirectory("report-script").toFile().apply { deleteOnExit() }
+        ReportDataWriter().write(result, dir)
+        return File(dir, "report/data/$name.js").readText()
+    }
 
     /** The objects of the entity file `packages`, `classes` or `methods`. */
     fun table(result: AnalysisResult.Success, name: String): List<JsonObject> =

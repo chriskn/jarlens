@@ -4,6 +4,7 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 import com.github.chriskn.jarlens.model.code.Class
 import com.github.chriskn.jarlens.model.code.Method
 import com.github.chriskn.jarlens.model.code.Package
+import com.github.chriskn.jarlens.model.findings.PlaceViolationCounts
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import com.github.chriskn.jarlens.model.metrics.MetricValues
 import com.github.chriskn.jarlens.model.metrics.ValueDescriptor
@@ -16,7 +17,7 @@ internal object MethodRows {
     /** Column header to description, in output order. Descriptions feed metrics-legend.csv and Excel comments. */
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Package" to "Package of the declaring class",
-        "Class" to "Fully qualified name of the class; anonymous classes, and with --merge-nested nested " +
+        "Class" to "Fully qualified name of the class. Anonymous classes, and with --merge-nested nested " +
             "classes, are merged into it (see Declaring Class)",
         "Method" to "Method name (lambda bodies keep their compiler-generated name)",
         "Descriptor" to "JVM descriptor: parameter and return types, e.g. (II)I. Distinguishes overloads",
@@ -42,17 +43,20 @@ internal object MethodRows {
         ValueDescriptor.IS_GENERATED.column(),
         ValueDescriptor.ENCLOSING_METHOD.column(),
         ValueDescriptor.FIRST_LINE.column(),
-        ValueDescriptor.DECLARING_CLASS.column()
+        ValueDescriptor.DECLARING_CLASS.column(),
+        VIOLATIONS_COLUMN
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** All methods of the result with their package and class, in package/class/method order. */
     fun rows(result: Success): List<List<Any>> =
-        result.packages.flatMap { pkg ->
-            pkg.classes.flatMap { cls ->
-                cls.methods.zip(result.methodValues.getValue(cls.name)) { method, values ->
-                    row(pkg, cls, method, values)
+        result.violations.placeCounts.let { violations ->
+            result.packages.flatMap { pkg ->
+                pkg.classes.flatMap { cls ->
+                    cls.methods.zip(result.methodValues.getValue(cls.name)) { method, values ->
+                        row(pkg, cls, method, values, violations)
+                    }
                 }
             }
         }
@@ -61,7 +65,13 @@ internal object MethodRows {
      * Values in [COLUMNS] order: Int, Boolean, String, or Double (coupling; NaN when undefined).
      * Enclosing method and first line are empty strings when unknown.
      */
-    private fun row(pkg: Package, cls: Class, method: Method, values: MetricValues): List<Any> = listOf(
+    private fun row(
+        pkg: Package,
+        cls: Class,
+        method: Method,
+        values: MetricValues,
+        violations: PlaceViolationCounts
+    ): List<Any> = listOf(
         pkg.name,
         cls.name,
         method.name,
@@ -88,7 +98,8 @@ internal object MethodRows {
         method.isGenerated,
         method.enclosingMethod.orEmpty(),
         method.firstLine ?: "",
-        cls.declaringClassOf(method)
+        cls.declaringClassOf(method),
+        violations.ofMethod(cls.name, method.name, method.descriptor, cls.declaringClassOf(method))
     )
 
     private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description

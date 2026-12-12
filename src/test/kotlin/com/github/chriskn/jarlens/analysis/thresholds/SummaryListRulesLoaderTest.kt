@@ -28,6 +28,11 @@ class SummaryListRulesLoaderTest : FunSpec({
             rules.mostDependentMinClasses shouldBe 3
             rules.topCriticalCount shouldBe 10
         }
+
+        test("Complex And Widely Used have no minimum WMC and double a class in a tangle") {
+            rules.complexAndWidelyUsedMinWmc shouldBe 0
+            rules.complexAndWidelyUsedTangleFactor shouldBe 2
+        }
     }
 
     context("a file") {
@@ -61,6 +66,14 @@ class SummaryListRulesLoaderTest : FunSpec({
         test("a number below 1 or not a whole number is refused") {
             refused("summaryLists:\n  topCriticalCount: 0\n") shouldContain "topCriticalCount"
             refused("summaryLists:\n  mostDependentMinClasses: two\n") shouldContain "mostDependentMinClasses"
+        }
+
+        test("the tangle factor needs a whole number from 1, the minimum WMC one from 0") {
+            refused("summaryLists:\n  complexAndWidelyUsedTangleFactor: 0\n") shouldContain
+                "complexAndWidelyUsedTangleFactor"
+            refused("summaryLists:\n  complexAndWidelyUsedMinWmc: -1\n") shouldContain "complexAndWidelyUsedMinWmc"
+            withFile("summaryLists:\n  complexAndWidelyUsedMinWmc: 0\n").summaryLists
+                .complexAndWidelyUsedMinWmc shouldBe 0
         }
     }
 

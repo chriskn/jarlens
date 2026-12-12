@@ -1,0 +1,83 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: var(--fs-2)/1.5 var(--font); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* hierarchy: page title, section, block; two weights only */
+h1 { font-size: var(--fs-4); font-weight: 600; line-height: 1.3; margin: 0 0 var(--space-3); }
+h2 { font-size: var(--fs-3); font-weight: 600; line-height: 1.3; margin: var(--space-5) 0 var(--space-3); padding-bottom: var(--space-2); border-bottom: 2px solid var(--border-strong); }
+h3 { font-size: var(--fs-2); font-weight: 600; margin: 0 0 var(--space-2); }
+p { margin: 0 0 var(--space-2); }
+.content > h2:first-child { margin-top: 0; }
+code, .mono { font-family: var(--mono); font-size: 0.93em; }
+.muted { color: var(--text-muted); }
+.small { font-size: var(--fs-1); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* components: tile (an independent unit, bordered), panel (grouped by proximity, no frame), badge, key figure */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); }
+.panel { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); }
+.panel > h3:first-child { margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-head); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.kpi { font-size: var(--fs-5); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi-label { font-size: var(--fs-1); color: var(--text-muted); }
+.card { box-shadow: none; }
+.chip { display: inline-block; padding: 0 var(--space-2); border-radius: var(--radius); font-size: var(--fs-1); font-weight: 600; line-height: 20px; }
+
+/* the level scale (levels.ts): chip and cell background, text only, bar fill; a shape too, so it reads without colour */
+.lv-critical, .lv-high, .lv-medium, .lv-low, .lv-good, .lv-ok { border-radius: var(--radius); }
+.lv-critical { background: var(--level-critical-bg); color: var(--level-critical); }
+.lv-high { background: var(--level-high-bg); color: var(--level-high); }
+.lv-medium { background: var(--level-medium-bg); color: var(--level-medium); }
+.lv-low { background: var(--level-low-bg); color: var(--level-low); }
+.lv-good { background: var(--level-good-bg); color: var(--level-good); }
+.lv-ok { background: var(--level-ok-bg); color: var(--level-ok); }
+/* a number in a table cell takes the colour of its level; the background stays */
+.lt-critical { color: var(--level-critical); }
+.lt-high { color: var(--level-high); }
+.lt-medium { color: var(--level-medium); }
+.lt-low { color: var(--level-low); }
+.lt-critical a, .lt-high a, .lt-medium a { color: inherit; }
+.lvf-critical { background: var(--level-critical); }
+.lvf-high { background: var(--level-high); }
+.lvf-medium { background: var(--level-medium); }
+.lvf-low { background: var(--level-low); }
+.lvf-good { background: var(--level-good); }
+.lvf-ok { background: var(--level-ok); }
+.chip.shape-critical::before, .sev.shape-critical::before { content: '▲ '; }
+.chip.shape-high::before, .sev.shape-high::before { content: '◆ '; }
+.chip.shape-medium::before, .sev.shape-medium::before { content: '■ '; }
+.chip.shape-low::before, .sev.shape-low::before { content: '● '; }
+
+/* controls share one height, so a toolbar lines up */
+button, select { font: inherit; font-size: var(--fs-2); height: 28px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+button { padding: 0 var(--space-3); cursor: pointer; }
+select { padding: 0 var(--space-2); }
+button:hover { background: var(--bg-subtle); }
+button:disabled { cursor: default; }
+
+/* the grid */
+.ag-cell.mono { font-family: var(--mono); font-size: 0.93em; }
+.ag-cell a { text-decoration: none; }
+.ag-cell a:hover { text-decoration: underline; }
+.ag-header-cell .ag-header-cell-filter-button { opacity: 0; }
+.ag-header-cell:hover .ag-header-cell-filter-button, .ag-header-cell-filtered .ag-header-cell-filter-button { opacity: 1; }
+/* AG Grid keeps 150px for an auto-height table; a table of two rows should be two rows high */
+.ag-grid-scrolling-rows.ag-layout-auto-height { min-height: 56px; }
+.no-rows { color: var(--text-muted); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+@media print { .nav, .toolbar, .pager { display: none !important; } .shell { display: block; } }
+
+/* tabs of a page: the open one joins the content below */
+.tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border-strong); margin-bottom: var(--space-3); }
+.tab { height: auto; display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; background: transparent; text-align: left; min-width: 120px; }
+.tab:hover { background: var(--bg-subtle); }
+.tab.on { background: var(--surface); border-color: var(--border-strong); margin-bottom: -1px; }
+.tab .name { font-weight: 600; margin-right: var(--space-2); }
+.tab .count, .type .count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* a chip button that narrows a table or list */
+.type { height: 26px; padding: 0 var(--space-3); border-radius: 13px; }
+.type.on { background: var(--accent-bg); border-color: var(--accent); }

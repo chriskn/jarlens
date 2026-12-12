@@ -9,8 +9,10 @@ import com.github.chriskn.jarlens.model.code.MethodKind
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import com.github.chriskn.jarlens.model.summary.DistributionPopulation
 import com.github.chriskn.jarlens.model.summary.Distributions
+import com.github.chriskn.jarlens.model.summary.HistogramBin
 import com.github.chriskn.jarlens.model.summary.MetricDistribution
 import com.github.chriskn.jarlens.model.thresholds.Condition
+import com.github.chriskn.jarlens.model.thresholds.DistributionRules
 import com.github.chriskn.jarlens.model.thresholds.ExcludedMethod
 
 /**
@@ -21,8 +23,15 @@ import com.github.chriskn.jarlens.model.thresholds.ExcludedMethod
  */
 object DistributionCalculator {
 
+    /** The settings of the distributions: those of the result, the bundled defaults fill what they leave unset. */
+    private fun rules(result: AnalysisResult.Success): DistributionRules =
+        ThresholdLoader.defaults().distributions.overriddenBy(result.thresholds.distributions)
+
+    /** The kinds of class that count as logic: the population of the distributions and of the lists built on it. */
+    fun logicKinds(result: AnalysisResult.Success): Set<ClassKind> = bundled(rules(result).logicKinds)
+
     fun calculate(result: AnalysisResult.Success): Distributions {
-        val rules = ThresholdLoader.defaults().distributions.overriddenBy(result.thresholds.distributions)
+        val rules = rules(result)
         val kinds = bundled(rules.logicKinds)
         val excluded = bundled(rules.methodExclude)
         val minN = bundled(rules.minN)
@@ -133,9 +142,21 @@ object DistributionCalculator {
             shareAbove = above?.takeIf { entities.isNotEmpty() }?.let { PERCENT * it.size / entities.size },
             instructionShareAbove = above?.takeIf { instructions > 0 }?.let { list ->
                 PERCENT * list.sumOf { it.instructions.toLong() } / instructions
-            }
+            },
+            histogram = histogram(sorted)
         )
     }
+
+    /**
+     * How many of the [sorted] values lie in each bin. The bins are fixed (0, 1, 2, 3-4, 5-9, 10-14, ... 200 and
+     * more) so the histograms of two JARs can be put side by side; the values are whole numbers.
+     */
+    private fun histogram(sorted: List<Double>): List<Int> =
+        if (sorted.isEmpty()) {
+            emptyList()
+        } else {
+            HistogramBin.FIXED.map { bin -> sorted.count { it >= bin.from && (bin.to == null || it < bin.to + 1) } }
+        }
 
     private const val PERCENTILE_METHOD = "linear interpolation (type 7)"
     private const val WMC_ID = "weightedMethodsPerClass"
@@ -143,6 +164,7 @@ object DistributionCalculator {
     private const val CC_ID = "cyclomaticComplexity"
     private val CLASS_INSTRUCTIONS = MetricMetadata.TOTAL_INSTRUCTION_COUNT_CLASS
     private const val PERCENT = 100.0
+
     private const val Q50 = 0.5
     private const val Q75 = 0.75
     private const val Q90 = 0.9

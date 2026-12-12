@@ -64,9 +64,9 @@ class ExcelLegendAndHealthTest : FunSpec({
 
             comment("Cycle Paths") shouldContain "paths"
             comment("Cycle Paths") shouldContain "components"
-            comment("Structural Violations") shouldContain "component"
+            comment("Structural Violations") shouldContain "tangle"
             comment("Coupling Health") shouldContain "class tangles"
-            comment("Design Quality Health") shouldContain "package components"
+            comment("Design Quality Health") shouldContain "packages in tangles"
             comment("God Classes") shouldContain "after the filter"
             comment("Total Violations") shouldContain "after the filter"
         }

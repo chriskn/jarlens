@@ -9,9 +9,8 @@ private const val CONTEXT_WIDTH = 70
 /**
  * The comparison rules of `18-REGRESSION.md` section 1, with the masks of `tools/compare_reports.py`: every file byte
  * for byte, apart from the run-dependent timestamps.
- * - `.json`: the `timestamp` and `analysisDate` values;
+ * - `.json` and `.js` (the data scripts of the folder report): the `timestamp` and `analysisDate` values;
  * - `.csv`: the ISO analysis date;
- * - `.html`: the `Generated:` timestamp;
  * - `.xlsx`: part by part; `dcterms:created` and `modified` in `docProps/core.xml`, the Analysis Date in
  *   `xl/sharedStrings.xml` and in the worksheets;
  * - everything else, including the `.json.gz` files of `--server`, byte for byte.
@@ -22,7 +21,8 @@ object OutputComparison {
 
     private val TIMESTAMP = Regex(""""timestamp"\s*:\s*"[^"]*"""")
     private val ANALYSIS_DATE = Regex(""""analysisDate"\s*:\s*"[^"]*"""")
-    private val GENERATED = Regex("""Generated:\s*\d{4}-\d{2}-\d{2}T[\d:.]+""")
+    private const val TIMESTAMP_MASK = "\"timestamp\": \"<MASKED>\""
+    private const val ANALYSIS_DATE_MASK = "\"analysisDate\": \"<MASKED>\""
     private val DCTERMS = Regex("""(<dcterms:(?:created|modified)[^>]*>)[^<]*(</dcterms:(?:created|modified)>)""")
     private val XLSX_ANALYSIS_DATE = Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}""")
     private val ISO_ANALYSIS_DATE = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[\d.]*""")
@@ -55,9 +55,8 @@ object OutputComparison {
 
     /** [bytes] with the run-dependent values of [relativePath]'s format masked. */
     fun masked(relativePath: String, bytes: ByteArray): ByteArray = when {
-        relativePath.endsWith(".json") -> bytes.replace(TIMESTAMP, "\"timestamp\": \"<MASKED>\"")
-            .replace(ANALYSIS_DATE, "\"analysisDate\": \"<MASKED>\"")
-        relativePath.endsWith(".html") -> bytes.replace(GENERATED, "Generated: <MASKED>")
+        relativePath.endsWith(".json") || relativePath.endsWith(".js") ->
+            bytes.replace(TIMESTAMP, TIMESTAMP_MASK).replace(ANALYSIS_DATE, ANALYSIS_DATE_MASK)
         relativePath.endsWith(".csv") -> bytes.replace(ISO_ANALYSIS_DATE, "<MASKED>")
         else -> bytes
     }

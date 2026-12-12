@@ -19,8 +19,8 @@ import com.github.chriskn.jarlens.analysis.run.JarAnalyzer
 import com.github.chriskn.jarlens.analysis.thresholds.ThresholdConfigException
 import com.github.chriskn.jarlens.analysis.thresholds.ThresholdLoader
 import com.github.chriskn.jarlens.export.ReportWriter
-import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
+import com.github.chriskn.jarlens.export.report.ReportDataWriter
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.export.table.excel.XlsxReportWriter
 import com.github.chriskn.jarlens.filter.ExclusionFilter
@@ -69,7 +69,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
     private val top by option(
         "--top",
-        help = "Entries in each top list of the summary (top methods, largest classes, worst packages), " +
+        help = "Entries in each top list of the summary (top methods, worst packages), " +
             "from ${RunInfo.MIN_TOP} to ${RunInfo.MAX_TOP} (default: ${RunInfo.DEFAULT_TOP})"
     )
         .int()
@@ -106,7 +106,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         "--thresholds",
         help = "YAML file that overrides thresholds of the default config, per metric id and per part " +
             "(colors, acceptable, severity, healthPoints, classification). A part given replaces the default " +
-            "part as a whole; metrics the file does not name keep their defaults"
+            "part as a whole. Metrics the file does not name keep their defaults"
     ).file(mustExist = true, canBeDir = false, mustBeReadable = true)
 
     private val version: String = javaClass.classLoader
@@ -189,7 +189,9 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
     /** The default thresholds, with the overrides of --thresholds. */
     private fun loadThresholds(): ThresholdConfig = try {
-        thresholdsFile?.let { ThresholdLoader.withOverrides(it.path) } ?: ThresholdLoader.defaults()
+        thresholdsFile?.let { file ->
+            ThresholdLoader.withOverrides(file.path) { echo("Warning: $it", err = true) }
+        } ?: ThresholdLoader.defaults()
     } catch (e: ThresholdConfigException) {
         throw CliktError("Invalid --thresholds file: ${e.message}", cause = e)
     }
@@ -226,7 +228,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
     private fun writerOf(format: String): ReportWriter = when (format) {
         FORMAT_CSV -> CsvExporter()
         FORMAT_EXCEL -> XlsxReportWriter()
-        FORMAT_HTML -> HtmlReportGenerator()
+        FORMAT_HTML -> ReportDataWriter()
         else -> JsonReportWriter()
     }
 

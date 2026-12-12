@@ -58,10 +58,33 @@ jobs:
             build/reports/jacoco/
           retention-days: 14
 
+  # The frontend of the folder report: the smoke test of every page in Chromium on file://. Its type check and Vitest run in
+  # the test job (check depends on reportUiTest).
+  report-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the packages of report-ui
+        run: ./gradlew reportUiInstall --console=plain
+      - name: Install Chromium for the smoke test
+        working-directory: report-ui
+        run: npx playwright-core install --with-deps chromium
+      - name: Smoke test of the pages
+        run: ./gradlew reportUiCheck --console=plain
+
   # One stable name for branch protection, whatever jobs are added above
   ci:
     if: always()
-    needs: [detekt, test]
+    needs: [detekt, test, report-ui]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded

@@ -46,6 +46,18 @@ class ThresholdsTest : FunSpec({
             StepRule(rule.steps, missing = ThresholdColor.NONE).evaluate(Double.NaN) shouldBe ThresholdColor.NONE
             rule.evaluate(Double.NaN) shouldBe null
         }
+
+        test("the band of a value is the place of its outcome in the outcomes, the missing one first") {
+            val withMissing = StepRule(rule.steps, missing = ThresholdColor.NONE)
+
+            withMissing.outcomes() shouldBe listOf(
+                ThresholdColor.NONE, ThresholdColor.HIGH, ThresholdColor.MEDIUM, ThresholdColor.LOW
+            )
+            listOf(Double.NaN, 51.0, 50.0, 20.0).map { withMissing.bandOf(it) } shouldBe listOf(0, 1, 2, 3)
+            listOf(51.0, 50.0, 20.0).map { rule.bandOf(it) } shouldBe listOf(0, 1, 2)
+            rule.bandOf(Double.NaN) shouldBe null
+            StepRule(listOf(Step(Condition.GreaterThan(5.0), "big"))).bandOf(1.0) shouldBe null
+        }
     }
 
     context("a threshold") {

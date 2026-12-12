@@ -16,8 +16,8 @@ java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 | `-f`, `--format` | report formats, separated by commas: `csv`, `excel`, `json`, `html` (default `csv,html`) |
 | `--top` | entries in each top list of the summary, 1 to 100 (default 10) |
 | `--merge-nested` | merge named nested classes into their parent, see [below](#merge-nested-classes) |
-| `-ep`, `--exclude-package` | package prefix to exclude; can be given several times |
-| `-ec`, `--exclude-class` | class name pattern to exclude; can be given several times |
+| `-ep`, `--exclude-package` | package prefix to exclude. Can be given several times |
+| `-ec`, `--exclude-class` | class name pattern to exclude. Can be given several times |
 | `--framework-annotations` | file with more framework annotations, see [below](#framework-annotations) |
 | `--thresholds` | YAML file that overrides thresholds, see [Thresholds](thresholds.md) |
 | `-v`, `--version` | show the version and exit |
@@ -60,7 +60,7 @@ java -jar jarlens-<version>.jar \
   -o reports/
 ```
 
-`--exclude-class` patterns support only `*` as a wildcard; every other character (`.`, `$`, `[`, `?`, ...) matches literally. Exclusions are applied before `--merge-nested`, so a pattern such as `*$Builder` also works together with `--merge-nested`, and with `--merge-nested` the nested classes of an excluded class are excluded too. What an exclusion means for the analysis is described under [Scope](scope.md#excluded-code).
+`--exclude-class` patterns support only `*` as a wildcard. Every other character (`.`, `$`, `[`, `?`, ...) matches literally. Exclusions are applied before `--merge-nested`, so a pattern such as `*$Builder` also works together with `--merge-nested`, and with `--merge-nested` the nested classes of an excluded class are excluded too. What an exclusion means for the analysis is described under [Scope](scope.md#excluded-code).
 
 ## Merge nested classes
 
@@ -75,7 +75,7 @@ This merges named nested classes — companion objects, data class helpers, seal
 
 A merged nested class takes its edges with it: dependencies, calls and foreign fields that point to `Owner$Part` point to `Owner`, from every class, also from classes that are not merged themselves.
 
-Anonymous, lambda and local classes are always merged into their enclosing class, and Kotlin compiler artifacts (`$WhenMappings`, `$$serializer`, `$DefaultImpls`) are always filtered; see [How JarLens reads bytecode](scope.md#merged-and-filtered-classes).
+Anonymous, lambda and local classes are always merged into their enclosing class, and Kotlin compiler artifacts (`$WhenMappings`, `$$serializer`, `$DefaultImpls`) are always filtered. See [How JarLens reads bytecode](scope.md#merged-and-filtered-classes).
 
 For Kotlin code, without the flag companion objects and sealed class variants appear as separate classes (for example `MyClass$Companion` with its own Ca and Ce), which can distort coupling figures.
 
@@ -95,4 +95,4 @@ field com/acme/config/Setting
 bean com/acme/wiring/Produces
 ```
 
-`class`, `method` and `field` say where the annotation must be; `bean` marks factory-method annotations (like `@Bean`) whose return type the framework creates. The lines are added to the bundled list. A line with an unknown level is an error naming the file and line.
+`class`, `method` and `field` say where the annotation must be. `bean` marks factory-method annotations (like `@Bean`) whose return type the framework creates. The lines are added to the bundled list. A line with an unknown level is an error naming the file and line.

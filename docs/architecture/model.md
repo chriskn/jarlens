@@ -13,7 +13,7 @@ The `model` package holds plain data. It uses no ASM, no kaml and no serializati
 
 ## Code
 
-`model.code`: `Class`, `Method`, `Field`, `FieldRef`, `MethodCall`, `Package`, the kinds, `Visibility`, `TypeHierarchy` and the dependencies. Methods and fields are members of their class; `invokes` and `accesses` are relations between members.
+`model.code`: `Class`, `Method`, `Field`, `FieldRef`, `MethodCall`, `Package`, the kinds, `Visibility`, `TypeHierarchy` and the dependencies. Methods and fields are members of their class. `invokes` and `accesses` are relations between members.
 
 ## Metrics
 
@@ -27,7 +27,7 @@ One calculator per category (`analysis.metrics`) computes each metric once. The 
 
 ## Findings and summary
 
-- `model.findings`: `Violation` (with `suppressed` and `frameworkInstantiated`), `ViolationCatalog` and `HealthScores`. A suppressed violation stays in the catalog; the counts after the filter leave it out.
+- `model.findings`: `Violation` (with `suppressed` and `frameworkInstantiated`), `ViolationCatalog` and `HealthScores`. A suppressed violation stays in the catalog. The counts after the filter leave it out.
 - `model.jar`: `JarContents` and `JarSummary`.
 - `model.summary`: `ReportSummary` with its distributions.
 

@@ -9,17 +9,17 @@ description: "What the CSV, Excel, JSON and interactive HTML reports of JarLens 
 
 ## CSV
 
-`packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator; ratios have three decimals, counts none; undefined values are empty fields.
+`packages.csv` (one row per package), `classes.csv` (one row per class) and `methods.csv` (one row per method) contain a header row followed by data rows only, so they load directly into spreadsheet tools, pandas or R. Every column is described in `metrics-legend.csv` (`File, Column, Description`). Numbers use `.` as decimal separator. Ratios have three decimals, counts none. Undefined values are empty fields.
 
-`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Component, Source File`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. New columns are always appended, so existing columns keep their position.
+`packages.csv` ends with `Instability, Abstractness, Distance, Cycles, Data Class Share, Violations, Hotspot Count, Hotspot Lists, Component` and `classes.csv` with `Cycles, Framework Instantiated, Kind, Generated Methods, ATFD Resolved, ATFD Classes Resolved, Violations, Hotspot Count, Hotspot Lists, Component, Source File`. `Cycles` is the number of cycles in `package-cycles.txt` or `class-cycles.txt` that the package or class is part of, as in the HTML report. `Violations` is the number of violations (without the suppressed ones, as `violations.csv` lists them) at the package, class or method. A package counts those of its classes and methods, a class those of its methods. `Hotspot Count` and `Hotspot Lists` say in how many of the hotspot lists of the [summary](summary.md#hotspots) a package or class is, and in which (by their JSON key, separated by semicolons), as the summary lists them: the first `--top` of each. Other new columns are appended, so existing columns keep their position.
 
-`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Coupling, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`.
+`methods.csv` columns: `Package, Class, Method, Descriptor, Visibility, Is Lambda, Kind, Cyclomatic Complexity, Instructions, Loops, Max Loop Nesting, Switch Cases, Max Stack, Max Locals, Parameters, Fan-In, Fan-Out, Instability, Distinct Called Classes, ATFD, ATFD Resolved, Is Static, Has Body, Is Generated, Enclosing Method, First Line, Declaring Class, Violations`. Use it to tell one large flat `switch` (high CC, many Switch Cases) from one tangled method (high CC, nested loops, few cases), and to add the CC of a method's lambdas to the method through `Enclosing Method`.
 
 ## Excel
 
 One workbook with every report in its own sheet:
 - **Summary** - the 35 JAR columns
-- **Health** - the health scores, the counts behind them (after the filter) and the thresholds they were counted with. `Cycle Paths` is the number of paths of `package-cycles.txt`, for information; `Structural Violations` counts the cycle components
+- **Health** - the health scores, the counts behind them (after the filter) and the thresholds they were counted with. `Cycle Paths` is the number of paths of `package-cycles.txt`, for information. `Structural Violations` counts the cycle components
 - **Packages**, **Classes** - package and class metrics
 - **Methods** - One row per method, with numeric metric cells, an autofilter and a frozen header row
 - **Package Cycles**, **Class Cycles** - the cycles
@@ -30,7 +30,7 @@ One workbook with every report in its own sheet:
 
 ## JSON
 
-`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `synthetic-methods.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 2 for `summary.json`, 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](../metrics/undefined-values.md)). They hold one object per line, so a large JAR does not need a large heap:
+`packages.json`, `classes.json`, `methods.json`, `package-dependencies.json`, `class-dependencies.json`, `cycle-components.json`, `cycle-members.json`, `cycle-back-edges.json`, `external-dependencies.json`, `nodes.json`, `synthetic-methods.json`, `violations.json` and `summary.json`. Every file starts with its `schemaVersion`: 3 for `summary.json`, 2 for `violations.json`, 1 for the others. The three entity files carry every column of their CSV under its camel-case name (`Avg WMC` is `avgWmc`), with numbers as numbers, flags as booleans and an undefined value as `null` (see [Undefined values](../metrics/undefined-values.md)). They hold one object per line, so a large JAR does not need a large heap:
 
 ```json
 {
@@ -43,14 +43,20 @@ One workbook with every report in its own sheet:
 
 ## HTML
 
-The interactive report is one file, `report.html`. It opens with the key numbers and a warning if cycles were found, and then shows:
+`--format html` writes the folder `report/`. Open `report/index.html` in a browser. The report needs no server and no network: the pages, their scripts and the data in `report/data/` are files of the folder. Keep the folder together when you move or archive it.
 
-- **Dependency Graph** of packages and classes.
-- **Dependency Structure Matrix (DSM)**.
-- **Treemap** and **Scatter Plot** of the metrics.
-- **Package Metrics** and **Class Metrics** tables with filters.
+| Page | Content |
+|---|---|
+| Summary | the key figures, the hotspots, the tangles and the violations by type |
+| Scoring | the health scores |
+| Metrics | tables of packages, classes and methods, with a dependency structure matrix, a treemap and a scatter plot of the rows shown |
+| Graph | the dependency graph of packages, with the classes of a package opened in place |
+| Tangles | the cycle components |
+| Hotspots | the classes and methods to look at first |
+| Violations | the findings, in tabs for packages, classes and methods |
+| Legend | the thresholds, the other settings of the run and the meaning of every column |
 
-The graph views load Cytoscape.js and its layout extensions from `cdnjs.cloudflare.com` and `unpkg.com`, so opening the report needs network access to those hosts.
+Tables filter and sort, and a link from one page opens another already filtered.
 
 ## Text
 

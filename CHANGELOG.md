@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.17.0 – Folder report
+
+- **Breaking, HTML report:** `--format html` writes the folder `report/` and no longer the single file `report.html`. Open `report/index.html`. The report works offline and has the pages Summary, Scoring, Metrics, Graph, Tangles, Hotspots, Violations and Legend. An existing `report/` is cleared before it is written. A script or an archive that expects `report.html` has to take the folder.
+- **Report pages:** the report is not part of the output contract. The Summary shows the key figures, the health scores and one bar of the hotspots. Hotspots lists every hotspot list in full, by package, class and method, and a click on a bar or a row marks a place and narrows the lists below. Scoring shows how each health score is made from its bands, with shares in percent. Tables sort, filter, pin columns, and go fullscreen.
+- **Report graph:** a level shows packages and classes side by side, a package unfolds in place and a double-click zooms in on it. The side panel has search (regular expression or the capitals of a camel-case name), top share by Ca + Ce, focus depth, hide isolated, highlight of cycles and of the most coupled nodes, and the choice of layout. Class nodes show their kind (`<<class>>`, `<<interface>>`, `<<data class>>` and so on).
+- **Report DSM, treemap and scatter plot:** the DSM is drawn on a canvas with zoom, an outline that opens and closes packages, layered or alphabetical order, colours by type or strength and tangle cells on request. The treemap shows classes by package or packages alone, with area and colour from a choice of metrics. The scatter plot has ready-made questions and a free choice of axes, size and colour, a log or linear scale per axis, a trend line and PNG export. All three open as full-window dialogs with an explanation behind "How to read".
+- **Breaking for readers of `summary.json`:** `schemaVersion` is 3.
+  - `--top` sets the length of every list of the summary (default 10). The threshold `reviewCandidates.rows` is removed, and a thresholds file that names it stops the run as an unknown part.
+  - `Review Candidates` is replaced by the lists `Dominant Method` (`dominantMethod`) and `Broad Classes` (`broadClasses`). A class that meets both rules is in both. The field `type` and the type `dominant and broad` are gone, and `Review Candidate Counts` has `dominantMethod`, `broad` and `droppedAsFlatSwitch`.
+  - `Largest Classes` (`largestClasses`) is removed.
+  - The hotspot filter is now the flat switch filter. `reviewCandidates.hotspotMethodCc` and `hotspotMaxLocals` are now `topMethodCc` and `topMethodMaxLocals`. The old names are still read, with a warning on stderr, and a file that names both stops the run. The count `droppedByHotspotFilter` is `droppedAsFlatSwitch` (CSV and Excel: `Dropped As Flat Switch`).
+- **Thresholds files:** the part `instabilityNode` is removed, and a file that names it stops the run as an unknown part.
+- **Complex And Widely Used:** a new list in the summary (`complexAndWidelyUsed`) with classes by impact, WMC x (1 + Ca), weighted for a class in a class tangle. `summaryLists.complexAndWidelyUsedMinWmc` (0) and `summaryLists.complexAndWidelyUsedTangleFactor` (2) set the minimum WMC and the weight. An outer class with only its nested classes is no tangle and is not weighted.
+- **More in the summary:** `Worst Severity by Type` (`worstSeverityByType`), `Root Package` in `provenance`, a `histogram` for each metric of the distributions (counts in the order of `distributions.bins`, the same 12 bins for every JAR), and the five `summaryLists.*` settings in the thresholds echo. "Raw and counted" is gone from the report summary.
+- **New table columns:** `packages`, `classes` and `methods` have `Violations`, the number of violations at that place without the suppressed ones. `packages` and `classes` also have `Hotspot Count` and `Hotspot Lists`, the hotspot lists of the summary that hold the place. The new columns sit before `Component` (and `Source File` in `classes`), which move to the right, so a reader of CSV or Excel should take those by their header.
+- **Method instability:** the column `Coupling` of `methods` is now `Instability` (`instability` in JSON). The value is unchanged. The threshold id `couplingFactor` stays.
+- **Wording:** a cycle is one closed dependency path, a tangle is a group of packages or classes that reach each other. Descriptions, legend texts and the report say tangle where they said cycle component. Names of columns, files, sheets and JSON keys are unchanged.
+
 ## 0.16.4 – Root package
 
 The reports do not change.
@@ -123,7 +141,7 @@ Judgment by tangles and kinds. **Breaking:** `summary.json` and `violations.json
 
 ### Top lists and review candidates
 - **Top methods are objects:** `topMethods` of `summary.json` has the fields `class`, `name`, `descriptor`, `firstLine`, `kind`, `cyclomaticComplexity`, `instructions` and `declaringClass` instead of one string. `summary.csv` keeps the string as the subject and adds the fields as rows.
-- **New review candidates** (`reviewCandidates`, section `Review Candidates`) and the section `Review Candidate Counts`. The rules are the new `reviewCandidates:` section of the thresholds. See [Review candidates](https://chriskn.github.io/jarlens/reports/summary/#review-candidates).
+- **New review candidates** (`reviewCandidates`, section `Review Candidates`) and the section `Review Candidate Counts`. The rules are the new `reviewCandidates:` section of the thresholds. See [Complex classes](https://chriskn.github.io/jarlens/reports/summary/#complex-classes).
 - **New list definitions** (`listDefinitions`, section `List Definitions`): the order and the filter of every top list, with the values of the thresholds of the run.
 - The values of the `suppression:` and `reviewCandidates:` sections appear in `summary.provenance.thresholds`.
 

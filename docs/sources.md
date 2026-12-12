@@ -5,7 +5,7 @@ description: "The publications behind the JarLens metrics (Chidamber and Kemerer
 
 # Sources and related work
 
-The metrics of JarLens follow these publications. Where JarLens deviates, the metric page says so; the thresholds and the health score are JarLens' own.
+The metrics of JarLens follow these publications. Where JarLens deviates, the metric page says so. The thresholds and the health score are JarLens' own.
 
 | Metric or method | Source |
 |---|---|

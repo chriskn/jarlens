@@ -8,9 +8,9 @@ import com.github.chriskn.jarlens.model.findings.Violation
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import com.github.chriskn.jarlens.model.summary.ClassCounts
+import com.github.chriskn.jarlens.model.summary.ComplexAndWidelyUsedClass
 import com.github.chriskn.jarlens.model.summary.CycleHub
 import com.github.chriskn.jarlens.model.summary.DataQuality
-import com.github.chriskn.jarlens.model.summary.LargestClass
 import com.github.chriskn.jarlens.model.summary.ListDefinition
 import com.github.chriskn.jarlens.model.summary.MostDependentPackage
 import com.github.chriskn.jarlens.model.summary.Provenance
@@ -22,6 +22,7 @@ import com.github.chriskn.jarlens.model.summary.TopMethod
 import com.github.chriskn.jarlens.model.summary.ViolationCounts
 import com.github.chriskn.jarlens.model.summary.ZoneOfPainPackage
 import com.github.chriskn.jarlens.model.thresholds.Condition
+import com.github.chriskn.jarlens.model.thresholds.describe
 
 /** Calculates the [ReportSummary]: provenance, counts and the worst methods, classes and packages. */
 @Suppress("TooManyFunctions") // one small function per part of the summary
@@ -40,7 +41,6 @@ object ReportSummaryCalculator {
         excludedClasses: Int
     ): ReportSummary {
         val (methods, skippedMethods) = topMethods(result, info.top)
-        val (classes, skippedClasses) = largestClasses(result, info.top)
         return ReportSummary(
             provenance = Provenance(
                 jarName = result.summary.jarName,
@@ -48,17 +48,19 @@ object ReportSummaryCalculator {
                 analysisDate = result.summary.analysisDate,
                 thresholds = thresholdEntries(result),
                 options = options,
-                dataQuality = DataQuality(excludedClasses, result.warnings)
+                dataQuality = DataQuality(excludedClasses, result.warnings),
+                rootPackage = rootPackage(result.packages.map { it.name })
             ),
             violations = violationCounts(result),
             classes = classCounts(result),
             topMethods = methods,
-            largestClasses = classes,
             cycleHubs = cycleHubs(result, info.top),
             zoneOfPain = zoneOfPain(result, info.top),
+            complexAndWidelyUsed = complexAndWidelyUsed(result, info.top),
             mostDependent = mostDependent(result, info.top),
-            skipped = SkippedInTopLists(skippedMethods, skippedClasses),
-            reviewCandidates = ReviewCandidateCalculator.calculate(result),
+            skipped = SkippedInTopLists(skippedMethods),
+            dominantMethod = ReviewCandidateCalculator.dominantMethod(result, info.top),
+            broadClasses = ReviewCandidateCalculator.broad(result, info.top),
             listDefinitions = listDefinitions(result, info.top),
             reviewCandidateCounts = ReviewCandidateCalculator.counts(result),
             distributions = DistributionCalculator.calculate(result)
@@ -72,22 +74,23 @@ object ReportSummaryCalculator {
         }
         val rules = (
             result.thresholds.suppression.entries(::describe) + result.thresholds.reviewCandidates.entries(::describe) +
-                result.thresholds.distributions.entries()
+                result.thresholds.distributions.entries() + result.thresholds.summaryLists.entries()
             ).map { (id, text) -> ThresholdEntry(id, text) }
         return (metrics + rules).sortedBy { it.id }
     }
 
-    private fun describe(condition: Condition): String = when (condition) {
-        is Condition.GreaterThan -> "> ${number(condition.limit)}"
-        is Condition.GreaterOrEqual -> ">= ${number(condition.limit)}"
-        is Condition.LessThan -> "< ${number(condition.limit)}"
-        is Condition.LessOrEqual -> "<= ${number(condition.limit)}"
-        is Condition.Between -> "${number(condition.from)} to ${number(condition.to)}"
-        is Condition.Equals -> "= ${number(condition.expected)}"
-        Condition.Else -> "any"
-    }
+    private fun describe(condition: Condition): String = condition.describe()
 
-    private fun number(value: Double): String = if (value == Math.floor(value)) value.toLong().toString() else "$value"
+    /**
+     * The longest package path that all packages share, by whole segments. A package of the JAR is never the root
+     * itself (a single package has its parent as root), so a shortened name always keeps something.
+     */
+    internal fun rootPackage(packages: List<String>): String {
+        val paths = packages.filter { it.isNotEmpty() }.map { it.split('.') }
+        val shortest = paths.minOfOrNull { it.size } ?: return ""
+        val shared = (0 until shortest - 1).takeWhile { i -> paths.all { it[i] == paths.first()[i] } }.size
+        return paths.first().take(shared).joinToString(".")
+    }
 
     private fun violationCounts(result: AnalysisResult.Success): ViolationCounts {
         val all = result.violations.byCategory.values.flatten()
@@ -97,7 +100,9 @@ object ReportSummaryCalculator {
             bySeverity = Severity.entries.associateWith { severity -> all.count { it.severity == severity } },
             afterFilterByType = ViolationType.entries.associateWith { type ->
                 all.count { it.type == type && it.suppressed == null }
-            }
+            },
+            worstSeverityByType = all.groupBy { it.type }
+                .mapValues { (_, violations) -> violations.minOf { it.severity } }
         )
     }
 
@@ -141,26 +146,6 @@ object ReportSummaryCalculator {
             .let { sorted ->
                 pick(sorted, top) { Triple(it.className, it.methodName, it.descriptor) in suppressedMethods }
             }
-    }
-
-    private fun largestClasses(result: AnalysisResult.Success, top: Int): Pair<List<LargestClass>, Int> {
-        val suppressedClasses = suppressedViolations(
-            result,
-            ViolationType.GOD_CLASS
-        ).mapNotNull { it.location.`class` }.toSet()
-        return result.packages.flatMap { it.classes }
-            .map { cls ->
-                val values = result.valuesOf(cls)
-                LargestClass(
-                    cls.name,
-                    cls.kind.label,
-                    values.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS),
-                    values.int(MetricMetadata.COUPLING_BETWEEN_OBJECTS),
-                    values.int(MetricMetadata.LCOM4)
-                )
-            }
-            .sortedWith(compareByDescending<LargestClass> { it.wmc }.thenBy { it.className })
-            .let { sorted -> pick(sorted, top) { it.className in suppressedClasses } }
     }
 
     /** The suppressed violations of [type]: what a top list does not show. */
@@ -234,53 +219,107 @@ object ReportSummaryCalculator {
             .take(top)
     }
 
+    /**
+     * The classes of the logic kinds with at least `summaryLists.complexAndWidelyUsedMinWmc` by WMC x (1 + Ca),
+     * multiplied by `summaryLists.complexAndWidelyUsedTangleFactor` for a class in a class tangle (an outer class with
+     * only its nested classes is no tangle, as for the violations and the health scores).
+     */
+    private fun complexAndWidelyUsed(result: AnalysisResult.Success, top: Int): List<ComplexAndWidelyUsedClass> {
+        val kinds = DistributionCalculator.logicKinds(result)
+        val rules = riskRules(result)
+        val tangled = result.cycleComponents.classes.filterNot { it.parentChildOnly }.flatMapTo(
+            HashSet()
+        ) { it.members }
+        return result.packages.flatMap { it.classes }
+            .filter { it.kind in kinds }
+            .map { cls ->
+                val values = result.valuesOf(cls)
+                val wmc = values.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
+                val afferent = values.int(MetricMetadata.AFFERENT_COUPLING_CLASS)
+                val inTangle = cls.name in tangled
+                ComplexAndWidelyUsedClass(
+                    cls.name,
+                    cls.kind.label,
+                    wmc,
+                    afferent,
+                    inTangle,
+                    wmc.toLong() * (1 + afferent) * if (inTangle) rules.tangleFactor else 1
+                )
+            }
+            .filter { it.wmc >= rules.minWmc }
+            .sortedWith(compareByDescending<ComplexAndWidelyUsedClass> { it.impact }.thenBy { it.className })
+            .take(top)
+    }
+
+    private class RiskRules(val minWmc: Int, val tangleFactor: Int)
+
+    /** The settings of the complex and widely used list: one that is not set cuts and weights nothing. */
+    private fun riskRules(result: AnalysisResult.Success): RiskRules {
+        val rules = result.thresholds.summaryLists
+        return RiskRules(rules.complexAndWidelyUsedMinWmc ?: 0, rules.complexAndWidelyUsedTangleFactor ?: 1)
+    }
+
     /** How each top list is ordered and what it leaves out, from the code and the thresholds of this run. */
     private fun listDefinitions(result: AnalysisResult.Success, top: Int): List<ListDefinition> {
         val zoneOfPainMin = zoneOfPainMin(result)
         val mostDependentMin = mostDependentMin(result)
+        val kinds = DistributionCalculator.logicKinds(result)
         val dataShare = result.thresholds.suppression.dataPackageShare?.let(::describe)
+        val riskKinds = ClassKind.entries.filter { it in kinds }.joinToString { it.label }
+        val risk = riskRules(result)
+        val riskMin = if (risk.minWmc > 0) " with WMC of at least ${risk.minWmc}" else ""
         return listOf(
             ListDefinition(
                 "Top Methods",
                 "cyclomatic complexity desc, then instructions desc, then class, method, descriptor",
-                "methods with a suppressed complexity violation (generated methods) are skipped; the first $top"
+                "methods with a suppressed complexity violation (generated methods) are skipped. The first $top"
             ),
             ListDefinition(
-                "Largest Classes",
-                "WMC desc, then class",
-                "classes with a suppressed God class violation are skipped; the first $top"
+                "Dominant Method",
+                "impact desc (impact = complexity of the top method x (1 + Ca)), then class",
+                dominantFilter(result, top)
             ),
-            ListDefinition(
-                "Review Candidates",
-                "dominant method and both first, by impact desc (impact = complexity of the top method x (1 + Ca)), " +
-                    "then class; then broad, by WMC desc, then class",
-                reviewCandidateFilter(result)
-            ),
-            ListDefinition("Cycle Hubs", "cycles desc, then package", "packages in at least one cycle; the first $top"),
+            ListDefinition("Broad Classes", "WMC desc, then class", broadFilter(result, top)),
+            ListDefinition("Cycle Hubs", "cycles desc, then package", "packages in at least one cycle, the first $top"),
             ListDefinition(
                 "Zone of Pain",
                 "distance x Ca desc, then distance desc, then package",
                 "at least $zoneOfPainMin classes, a defined instability, no data package " +
                     "(Data Class Share ${dataShare ?: "not set"}), " +
-                    "distance above 0 and Ca above 0; the first $top"
+                    "distance above 0 and Ca above 0. The first $top"
+            ),
+            ListDefinition(
+                "Complex And Widely Used",
+                "impact desc, then class (impact = WMC x (1 + Ca), " +
+                    "times ${risk.tangleFactor} for a class in a class tangle)",
+                "classes of the kinds $riskKinds$riskMin. The first $top"
             ),
             ListDefinition(
                 "Most Dependent",
                 "Ce desc, then package",
-                "at least $mostDependentMin classes and Ce above 0; the first $top"
+                "at least $mostDependentMin classes and Ce above 0. The first $top"
             )
         )
     }
 
-    /** The rules of the review candidates as a sentence, with the values of the thresholds. */
-    private fun reviewCandidateFilter(result: AnalysisResult.Success): String {
+    private fun conditionText(condition: Condition?) = condition?.let(::describe) ?: "not set"
+
+    private fun skippedKinds(result: AnalysisResult.Success) =
+        result.thresholds.suppression.godClassKinds.orEmpty().joinToString(", ") { it.label }
+
+    /** The rule of the dominant methods as a sentence, with the values of the thresholds. */
+    private fun dominantFilter(result: AnalysisResult.Success, top: Int): String {
         val rules = result.thresholds.reviewCandidates
-        fun text(condition: Condition?) = condition?.let(::describe) ?: "not set"
-        val skipped = result.thresholds.suppression.godClassKinds.orEmpty().joinToString(", ") { it.label }
-        return "a dominant method (max method CC ${text(rules.maxMethodCc)} with a top method of CC " +
-            "${text(rules.hotspotMethodCc)} and ${text(rules.hotspotMaxLocals)} local slots) or a broad class " +
-            "(WMC ${text(rules.wmc)} with ${text(rules.methodCount)} methods); classes of the kinds $skipped are " +
-            "skipped; the first ${rules.rows ?: DEFAULT_REVIEW_ROWS} of each group"
+        return "a dominant method (max method CC ${conditionText(rules.maxMethodCc)} with a top method of CC " +
+            "${conditionText(rules.topMethodCc)} and ${conditionText(rules.topMethodMaxLocals)} local slots). " +
+            "Classes of the kinds ${skippedKinds(result)} are skipped. The first $top"
+    }
+
+    /** The rule of the broad classes as a sentence, with the values of the thresholds. */
+    private fun broadFilter(result: AnalysisResult.Success, top: Int): String {
+        val rules = result.thresholds.reviewCandidates
+        return "a broad class (WMC ${conditionText(rules.wmc)} with ${conditionText(rules.methodCount)} methods). " +
+            "Classes of the kinds ${skippedKinds(result)} are skipped. The first $top"
     }
 
     /** True if [dataShare], the Data Class Share of a package, makes it a data package by the thresholds. */
@@ -311,6 +350,4 @@ object ReportSummaryCalculator {
 
     private fun mostDependentMin(result: AnalysisResult.Success) =
         result.thresholds.summaryLists.mostDependentMinClasses ?: 0
-
-    private const val DEFAULT_REVIEW_ROWS = 25
 }

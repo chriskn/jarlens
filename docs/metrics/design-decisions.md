@@ -23,6 +23,6 @@ These decisions reflect deliberate tradeoffs — documented here so future chang
 
 ## averageMethodComplexity (AMC)
 
-JarLens computes AMC as the **average cyclomatic complexity across methods**. A size-based definition averages the number of instructions per method instead. Cyclomatic complexity is more useful for finding classes with consistently complex methods; for a size-based value, divide `totalInstructionCount` by `methodCount`.
+JarLens computes AMC as the **average cyclomatic complexity across methods**. A size-based definition averages the number of instructions per method instead. Cyclomatic complexity is more useful for finding classes with consistently complex methods. For a size-based value, divide `totalInstructionCount` by `methodCount`.
 
 For which classes and calls the coupling metrics count, see [Scope](../scope.md).

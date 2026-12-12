@@ -104,7 +104,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     test("summary.json starts with its schema version and nests the sections") {
         summaryJson.keys.first() shouldBe "schemaVersion"
         summaryJson["schemaVersion"]!!.jsonPrimitive.int shouldBe SummaryReport.SUMMARY_SCHEMA_VERSION
-        SummaryReport.SUMMARY_SCHEMA_VERSION shouldBe 2
+        SummaryReport.SUMMARY_SCHEMA_VERSION shouldBe 3
         summaryJson.keys.toList() shouldBe listOf("schemaVersion") + SummaryReport.sections(result)
             .map { SummaryReport.camel(it.title) }
         val first = summaryJson["topMethods"]!!.jsonArray.first().jsonObject
@@ -122,6 +122,19 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
         first["cyclomaticComplexity"]!!.jsonPrimitive.int shouldBe expected.cyclomaticComplexity
         summaryJson["topMethods"]!!.jsonArray shouldHaveSize 3
         summaryJson["violationsByType"]!!.jsonObject.keys shouldBe ViolationType.entries.map { it.name }.toSet()
+    }
+
+    test("the worst severity of each type that has violations is in the summary") {
+        val worst = summaryJson["worstSeverityByType"]!!.jsonObject
+        val expected = result.report.violations.worstSeverityByType
+
+        worst.keys shouldBe expected.keys.map { it.name }.toSet()
+        expected.forEach { (type, severity) -> worst[type.name]!!.jsonPrimitive.content shouldBe severity.name }
+        (expected.isNotEmpty()) shouldBe true
+        expected.forEach { (type, severity) ->
+            result.violations.byCategory.values.flatten().filter { it.type == type }
+                .minOf { it.severity } shouldBe severity
+        }
     }
 
     test("violations.json has the schema version and one object per violation with the CSV values") {
@@ -323,7 +336,8 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
         val definitions = summaryJson["listDefinitions"]!!.jsonObject
 
         definitions.keys.toList() shouldBe listOf(
-            "topMethods", "largestClasses", "reviewCandidates", "cycleHubs", "zoneOfPain", "mostDependent"
+            "topMethods", "dominantMethod", "broadClasses", "cycleHubs", "zoneOfPain", "complexAndWidelyUsed",
+            "mostDependent"
         )
         definitions.values.forEach { it.jsonObject.keys.toList() shouldBe listOf("order", "filter") }
         val expected = result.report.listDefinitions.first { it.list == "Top Methods" }
@@ -332,15 +346,13 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
         csvRow[4] shouldBe "${expected.order}; ${expected.filter}"
     }
 
-    test("the summary says how many suppressed methods and classes the top lists passed over") {
+    test("the summary says how many suppressed methods the top list passed over") {
         val skipped = summaryJson["suppressedInTopLists"]!!.jsonObject
 
-        skipped.keys.toList() shouldBe listOf("topMethods", "largestClasses")
+        skipped.keys.toList() shouldBe listOf("topMethods")
         skipped["topMethods"]!!.jsonPrimitive.int shouldBe result.report.skipped.topMethods
-        skipped["largestClasses"]!!.jsonPrimitive.int shouldBe result.report.skipped.largestClasses
         val csvRows = csv(dir, "summary.csv").filter { it[0] == "Suppressed In Top Lists" }.associate { it[3] to it[4] }
         csvRows["Top Methods"] shouldBe result.report.skipped.topMethods.toString()
-        csvRows["Largest Classes"] shouldBe result.report.skipped.largestClasses.toString()
     }
 
     test("the fixture has a package tangle, or the component checks prove nothing") {

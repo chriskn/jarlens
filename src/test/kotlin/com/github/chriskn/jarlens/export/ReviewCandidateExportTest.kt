@@ -51,29 +51,30 @@ class ReviewCandidateExportTest : FunSpec({
             )
         )
     )
-    val candidates: List<ReviewCandidate> = result.report.reviewCandidates
+    val candidates: List<ReviewCandidate> = result.report.dominantMethod
     val dir = Files.createTempDirectory("candidates").toFile().apply { deleteOnExit() }.also {
         CsvExporter().write(result, it)
         JsonReportWriter().write(result, it)
         XlsxReportWriter().write(result, it)
     }
     val summaryText = File(dir, "summary.json").readText()
-    val rows = Json.parseToJsonElement(summaryText).jsonObject["reviewCandidates"]!!.jsonArray.map { it.jsonObject }
+    fun rowsOf(key: String) = Json.parseToJsonElement(summaryText).jsonObject[key]!!.jsonArray.map { it.jsonObject }
+    val rows = rowsOf("dominantMethod")
+    val broadRows = rowsOf("broadClasses")
 
-    test("the fixture has candidates of both types, or the checks prove nothing") {
-        candidates.map { it.type }.toSet() shouldBe setOf("dominant method", "broad")
+    test("the fixture has candidates in both lists, or the checks prove nothing") {
+        result.report.broadClasses.map { it.className } shouldBe listOf("com.example.CheckUtil")
         candidates.first().className shouldBe "com.example.Selector" // the heavily used class first
     }
 
     test("summary.json lists one object per candidate with the fields of the requirement") {
         rows.size shouldBe candidates.size
         rows.first().keys.toList() shouldBe listOf(
-            "rank", "class", "package", "kind", "type", "reasons", "topMethod", "ca", "cbo", "lcom4",
+            "rank", "class", "package", "kind", "reasons", "topMethod", "ca", "cbo", "lcom4",
             "frameworkInstantiated", "impact", "wmc"
         )
         val first = rows.first()
         first["class"]!!.jsonPrimitive.content shouldBe "com.example.Selector"
-        first["type"]!!.jsonPrimitive.content shouldBe "dominant method"
         first["reasons"]!!.jsonArray.map { it.jsonPrimitive.content } shouldBe
             listOf("maxCc=30", "topMethodMaxLocals=20")
         first["ca"]!!.jsonPrimitive.int shouldBe 3
@@ -95,7 +96,7 @@ class ReviewCandidateExportTest : FunSpec({
     }
 
     test("a method without debug info has a null first line") {
-        val broadRow = rows.first { it["type"]!!.jsonPrimitive.content == "broad" }
+        val broadRow = broadRows.first()
 
         broadRow["topMethod"]!!.jsonObject["firstLine"] shouldBe JsonNull
     }
@@ -107,11 +108,10 @@ class ReviewCandidateExportTest : FunSpec({
     }
 
     test("summary.csv has the class as the subject and one row per field, the reasons joined") {
-        val csv = csvReader().readAll(File(dir, "summary.csv")).drop(1).filter { it[0] == "Review Candidates" }
+        val csv = csvReader().readAll(File(dir, "summary.csv")).drop(1).filter { it[0] == "Dominant Method" }
         val first = csv.filter { it[1] == "1" }.associate { it[3] to it[4] }
 
         csv.map { it[2] }.distinct() shouldBe candidates.map { it.className }
-        first["Type"] shouldBe "dominant method"
         first["Reasons"] shouldBe "maxCc=30; topMethodMaxLocals=20"
         first["Top Method"] shouldBe "hot()V (CC 30, line 12, 20 locals)"
         first["Ca"] shouldBe "3"
@@ -124,22 +124,21 @@ class ReviewCandidateExportTest : FunSpec({
             val sheet = workbook.getSheet("Overview")
             val sections = (1..sheet.lastRowNum).map { sheet.getRow(it).getCell(0).stringCellValue }
 
-            sections.count { it == "Review Candidates" } shouldBe candidates.size * 11
+            sections.count { it == "Dominant Method" } shouldBe candidates.size * 10
         }
     }
 
-    test("the counts before the cut, and the classes the hotspot filter dropped, are in the summary") {
+    test("the counts before the cut, and the classes the flat switch filter dropped, are in the summary") {
         val counts = Json.parseToJsonElement(summaryText).jsonObject["reviewCandidateCounts"]!!.jsonObject
 
-        counts.keys.toList() shouldBe listOf("dominantMethod", "broad", "both", "droppedByHotspotFilter")
+        counts.keys.toList() shouldBe listOf("dominantMethod", "broad", "droppedAsFlatSwitch")
         counts["dominantMethod"]!!.jsonPrimitive.int shouldBe 2
         counts["broad"]!!.jsonPrimitive.int shouldBe 1
-        counts["both"]!!.jsonPrimitive.int shouldBe 0
-        counts["droppedByHotspotFilter"]!!.jsonPrimitive.int shouldBe 0
+        counts["droppedAsFlatSwitch"]!!.jsonPrimitive.int shouldBe 0
         val csvCounts = csvReader().readAll(File(dir, "summary.csv")).filter { it[0] == "Review Candidate Counts" }
             .associate { it[3] to it[4] }
         csvCounts["Dominant Method"] shouldBe "2"
-        csvCounts["Dropped By Hotspot Filter"] shouldBe "0"
+        csvCounts["Dropped As Flat Switch"] shouldBe "0"
     }
 
     test("a ranked row is one line of summary.json, the rest is indented, so the file stays small") {
@@ -149,13 +148,13 @@ class ReviewCandidateExportTest : FunSpec({
         (rankedRows.size >= candidates.size + result.report.topMethods.size) shouldBe true
         rankedRows.first { it.contains("\"class\":\"com.example.Selector\"") }.trimEnd(',').endsWith("}") shouldBe true
         lines.first() shouldBe "{"
-        lines.any { it.startsWith("  \"reviewCandidates\": [") } shouldBe true
+        lines.any { it.startsWith("  \"dominantMethod\": [") } shouldBe true
         lines.any { it.startsWith("  \"health\": {") } shouldBe true
     }
 
     test("the new section never says God class or Brain class") {
-        val section = Json.parseToJsonElement(summaryText).jsonObject["reviewCandidates"].toString()
-        val csv = csvReader().readAll(File(dir, "summary.csv")).filter { it[0] == "Review Candidates" }.toString()
+        val section = (rows + broadRows).toString()
+        val csv = csvReader().readAll(File(dir, "summary.csv")).filter { it[0] == "Dominant Method" }.toString()
 
         section shouldNotContainIgnoringCase "god class"
         section shouldNotContainIgnoringCase "brain class"
@@ -172,7 +171,8 @@ class ReviewCandidateExportTest : FunSpec({
 
         JsonReportWriter().write(full, out)
 
-        full.report.reviewCandidates.size shouldBe 50 // 25 of each group
+        full.report.dominantMethod.size shouldBe 10 // --top
+        full.report.broadClasses.size shouldBe 10
         (File(out, "summary.json").length() < 50_000) shouldBe true
     }
 })

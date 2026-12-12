@@ -11,7 +11,7 @@ JarLens analyzes the classes of one JAR. Everything outside it is surrounding co
 
 The analysis covers the classes of the JAR after exclusions and merging. A library that is bundled into the JAR (a fat JAR, shaded or relocated packages) is part of it. Exclude such packages with `--exclude-package` if they are not the subject of the analysis.
 
-Classes that cannot be read are skipped and reported as warnings; the summary lists the excluded and the skipped classes.
+Classes that cannot be read are skipped and reported as warnings. The summary lists the excluded and the skipped classes.
 
 ## Surrounding code
 
@@ -23,11 +23,11 @@ The metrics that follow from this:
 |---|---|
 | Ce, Ca, CBO | classes of the JAR only |
 | Instability | undefined when Ca = Ce = 0: nothing depends on the class and it depends on nothing inside the JAR |
-| DIT | the superclass chain inside the JAR; a superclass outside the JAR counts as one level and its ancestors are not followed |
+| DIT | the superclass chain inside the JAR. A superclass outside the JAR counts as one level and its ancestors are not followed |
 | RFC | the methods of the class and the calls to methods of the JAR |
 | Fan-in, fan-out, distinct called classes | calls to and from methods of the JAR |
-| ATFD | fields of classes of the JAR; fields of the JDK and of libraries are not foreign data |
-| Delegation | a delegate forwards to a class of the JAR; a call into the JDK or a library is not delegation |
+| ATFD | fields of classes of the JAR. Fields of the JDK and of libraries are not foreign data |
+| Delegation | a delegate forwards to a class of the JAR. A call into the JDK or a library is not delegation |
 
 Values are therefore smaller than those of a tool that follows the full class path, and a JAR that mostly wraps libraries shows low coupling.
 

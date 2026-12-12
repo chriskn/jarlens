@@ -15,13 +15,13 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
     context("the bundled defaults") {
         val rules = ThresholdLoader.defaults().reviewCandidates
 
-        test("a dominant method: max method CC of 20, and a hotspot top method of CC 15 with 16 locals") {
+        test("a dominant method: max method CC of 20, and a top method of CC 15 with 16 locals") {
             rules.maxMethodCc!!.test(20.0) shouldBe true
             rules.maxMethodCc.test(19.0) shouldBe false
-            rules.hotspotMethodCc!!.test(15.0) shouldBe true
-            rules.hotspotMethodCc.test(14.0) shouldBe false
-            rules.hotspotMaxLocals!!.test(16.0) shouldBe true
-            rules.hotspotMaxLocals.test(15.0) shouldBe false
+            rules.topMethodCc!!.test(15.0) shouldBe true
+            rules.topMethodCc.test(14.0) shouldBe false
+            rules.topMethodMaxLocals!!.test(16.0) shouldBe true
+            rules.topMethodMaxLocals.test(15.0) shouldBe false
         }
 
         test("a broad class: WMC of 100 with 40 methods") {
@@ -31,23 +31,18 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
             rules.methodCount.test(39.0) shouldBe false
         }
 
-        test("the list has 25 rows") {
-            rules.rows shouldBe 25
-        }
-
         test("every rule is echoed with its id and its text") {
             val entries = rules.entries { it.limit.toString() }.toMap()
 
             entries["reviewCandidates.maxMethodCc"] shouldBe "20.0"
-            entries["reviewCandidates.hotspotMaxLocals"] shouldBe "16.0"
-            entries["reviewCandidates.rows"] shouldBe "25"
+            entries["reviewCandidates.topMethodMaxLocals"] shouldBe "16.0"
         }
     }
 
     context("a file") {
         test("changes the parts it names; the rest of the defaults stay") {
             val file = ThresholdLoader.parse(
-                "reviewCandidates:\n  maxMethodCc: \">= 30\"\n  rows: 40\n",
+                "reviewCandidates:\n  maxMethodCc: \">= 30\"\n  wmc: \">= 150\"\n",
                 "t.yaml"
             )
 
@@ -55,21 +50,21 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
 
             rules.maxMethodCc!!.test(29.0) shouldBe false
             rules.maxMethodCc.test(30.0) shouldBe true
-            rules.rows shouldBe 40
-            rules.wmc!!.test(100.0) shouldBe true
+            rules.wmc!!.test(149.0) shouldBe false
+            rules.methodCount!!.test(40.0) shouldBe true
         }
 
         test("can name metrics, suppression and review candidates together") {
             val file = ThresholdLoader.parse(
                 "lcom4:\n  acceptable: \"<= 4\"\n" +
                     "suppression:\n  highComplexityMethod:\n    generatedMethods: false\n" +
-                    "reviewCandidates:\n  rows: 30\n",
+                    "reviewCandidates:\n  methodCount: \">= 30\"\n",
                 "t.yaml"
             )
 
             file.evaluate("lcom4", 5.0).acceptable shouldBe false
             file.suppression.generatedMethods shouldBe false
-            file.reviewCandidates.rows shouldBe 30
+            file.reviewCandidates.methodCount!!.test(30.0) shouldBe true
         }
 
         test("a file without the section leaves the rules alone") {
@@ -78,6 +73,42 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
             without.reviewCandidates shouldBe ReviewCandidateRules()
             ThresholdLoader.defaults().overriddenBy(without).reviewCandidates shouldBe
                 ThresholdLoader.defaults().reviewCandidates
+        }
+    }
+
+    context("the old names of the top method parts") {
+        val old = "reviewCandidates:\n  hotspotMethodCc: \">= 30\"\n  hotspotMaxLocals: \">= 20\"\n"
+
+        test("are read as the new parts, with a warning for each") {
+            val warnings = mutableListOf<String>()
+
+            val rules = ThresholdLoader.parse(old, "t.yaml", warnings::add).reviewCandidates
+
+            rules.topMethodCc!!.test(30.0) shouldBe true
+            rules.topMethodCc.test(29.0) shouldBe false
+            rules.topMethodMaxLocals!!.test(20.0) shouldBe true
+            warnings shouldBe listOf(
+                "t.yaml: reviewCandidates.hotspotMethodCc is now reviewCandidates.topMethodCc. " +
+                    "The old name will be removed in a later release",
+                "t.yaml: reviewCandidates.hotspotMaxLocals is now reviewCandidates.topMethodMaxLocals. " +
+                    "The old name will be removed in a later release"
+            )
+        }
+
+        test("the new names give no warning") {
+            val warnings = mutableListOf<String>()
+
+            ThresholdLoader.parse("reviewCandidates:\n  topMethodCc: \">= 30\"\n", "t.yaml", warnings::add)
+
+            warnings shouldBe emptyList()
+        }
+
+        test("the old and the new name of one part in a file stop the run") {
+            val message = refused("reviewCandidates:\n  hotspotMethodCc: \">= 30\"\n  topMethodCc: \">= 20\"\n")
+
+            message shouldContain "t.yaml"
+            message shouldContain "hotspotMethodCc"
+            message shouldContain "topMethodCc"
         }
     }
 
@@ -99,11 +130,11 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
             message shouldContain "about 100"
         }
 
-        test("rows must be a whole number from 1 to 100") {
-            refused("reviewCandidates:\n  rows: many\n") shouldContain "part 'rows'"
-            refused("reviewCandidates:\n  rows: 0\n") shouldContain "part 'rows'"
-            refused("reviewCandidates:\n  rows: 101\n") shouldContain "part 'rows'"
-            refused("reviewCandidates:\n  rows: [1]\n") shouldContain "part 'rows'"
+        test("rows is gone: --top sets the length of the list, so the part is an unknown part") {
+            val message = refused("reviewCandidates:\n  rows: 30\n")
+
+            message shouldContain "part 'rows'"
+            message shouldContain "unknown part"
         }
 
         test("a section that is not a map") {

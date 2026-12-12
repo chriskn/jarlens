@@ -22,25 +22,25 @@ internal object ViolationRows {
             "UNSTABLE_PACKAGE, HIGH_COUPLING_CLASS or HIGH_COUPLING_PACKAGE",
         "Severity" to "CRITICAL, HIGH, MEDIUM or LOW, from the thresholds",
         "Category" to "STRUCTURAL, COUPLING, COMPLEXITY or COHESION",
-        "Package" to "Package of the finding; for a circular dependency, the package of its first hub",
-        "Class" to "Fully qualified class name; empty for package violations",
-        "Method" to "Method name; empty for class and package violations",
-        "Descriptor" to "JVM descriptor of the method (tells overloads apart); empty for other violations",
-        "Declaring Class" to "Class the method was compiled into (tells merged methods apart); " +
-            "empty for other violations",
-        "Class Kind" to "Kind of the class (FileFacade, DataClass, ...); empty for package violations",
+        "Package" to "Package of the finding. For a circular dependency, the package of its first hub",
+        "Class" to "Fully qualified class name. Empty for package violations",
+        "Method" to "Method name. Empty for class and package violations",
+        "Descriptor" to "JVM descriptor of the method (tells overloads apart). Empty for other violations",
+        "Declaring Class" to "Class the method was compiled into (tells merged methods apart). " +
+            "Empty for other violations",
+        "Class Kind" to "Kind of the class (FileFacade, DataClass, ...). Empty for package violations",
         "Metric" to "Name of the metric that is out of range, such as WMC",
         "Value" to "The value of the metric",
         "Threshold" to "The limit of the metric that the value breaks",
         "Unit" to "Unit of the value, if it has one",
         "Title" to "One-line summary of the finding",
-        "Cycle" to "For a circular dependency, the hubs of its cycle component (cycle-components): the up to 5 " +
-            "packages or classes in most cycles, joined with semicolons; empty for other violations",
+        "Cycle" to "For a circular dependency, the hubs of its tangle (cycle-components): the up to 5 " +
+            "packages or classes in most cycles, joined with semicolons. Empty for other violations",
         "Suppressed" to "Why the violation is expected for the kind of class: kind:<Kind>, rule:wmc-cbo, " +
-            "rule:entity-accessors, generated-method or leaf-package; empty for a finding. A suppressed violation " +
-            "stays in this file; the summary counts it in raw and leaves it out of afterFilter",
+            "rule:entity-accessors, generated-method or leaf-package. Empty for a finding. A suppressed violation " +
+            "stays in this file. The summary counts it in raw and leaves it out of afterFilter",
         "Framework Instantiated" to "How a framework creates the class of the violation (services, spi-factory, " +
-            "bean, annotation:<Name>), joined with semicolons; empty if it is not or the violation has no class"
+            "bean, annotation:<Name>), joined with semicolons. Empty if it is not or the violation has no class"
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }

@@ -2,6 +2,7 @@ package com.github.chriskn.jarlens.export.table
 
 import com.github.chriskn.jarlens.export.excelPath
 import com.github.chriskn.jarlens.export.exportWithExcel
+import com.github.chriskn.jarlens.export.report.ReportDataWriter
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.model.metrics.MetricLevel
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
@@ -14,6 +15,10 @@ import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
 import java.io.FileInputStream
@@ -29,9 +34,9 @@ import kotlin.io.path.deleteRecursively
 
 // Identity and owner columns: not metrics and not descriptors of a property or classification.
 private val IDENTITY = mapOf(
-    "packages.csv" to setOf("Package", "Component"),
-    "classes.csv" to setOf("Class", "Package", "Component"),
-    "methods.csv" to setOf("Package", "Class", "Method", "Descriptor")
+    "packages.csv" to setOf("Package", "Violations", "Hotspot Count", "Hotspot Lists", "Component"),
+    "classes.csv" to setOf("Class", "Package", "Violations", "Hotspot Count", "Hotspot Lists", "Component"),
+    "methods.csv" to setOf("Package", "Class", "Method", "Descriptor", "Violations")
 )
 
 // The Summary sheet: identity, then 33 JAR-level metrics, all of them in the registry (level JAR).
@@ -122,6 +127,28 @@ class MetricInventoryTest : FunSpec({
             (named - csvHeader(file).toSet()).shouldBeEmpty()
             named.intersect(metrics(level) + descriptors(level)).shouldBeEmpty()
         }
+    }
+
+    test("the report data names the columns of the three tables as the CSV files do, so none is unclassified") {
+        val reportDir = createTempDirectory("metric-inventory-report").toFile()
+        val result = anAnalysisResult(
+            packages = listOf(aPackage("com.a", listOf(aClass("com.a.A", listOf(aMethod("m")))))),
+            cycles = listOf(listOf("com.a", "com.b", "com.a"))
+        )
+        ReportDataWriter().write(result, reportDir)
+        val legend = Json.parseToJsonElement(
+            File(reportDir, "report/data/legend.js").readText().substringAfter("] = ").removeSuffix(";\n")
+        ).jsonObject.getValue("files").jsonArray.map { it.jsonObject }
+
+        LEVELS.keys.forEach { file ->
+            val keys = legend.single { it.getValue("file").jsonPrimitive.content == file.removeSuffix(".csv") }
+                .getValue("columns").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
+
+            // the report adds the violations per severity to the CSV columns
+            keys.filter { !it.startsWith("violations") || it == "violations" } shouldBe
+                csvHeader(file).map { SummaryReport.camel(it) }
+        }
+        reportDir.toPath().deleteRecursively()
     }
 
     test("the Summary sheet has 2 identity columns and 33 JAR metrics, in this order") {

@@ -11,11 +11,15 @@ import com.github.chriskn.jarlens.model.findings.ViolationCatalog
 import com.github.chriskn.jarlens.model.findings.ViolationCategory
 import com.github.chriskn.jarlens.model.findings.ViolationSummary
 import com.github.chriskn.jarlens.model.findings.ViolationType
+import com.github.chriskn.jarlens.model.structure.CycleComponent
+import com.github.chriskn.jarlens.model.structure.CycleComponents
+import com.github.chriskn.jarlens.model.structure.CycleLevel
 import com.github.chriskn.jarlens.model.summary.RunOptions
 import com.github.chriskn.jarlens.model.thresholds.Condition
 import com.github.chriskn.jarlens.model.thresholds.Threshold
 import com.github.chriskn.jarlens.model.thresholds.ThresholdConfig
 import com.github.chriskn.jarlens.testdata.aClass
+import com.github.chriskn.jarlens.testdata.aDependency
 import com.github.chriskn.jarlens.testdata.aMethod
 import com.github.chriskn.jarlens.testdata.aPackage
 import com.github.chriskn.jarlens.testdata.aPackageLevelMetrics
@@ -71,6 +75,17 @@ class ReportSummaryCalculatorTest : FunSpec({
         provenance.dataQuality.warnings shouldBe listOf("skipped a/Broken.class")
     }
 
+    test("the root package is the longest path all packages share, never a package itself") {
+        ReportSummaryCalculator.rootPackage(
+            listOf("org.acme.web", "org.acme.web.api", "org.acme.core")
+        ) shouldBe "org.acme"
+        ReportSummaryCalculator.rootPackage(listOf("org.acme", "org.acme.web")) shouldBe "org"
+        ReportSummaryCalculator.rootPackage(listOf("org.acme.web")) shouldBe "org.acme"
+        ReportSummaryCalculator.rootPackage(listOf("web", "core")) shouldBe ""
+        ReportSummaryCalculator.rootPackage(listOf("org.acme.web", "com.acme.web")) shouldBe ""
+        ReportSummaryCalculator.rootPackage(emptyList()) shouldBe ""
+    }
+
     test("the distributions are those the calculator gives for the result") {
         summary().distributions shouldBe DistributionCalculator.calculate(result)
     }
@@ -82,7 +97,7 @@ class ReportSummaryCalculatorTest : FunSpec({
         entries.forEach { it.acceptable.shouldNotBeBlank() }
         entries.map { it.id }.filterNot {
             it.startsWith("suppression.") || it.startsWith("reviewCandidates.") ||
-                it.startsWith("distributions.")
+                it.startsWith("distributions.") || it.startsWith("summaryLists.")
         }
             .toSet() shouldBe result.thresholds.ids.filter { result.thresholds[it]?.acceptable != null }.toSet()
     }
@@ -96,18 +111,22 @@ class ReportSummaryCalculatorTest : FunSpec({
         entries["suppression.dataPackage.share"] shouldBe ">= 0.5"
         entries["suppression.highComplexityMethod.generatedMethods"] shouldBe "true"
         entries["reviewCandidates.maxMethodCc"] shouldBe ">= 20"
-        entries["reviewCandidates.hotspotMaxLocals"] shouldBe ">= 16"
+        entries["reviewCandidates.topMethodMaxLocals"] shouldBe ">= 16"
         entries["reviewCandidates.wmc"] shouldBe ">= 100"
-        entries["reviewCandidates.rows"] shouldBe "25"
         entries["distributions.logicKinds"] shouldBe "Class;Object;FileFacade;Abstract"
         entries["distributions.methodExclude"] shouldBe "lambda;generated;getter;setter;bodiless"
         entries["distributions.minN"] shouldBe "30"
         entries["distributions.confidence"] shouldBe "0.95"
+        entries["summaryLists.zoneOfPainMinClasses"] shouldBe "5"
+        entries["summaryLists.mostDependentMinClasses"] shouldBe "3"
+        entries["summaryLists.topCriticalCount"] shouldBe "10"
+        entries["summaryLists.complexAndWidelyUsedMinWmc"] shouldBe "0"
+        entries["summaryLists.complexAndWidelyUsedTangleFactor"] shouldBe "2"
     }
 
     test("a custom config echoes only the rules it sets") {
         val custom = ThresholdLoader.parse(
-            "suppression:\n  godClass:\n    maxCbo: \"<= 20\"\nreviewCandidates:\n  rows: 30\n" +
+            "suppression:\n  godClass:\n    maxCbo: \"<= 20\"\nreviewCandidates:\n  wmc: \">= 150\"\n" +
                 "distributions:\n  minN: 40\n",
             "t.yaml"
         )
@@ -118,7 +137,7 @@ class ReportSummaryCalculatorTest : FunSpec({
         entries.map { it.id to it.acceptable } shouldBe
             listOf(
                 "distributions.minN" to "40",
-                "reviewCandidates.rows" to "30",
+                "reviewCandidates.wmc" to ">= 150",
                 "suppression.godClass.maxCbo" to "<= 20"
             )
     }
@@ -220,20 +239,18 @@ class ReportSummaryCalculatorTest : FunSpec({
 
         summary.topMethods.map { it.methodName } shouldBe listOf("call", "medium")
         summary.skipped.topMethods shouldBe 1
-        summary.largestClasses.map { it.className } shouldBe listOf("lib.Api", "app.Dto")
-        summary.skipped.largestClasses shouldBe 1
     }
 
     test("without suppressed violations nothing is skipped") {
         summary().skipped.topMethods shouldBe 0
-        summary().skipped.largestClasses shouldBe 0
     }
 
     test("every list states its order and its filter") {
         val definitions = summary(top = 4).listDefinitions.associateBy { it.list }
 
         definitions.keys.toList() shouldBe listOf(
-            "Top Methods", "Largest Classes", "Review Candidates", "Cycle Hubs", "Zone of Pain", "Most Dependent"
+            "Top Methods", "Dominant Method", "Broad Classes", "Cycle Hubs", "Zone of Pain", "Complex And Widely Used",
+            "Most Dependent"
         )
         definitions.values.forEach {
             it.order.shouldNotBeBlank()
@@ -242,31 +259,33 @@ class ReportSummaryCalculatorTest : FunSpec({
         definitions.getValue("Top Methods").order shouldBe
             "cyclomatic complexity desc, then instructions desc, then class, method, descriptor"
         definitions.getValue("Top Methods").filter shouldBe
-            "methods with a suppressed complexity violation (generated methods) are skipped; the first 4"
-        definitions.getValue("Largest Classes").order shouldBe "WMC desc, then class"
-        definitions.getValue("Most Dependent").filter shouldBe "at least 3 classes and Ce above 0; the first 4"
+            "methods with a suppressed complexity violation (generated methods) are skipped. The first 4"
+        definitions.getValue("Most Dependent").filter shouldBe "at least 3 classes and Ce above 0. The first 4"
     }
 
-    test("the filter of the review candidates names the rules of the thresholds, and the number of rows") {
-        val filter = summary().listDefinitions.first { it.list == "Review Candidates" }.filter
+    test("the filters of the dominant methods and the broad classes name the rules of the thresholds, and --top") {
+        val definitions = summary().listDefinitions.associateBy { it.list }
 
-        filter shouldBe "a dominant method (max method CC >= 20 with a top method of CC >= 15 and >= 16 local slots) " +
-            "or a broad class (WMC >= 100 with >= 40 methods); classes of the kinds DataClass, Record, Enum, " +
-            "Annotation, Synthetic, Companion are skipped; the first 25 of each group"
-        summary().listDefinitions.first { it.list == "Review Candidates" }.order shouldBe
-            "dominant method and both first, by impact desc (impact = complexity of the top method x (1 + Ca)), " +
-            "then class; then broad, by WMC desc, then class"
+        definitions.getValue("Dominant Method").filter shouldBe
+            "a dominant method (max method CC >= 20 with a top method of CC >= 15 and >= 16 local slots). " +
+            "Classes of the kinds DataClass, Record, Enum, Annotation, Synthetic, Companion are skipped. The first 2"
+        definitions.getValue("Dominant Method").order shouldBe
+            "impact desc (impact = complexity of the top method x (1 + Ca)), then class"
+        definitions.getValue("Broad Classes").filter shouldBe
+            "a broad class (WMC >= 100 with >= 40 methods). Classes of the kinds DataClass, Record, Enum, " +
+            "Annotation, Synthetic, Companion are skipped. The first 2"
+        definitions.getValue("Broad Classes").order shouldBe "WMC desc, then class"
     }
 
     test("a changed rule changes the filter text") {
         val custom = ThresholdLoader.defaults()
-            .overriddenBy(ThresholdLoader.parse("reviewCandidates:\n  maxMethodCc: \">= 30\"\n  rows: 7\n", "t.yaml"))
+            .overriddenBy(ThresholdLoader.parse("reviewCandidates:\n  maxMethodCc: \">= 30\"\n", "t.yaml"))
 
         val filter = ReportSummaryCalculator.calculate(result.copy(thresholds = custom), RunInfo(), options, 0)
-            .listDefinitions.first { it.list == "Review Candidates" }.filter
+            .listDefinitions.first { it.list == "Dominant Method" }.filter
 
         filter.contains("max method CC >= 30") shouldBe true
-        filter.endsWith("the first 7 of each group") shouldBe true
+        filter.endsWith("The first 10") shouldBe true
     }
 
     test("classes are counted by kind, in the order of the kinds, with the framework and generated counts") {
@@ -313,14 +332,129 @@ class ReportSummaryCalculatorTest : FunSpec({
             "app.Host\$1"
     }
 
-    test("the largest classes are ordered by WMC and carry kind, CBO and LCOM4") {
-        val largest = summary().largestClasses
+    context("the complex and widely used classes") {
+        fun cls(name: String, complexity: Int, kind: ClassKind = ClassKind.CLASS, uses: String? = null) =
+            aClass(
+                name,
+                listOf(aMethod("m", cyclomaticComplexity = complexity)),
+                incomingDependencies = uses?.let { setOf(aDependency(it, name)) }.orEmpty(),
+                outgoingDependencies = uses?.let { setOf(aDependency(name, it)) }.orEmpty(),
+                kind = kind
+            )
 
-        largest shouldHaveSize 2
-        largest.first().className shouldBe "app.Service"
-        largest.first().kind shouldBe "Class"
-        largest.first().wmc shouldBe 41
-        (largest[0].wmc >= largest[1].wmc) shouldBe true
+        val risky = anAnalysisResult(
+            packages = listOf(
+                aPackage(
+                    "p",
+                    listOf(
+                        cls("p.Big", 20),
+                        cls("p.Mid", 11, uses = "p.Small"),
+                        cls("p.Small", 5, uses = "p.Mid"),
+                        cls("p.Data", 50, ClassKind.DATA_CLASS)
+                    )
+                )
+            ),
+            classCycles = listOf(listOf("p.Small", "p.Mid", "p.Small"))
+        )
+
+        fun hotspots(top: Int = 10) = ReportSummaryCalculator
+            .calculate(risky, RunInfo("1", top = top), options, 0).complexAndWidelyUsed
+
+        test("the impact is WMC x (1 + Ca), doubled in a class tangle, and data classes are left out") {
+            val list = hotspots()
+
+            list.map { it.className } shouldBe listOf("p.Mid", "p.Big", "p.Small")
+            list.map { it.inTangle } shouldBe listOf(true, false, true)
+            list.forEach {
+                val factor = if (it.inTangle) 2L else 1L
+                it.impact shouldBe it.wmc * (1 + it.afferent) * factor
+            }
+        }
+
+        test("the list is cut to the top length") {
+            hotspots(top = 2).map { it.className } shouldBe listOf("p.Mid", "p.Big")
+        }
+
+        test("an outer class with only its nested class is no tangle and is not weighted") {
+            val nested = anAnalysisResult(
+                packages = listOf(
+                    aPackage(
+                        "p",
+                        listOf(cls("p.Outer", 20, uses = "p.Outer\$Inner"), cls("p.Outer\$Inner", 5, uses = "p.Outer"))
+                    )
+                ),
+                classCycles = listOf(listOf("p.Outer", "p.Outer\$Inner", "p.Outer")),
+                cycleComponents = CycleComponents(
+                    emptyList(),
+                    listOf(
+                        CycleComponent(
+                            "CLSSCC_001",
+                            CycleLevel.CLASS,
+                            listOf("p.Outer", "p.Outer\$Inner"),
+                            1,
+                            true,
+                            emptyList(),
+                            emptyList()
+                        )
+                    )
+                )
+            )
+
+            val list = ReportSummaryCalculator.calculate(nested, RunInfo("1"), options, 0).complexAndWidelyUsed
+
+            list.map { it.inTangle } shouldBe listOf(false, false)
+            list.forEach { it.impact shouldBe it.wmc * (1 + it.afferent).toLong() }
+        }
+
+        fun hotspotsWith(yaml: String) = ReportSummaryCalculator.calculate(
+            anAnalysisResult(
+                packages = risky.packages,
+                classCycles = listOf(listOf("p.Small", "p.Mid", "p.Small")),
+                thresholds = ThresholdLoader.defaults().overriddenBy(ThresholdLoader.parse(yaml, "t.yaml"))
+            ),
+            RunInfo("1"),
+            options,
+            0
+        )
+
+        test("a minimum WMC leaves the smaller classes out") {
+            hotspotsWith("summaryLists:\n  complexAndWidelyUsedMinWmc: 11\n").complexAndWidelyUsed
+                .map { it.className } shouldBe listOf("p.Mid", "p.Big")
+        }
+
+        test("a tangle factor of 1 switches the doubling off, a higher one weighs the tangle more") {
+            val plain = hotspotsWith("summaryLists:\n  complexAndWidelyUsedTangleFactor: 1\n").complexAndWidelyUsed
+            plain.map { it.className } shouldBe listOf("p.Mid", "p.Big", "p.Small")
+            plain.first { it.className == "p.Mid" }.impact shouldBe 11L * 2
+            hotspotsWith("summaryLists:\n  complexAndWidelyUsedTangleFactor: 5\n").complexAndWidelyUsed.first()
+                .impact shouldBe 11L * 2 * 5
+        }
+
+        test("the definition names the minimum WMC and the tangle factor of the run") {
+            val definition = hotspotsWith(
+                "summaryLists:\n  complexAndWidelyUsedMinWmc: 6\n  complexAndWidelyUsedTangleFactor: 3\n"
+            )
+                .listDefinitions.first { it.list == "Complex And Widely Used" }
+
+            definition.order shouldBe
+                "impact desc, then class (impact = WMC x (1 + Ca), times 3 for a class in a class tangle)"
+            definition.filter shouldBe
+                "classes of the kinds FileFacade, Object, Abstract, Class with WMC of at least 6. The first 10"
+        }
+
+        test("the list states its order and filter") {
+            val definition = ReportSummaryCalculator
+                .calculate(
+                    risky,
+                    RunInfo("1"),
+                    options,
+                    0
+                ).listDefinitions.first { it.list == "Complex And Widely Used" }
+
+            definition.order shouldBe
+                "impact desc, then class (impact = WMC x (1 + Ca), times 2 for a class in a class tangle)"
+            definition.filter shouldBe "classes of the kinds FileFacade, Object, Abstract, Class. The first 10"
+        }
     }
 
     context("the package lists") {

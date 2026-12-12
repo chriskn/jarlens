@@ -83,13 +83,13 @@ class DistributionRulesLoaderTest : FunSpec({
         test("can name metrics, suppression, review candidates and distributions together") {
             val file = ThresholdLoader.parse(
                 "lcom4:\n  acceptable: \"<= 4\"\n" +
-                    "reviewCandidates:\n  rows: 30\n" +
+                    "reviewCandidates:\n  wmc: \">= 150\"\n" +
                     "distributions:\n  minN: 40\n",
                 "t.yaml"
             )
 
             file.evaluate("lcom4", 5.0).acceptable shouldBe false
-            file.reviewCandidates.rows shouldBe 30
+            file.reviewCandidates.wmc!!.test(150.0) shouldBe true
             file.distributions.minN shouldBe 40
         }
 

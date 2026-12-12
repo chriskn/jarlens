@@ -3,8 +3,10 @@ package com.github.chriskn.jarlens.export.table
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.summary.CandidateMethod
+import com.github.chriskn.jarlens.model.summary.HistogramBin
 import com.github.chriskn.jarlens.model.summary.MetricDistribution
 import com.github.chriskn.jarlens.model.summary.Percentile
+import com.github.chriskn.jarlens.model.summary.ReviewCandidate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -34,7 +36,7 @@ internal sealed interface SummarySection {
 internal data class ScalarSection(override val title: String, val entries: List<SummaryEntry>) : SummarySection
 
 /**
- * A ranked list (top methods, largest classes, worst packages); [subjectName] says what the subject is. The subject is
+ * A ranked list (top methods, worst packages); [subjectName] says what the subject is. The subject is
  * the key column of the CSV; [subjectInJson] false leaves it out of the JSON objects, whose entries already hold the
  * parts of the subject as fields.
  */
@@ -66,7 +68,7 @@ internal object SummaryReport {
     const val SCHEMA_VERSION = 1
 
     /** The summary changed its meaning in 0.10.0: the filtered counts are objects of raw and afterFilter. */
-    const val SUMMARY_SCHEMA_VERSION = 2
+    const val SUMMARY_SCHEMA_VERSION = 3
 
     /** The violations changed their meaning in 0.10.0: one circular dependency violation per cycle component. */
     const val VIOLATIONS_SCHEMA_VERSION = 2
@@ -76,10 +78,10 @@ internal object SummaryReport {
 
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Section" to "Part of the summary: provenance, thresholds, size, health, violations, classes or a top list",
-        "Rank" to "Position in a top list; empty for the other sections",
-        "Subject" to "Method, class or package of a top list entry; empty for the other sections",
+        "Rank" to "Position in a top list. Empty for the other sections",
+        "Subject" to "Method, class or package of a top list entry. Empty for the other sections",
         "Metric" to "Name of the value",
-        "Value" to "The value; a list is joined with semicolons, empty when undefined"
+        "Value" to "The value. A list is joined with semicolons, empty when undefined"
     )
 
     private val PERCENTILE_NAME = Regex("p[0-9]+")
@@ -90,17 +92,20 @@ internal object SummaryReport {
         "Subject: settings" to "Percentile Method (how a percentile is interpolated), Confidence (level of every " +
             "interval, from the thresholds file), Min N (a population below this is flagged Low N)",
         "Subject: class.wmc, class.cbo, class.ce" to "WMC, CBO and Ce over the logic classes",
-        "Subject: method.cc" to "Cyclomatic complexity over the methods of the population (Method Rule); no p50",
+        "Subject: method.cc" to "Cyclomatic complexity over the methods of the population (Method Rule). No p50",
         "N" to "Number of entities the statistics are over; 0 gives empty statistics, never an error",
         "Low N" to "true if N is below Min N: the numbers are weak. The limits are heuristic",
-        "p50, p75, p90" to "Percentile of the metric, linear interpolation (type 7); empty for N 0",
+        "p50, p75, p90" to "Percentile of the metric, linear interpolation (type 7). Empty for N 0",
         "p50 Lo, p50 Hi" to "95 % (or Confidence) interval of the percentile from order statistics, no model",
         "p50 Lo Open, p50 Hi Open" to "true if the sample cannot bound the percentile on that side: the end is the " +
             "sample minimum or maximum. Expected for p90 on small JARs",
         "Max" to "Largest value",
-        "Limit" to "The acceptable limit of the metric in the thresholds of the run; empty if it has none",
-        "Share Above" to "Percent of the entities above the Limit; empty without a limit",
-        "Instruction Share Above" to "Percent of the instructions of the population in entities above the Limit"
+        "Limit" to "The acceptable limit of the metric in the thresholds of the run. Empty if it has none",
+        "Share Above" to "Percent of the entities above the Limit. Empty without a limit",
+        "Instruction Share Above" to "Percent of the instructions of the population in entities above the Limit",
+        "Bins" to "Settings: the bins of every Histogram, the same for every JAR: 0, 1, 2, 3-4, 5-9, 10-14, 15-19, " +
+            "20-29, 30-49, 50-99, 100-199, 200+",
+        "Histogram" to "Entities per bin, in the order of Bins, joined with semicolons. Empty for N 0"
     )
 
     fun sections(result: AnalysisResult.Success): List<SummarySection> {
@@ -114,6 +119,12 @@ internal object SummaryReport {
             inputsSection(result),
             ScalarSection("Violations", listOf(SummaryEntry("Total", report.violations.total))),
             counts("Violations by Type", report.violations.byType.mapKeys { it.key.name }),
+            ScalarSection(
+                "Worst Severity by Type",
+                report.violations.worstSeverityByType.map { (type, severity) ->
+                    SummaryEntry(type.name, severity.name, key = type.name)
+                }
+            ),
             counts("Violations by Severity", report.violations.bySeverity.mapKeys { it.key.name }),
             counts("Classes by Kind", report.classes.byKind),
             ScalarSection(
@@ -124,20 +135,18 @@ internal object SummaryReport {
                 )
             ),
             topMethods(result),
-            largestClasses(result),
-            reviewCandidates(result),
+            dominantMethod(result),
+            broadClasses(result),
             reviewCandidateCounts(result),
             distributions(result),
             listDefinitions(result),
             ScalarSection(
                 "Suppressed In Top Lists",
-                listOf(
-                    SummaryEntry("Top Methods", report.skipped.topMethods),
-                    SummaryEntry("Largest Classes", report.skipped.largestClasses)
-                )
+                listOf(SummaryEntry("Top Methods", report.skipped.topMethods))
             ),
             cycleHubs(result),
             zoneOfPain(result),
+            complexAndWidelyUsed(result),
             mostDependent(result)
         )
     }
@@ -155,6 +164,7 @@ internal object SummaryReport {
                 SummaryEntry("JAR", provenance.jarName),
                 SummaryEntry("JarLens Version", provenance.jarlensVersion, key = "jarlensVersion"),
                 SummaryEntry("Analysis Date", provenance.analysisDate.toString()),
+                SummaryEntry("Root Package", provenance.rootPackage),
                 SummaryEntry("Merge Nested", options.mergeNested),
                 SummaryEntry("Excluded Packages", options.excludePackages),
                 SummaryEntry("Excluded Class Patterns", options.excludeClasses),
@@ -242,14 +252,13 @@ internal object SummaryReport {
         subjectInJson = false
     )
 
-    /** How many classes the rules found before the groups are cut, and how many the hotspot filter dropped. */
+    /** How many classes the rules found before the lists are cut, and how many the flat switch filter dropped. */
     private fun reviewCandidateCounts(result: AnalysisResult.Success) = ScalarSection(
         "Review Candidate Counts",
         listOf(
-            SummaryEntry("Dominant Method", result.report.reviewCandidateCounts.dominant),
+            SummaryEntry("Dominant Method", result.report.reviewCandidateCounts.dominantMethod),
             SummaryEntry("Broad", result.report.reviewCandidateCounts.broad),
-            SummaryEntry("Both", result.report.reviewCandidateCounts.both),
-            SummaryEntry("Dropped By Hotspot Filter", result.report.reviewCandidateCounts.droppedByHotspotFilter)
+            SummaryEntry("Dropped As Flat Switch", result.report.reviewCandidateCounts.droppedAsFlatSwitch)
         )
     )
 
@@ -271,7 +280,8 @@ internal object SummaryReport {
             settings = listOf(
                 SummaryEntry("Percentile Method", distributions.percentileMethod),
                 SummaryEntry("Confidence", distributions.confidence),
-                SummaryEntry("Min N", distributions.minN)
+                SummaryEntry("Min N", distributions.minN),
+                SummaryEntry("Bins", distributions.bins.map(::binOf))
             ),
             groups = listOf(
                 "class" to distributions.classMetrics.map { (key, metric) -> key to metricEntries(metric) },
@@ -287,8 +297,19 @@ internal object SummaryReport {
                 SummaryEntry("Max", metric.max),
                 SummaryEntry("Limit", metric.limit),
                 SummaryEntry("Share Above", metric.shareAbove),
-                SummaryEntry("Instruction Share Above", metric.instructionShareAbove)
+                SummaryEntry("Instruction Share Above", metric.instructionShareAbove),
+                SummaryEntry("Histogram", metric.histogram)
             )
+
+    /** A bin of the histograms: an object in JSON, its range as text (`3-4`, `200+`) in the CSV. */
+    private fun binOf(bin: HistogramBin): SummaryObject {
+        val range = when (bin.to) {
+            null -> "${bin.from}+"
+            bin.from -> "${bin.from}"
+            else -> "${bin.from}-${bin.to}"
+        }
+        return SummaryObject(listOf("from" to bin.from, "to" to bin.to), range)
+    }
 
     /** The order and the filter of each top list, one object per list. */
     private fun listDefinitions(result: AnalysisResult.Success) = ScalarSection(
@@ -301,17 +322,22 @@ internal object SummaryReport {
         }
     )
 
-    /** Classes that deserve a human look, by impact; no verdict: the type says what kind of look. */
-    private fun reviewCandidates(result: AnalysisResult.Success) = RankedSection(
-        "Review Candidates",
+    /** Classes that deserve a human look, no verdict: the classes with a dominant method, by impact. */
+    private fun dominantMethod(result: AnalysisResult.Success) =
+        candidates("Dominant Method", result.report.dominantMethod)
+
+    /** Classes that deserve a human look, no verdict: the broad classes, by WMC. */
+    private fun broadClasses(result: AnalysisResult.Success) = candidates("Broad Classes", result.report.broadClasses)
+
+    private fun candidates(title: String, classes: List<ReviewCandidate>) = RankedSection(
+        title,
         "Class",
-        result.report.reviewCandidates.map {
+        classes.map {
             RankedItem(
                 it.className,
                 listOf(
                     SummaryEntry("Package", it.packageName),
                     SummaryEntry("Kind", it.kind),
-                    SummaryEntry("Type", it.type),
                     SummaryEntry("Reasons", it.reasons),
                     SummaryEntry("Top Method", topMethodOf(it.topMethod)),
                     SummaryEntry("Ca", it.afferent),
@@ -339,21 +365,6 @@ internal object SummaryReport {
             method.firstLine?.let { "line $it" },
             "${method.maxLocals} locals"
         ).joinToString(", ", "${method.name}${method.descriptor} (", ")")
-    )
-    private fun largestClasses(result: AnalysisResult.Success) = RankedSection(
-        "Largest Classes",
-        "Class",
-        result.report.largestClasses.map {
-            RankedItem(
-                it.className,
-                listOf(
-                    SummaryEntry("Kind", it.kind),
-                    SummaryEntry("WMC", it.wmc),
-                    SummaryEntry("CBO", it.cbo),
-                    SummaryEntry("LCOM4", it.lcom4)
-                )
-            )
-        }
     )
 
     private fun cycleHubs(result: AnalysisResult.Success) = RankedSection(
@@ -384,6 +395,23 @@ internal object SummaryReport {
                     SummaryEntry("Instability", it.instability),
                     SummaryEntry("Abstractness", it.abstractness),
                     SummaryEntry("Classes", it.classes)
+                )
+            )
+        }
+    )
+
+    private fun complexAndWidelyUsed(result: AnalysisResult.Success) = RankedSection(
+        "Complex And Widely Used",
+        "Class",
+        result.report.complexAndWidelyUsed.map {
+            RankedItem(
+                it.className,
+                listOf(
+                    SummaryEntry("Kind", it.kind),
+                    SummaryEntry("WMC", it.wmc),
+                    SummaryEntry("Ca", it.afferent),
+                    SummaryEntry("In Tangle", it.inTangle),
+                    SummaryEntry("Impact", it.impact)
                 )
             )
         }
@@ -456,7 +484,7 @@ internal object SummaryReport {
     /** A value as a cell of the long table: numbers stay numbers (an undefined ratio is NaN), lists are joined. */
     private fun cell(value: Any?): Any = when (value) {
         null -> ""
-        is List<*> -> value.joinToString("; ")
+        is List<*> -> value.joinToString("; ") { cell(it).toString() }
         is SummaryObject -> value.text
         else -> value
     }
@@ -508,7 +536,9 @@ internal object SummaryReport {
         is Double -> MetricText.json(value)
         is Number -> JsonPrimitive(value)
         is Boolean -> JsonPrimitive(value)
-        is List<*> -> JsonArray(value.map { JsonPrimitive(it.toString()) })
+        is List<*> -> JsonArray(
+            value.map { if (it is SummaryObject || it is Number) jsonValue(it) else JsonPrimitive(it.toString()) }
+        )
         is SummaryObject -> JsonObject(value.fields.associate { it.first to jsonValue(it.second) })
         is Percentile -> JsonObject(
             linkedMapOf(

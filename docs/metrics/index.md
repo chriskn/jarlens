@@ -21,9 +21,9 @@ Three more pages explain what is built on top of them:
 
 The [design decisions](design-decisions.md) page lists the deliberate trade-offs, for example why constructors count for WMC but not for LCOM4.
 
-**Scope.** Only classes inside the analyzed JAR count; see [Scope](../scope.md).
+**Scope.** Only classes inside the analyzed JAR count. See [Scope](../scope.md).
 
-**Classification.** Which class is a data class, which method is a getter and which methods count as generated is decided from the bytecode; the rules are in [How JarLens reads bytecode](../bytecode.md).
+**Classification.** Which class is a data class, which method is a getter and which methods count as generated is decided from the bytecode. The rules are in [How JarLens reads bytecode](../bytecode.md).
 
 **Limits.** Colors, violations and health points come from [thresholds](../thresholds.md). The default limits are heuristic values, not validated against independent data.
 

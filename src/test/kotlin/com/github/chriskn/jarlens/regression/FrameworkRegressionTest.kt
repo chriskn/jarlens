@@ -4,11 +4,9 @@ import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.classNamed
 import com.github.chriskn.jarlens.export.exportWithExcel
-import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.filter.ExclusionFilter
 import com.github.chriskn.jarlens.parser.resolve.FrameworkAnnotations
-import com.github.chriskn.jarlens.testdata.reportHtml
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -136,10 +134,10 @@ class FrameworkRegressionTest : FunSpec({
             ReportJson.text(result, "classes") shouldContain "annotation:Named"
         }
 
-        test("the HTML report shows the reasons as a tooltip on the class") {
-            val html = HtmlReportGenerator().reportHtml(result)
+        test("the data of the folder report has the reasons per class") {
+            val script = ReportJson.reportScript(result, "classes")
 
-            html shouldContain "title=\"Framework instantiated: services; spi-factory; annotation:Named\""
+            script shouldContain "\"frameworkInstantiated\":\"${jsonPluginReasons.joinToString(";")}\""
         }
 
         test("the domain class carries the reasons") {

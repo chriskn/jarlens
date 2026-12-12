@@ -108,8 +108,7 @@ class ExcelExporter {
         try {
             FileOutputStream(file).use { streaming.write(it) }
         } finally {
-            streaming.dispose()
-            streaming.close()
+            streaming.close() // also removes the temporary files of the streaming workbook
         }
 
         return file.absolutePath
@@ -257,8 +256,8 @@ class ExcelExporter {
             "Avg Instructions Per Class" -> "Average bytecode instructions per class"
             "Max Instructions Per Class" -> "Maximum bytecode instructions in any single class"
             "Cycles" -> "Number of circular dependency cycles detected"
-            "Packages In Cycles" -> "Number of packages participating in at least one cycle"
-            "Package Tangle %" -> "Percentage of packages in cycles (Packages In Cycles / Packages × 100). Target: <10%"
+            "Packages In Cycles" -> "Number of packages in a tangle: a package that is part of at least one cycle is in a tangle"
+            "Package Tangle %" -> "Percentage of packages in a tangle (Packages In Cycles / Packages × 100). Target: <10%"
             "Avg Ca" -> "Average afferent coupling (incoming dependencies) across packages"
             "Max Ca" -> "Maximum afferent coupling in any package"
             "Avg Ce" -> "Average efferent coupling (outgoing dependencies) across packages"
@@ -274,13 +273,13 @@ class ExcelExporter {
             "Coupling Health" -> "Coupling health score (0-100). Evaluates: average instability, CBO, and the share of classes in class tangles (not counting an outer class with its nested classes). Higher = less coupled"
             "Complexity Health" -> "Complexity health score (0-100). Evaluates: WMC, cyclomatic complexity. Higher = less complex"
             "Cohesion Health" -> "Cohesion health score (0-100). Evaluates: LCOM4, package cohesion H. Higher = more cohesive"
-            "Design Quality Health" -> "Design quality score (0-100). Evaluates: the share of packages in package components (not counting a package with its direct sub-packages) and the average distance from the main sequence. Higher = better design"
-            "Total Violations" -> "Sum of the counted violations (Structural + Coupling + Complexity + Cohesion), after the filter: a violation that is expected for the kind of class (suppressed) is not counted; violations.csv has all of them"
-            "Structural Violations" -> "Count of cycle component violations: one per tangle of packages or classes, however many cycle paths it holds (an outer class with only its nested classes has none)"
+            "Design Quality Health" -> "Design quality score (0-100). Evaluates: the share of packages in tangles (not counting a package with its direct sub-packages) and the average distance from the main sequence. Higher = better design"
+            "Total Violations" -> "Sum of the counted violations (Structural + Coupling + Complexity + Cohesion), after the filter: a violation that is expected for the kind of class (suppressed) is not counted. Violations.csv has all of them"
+            "Structural Violations" -> "Count of tangle violations: one per tangle of packages or classes, however many cycle paths it holds (an outer class with only its nested classes has none)"
             "Coupling Violations" -> "Count of coupling violations: unstable packages + highly coupled packages"
             "Complexity Violations" -> "Count of complexity violations: god classes + complex methods"
             "Cohesion Violations" -> "Count of cohesion violations: low cohesion classes"
-            "Cycle Paths" -> "Number of cycle paths listed in package-cycles.txt, for information (the coupling score no longer uses it); the structural violations count the components, not the paths"
+            "Cycle Paths" -> "Number of cycle paths listed in package-cycles.txt, for information (the coupling score no longer uses it). The structural violations count the components, not the paths"
             "Unstable Packages" -> "Number of packages with Instability > threshold (too unstable), after the filter: leaf packages are not counted"
             "Highly Coupled Packages" -> "Number of packages with average CBO > threshold"
             "God Classes" -> "Number of classes with WMC > threshold (too many responsibilities), after the filter: suppressed ones are not counted"

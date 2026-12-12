@@ -5,6 +5,7 @@ import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.testdata.OutputComparison
 import com.github.chriskn.jarlens.tools.FRAMEWORK_SERVICES
 import com.github.chriskn.jarlens.tools.JAVA_FIXTURE_PACKAGES
+import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -55,6 +56,30 @@ class ThresholdsOptionIntegrationTest : FunSpec({
 
     fun differing(a: File, b: File): List<String> = OutputComparison.compareTrees(a, b)
 
+    /** The color steps of every column that the report reads from its legend (report/data/legend.js). */
+    fun legendColors(dir: File): List<String> {
+        val text = File(dir, "report/data/legend.js").readText()
+        val legend = Json.parseToJsonElement(text.substringAfter("] = ").trim().removeSuffix(";")).jsonObject
+        return legend.getValue("files").jsonArray.flatMap { file ->
+            val name = file.jsonObject.getValue("file")
+            file.jsonObject.getValue("columns").jsonArray.map { column ->
+                "$name.${column.jsonObject.getValue("key")}=${column.jsonObject["colors"]}"
+            }
+        }
+    }
+
+    fun withoutViolations(csv: File): List<List<String>> {
+        val rows = csvReader().readAll(csv)
+        val column = rows.first().indexOf("Violations")
+        return rows.map { row -> row.filterIndexed { i, _ -> i != column } }
+    }
+
+    fun violationCounts(csv: File): List<Int> {
+        val rows = csvReader().readAll(csv)
+        val column = rows.first().indexOf("Violations")
+        return rows.drop(1).map { it[column].toInt() }
+    }
+
     fun violations(dir: File): JsonArray = json(dir, "violations.json").getValue("violations").jsonArray
 
     fun healthScore(dir: File, part: String): Int =
@@ -75,7 +100,14 @@ class ThresholdsOptionIntegrationTest : FunSpec({
                 json(dir).toMutableMap().apply { remove("provenance") }
         }
         differing(defaultsRun, withCopy)
-            .filterNot { it.startsWith("summary.") || it.startsWith("metrics.xlsx") }.shouldBeEmpty()
+            .filterNot { path ->
+                listOf(
+                    "summary.",
+                    "report/data/summary.js",
+                    "metrics.xlsx"
+                ).any { path.startsWith(it) }
+            }
+            .shouldBeEmpty()
         summaries[0] shouldBe summaries[1]
         json(withCopy).getValue("provenance").jsonObject.getValue("thresholdsFile").jsonPrimitive.content
             .endsWith(".yaml") shouldBe true
@@ -90,10 +122,12 @@ class ThresholdsOptionIntegrationTest : FunSpec({
             val header = health.getRow(0).map { it.stringCellValue }
             health.getRow(1).getCell(header.indexOf("Threshold WMC")).numericCellValue shouldBe 1.0
         }
-        // the CSV files do not judge, so they stay
+        // the CSV files judge only in the Violations column; every other column stays
         listOf("packages.csv", "classes.csv", "methods.csv").forEach {
-            OutputComparison.compareFile(it, File(defaultsRun, it), File(strict, it)) shouldBe null
+            withoutViolations(File(strict, it)) shouldBe withoutViolations(File(defaultsRun, it))
         }
+        val strictSum = violationCounts(File(strict, "classes.csv")).sum()
+        strictSum shouldNotBe violationCounts(File(defaultsRun, "classes.csv")).sum()
     }
 
     test("several metrics in one file") {
@@ -108,21 +142,13 @@ class ThresholdsOptionIntegrationTest : FunSpec({
         val stricter = ok("lcom4:\n  acceptable: \"<= 0\"\n")
 
         violations(stricter).size shouldNotBe violations(defaultsRun).size
-        OutputComparison.compareFile(
-            "report.html",
-            File(defaultsRun, "report.html"),
-            File(stricter, "report.html")
-        ) shouldBe null
+        legendColors(stricter) shouldBe legendColors(defaultsRun)
     }
 
-    test("colors: the HTML changes, the judgment does not") {
+    test("colors: the colors of the report change, the judgment does not") {
         val red = ok("lcom4:\n  colors: [\"else: HIGH\"]\n")
 
-        OutputComparison.compareFile(
-            "report.html",
-            File(defaultsRun, "report.html"),
-            File(red, "report.html")
-        ) shouldNotBe null
+        legendColors(red) shouldNotBe legendColors(defaultsRun)
         OutputComparison.compareFile(
             "violations.json",
             File(defaultsRun, "violations.json"),

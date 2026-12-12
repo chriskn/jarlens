@@ -208,6 +208,35 @@ class DistributionCalculatorTest : FunSpec({
         }
     }
 
+    context("the histogram") {
+        val bins = distributions().bins
+
+        fun MetricDistribution.counts() = bins.map { it.from }.zip(histogram).filter { it.second > 0 }.toMap()
+
+        test("the bins are fixed: from 0 up, the last one open") {
+            bins.map { it.from } shouldBe listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 50, 100, 200)
+            bins.map { it.to } shouldBe listOf(0, 1, 2, 4, 9, 14, 19, 29, 49, 99, 199, null)
+            distributions().cls("wmc").histogram.size shouldBe bins.size
+        }
+
+        test("WMC of 10, 13, 5 and 22 fall in the bins 10-14 (two), 5-9 and 20-29") {
+            distributions().cls("wmc").counts() shouldBe mapOf(5 to 1, 10 to 2, 20 to 1)
+        }
+
+        test("method CC of 4, 6, 1, 12, 2 and 20 add up to the six methods") {
+            val cc = distributions().methodMetrics.getValue("cc")
+
+            cc.counts() shouldBe mapOf(1 to 1, 2 to 1, 3 to 1, 5 to 1, 10 to 1, 20 to 1)
+            cc.histogram.sum() shouldBe cc.n
+        }
+
+        test("an empty population has no bins") {
+            val result = DistributionCalculator.calculate(anAnalysisResult(emptyList()))
+
+            result.cls("wmc").histogram shouldBe emptyList()
+        }
+    }
+
     context("the limits and the shares above them") {
         test("the limits are the acceptable ranges of the thresholds") {
             val result = distributions()

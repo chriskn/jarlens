@@ -7,6 +7,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization") version "2.3.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
     id("com.gradleup.shadow") version "8.3.11"
+    id("com.github.node-gradle.node") version "7.1.0" // builds report-ui/
     id("com.adarshr.test-logger") version "4.0.0"
     application
     jacoco
@@ -15,7 +16,6 @@ plugins {
 // Versions of the dependencies: the only place where they are written down.
 val asmVersion = "9.11.1"
 val cliktVersion = "5.2.1"
-val kotlinxHtmlVersion = "0.12.0"
 val kotlinxSerializationVersion = "1.8.1"
 val kotlinCsvVersion = "1.10.0"
 val kotestVersion = "6.1.0"
@@ -27,9 +27,10 @@ val kamlVersion = "0.83.0"
 val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
 val slf4jVersion = "2.0.20"
 val log4jVersion = "2.20.0"
+val nodeVersion = "22.11.0" // downloaded by the node plugin; the build of report-ui/ needs no local Node
 
 group = "com.github.chriskn"
-version = "0.16.4"
+version = "0.17.0"
 
 repositories {
     mavenCentral()
@@ -49,7 +50,6 @@ dependencies {
     implementation("com.github.ajalt.clikt:clikt:$cliktVersion")
 
     // Export formats
-    implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:$kotlinxHtmlVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
     implementation("com.github.doyaaaaaken:kotlin-csv-jvm:$kotlinCsvVersion")
     implementation("org.apache.poi:poi:$poiVersion")
@@ -200,6 +200,84 @@ tasks.register("generateVersionFile") {
 
 tasks.named("processResources") {
     dependsOn("generateVersionFile")
+}
+
+// The frontend of the folder report: report-ui/ is built with Vite into report-ui/dist/report and packed into the jar
+// under report-ui/. Node comes from the plugin (download), npm ci installs from the lockfile.
+node {
+    download.set(true)
+    version.set(nodeVersion)
+    nodeProjectDir.set(layout.projectDirectory.dir("report-ui"))
+}
+
+val reportUiInstall = tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiInstall") {
+    description = "Installs the packages of report-ui from its lockfile"
+    args.set(listOf("ci"))
+    inputs.files("report-ui/package.json", "report-ui/package-lock.json")
+    outputs.dir("report-ui/node_modules")
+}
+
+val reportUiBuild = tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiBuild") {
+    description = "Builds the pages of the folder report"
+    dependsOn(reportUiInstall)
+    args.set(listOf("run", "build"))
+    inputs.files("report-ui/package.json", "report-ui/package-lock.json", "report-ui/tsconfig.json")
+    inputs.dir("report-ui/src")
+    inputs.dir("report-ui/scripts")
+    outputs.dir("report-ui/dist/report")
+}
+
+// The report of JarLens on its own classes: the data the frontend is developed and tested against (report-ui/sample/,
+// not committed). Open report-ui/sample/report/index.html, or run the Vitest tests of report-ui on it.
+tasks.register<JavaExec>("reportUiSample") {
+    description = "Writes the folder report of the own classes to report-ui/sample"
+    dependsOn(tasks.jar, tasks.named("processResources"))
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.github.chriskn.jarlens.MainKt")
+    val input = tasks.jar.flatMap { it.archiveFile }
+    val output = layout.projectDirectory.dir("report-ui/sample")
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf("--input", input.get().asFile.path, "--output-dir", output.asFile.path, "--format", "html")
+        }
+    )
+    // the files, not the folder: an editor or a browser that holds the folder open would fail the delete
+    doFirst { delete(fileTree(output)) }
+    outputs.dir(output)
+}
+
+// Type check and Vitest tests of the frontend, on the sample report of the task above.
+val reportUiTest = tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiTest") {
+    description = "Type checks report-ui and runs its Vitest tests on the sample report"
+    dependsOn(reportUiInstall, "reportUiSample")
+    args.set(listOf("run", "check"))
+    inputs.files("report-ui/package.json", "report-ui/tsconfig.json")
+    inputs.dir("report-ui/src")
+    inputs.dir("report-ui/test")
+    inputs.dir("report-ui/sample")
+    outputs.upToDateWhen { true }
+}
+
+// Smoke test of the pages in a real browser on file://: every page draws, no console error or warning, no request outside
+// the folder. It needs Chromium (npx playwright-core install chromium) or Chrome, so it is not part of check; CI runs it.
+tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiCheck") {
+    description = "Opens every page of the sample report in a browser and fails on a console error, warning or outside request"
+    group = "verification"
+    dependsOn(reportUiInstall, "reportUiSample")
+    args.set(listOf("run", "smoke"))
+    inputs.dir("report-ui/sample")
+    inputs.dir("report-ui/scripts")
+    outputs.upToDateWhen { false }
+}
+
+tasks.named("check") {
+    dependsOn(reportUiTest)
+}
+
+tasks.named<ProcessResources>("processResources") {
+    from(reportUiBuild) {
+        into("report-ui")
+    }
 }
 
 detekt {

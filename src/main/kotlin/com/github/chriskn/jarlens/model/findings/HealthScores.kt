@@ -3,6 +3,12 @@ package com.github.chriskn.jarlens.model.findings
 import java.time.LocalDateTime
 
 /**
+ * One input of a health score: the id of its points rule, the measured [value] (NaN if undefined), the [points] the
+ * rule gives for it and the place of the band that gave them ([matched], as in `StepRule.bandOf`).
+ */
+data class HealthInput(val id: String, val value: Double, val points: Int, val matched: Int)
+
+/**
  * Architecture health scores and violation counts.
  * Contains 28 columns of health metrics and threshold-based violations. The violation counts are those after the
  * filter: a violation that is expected for the kind of class (suppressed) is not counted; the summary has both.
@@ -62,5 +68,15 @@ data class HealthScores(
 
     // The input of the design score that replaced the share of the packages in cycles: the share of the packages in
     // package components, without the parent/child ones (percent)
-    val packageComponentPercent: Double = 0.0
-)
+    val packageComponentPercent: Double = 0.0,
+
+    /** The inputs of the four scores by score id (`couplingHealth`, ...), in the order of the score. */
+    val inputs: Map<String, List<HealthInput>> = emptyMap()
+) {
+    companion object {
+        const val COUPLING = "couplingHealth"
+        const val COMPLEXITY = "complexityHealth"
+        const val COHESION = "cohesionHealth"
+        const val DESIGN = "designQualityHealth"
+    }
+}

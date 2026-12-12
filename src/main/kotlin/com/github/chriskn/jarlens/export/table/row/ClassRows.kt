@@ -54,6 +54,9 @@ internal object ClassRows {
         MetricMetadata.GENERATED_METHOD_COUNT.column(),
         MetricMetadata.ATFD_RESOLVED_CLASS.column(),
         MetricMetadata.ATFD_CLASSES_RESOLVED.column(),
+        VIOLATIONS_COLUMN,
+        HOTSPOT_COUNT_COLUMN,
+        HOTSPOT_LISTS_COLUMN,
         COMPONENT_COLUMN,
         ValueDescriptor.SOURCE_FILE.column()
     )
@@ -66,6 +69,8 @@ internal object ClassRows {
      */
     fun rows(result: Success): List<List<Any>> {
         val cycleCounts = result.classCycleCounts
+        val violations = result.violations.placeCounts
+        val hotspots = HotspotMembership.of(result)
         return result.packages.flatMap { pkg ->
             pkg.classes.map { cls ->
                 listOf(
@@ -111,6 +116,9 @@ internal object ClassRows {
                     cls.generatedMethodCount,
                     result.valuesOf(cls).int(MetricMetadata.ATFD_RESOLVED_CLASS),
                     result.valuesOf(cls).int(MetricMetadata.ATFD_CLASSES_RESOLVED),
+                    violations.ofClass(cls.name),
+                    hotspots.ofClass(cls.name).size,
+                    hotspots.ofClass(cls.name).joinToString(";"),
                     result.cycleComponents.classComponent(cls.name),
                     cls.sourceFile
                 )

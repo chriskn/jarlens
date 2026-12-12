@@ -10,7 +10,7 @@ The analysis runs as a pipeline. It reads the JAR, builds a model of the code an
 - **Cycles** between packages and classes, grouped into tangles with their hubs and the dependencies to cut first.
 - **Violations** against configurable thresholds, with a reason when a finding is expected for a kind of class (a data class, a generated method).
 - **Health scores** for coupling, complexity, cohesion and design.
-- **Review candidates** and **distributions** of the class and method metrics in the summary.
+- **Hotspots** (the places to read first, by level) and **distributions** of the class and method metrics in the summary.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ Download `jarlens-<version>.jar` from the [releases](https://github.com/chriskn/
 java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 ```
 
-The default formats are `csv` and `html`; `excel` and `json` are available with `-f csv,excel,json,html`. Exclusions, nested class merging, framework annotations and thresholds are options of the same command, see the [CLI reference](docs/cli.md).
+The default formats are `csv` and `html`. `excel` and `json` are available with `-f csv,excel,json,html`. Exclusions, nested class merging, framework annotations and thresholds are options of the same command, see the [CLI reference](docs/cli.md).
 
 ## Reports
 
@@ -35,7 +35,7 @@ The default formats are `csv` and `html`; `excel` and `json` are available with 
 | CSV | `packages.csv`, `classes.csv`, `methods.csv`, `violations.csv`, `summary.csv`, dependency and cycle component tables, `package-cycles.txt`, `class-cycles.txt`, `metrics-legend.csv` |
 | Excel | `metrics.xlsx` with one sheet per report |
 | JSON | the same reports as CSV, one file each |
-| HTML | `report.html`, an interactive report with a dependency graph, a dependency structure matrix, a treemap, a scatter plot and metric tables |
+| HTML | the folder `report/`, an interactive report with a dependency graph, a dependency structure matrix, a treemap, a scatter plot, metric tables and violations |
 
 ## Documentation
 

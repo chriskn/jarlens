@@ -14,8 +14,8 @@ internal object NodeRows {
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Name" to "Package, class or external class (the name used in the other files)",
         "Level" to "package, class or external (a class outside the JAR)",
-        "Kind" to "Class kind of a class (as in classes.csv); empty for a package and an external class",
-        "Package" to "Package of a class or external class; empty for a package",
+        "Kind" to "Class kind of a class (as in classes.csv). Empty for a package and an external class",
+        "Package" to "Package of a class or external class. Empty for a package",
         "External" to "true for a class outside the JAR"
     )
 

@@ -13,7 +13,7 @@ internal object SyntheticMethodRows {
 
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Package" to "Package of the class",
-        "Class" to "Fully qualified name of the class; anonymous classes, and with --merge-nested nested " +
+        "Class" to "Fully qualified name of the class. Anonymous classes, and with --merge-nested nested " +
             "classes, are merged into it (see Declaring Class)",
         "Method" to "Method name, e.g. compareTo (bridge), \$values, access\$000, foo\$default",
         "Descriptor" to "JVM descriptor: parameter and return types, e.g. (Ljava/lang/Object;)I",

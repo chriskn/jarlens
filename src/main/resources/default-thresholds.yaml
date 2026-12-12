@@ -3,12 +3,12 @@
 # One entry per metric, keyed by its id. Every part is optional:
 #   colors:         the magnitude color of a value (NONE, LOW, MEDIUM, HIGH). The names describe how large a value
 #                   is, not whether that is good.
-#   acceptable:     the range of acceptable values; a value outside it is a violation.
+#   acceptable:     the range of acceptable values. A value outside it is a violation.
 #   severity:       how serious a violation is (LOW, MEDIUM, HIGH, CRITICAL), asked only outside the acceptable range.
 #   healthPoints:   the points a value adds to a health score.
 #   classification: a label for a value (a grade, DATA_HOLDER).
 #
-# A rule is a list of steps, checked in order; the first step that holds wins:
+# A rule is a list of steps, checked in order. The first step that holds wins:
 #   "> 50: HIGH"   ">= 50"   "< 1.5"   "<= 1.5"   "between 1.5 and 4.0" (both ends included)   "equals 3"   "else"
 #   "missing: NONE" is the outcome for a value that is N/A.
 # `acceptable` is one condition, for example "<= 50".
@@ -57,7 +57,7 @@ lcom4:
 tightClassCohesion:                        # higher is better: the bands run from the bottom
   colors: ["< 0.2: HIGH", "< 0.5: MEDIUM", "else: LOW", "missing: NONE"]
 
-depthOfInheritance:                        # sweet spot 2 to 5; too deep is fragile, too shallow duplicates
+depthOfInheritance:                        # sweet spot 2 to 5. Too deep is fragile, too shallow duplicates
   colors: ["equals 0: LOW", "between 2 and 5: MEDIUM", "> 5: HIGH", "else: LOW"]
 
 accessorRatio:
@@ -104,8 +104,8 @@ distance:
 totalCouplingPkg:
   colors: [">= 20: HIGH", "<= 5: LOW", "else: MEDIUM"]
 
-# ------------------------------------------------------------ cycle components: severity of the violation
-# One circular dependency violation per cycle component (a tangle), not per path. The value is the number of members;
+# ------------------------------------------------------------ tangles: severity of the violation
+# One circular dependency violation per tangle, not per path. The value is the number of members;
 # a tangle is always a violation, the severity says how serious (see cycle-components.csv).
 packageComponentSize:                      # a package tangle that is not a package with its direct sub-packages
   acceptable: "<= 0"
@@ -116,7 +116,7 @@ packageParentChildComponent:               # a package with its direct sub-packa
   severity: ["else: MEDIUM"]
 
 classComponentWithinPackage:               # a class tangle inside one package (an outer class with only its nested
-  acceptable: "<= 0"                       # classes is no violation); class tangles are never CRITICAL
+  acceptable: "<= 0"                       # classes is no violation). Class tangles are never CRITICAL
   severity: ["else: MEDIUM"]
 
 classComponentAcrossPackages:
@@ -124,10 +124,7 @@ classComponentAcrossPackages:
   severity: [">= 3: HIGH", "else: MEDIUM"]
 
 
-# ------------------------------------------------- colors the JavaScript of the HTML reports decides
-instabilityNode:                           # node and cell colors of the DSM and the graph; a missing instability counts as 0.5
-  colors: ["< 0.3: LOW", "< 0.8: MEDIUM", "else: HIGH"]   # stable green, balanced yellow, unstable red from 0.8
-
+# ------------------------------------------------- colors of the DSM quality values
 jarLayerQuality:                           # layer quality of the layered DSM
   colors: ["> 0.8: LOW", "> 0.6: MEDIUM", "else: HIGH"]
 
@@ -160,7 +157,7 @@ jarAvgLcom4:
 jarAvgPackageCohesion:
   healthPoints: ["between 1.5 and 4.0: 40", "< 1.0: 10", "< 1.5: 25", "else: 20"]
 
-jarPackageComponentPercent:                # share of the packages in package components, without a package and its
+jarPackageComponentPercent:                # share of the packages in tangles, without a package and its
   healthPoints: ["< 10: 40", "< 40: 30", "< 60: 20", "< 80: 10", "else: 0"]   # direct sub-packages (PO, 2026-11-21)
 
 jarAvgDistance:
@@ -186,7 +183,7 @@ designQualityHealth:
 # ---------------------------------------------------------------- suppression
 # A violation that is true but expected for the kind of class stays in violations.* with a reason in the column
 # Suppressed, and is left out of the counts after the filter (summary: raw and afterFilter). These are not metrics:
-# named lists and limits. A part in a --thresholds file replaces the part here as a whole; an empty list switches
+# named lists and limits. A part in a --thresholds file replaces the part here as a whole. An empty list switches
 # that rule off. The values are heuristic, not validated against independent data.
 suppression:
   godClass:
@@ -210,23 +207,24 @@ suppression:
 
 # ------------------------------------------------------------ review candidates
 # The summary lists classes that deserve a human look, not a verdict. A class is a candidate when it has a dominant
-# method (a method of cyclomatic complexity maxMethodCc whose top method is also a hotspot: complexity hotspotMethodCc
-# with hotspotMaxLocals local variable slots) or when it is broad (wmc with methodCount methods). Classes whose God
-# class violation is suppressed are skipped. A part in a --thresholds file replaces the part here. The values are
-# heuristic, not validated against independent data.
+# method (a method of cyclomatic complexity maxMethodCc whose top method also passes the flat switch filter:
+# complexity topMethodCc with topMethodMaxLocals local variable slots) or when it is broad (wmc with methodCount
+# methods). Classes whose God class violation is suppressed are skipped. A part in a --thresholds file replaces the
+# part here. The length of the list is --top. The values are heuristic, not validated against independent data. The
+# parts hotspotMethodCc and hotspotMaxLocals are the old names of topMethodCc and topMethodMaxLocals. They are read with
+# a warning.
 reviewCandidates:
   maxMethodCc: ">= 20"                     # a dominant method: the most complex method of the class ...
-  hotspotMethodCc: ">= 15"                 # ... and its top method has this complexity ...
-  hotspotMaxLocals: ">= 16"                # ... and this many local variable slots
+  topMethodCc: ">= 15"                     # ... and its top method has this complexity ...
+  topMethodMaxLocals: ">= 16"              # ... and this many local variable slots
   wmc: ">= 100"                            # a broad class: this many weighted methods ...
   methodCount: ">= 40"                     # ... in this many methods
-  rows: 25                                 # how many candidates the summary lists (1 to 100)
 
 # The distributions of the summary: the shape of the class and method metrics of one JAR. The values are heuristic;
 # minN 30 is a convenience, not a statistical limit.
 distributions:
   logicKinds: [Class, Object, FileFacade, Abstract]   # the classes the class metrics are taken over
-  methodExclude: [lambda, generated, getter, setter, bodiless]   # kept out of the method population; constructors stay in
+  methodExclude: [lambda, generated, getter, setter, bodiless]   # kept out of the method population. Constructors stay in
   minN: 30                                 # fewer entities than this: the population is flagged small (lowN)
   confidence: 0.95                         # level of the interval around each percentile, above 0 and below 1
 
@@ -236,3 +234,5 @@ summaryLists:
   zoneOfPainMinClasses: 5                  # Zone of Pain: packages of fewer classes are left out
   mostDependentMinClasses: 3               # Most Dependent: packages of fewer classes are left out
   topCriticalCount: 10                     # entries of topCritical in the violation catalog (1 and more)
+  complexAndWidelyUsedMinWmc: 0           # Complex And Widely Used: classes of a lower WMC are left out (0 = no minimum)
+  complexAndWidelyUsedTangleFactor: 2     # Complex And Widely Used: impact x this for a class in a class tangle (1 = off)

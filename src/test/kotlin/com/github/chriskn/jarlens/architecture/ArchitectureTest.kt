@@ -165,11 +165,6 @@ private val RULES: Map<String, ArchRule> = mapOf(
                 "com.github.chriskn.jarlens.export.table.excel.ExcelCells"
             )
         ),
-    "rule 4e: kotlinx.html only in the HTML writers" to
-        library(
-            "kotlinx.html..",
-            compiled("com.github.chriskn.jarlens.export.html.HtmlReportGenerator")
-        ),
     // Judgment is data in model.thresholds; parsing and reading know nothing of it (the colors and texts of the writers
     // and the CLI that loads a config are the other users)
     "rule 5: only model, analysis, export and cli use thresholds" to
