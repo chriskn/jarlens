@@ -4,11 +4,11 @@ import { HOTSPOTS, type HotspotKey } from './hotspots';
 
 type Row = Record<string, unknown>;
 
-/** The colour of each list, the same in the bars and their legend: blues for classes, greens for packages, amber for methods. */
+/** The colour of each list, the same in the bars and the matrices: one distinct hue per list (colour-blind safe). */
 export const HOTSPOT_COLORS: Record<HotspotKey, string> = {
-  complexAndWidelyUsed: '#4f6578', dominantMethod: '#6b87a0', broadClasses: '#9db3c6',
-  cycleHubs: '#3f7f6f', zoneOfPain: '#6fae9d', mostDependent: '#a9d1c5',
-  topMethods: '#b0793a'
+  complexAndWidelyUsed: '#0072B2', dominantMethod: '#D55E00', broadClasses: '#CC79A7',
+  cycleHubs: '#009E73', zoneOfPain: '#E69F00', mostDependent: '#56B4E9',
+  topMethods: '#6b6b6b'
 };
 
 /** How many parts a reader should be able to tell apart in the bars. */

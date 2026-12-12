@@ -132,7 +132,7 @@ export const linksOfElements = (elements: ElementDefinition[]): Link[] =>
 /** What a level does not draw, said in a line above the picture; empty when everything is drawn. */
 export function levelNote(classes: number, drawn: number): string {
   return drawn < classes
-    ? `${drawn} of ${classes} classes are drawn, tangles first, then violations, then coupling; the others are listed below.`
+    ? `${drawn} of ${classes} classes are drawn, tangles first, then violations, then coupling. The others are listed below.`
     : '';
 }
 

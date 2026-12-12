@@ -22,13 +22,13 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 - Files are PascalCase `.kt` and named after their main class.
 - Functions and variables are camelCase, functions start with a verb, collections are plural.
 - A class that implements `Step` ends in `Step`. An object that builds stages ends in `Stage` or `Stages`.
-- A package has about 12 files at most; more means a subpackage per concept. A class that every child of a package uses is in the root of that package, and the root uses no child.
+- A package has about 12 files at most. More means a subpackage per concept. A class that every child of a package uses is in the root of that package, and the root uses no child.
 - Tests are Kotest `FunSpec`, one spec per class, in the package of the class.
 - A call with more than three arguments, or with a literal as an argument, names its arguments.
 
 ## Errors
 
-- A step reports a failure with `StepFailure`; the runner turns it into `PipelineRun.Failed`.
+- A step reports a failure with `StepFailure`. The runner turns it into `PipelineRun.Failed`.
 - `ThresholdConfigException` (naming the file, the metric or section and the part) and invalid options (`CliktError`) stop the run before any report is written.
 - A class that cannot be read is skipped with a warning in the result, not an exception.
 - A broad `Exception` is caught only where ASM parsing needs it, with `@Suppress("TooGenericExceptionCaught")`.
@@ -37,19 +37,19 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 
 `main` is protected: every change comes in through a pull request that passes the `ci` check, and is squash-merged.
 
-- Branch from `main`; one concern per pull request.
-- The title is a conventional commit (`fix: ...`, `feat: ...`, `docs: ...`; types `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `revert`). It becomes the commit message, so it is checked.
-- Fill in the template; a user-visible change adds a line to `## Unreleased` in `CHANGELOG.md`.
+- Branch from `main`. One concern per pull request.
+- The title is a conventional commit (`fix: ...`, `feat: ...`, `docs: ...`, types `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `revert`). It becomes the commit message, so it is checked.
+- Fill in the template. A user-visible change adds a line to `## Unreleased` in `CHANGELOG.md`.
 - Dependency updates arrive as Renovate pull requests and need the same checks.
 
 ## Documentation
 
-The documentation is part of the code. A change that alters behavior, output or a rule updates the pages that describe it in the same commit; a change without its documentation is not finished.
+The documentation is part of the code. A change that alters behavior, output or a rule updates the pages that describe it in the same commit. A change without its documentation is not finished.
 
 | A change to | Updates |
 |---|---|
 | an option of the command line | [CLI reference](../cli.md) |
-| a column, file or format | the pages under [Reports](../reports/index.md); `metrics-legend.csv` follows from the rows object |
+| a column, file or format | the pages under [Reports](../reports/index.md). `metrics-legend.csv` follows from the rows object |
 | a metric, its definition or its scope | the pages under [Metrics](../metrics/index.md) and [Scope](../scope.md) |
 | how classes, methods or dependencies are classified | [How JarLens reads bytecode](../bytecode.md) |
 | a default limit or a thresholds section | [Thresholds](../thresholds.md) and `default-thresholds.yaml` |
@@ -74,4 +74,4 @@ KDoc on public classes and on functions whose behavior is not obvious from the n
 
 ## Commits
 
-Commit types are `feat`, `fix`, `test`, `refactor`, `perf`, `chore` and `docs`, with messages in English. One task per commit. A change that must not alter the output is verified as described under [Build and test](build-and-test.md#changes-that-must-not-alter-the-output). A release updates `CHANGELOG.md` and the version in `build.gradle.kts`; a refactoring-only release raises the patch number. Pushing the tag `v<version>` runs the release workflow, which builds the JAR and publishes it with the changelog entry as release notes. The tag must match the version in `build.gradle.kts`.
+Commit types are `feat`, `fix`, `test`, `refactor`, `perf`, `chore` and `docs`, with messages in English. One task per commit. A change that must not alter the output is verified as described under [Build and test](build-and-test.md#changes-that-must-not-alter-the-output). A release updates `CHANGELOG.md` and the version in `build.gradle.kts`. A refactoring-only release raises the patch number. Pushing the tag `v<version>` runs the release workflow, which builds the JAR and publishes it with the changelog entry as release notes. The tag must match the version in `build.gradle.kts`.

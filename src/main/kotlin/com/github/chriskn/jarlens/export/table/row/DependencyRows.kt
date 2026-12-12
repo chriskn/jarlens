@@ -3,11 +3,11 @@ package com.github.chriskn.jarlens.export.table.row
 import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 
 private val COMPONENT_OF_EDGE: Pair<String, String> =
-    "Component" to "Id of the cycle component both ends are in (cycle-components.csv); empty if the ends are in " +
+    "Component" to "Id of the tangle both ends are in (cycle-components.csv). Empty if the ends are in " +
         "different components or in none"
 
 private val CYCLIC: Pair<String, String> =
-    "Cyclic" to "true if both ends are in the same cycle component: the dependency is part of a tangle"
+    "Cyclic" to "true if both ends are in the same tangle: the dependency is part of a tangle"
 
 /** The component both ends are in, empty if they are in different components or in none. */
 private fun sharedComponent(from: String, to: String, componentOf: (String) -> String): String =
@@ -49,7 +49,7 @@ internal object ClassDependencyRows {
         COMPONENT_OF_EDGE,
         CYCLIC,
         "Weight" to "Members of the first class (class header, each field, each method incl. lambda bodies) that " +
-            "name the second class; a member counts once however often it names it"
+            "name the second class. A member counts once however often it names it"
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
@@ -79,7 +79,7 @@ internal object ExternalDependencyRows {
         "Type" to "Strongest dependency from the first class to the second: INHERITANCE, COMPOSITION, ANNOTATION or " +
             "DEPENDENCY",
         "Weight" to "Members of the first class (class header, each field, each method incl. lambda bodies) that " +
-            "name the second class; a member counts once however often it names it",
+            "name the second class. A member counts once however often it names it",
         "JDK" to "true if the second class is in java., javax., jdk. or sun."
     )
 

@@ -42,7 +42,7 @@ const violationCounts = (place: (row: Row) => LinkParams): Record<string, (row: 
 const FINDINGS = ['violations', 'violationsCritical', 'violationsHigh'];
 const DEFAULTS = {
   packages: ['package', 'totalInstructions', 'classes', 'publicClasses', 'dataClassShare', ...FINDINGS, 'avgWmc', 'maxWmc', 'internal', 'ca', 'ce', 'coupling', 'cohesion', 'abstractness', 'distance', 'cycles'],
-  classes: ['class', 'visibility', 'type', 'kind', 'frameworkInstantiated', ...FINDINGS, 'methodCount', 'avgParams', 'maxParams', 'avgMethodCc', 'maxMethodCc', 'internalCoupling', 'afferentCoupling', 'efferentCoupling', 'cbo', 'atfd', 'atfdClasses', 'cycles'],
+  classes: ['class', 'visibility', 'kind', 'frameworkInstantiated', ...FINDINGS, 'methodCount', 'avgParams', 'maxParams', 'avgMethodCc', 'maxMethodCc', 'internalCoupling', 'afferentCoupling', 'efferentCoupling', 'cbo', 'atfd', 'atfdClasses', 'cycles'],
   methods: ['method', 'class', 'visibility', 'kind', 'parameters', 'instructions', ...FINDINGS, 'cyclomaticComplexity', 'maxStack', 'maxLocals', 'fanIn', 'fanOut', 'instability', 'atfd', 'isGenerated']
 };
 /** The default columns first, in their order, then the rest; the rest starts hidden. */
@@ -51,6 +51,11 @@ const arranged = (keys: string[], defaults: string[]) => {
   const rest = keys.filter((k) => !first.includes(k));
   return { keys: [...first, ...rest], hide: rest };
 };
+
+// The first column (the name of the place) starts pinned at the left; its width is capped so the others keep room.
+const NAME_WIDTH = 360;
+const pinFirst = (columns: ColDef[]): ColDef[] =>
+  columns.map((c, i) => (i === 0 ? { ...c, pinned: 'left', width: Math.min(c.width ?? NAME_WIDTH, NAME_WIDTH) } : c));
 
 const params = parseParams(window.location.search);
 const selectedPackage = ref<string | undefined>(params.pkg ?? (params.class ? String(data?.classes.find((c) => c.class === params.class)?.package ?? '') || undefined : undefined));
@@ -82,11 +87,11 @@ async function showMethods(pkg: string | undefined) {
     const rows = await loadShardRows(entry.keys, 'methods');
     if (pkg === methodPackage.value) {
       const { keys, hide } = arranged(data?.keys.methods ?? [], DEFAULTS.methods);
-      methodColumns.value ??= columnsFor(keys, rows, {
+      methodColumns.value ??= pinFirst(columnsFor(keys, rows, {
         file: 'methods',
         hide,
         counts: violationCounts((r) => ({ class: String(r.class), method: String(r.method) }))
-      });
+      }));
       methods.value = rows;
     }
   } catch (e) {
@@ -103,15 +108,20 @@ const applyClass = () => methodGrid.value?.filterColumn('class', selectedClass.v
 const packageColumns = (() => {
   if (!data) return [];
   const { keys, hide } = arranged(data.keys.packages, DEFAULTS.packages);
-  return columnsFor(keys, data.packages, { file: 'packages', hide, counts: violationCounts((r) => ({ pkg: String(r.package) })) });
+  return pinFirst(columnsFor(keys, data.packages, { file: 'packages', hide, counts: violationCounts((r) => ({ pkg: String(r.package) })) }));
 })();
 const classColumns = (() => {
   if (!data) return [];
   const { keys, hide } = arranged(data.keys.classes, DEFAULTS.classes);
-  return columnsFor(keys, data.classes, { file: 'classes', hide, counts: violationCounts((r) => ({ class: String(r.class) })) });
+  return pinFirst(columnsFor(keys, data.classes, { file: 'classes', hide, counts: violationCounts((r) => ({ class: String(r.class) })) }));
 })();
-// The violations columns are in no group of the legend (the groups are the metric categories), so they get one of their own.
-const withFindings = (groups: readonly ColumnGroup[]): ColumnGroup[] => [...groups, ['Findings', ['violations', ...Object.keys(SEVERITY_KEYS)]]];
+// The violation columns are in no group of the legend (the groups are the metric categories); the hotspot columns are
+// in its group Properties, because they are no metrics. Both belong to the findings, so they get a group of their own.
+const FINDING_KEYS = ['violations', ...Object.keys(SEVERITY_KEYS), 'hotspotCount', 'hotspotLists'];
+const withFindings = (groups: readonly ColumnGroup[]): ColumnGroup[] => [
+  ...groups.map(([name, keys]): ColumnGroup => [name, keys.filter((key) => !FINDING_KEYS.includes(key))]).filter(([, keys]) => keys.length > 0),
+  ['Findings', FINDING_KEYS]
+];
 
 function pickPackage(row: object | null) {
   selectedPackage.value = row ? String((row as Row).package) : undefined;
@@ -228,7 +238,7 @@ const toolCount = computed(() => (isClassTool(tool.value) ? `${shownClasses.valu
 
 const HELP = [
   'Three tables, from the coarse to the fine: packages, the classes of a package, the methods of a class. Click a row of a table to narrow the table below it: a package shows its classes and its methods, a class shows only its methods.',
-  'Every table starts with the columns that matter most; the Columns menu has all others, grouped by what they measure. Point at a column header for what the metric means. Violations is a number that links to the violations of that place, also split by severity.',
+  'Every table starts with the columns that matter most. The Columns menu has all others, grouped by what they measure. Point at a column header for what the metric means. Violations is a number that links to the violations of that place, also split by severity.',
   'A coloured cell is a value beyond a limit of the thresholds: yellow is worth a look, orange is clearly too much. The limits are in the Legend.',
   'The buttons over the package table open the Dependency Structure Matrix, a treemap and a scatter plot of the packages the table shows now, so a filter in the table narrows them.'
 ];

@@ -26,7 +26,7 @@ Download `jarlens-<version>.jar` from the [releases](https://github.com/chriskn/
 java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 ```
 
-The default formats are `csv` and `html`; `excel` and `json` are available with `-f csv,excel,json,html`. Exclusions, nested class merging, framework annotations and thresholds are options of the same command, see the [CLI reference](docs/cli.md).
+The default formats are `csv` and `html`. `excel` and `json` are available with `-f csv,excel,json,html`. Exclusions, nested class merging, framework annotations and thresholds are options of the same command, see the [CLI reference](docs/cli.md).
 
 ## Reports
 

@@ -30,7 +30,7 @@ enum class ValueDescriptor(
     IS_STATIC(
         id = "isStatic",
         displayName = "Static",
-        description = "True for static methods (ACC_STATIC); the descriptor does not show it",
+        description = "True for static methods (ACC_STATIC). The descriptor does not show it",
         kind = DescriptorKind.PROPERTY,
         level = MetricLevel.METHOD,
         csvHeader = "Is Static"

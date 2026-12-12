@@ -89,7 +89,9 @@ data class ViolationCounts(
     val total: Int,
     val byType: Map<ViolationType, Int>,
     val bySeverity: Map<Severity, Int>,
-    val afterFilterByType: Map<ViolationType, Int>
+    val afterFilterByType: Map<ViolationType, Int>,
+    /** The most severe severity of each type that has a violation; a type without one is absent. */
+    val worstSeverityByType: Map<ViolationType, Severity> = emptyMap()
 )
 
 /** The classes by kind (only kinds that occur, in the order of the kinds), and the framework and generated counts. */

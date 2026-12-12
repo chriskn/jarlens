@@ -179,10 +179,10 @@ object ThresholdLoader {
             val current = parts.toMutableMap()
             OLD_REVIEW_PARTS.forEach { (old, new) ->
                 val value = current.remove(old) ?: return@forEach
-                if (new in current) throw failure(null, old, "$old is the old name of $new; name only $new")
+                if (new in current) throw failure(null, old, "$old is the old name of $new, name only $new")
                 current[new] = value
                 onWarning(
-                    "$source: $section.$old is now $section.$new; the old name will be removed in a later release"
+                    "$source: $section.$old is now $section.$new. The old name will be removed in a later release"
                 )
             }
             return current

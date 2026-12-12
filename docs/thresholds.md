@@ -27,18 +27,18 @@ A threshold has up to five parts, all optional:
 | Part | Meaning |
 |---|---|
 | `colors` | the color of a value: `NONE`, `LOW`, `MEDIUM`, `HIGH` (the names say how large a value is, not whether that is good) |
-| `acceptable` | one condition; a value outside it is a violation |
+| `acceptable` | one condition. A value outside it is a violation |
 | `severity` | `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`, asked only for a violation |
 | `healthPoints` | the points a value adds to a health score |
 | `classification` | a label: a grade, or `DATA_HOLDER` |
 
-A rule is a list of steps checked in order; the first step that holds wins. A step is `"<condition>: <outcome>"` with the condition `> n`, `>= n`, `< n`, `<= n`, `between a and b` (both ends included), `equals n` or `else`; `"missing: <outcome>"` covers a value that is undefined. `acceptable` is one condition without an outcome.
+A rule is a list of steps checked in order. The first step that holds wins. A step is `"<condition>: <outcome>"` with the condition `> n`, `>= n`, `< n`, `<= n`, `between a and b` (both ends included), `equals n` or `else`. `"missing: <outcome>"` covers a value that is undefined. `acceptable` is one condition without an outcome.
 
-Merge rules: a metric the file does not name keeps its defaults; of a metric the file names, the parts it gives replace the default parts as a whole and the other parts stay. An unknown metric id, an unknown part, a malformed rule, an unknown color or severity, broken YAML or a missing file stops the run with a message that names the file, before any report is written.
+Merge rules: a metric the file does not name keeps its defaults. Of a metric the file names, the parts it gives replace the default parts as a whole and the other parts stay. An unknown metric id, an unknown part, a malformed rule, an unknown color or severity, broken YAML or a missing file stops the run with a message that names the file, before any report is written.
 
 ## Suppression
 
-A violation that is true but expected for the kind of class is not dropped: it stays in `violations.*` with a reason, and the summary counts it in `raw` but leaves it out of `afterFilter` (see [Suppressed violations](reports/violations.md#suppressed-violations)). The rules are the `suppression:` section next to the metric ids. A part you name replaces the default part as a whole; an empty list switches that rule off.
+A violation that is true but expected for the kind of class is not dropped: it stays in `violations.*` with a reason, and the summary counts it in `raw` but leaves it out of `afterFilter` (see [Suppressed violations](reports/violations.md#suppressed-violations)). The rules are the `suppression:` section next to the metric ids. A part you name replaces the default part as a whole. An empty list switches that rule off.
 
 ```yaml
 suppression:
@@ -59,11 +59,11 @@ suppression:
     generatedMethods: true           # a generated method is not reported (reason generated-method)
 ```
 
-The class kinds are those of the `Kind` column (see [Class Kinds](bytecode.md#class-kinds)); an unknown kind, rule or part, a wrong shape and a malformed condition stop the run with a message that names the file, the rule and the part. `rule:entity-accessors` also needs the accessor ratio of a data holder (`accessorRatio` above) and one of the `entityAnnotations` among the framework reasons of the class.
+The class kinds are those of the `Kind` column (see [Class Kinds](bytecode.md#class-kinds)). An unknown kind, rule or part, a wrong shape and a malformed condition stop the run with a message that names the file, the rule and the part. `rule:entity-accessors` also needs the accessor ratio of a data holder (`accessorRatio` above) and one of the `entityAnnotations` among the framework reasons of the class.
 
 ## List lengths
 
-Five numbers decide what a list holds. A part you name replaces the default part; each is a whole number from 1, except `complexAndWidelyUsedMinWmc`, which starts at 0.
+Five numbers decide what a list holds. A part you name replaces the default part. Each is a whole number from 1, except `complexAndWidelyUsedMinWmc`, which starts at 0.
 
 ```yaml
 summaryLists:
@@ -78,7 +78,7 @@ A file without the section uses the defaults shown here.
 
 ## Dominant method and broad classes
 
-The summary lists classes that deserve a human look: a pre-selection, never a verdict. The rules are data in the thresholds; a part you name replaces the default part.
+The summary lists classes that deserve a human look: a pre-selection, never a verdict. The rules are data in the thresholds. A part you name replaces the default part.
 
 ```yaml
 reviewCandidates:
@@ -89,7 +89,7 @@ reviewCandidates:
   methodCount: ">= 40"        # ... in this many methods
 ```
 
-The parts `topMethodCc` and `topMethodMaxLocals` make the flat switch filter: a method with a high complexity but few local variable slots is a table of cases, not tangled logic. Their old names `hotspotMethodCc` and `hotspotMaxLocals` are still read, with a warning on stderr; a file that names an old and its new name stops the run.
+The parts `topMethodCc` and `topMethodMaxLocals` make the flat switch filter: a method with a high complexity but few local variable slots is a table of cases, not tangled logic. Their old names `hotspotMethodCc` and `hotspotMaxLocals` are still read, with a warning on stderr. A file that names an old and its new name stops the run.
 
 See [Dominant method and broad classes](reports/summary.md#dominant-method-and-broad-classes). Unknown parts (also `rows`, which `--top` replaced) and a malformed condition stop the run with a message that names the file and the part.
 
@@ -105,4 +105,4 @@ distributions:
   confidence: 0.95    # level of every interval, above 0 and below 1
 ```
 
-`methodExclude` takes `lambda`, `generated`, `bodiless` (abstract and native), `constructor`, `getter`, `setter`, `factory` and `delegate`; the default keeps constructors. The limit of a metric is the `acceptable` range of `weightedMethodsPerClass`, `couplingBetweenObjects` and `cyclomaticComplexity`; remove it and the metric has no limit and no shares. An unknown kind or method type, a `minN` below 1 and a `confidence` outside 0 to 1 stop the run with a message that names the file and the part. See [Distributions](reports/summary.md#distributions). `minN` 30 is a convenience, not a statistical limit.
+`methodExclude` takes `lambda`, `generated`, `bodiless` (abstract and native), `constructor`, `getter`, `setter`, `factory` and `delegate`. The default keeps constructors. The limit of a metric is the `acceptable` range of `weightedMethodsPerClass`, `couplingBetweenObjects` and `cyclomaticComplexity`. Remove it and the metric has no limit and no shares. An unknown kind or method type, a `minN` below 1 and a `confidence` outside 0 to 1 stop the run with a message that names the file and the part. See [Distributions](reports/summary.md#distributions). `minN` 30 is a convenience, not a statistical limit.

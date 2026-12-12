@@ -32,7 +32,7 @@ private const val GENERATED_METHODS = "data class componentN/copy/equals/hashCod
 private const val BEHAVIOURAL_METHODS = "Behavioural methods have a body and are no constructors, static " +
     "initializers, lambdas or generated methods ($GENERATED_METHODS)"
 private const val ATFD_RESOLVED = "ATFD plus fields reached through interface or abstract getters and setters " +
-    "whose JAR implementations are all plain accessors. With one implementation its field counts; with several, " +
+    "whose JAR implementations are all plain accessors. With one implementation its field counts. With several, " +
     "the accessor counts once (its getter and setter together), for its declaring type"
 
 /**
@@ -865,7 +865,7 @@ enum class MetricMetadata(
     JAR_PACKAGES_IN_CYCLES(
         id = "jarPackagesInCycles",
         displayName = "Packages In Cycles",
-        description = "Number of packages participating in at least one cycle",
+        description = "Number of packages in a tangle: a package that is part of at least one cycle is in a tangle",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
         csvHeader = "Packages In Cycles"
@@ -874,7 +874,7 @@ enum class MetricMetadata(
     JAR_PACKAGE_TANGLE_PERCENT(
         id = "jarPackageTanglePercent",
         displayName = "Package Tangle %",
-        description = "Percentage of packages in cycles (Packages In Cycles / Packages × 100). Target: <10%",
+        description = "Percentage of packages in a tangle (Packages In Cycles / Packages × 100). Target: <10%",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
         csvHeader = "Package Tangle %"

@@ -335,8 +335,8 @@ class ViolationDetector(
             severity = severityOf(thresholdId, component.size.toDouble()),
             category = ViolationCategory.STRUCTURAL,
             title = "Circular dependency between ${component.size} $unit",
-            description = "${component.size} $unit form a tangle of ${component.paths} cycles; " +
-                "the hubs are ${hubs.joinToString(", ")}",
+            description = "${component.size} $unit form a tangle of ${component.paths} cycles. " +
+                "The hubs are ${hubs.joinToString(", ")}",
             location = Location(`package` = hubs.firstOrNull()?.let { if (packages) it else packageOf(it) }.orEmpty()),
             metric = MetricViolation(
                 name = "Component Size",
@@ -345,7 +345,7 @@ class ViolationDetector(
                 unit = unit
             ),
             impact = "Makes the $unit hard to test independently, prevents modularization, increases coupling",
-            suggestion = "Cut the back edges of the component in cycle-components first; introduce a shared " +
+            suggestion = "Cut the back edges of the component in cycle-components first. Introduce a shared " +
                 "interface package or use dependency inversion",
             cycle = hubs
         )

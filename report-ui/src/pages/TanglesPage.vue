@@ -107,7 +107,7 @@ for (const column of componentColumns) {
 
 const HELP = [
   'A tangle is a set of packages or classes that depend on each other in a circle, so none can be understood, tested or changed alone. The table lists them, the biggest first, and among equal ones those with the most dependencies that close the circle.',
-  'Select a tangle to see its members and its dependencies to cut first. These are the dependencies that run against the direction of the others (from a more stable to a less stable member); cutting or reversing them makes the tangle acyclic.',
+  'Select a tangle to see its members and its dependencies to cut first. These are the dependencies that run against the direction of the others (from a more stable to a less stable member). Cutting or reversing them makes the tangle acyclic.',
   'Select one of these dependencies to see what is behind it: for a package tangle the class dependencies between the two packages, which are the ones to cut or move. The matrix button opens the Dependency Structure Matrix of the tangle.'
 ];
 const memberColumns = data ? columnsFor(data.keys.members, data.members, { file: 'cycle-members' }) : [];
@@ -152,8 +152,8 @@ const dsmFilter = computed(() => {
         <section v-if="selectedEdge" class="card breakout">
           <h3>{{ selectedEdge.from }} → {{ selectedEdge.to }}</h3>
           <p class="muted">
-            <template v-if="component.level === 'package'">The {{ breakout.length }} class dependencies behind this package dependency; cut or move these.</template>
-            <template v-else>This class dependency closes the cycle.</template>
+            <template v-if="component.level === 'package'">The {{ breakout.length }} class dependencies behind this package dependency. Cut or move these.</template>
+            <template v-else>This class dependency lies inside the tangle.</template>
           </p>
           <DataGrid :rows="breakout" :columns="breakoutColumns" height="200px" empty="No class dependencies behind this edge" :page-size="5" />
         </section>

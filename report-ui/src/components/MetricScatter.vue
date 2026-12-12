@@ -264,7 +264,7 @@ function exportImage(kind: 'png' | 'svg') {
         <b>{{ relativeName(markedPoint.name, root) }}</b>: {{ labelOf(choice.x) }} <b>{{ formatValue(markedPoint.x) }}</b>, {{ labelOf(choice.y) }} <b>{{ formatValue(markedPoint.y) }}</b>, {{ labelOf(choice.size) }} <b>{{ formatValue(markedPoint.size) }}</b><template v-if="hasColour">, {{ labelOf(choice.colour) }} <b>{{ formatValue(markedPoint.colour) }}</b></template>
         <button type="button" @click="marked = undefined">Unmark</button>
       </template>
-      <span v-else class="muted">Click a {{ singular }} to mark it; filter the {{ singular }} table to see fewer points.</span>
+      <span v-else class="muted">Click a {{ singular }} to mark it. Filter the {{ singular }} table to see fewer points.</span>
     </p>
     <EChart ref="chart" :option="option" height="calc(100vh - 340px)" @point="onPoint" />
   </div>

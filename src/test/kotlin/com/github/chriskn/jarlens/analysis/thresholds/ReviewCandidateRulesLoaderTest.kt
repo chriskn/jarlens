@@ -88,10 +88,10 @@ class ReviewCandidateRulesLoaderTest : FunSpec({
             rules.topMethodCc.test(29.0) shouldBe false
             rules.topMethodMaxLocals!!.test(20.0) shouldBe true
             warnings shouldBe listOf(
-                "t.yaml: reviewCandidates.hotspotMethodCc is now reviewCandidates.topMethodCc; " +
-                    "the old name will be removed in a later release",
-                "t.yaml: reviewCandidates.hotspotMaxLocals is now reviewCandidates.topMethodMaxLocals; " +
-                    "the old name will be removed in a later release"
+                "t.yaml: reviewCandidates.hotspotMethodCc is now reviewCandidates.topMethodCc. " +
+                    "The old name will be removed in a later release",
+                "t.yaml: reviewCandidates.hotspotMaxLocals is now reviewCandidates.topMethodMaxLocals. " +
+                    "The old name will be removed in a later release"
             )
         }
 

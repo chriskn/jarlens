@@ -214,8 +214,8 @@ watch(() => props.centre?.id, () => {
     <div ref="container" class="canvas" role="img" aria-label="Dependency graph" />
     <div class="legend">
       <span class="counts muted">{{ counts }}</span>
-      <span title="A dependency that closes a cycle"><i class="line cycle" />Cycle (tangle)</span>
-      <span title="A package that is unfolded: its packages and classes are inside it; the minus at its corner folds it"><i class="mark unfolded" />Unfolded package</span>
+      <span title="A dependency between two members of the same tangle"><i class="line cycle" />Dependency in a tangle</span>
+      <span title="A package that is unfolded: its packages and classes are inside it. The minus at its corner folds it"><i class="mark unfolded" />Unfolded package</span>
       <span title="The five most coupled nodes (Ca + Ce) that are shown"><i class="mark top5" />Top 5 coupled</span>
       <span title="Inheritance (extends/implements): is-a"><i class="line inheritance" />Inheritance</span>
       <span title="Dependency (method calls, parameters, instantiation): uses-a"><i class="line dependency" />Dependency</span>

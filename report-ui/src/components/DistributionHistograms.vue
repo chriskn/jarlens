@@ -19,7 +19,6 @@ const above = (bin: Bin, limit: number | null) => limit !== null && bin.from > l
   <div class="histograms">
     <div class="key muted small">
       <span><i class="swatch" />entities in the bin</span><span><i class="swatch over" />bins above the limit</span><span><i class="limit" />limit</span>
-      <span>The bins are fixed, the same in every report; a bin is labelled with its lowest value.</span>
     </div>
     <div class="grid">
       <section v-for="item in items" :key="item.name" class="panel">
@@ -27,7 +26,7 @@ const above = (bin: Bin, limit: number | null) => limit !== null && bin.from > l
         <p class="numbers small">
           <b>{{ item.d.n }}</b> entries ·
           <template v-if="item.d.p50">p50 <b>{{ item.d.p50.value }}</b> · </template>p75 <b>{{ text(item.d.p75?.value) }}</b> · p90 <b>{{ text(item.d.p90?.value) }}</b> · max <b>{{ text(item.d.max) }}</b>
-          <template v-if="item.d.limit !== null"><br />limit <b>{{ item.d.limit }}</b>, above it <b>{{ text(item.d.shareAbove) }} %</b></template>
+          <template v-if="item.d.limit !== null"> · limit <b>{{ item.d.limit }}</b>, above it <b>{{ text(item.d.shareAbove) }} %</b></template>
         </p>
         <div v-if="item.d.histogram?.length" class="plot" role="img" :aria-label="`${item.name}: ${withCounts(bins, item.d.histogram).map((b) => binRange(b) + ' ' + b.count).join(', ')}`">
           <div class="bins">
@@ -53,7 +52,7 @@ const above = (bin: Bin, limit: number | null) => limit !== null && bin.from > l
 .key span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 @media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-.numbers { margin: 0 0 var(--space-2); min-height: 2.6em; font-variant-numeric: tabular-nums; }
+.numbers { margin: 0 0 var(--space-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .plot { padding-top: var(--space-1); }
 .bins { position: relative; display: flex; gap: 2px; }
 .bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; text-align: center; }

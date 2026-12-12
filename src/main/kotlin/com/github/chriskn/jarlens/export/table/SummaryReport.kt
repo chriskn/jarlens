@@ -78,10 +78,10 @@ internal object SummaryReport {
 
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Section" to "Part of the summary: provenance, thresholds, size, health, violations, classes or a top list",
-        "Rank" to "Position in a top list; empty for the other sections",
-        "Subject" to "Method, class or package of a top list entry; empty for the other sections",
+        "Rank" to "Position in a top list. Empty for the other sections",
+        "Subject" to "Method, class or package of a top list entry. Empty for the other sections",
         "Metric" to "Name of the value",
-        "Value" to "The value; a list is joined with semicolons, empty when undefined"
+        "Value" to "The value. A list is joined with semicolons, empty when undefined"
     )
 
     private val PERCENTILE_NAME = Regex("p[0-9]+")
@@ -92,20 +92,20 @@ internal object SummaryReport {
         "Subject: settings" to "Percentile Method (how a percentile is interpolated), Confidence (level of every " +
             "interval, from the thresholds file), Min N (a population below this is flagged Low N)",
         "Subject: class.wmc, class.cbo, class.ce" to "WMC, CBO and Ce over the logic classes",
-        "Subject: method.cc" to "Cyclomatic complexity over the methods of the population (Method Rule); no p50",
+        "Subject: method.cc" to "Cyclomatic complexity over the methods of the population (Method Rule). No p50",
         "N" to "Number of entities the statistics are over; 0 gives empty statistics, never an error",
         "Low N" to "true if N is below Min N: the numbers are weak. The limits are heuristic",
-        "p50, p75, p90" to "Percentile of the metric, linear interpolation (type 7); empty for N 0",
+        "p50, p75, p90" to "Percentile of the metric, linear interpolation (type 7). Empty for N 0",
         "p50 Lo, p50 Hi" to "95 % (or Confidence) interval of the percentile from order statistics, no model",
         "p50 Lo Open, p50 Hi Open" to "true if the sample cannot bound the percentile on that side: the end is the " +
             "sample minimum or maximum. Expected for p90 on small JARs",
         "Max" to "Largest value",
-        "Limit" to "The acceptable limit of the metric in the thresholds of the run; empty if it has none",
-        "Share Above" to "Percent of the entities above the Limit; empty without a limit",
+        "Limit" to "The acceptable limit of the metric in the thresholds of the run. Empty if it has none",
+        "Share Above" to "Percent of the entities above the Limit. Empty without a limit",
         "Instruction Share Above" to "Percent of the instructions of the population in entities above the Limit",
         "Bins" to "Settings: the bins of every Histogram, the same for every JAR: 0, 1, 2, 3-4, 5-9, 10-14, 15-19, " +
             "20-29, 30-49, 50-99, 100-199, 200+",
-        "Histogram" to "Entities per bin, in the order of Bins, joined with semicolons; empty for N 0"
+        "Histogram" to "Entities per bin, in the order of Bins, joined with semicolons. Empty for N 0"
     )
 
     fun sections(result: AnalysisResult.Success): List<SummarySection> {
@@ -119,6 +119,12 @@ internal object SummaryReport {
             inputsSection(result),
             ScalarSection("Violations", listOf(SummaryEntry("Total", report.violations.total))),
             counts("Violations by Type", report.violations.byType.mapKeys { it.key.name }),
+            ScalarSection(
+                "Worst Severity by Type",
+                report.violations.worstSeverityByType.map { (type, severity) ->
+                    SummaryEntry(type.name, severity.name, key = type.name)
+                }
+            ),
             counts("Violations by Severity", report.violations.bySeverity.mapKeys { it.key.name }),
             counts("Classes by Kind", report.classes.byKind),
             ScalarSection(

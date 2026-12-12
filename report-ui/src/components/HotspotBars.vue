@@ -12,6 +12,7 @@ const lists = HOTSPOTS.map((h) => ({ key: h.key, title: h.title, level: h.level.
     <ul class="legend">
       <li v-for="l in lists" :key="l.key"><span class="swatch" :style="{ background: l.color }" />{{ l.title }} <span class="muted">({{ l.level }})</span></li>
     </ul>
+    <div class="rows">
     <div v-for="s in subsystems" :key="s.subsystem" class="row">
       <span class="name mono" :title="s.subsystem">{{ s.subsystem }}</span>
       <span class="track">
@@ -20,6 +21,7 @@ const lists = HOTSPOTS.map((h) => ({ key: h.key, title: h.title, level: h.level.
       </span>
       <span class="total">{{ s.total }}</span>
     </div>
+    </div>
     <p v-if="subsystems.length === 0" class="muted">No hotspots.</p>
   </div>
 </template>
@@ -27,8 +29,9 @@ const lists = HOTSPOTS.map((h) => ({ key: h.key, title: h.title, level: h.level.
 <style scoped>
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); list-style: none; margin: 0 0 var(--space-2); padding: 0; font-size: var(--fs-1); }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-1); }
-.row { display: grid; grid-template-columns: minmax(8ch, 18ch) minmax(0, 1fr) 3ch; align-items: center; gap: var(--space-2); padding: 2px 0; }
-.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows { display: grid; grid-template-columns: max-content minmax(0, 1fr) 3ch; align-items: center; gap: 4px var(--space-2); }
+.row { display: contents; }
+.name { white-space: nowrap; }
 .track { display: flex; height: 16px; background: var(--data-track); border-radius: 2px; overflow: hidden; }
 .seg { display: block; height: 100%; }
 .total { text-align: right; font-variant-numeric: tabular-nums; }

@@ -40,7 +40,7 @@ for (const column of columns) {
 }
 
 const HELP = [
-  'Every row is one finding: a metric of a package, class or method is outside its acceptable range. The severity says how far, by the steps of the thresholds; the table starts with the most severe.',
+  'Every row is one finding: a metric of a package, class or method is outside its acceptable range. The severity says how far, by the steps of the thresholds. The table starts with the most severe.',
   'Package, Class and Method say where it is. Metric, Value, Threshold and Unit say what: the value measured and the limit it breaks. Id names the violation, Cycle names the tangle of a circular dependency.',
   'A suppressed violation is expected for the kind of class (a data class is no God class). It stays in the list, with the reason in Suppressed, but is not counted in the scores or in the violation counts of the tables.',
   'Severity, Category, Type and the other columns with few values filter from a list. Package, Class and Title take a regular expression. A link from another page opens this table already filtered.'

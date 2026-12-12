@@ -117,7 +117,7 @@ const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
       <h2>What this page shows</h2>
       <p>Hotspots are the packages, classes and methods to read first. Each list answers one question and ranks within this JAR: the top of a list is the most extreme place for that question, not a place that is broken. A hotspot is a pointer, not a verdict.</p>
       <h2>Difference to Violations</h2>
-      <p>A violation is one value over its limit and has a severity. A hotspot list ranks by a value or a combination of values and has no limit. Many hotspots also have violations; the Findings columns show how many.</p>
+      <p>A violation is one value over its limit and has a severity. A hotspot list ranks by a value or a combination of values and has no limit. Many hotspots also have violations. The Findings columns show how many.</p>
       <h2>Impact</h2>
       <p>Impact is complexity times (1 + Ca), the number of classes that use the class: the more classes use a complex class, the further a change reaches. Complex and widely used takes the complexity (WMC) of the class, Dominant method the complexity of its most complex method.</p>
       <h2>The three lists of classes</h2>
@@ -126,7 +126,7 @@ const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
         <li><strong>Dominant method:</strong> one method does most of the work. Its cyclomatic complexity is {{ t('reviewCandidates.maxMethodCc') }} and it passes the flat switch filter. Ordered by impact.</li>
         <li><strong>Broad classes:</strong> the class does too much. Its weighted methods per class (WMC) are {{ t('reviewCandidates.wmc') }} and it has {{ t('reviewCandidates.methodCount') }} methods. Ordered by WMC.</li>
       </ul>
-      <p>A class can be in several lists; the Summary shows it in the matrix as one dot per list, and the columns Hotspot Count and Hotspot Lists of the class table name them. Classes whose God class violation is suppressed are skipped in Dominant method and Broad classes.</p>
+      <p>A class can be in several lists. The Summary shows it in the matrix as one dot per list, and the columns Hotspot Count and Hotspot Lists of the class table name them. Classes whose God class violation is suppressed are skipped in Dominant method and Broad classes.</p>
       <h2>Flat switch filter</h2>
       <p>The most complex method of a class in Dominant method has a cyclomatic complexity of {{ t('reviewCandidates.topMethodCc') }} or more and {{ t('reviewCandidates.topMethodMaxLocals') }} or more local variable slots.</p>
       <p>A long, flat switch has a high complexity but few local variables. It fails the filter and its class is left out. The counts show these as <strong>dropped as a flat switch</strong>.</p>
@@ -134,7 +134,7 @@ const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
       <p>Every list shows what the analysis kept: the first {{ top }} entries (--top, default 10). How this list is made under each list gives its order and filter.</p>
     </template>
     <template v-if="summary">
-      <p class="lead">The places to read first, by level. Each list answers one question; the Summary shows the first five of each.</p>
+      <p class="lead">The places to read first, by level. Each list answers one question.</p>
       <template v-for="level in LEVELS" :key="level">
         <h2>{{ level }}</h2>
         <div class="lists">

@@ -1,20 +1,18 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { ref } from 'vue';
 import { link, type Page } from '../links';
 import ErrorBox from './ErrorBox.vue';
 
 const props = defineProps<{ page: Page; title: string; error?: string; wide?: boolean; help?: string[] }>();
 
-// The sidebar groups the pages: the verdict, the metrics, what the tool found, the structure of the dependencies.
-const SECTIONS: { title?: string; pages: { page: Page; label: string }[] }[] = [
-  { pages: [{ page: 'index', label: 'Summary' }, { page: 'scoring', label: 'Scoring' }, { page: 'metrics', label: 'Metrics' }] },
-  { title: 'Findings', pages: [{ page: 'hotspots', label: 'Hotspots' }, { page: 'violations', label: 'Violations' }] },
-  { title: 'Structure', pages: [{ page: 'graph', label: 'Graph' }, { page: 'tangles', label: 'Tangles' }] },
-  { pages: [{ page: 'legend', label: 'Legend' }] }
+// The sidebar lists the pages in the order of the reading: the verdict, the metrics, the structure of the dependencies,
+// then what the tool found.
+const PAGES: { page: Page; label: string }[] = [
+  { page: 'index', label: 'Summary' }, { page: 'scoring', label: 'Scoring' }, { page: 'metrics', label: 'Metrics' },
+  { page: 'graph', label: 'Graph' }, { page: 'tangles', label: 'Tangles' },
+  { page: 'hotspots', label: 'Hotspots' }, { page: 'violations', label: 'Violations' },
+  { page: 'legend', label: 'Legend' }
 ];
-
-// Every group is open when the page loads; the title closes it.
-const open = reactive(SECTIONS.map(() => true));
 
 // The width of the navigation is a choice of the reader, kept in this browser.
 const KEY = 'jarlens.nav';
@@ -52,20 +50,13 @@ const version = summary?.provenance?.jarlensVersion;
         </button>
       </div>
       <template v-if="!minimized">
-        <div v-for="(section, i) in SECTIONS" :key="i" class="section">
-          <button v-if="section.title" type="button" class="section-title" :aria-expanded="open[i]" @click="open[i] = !open[i]">
-            <span class="caret">{{ open[i] ? '▾' : '▸' }}</span>{{ section.title }}
-          </button>
-          <template v-if="!section.title || open[i]">
-            <a
-              v-for="entry in section.pages"
-              :key="entry.page"
-              :href="link(entry.page)"
-              :class="{ current: entry.page === page, sub: section.title }"
-              :aria-current="entry.page === page ? 'page' : undefined"
-            >{{ entry.label }}</a>
-          </template>
-        </div>
+        <a
+          v-for="entry in PAGES"
+          :key="entry.page"
+          :href="link(entry.page)"
+          :class="{ current: entry.page === page }"
+          :aria-current="entry.page === page ? 'page' : undefined"
+        >{{ entry.label }}</a>
         <footer v-if="version" class="foot">JarLens {{ version }}</footer>
       </template>
     </nav>
@@ -97,13 +88,7 @@ const version = summary?.provenance?.jarlensVersion;
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-2); }
 .brand { padding-left: var(--space-2); font-size: var(--fs-3); }
 .toggle { height: 28px; width: 28px; padding: 0; }
-.section { display: flex; flex-direction: column; }
-.section-title { all: unset; box-sizing: border-box; cursor: pointer; padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--fs-1); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
-.section-title:hover { background: var(--ag-hover); }
-.section-title:focus-visible { outline: 2px solid var(--accent); }
-.caret { display: inline-block; width: 1.2em; }
 .nav a { text-decoration: none; color: var(--text); padding: 6px var(--space-2); border-left: 2px solid transparent; }
-.nav a.sub { padding-left: var(--space-4); }
 .nav a:hover { background: var(--ag-hover); }
 .nav a.current { color: var(--accent); border-left-color: var(--accent); background: var(--accent-bg); }
 .foot { margin-top: auto; padding: var(--space-3) var(--space-2) 0; font-size: var(--fs-1); color: var(--text-muted); }

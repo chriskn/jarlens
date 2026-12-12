@@ -107,7 +107,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         "--thresholds",
         help = "YAML file that overrides thresholds of the default config, per metric id and per part " +
             "(colors, acceptable, severity, healthPoints, classification). A part given replaces the default " +
-            "part as a whole; metrics the file does not name keep their defaults"
+            "part as a whole. Metrics the file does not name keep their defaults"
     ).file(mustExist = true, canBeDir = false, mustBeReadable = true)
 
     private val version: String = javaClass.classLoader

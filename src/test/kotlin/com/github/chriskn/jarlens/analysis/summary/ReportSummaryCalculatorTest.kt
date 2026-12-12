@@ -256,21 +256,21 @@ class ReportSummaryCalculatorTest : FunSpec({
         definitions.getValue("Top Methods").order shouldBe
             "cyclomatic complexity desc, then instructions desc, then class, method, descriptor"
         definitions.getValue("Top Methods").filter shouldBe
-            "methods with a suppressed complexity violation (generated methods) are skipped; the first 4"
-        definitions.getValue("Most Dependent").filter shouldBe "at least 3 classes and Ce above 0; the first 4"
+            "methods with a suppressed complexity violation (generated methods) are skipped. The first 4"
+        definitions.getValue("Most Dependent").filter shouldBe "at least 3 classes and Ce above 0. The first 4"
     }
 
     test("the filters of the dominant methods and the broad classes name the rules of the thresholds, and --top") {
         val definitions = summary().listDefinitions.associateBy { it.list }
 
         definitions.getValue("Dominant Method").filter shouldBe
-            "a dominant method (max method CC >= 20 with a top method of CC >= 15 and >= 16 local slots); " +
-            "classes of the kinds DataClass, Record, Enum, Annotation, Synthetic, Companion are skipped; the first 2"
+            "a dominant method (max method CC >= 20 with a top method of CC >= 15 and >= 16 local slots). " +
+            "Classes of the kinds DataClass, Record, Enum, Annotation, Synthetic, Companion are skipped. The first 2"
         definitions.getValue("Dominant Method").order shouldBe
             "impact desc (impact = complexity of the top method x (1 + Ca)), then class"
         definitions.getValue("Broad Classes").filter shouldBe
-            "a broad class (WMC >= 100 with >= 40 methods); classes of the kinds DataClass, Record, Enum, " +
-            "Annotation, Synthetic, Companion are skipped; the first 2"
+            "a broad class (WMC >= 100 with >= 40 methods). Classes of the kinds DataClass, Record, Enum, " +
+            "Annotation, Synthetic, Companion are skipped. The first 2"
         definitions.getValue("Broad Classes").order shouldBe "WMC desc, then class"
     }
 
@@ -282,7 +282,7 @@ class ReportSummaryCalculatorTest : FunSpec({
             .listDefinitions.first { it.list == "Dominant Method" }.filter
 
         filter.contains("max method CC >= 30") shouldBe true
-        filter.endsWith("the first 10") shouldBe true
+        filter.endsWith("The first 10") shouldBe true
     }
 
     test("classes are counted by kind, in the order of the kinds, with the framework and generated counts") {
@@ -405,7 +405,7 @@ class ReportSummaryCalculatorTest : FunSpec({
             definition.order shouldBe
                 "impact desc, then class (impact = WMC x (1 + Ca), times 3 for a class in a class tangle)"
             definition.filter shouldBe
-                "classes of the kinds FileFacade, Object, Abstract, Class with WMC of at least 6; the first 10"
+                "classes of the kinds FileFacade, Object, Abstract, Class with WMC of at least 6. The first 10"
         }
 
         test("the list states its order and filter") {
@@ -419,7 +419,7 @@ class ReportSummaryCalculatorTest : FunSpec({
 
             definition.order shouldBe
                 "impact desc, then class (impact = WMC x (1 + Ca), times 2 for a class in a class tangle)"
-            definition.filter shouldBe "classes of the kinds FileFacade, Object, Abstract, Class; the first 10"
+            definition.filter shouldBe "classes of the kinds FileFacade, Object, Abstract, Class. The first 10"
         }
     }
 

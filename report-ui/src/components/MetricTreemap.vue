@@ -152,7 +152,7 @@ function exportImage(kind: 'png' | 'svg') {
         <b>{{ marked.name }}</b>: {{ size.label[level] }} <b>{{ marked.size }}</b>, {{ labelOf(key) }} <b>{{ marked.colour }}</b>
         <button type="button" @click="marked = undefined">Unmark</button>
       </template>
-      <span v-else class="muted">Click a {{ isClass ? 'class' : 'package' }} to mark it; filter the {{ flat ? 'class' : 'package' }} table to see fewer tiles.</span>
+      <span v-else class="muted">Click a {{ isClass ? 'class' : 'package' }} to mark it. Filter the {{ flat ? 'class' : 'package' }} table to see fewer tiles.</span>
     </p>
     <EChart ref="chart" :option="option" height="calc(100vh - 300px)" @point="onPoint" />
   </div>

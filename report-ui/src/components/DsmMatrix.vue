@@ -431,7 +431,7 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
             <option value="type">By type</option>
             <option value="strength">By strength</option>
           </select>
-          <label class="inline"><input v-model="showCycles" type="checkbox"> Color cycles</label>
+          <label class="inline"><input v-model="showCycles" type="checkbox"> Color tangles</label>
         </div>
       </section>
       <section>

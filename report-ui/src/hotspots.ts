@@ -25,7 +25,7 @@ export const HOTSPOTS: HotspotList[] = [
   {
     key: 'complexAndWidelyUsed', level: 'Classes', title: 'Complex and widely used',
     question: 'Which classes are complex and used by many others?',
-    note: 'The impact is the complexity (WMC) times (1 + Ca), so a change here reaches many classes. A class in a class tangle counts more; the factor is in How this list is made.',
+    note: 'The impact is the complexity (WMC) times (1 + Ca), so a change here reaches many classes. A class in a class tangle counts more. The factor is in How this list is made.',
     columns: [classCol, col('impact', 'Impact', { numeric: true }), col('wmc', 'Complexity', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('inTangle', 'In tangle')]
   },
   {

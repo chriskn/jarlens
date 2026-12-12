@@ -92,7 +92,7 @@ function commitBudget(event: Event) {
       </div>
       <label class="inline"><input v-model="options.searchMode" type="radio" value="dim" /> Fade the rest</label>
       <label class="inline"><input v-model="options.searchMode" type="radio" value="hide" /> Hide the rest</label>
-      <label class="inline" title="The matches and what lies within the focus depth of them stay clear, the rest fades; the depth is at least 1"><input v-model="options.searchMode" type="radio" value="focus" /> Focus the matches</label>
+      <label class="inline" title="The matches and what lies within the focus depth of them stay clear, the rest fades. The depth is at least 1"><input v-model="options.searchMode" type="radio" value="focus" /> Focus the matches</label>
       <label>Search in
         <select v-model="options.searchScope" aria-label="Search in">
           <option value="all">Packages and classes</option>
@@ -125,7 +125,7 @@ function commitBudget(event: Event) {
 
     <section>
       <h4>Highlight</h4>
-      <label class="inline"><input v-model="options.highlightCycles" type="checkbox" /> Highlight cycles</label>
+      <label class="inline"><input v-model="options.highlightCycles" type="checkbox" /> Highlight tangles</label>
       <label class="inline"><input v-model="options.highlightTop5" type="checkbox" /> Highlight the 5 most coupled</label>
     </section>
 
@@ -145,7 +145,7 @@ function commitBudget(event: Event) {
       <label>Node budget
         <input type="number" min="1" :value="budget" aria-label="Node budget" @change="commitBudget" />
       </label>
-      <p class="muted">Layouts that need more than the budget are off. Classes drawn first in a package; the rest is listed.</p>
+      <p class="muted">Layouts that need more than the budget are off. Classes drawn first in a package. The rest is listed.</p>
     </section>
     </div>
   </aside>

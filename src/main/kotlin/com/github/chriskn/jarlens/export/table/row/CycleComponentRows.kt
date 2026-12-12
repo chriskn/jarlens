@@ -16,17 +16,17 @@ internal object CycleComponentRows {
     const val SHEET = "Cycle Components"
 
     val COLUMNS: List<Pair<String, String>> = listOf(
-        "ID" to "Component id: PKGSCC_nnn for a package tangle, CLSSCC_nnn for a class tangle; largest first",
+        "ID" to "Component id: PKGSCC_nnn for a package tangle, CLSSCC_nnn for a class tangle. Largest first",
         "Level" to "package or class",
         "Size" to "Number of packages or classes in the tangle",
         "Paths" to "Number of cycles of package-cycles.txt or class-cycles.txt that lie inside the tangle",
         "ParentChildOnly" to "true if the tangle is a package with its direct sub-packages (one hub package, and " +
-            "every dependency inside the tangle touches it; a package and one sub-package is the smallest case), or " +
+            "every dependency inside the tangle touches it. A package and one sub-package is the smallest case), or " +
             "an outer class with only its nested classes: the cheapest kind to fix",
         "Hubs" to "The up to 5 members in most cycles, each as name [cycles n, ca n, ce n], joined with ;",
         "BackEdges" to "The up to 10 dependencies to cut first (greedy feedback arc set, those against the " +
             "instability direction first), each as from -> to (class dependencies), joined with ;",
-        "BackEdgeTotal" to "Number of all back edges of the tangle; BackEdges lists the first 10 of them",
+        "BackEdgeTotal" to "Number of all back edges of the tangle. BackEdges lists the first 10 of them",
         "Members" to "Every package or class of the tangle, joined with ;"
     )
 
@@ -100,7 +100,7 @@ internal object CycleMemberRows {
     const val SHEET = "Cycle Members"
 
     val COLUMNS: List<Pair<String, String>> = listOf(
-        "Component" to "Id of the cycle component (cycle-components.csv)",
+        "Component" to "Id of the tangle (cycle-components.csv)",
         "Member" to "Package or class of the tangle"
     )
 
@@ -119,7 +119,7 @@ internal object CycleBackEdgeRows {
     const val SHEET = "Cycle Back Edges"
 
     val COLUMNS: List<Pair<String, String>> = listOf(
-        "Component" to "Id of the cycle component (cycle-components.csv)",
+        "Component" to "Id of the tangle (cycle-components.csv)",
         "From" to "Package or class that depends on the other",
         "To" to "Package or class it depends on",
         "Count" to "Class dependencies of the back edge (1 for a dependency between two classes)"
@@ -135,4 +135,4 @@ internal object CycleBackEdgeRows {
 
 /** The appended column of packages.csv and classes.csv (and their sheets and JSON files). */
 internal val COMPONENT_COLUMN: Pair<String, String> =
-    "Component" to "Id of the cycle component (cycle-components.csv) the package or class is in; empty if it is in none"
+    "Component" to "Id of the tangle (cycle-components.csv) the package or class is in. Empty if it is in none"

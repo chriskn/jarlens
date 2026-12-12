@@ -13,7 +13,7 @@ description: "Afferent and efferent coupling, instability, abstractness and dist
 | **Abstractness** | A | Ratio of abstract classes to total classes | 0 = concrete, 1 = fully abstract |
 | **Distance from Main Sequence** | D | `abs(A + I - 1)` - How far from ideal balance | 0 = ideal, >0.3 = problematic |
 | **Relational Cohesion** | H | `(R + 1) / N`, R = dependencies between classes of the package, N = classes | <1.5 = low cohesion, >4.0 = high cohesion |
-| **Data Class Share** | - | Share of classes that hold data: [kind](../bytecode.md#class-kinds) `DataClass` or `Record`, or Accessor Ratio ≥ 0.5, each class once; interfaces count in the denominator | high with A ≈ 0 and I ≈ 0 = data package (DTOs, domain model): the Zone of Pain is expected there |
+| **Data Class Share** | - | Share of classes that hold data: [kind](../bytecode.md#class-kinds) `DataClass` or `Record`, or Accessor Ratio ≥ 0.5, each class once. Interfaces count in the denominator | high with A ≈ 0 and I ≈ 0 = data package (DTOs, domain model): the Zone of Pain is expected there |
 
 ### The Main Sequence
 

@@ -124,6 +124,19 @@ class SummaryAndViolationsExportTest : FunSpec({
         summaryJson["violationsByType"]!!.jsonObject.keys shouldBe ViolationType.entries.map { it.name }.toSet()
     }
 
+    test("the worst severity of each type that has violations is in the summary") {
+        val worst = summaryJson["worstSeverityByType"]!!.jsonObject
+        val expected = result.report.violations.worstSeverityByType
+
+        worst.keys shouldBe expected.keys.map { it.name }.toSet()
+        expected.forEach { (type, severity) -> worst[type.name]!!.jsonPrimitive.content shouldBe severity.name }
+        (expected.isNotEmpty()) shouldBe true
+        expected.forEach { (type, severity) ->
+            result.violations.byCategory.values.flatten().filter { it.type == type }
+                .minOf { it.severity } shouldBe severity
+        }
+    }
+
     test("violations.json has the schema version and one object per violation with the CSV values") {
         violationsJson["schemaVersion"]!!.jsonPrimitive.int shouldBe SummaryReport.VIOLATIONS_SCHEMA_VERSION
         SummaryReport.VIOLATIONS_SCHEMA_VERSION shouldBe 2

@@ -101,7 +101,9 @@ object ReportSummaryCalculator {
             bySeverity = Severity.entries.associateWith { severity -> all.count { it.severity == severity } },
             afterFilterByType = ViolationType.entries.associateWith { type ->
                 all.count { it.type == type && it.suppressed == null }
-            }
+            },
+            worstSeverityByType = all.groupBy { it.type }
+                .mapValues { (_, violations) -> violations.minOf { it.severity } }
         )
     }
 
@@ -273,7 +275,7 @@ object ReportSummaryCalculator {
             ListDefinition(
                 "Top Methods",
                 "cyclomatic complexity desc, then instructions desc, then class, method, descriptor",
-                "methods with a suppressed complexity violation (generated methods) are skipped; the first $top"
+                "methods with a suppressed complexity violation (generated methods) are skipped. The first $top"
             ),
             ListDefinition(
                 "Dominant Method",
@@ -281,24 +283,24 @@ object ReportSummaryCalculator {
                 dominantFilter(result, top)
             ),
             ListDefinition("Broad Classes", "WMC desc, then class", broadFilter(result, top)),
-            ListDefinition("Cycle Hubs", "cycles desc, then package", "packages in at least one cycle; the first $top"),
+            ListDefinition("Cycle Hubs", "cycles desc, then package", "packages in at least one cycle, the first $top"),
             ListDefinition(
                 "Zone of Pain",
                 "distance x Ca desc, then distance desc, then package",
                 "at least $zoneOfPainMin classes, a defined instability, no data package " +
                     "(Data Class Share ${dataShare ?: "not set"}), " +
-                    "distance above 0 and Ca above 0; the first $top"
+                    "distance above 0 and Ca above 0. The first $top"
             ),
             ListDefinition(
                 "Complex And Widely Used",
                 "impact desc, then class (impact = WMC x (1 + Ca), " +
                     "times ${risk.tangleFactor} for a class in a class tangle)",
-                "classes of the kinds $riskKinds$riskMin; the first $top"
+                "classes of the kinds $riskKinds$riskMin. The first $top"
             ),
             ListDefinition(
                 "Most Dependent",
                 "Ce desc, then package",
-                "at least $mostDependentMin classes and Ce above 0; the first $top"
+                "at least $mostDependentMin classes and Ce above 0. The first $top"
             )
         )
     }
@@ -312,15 +314,15 @@ object ReportSummaryCalculator {
     private fun dominantFilter(result: AnalysisResult.Success, top: Int): String {
         val rules = result.thresholds.reviewCandidates
         return "a dominant method (max method CC ${conditionText(rules.maxMethodCc)} with a top method of CC " +
-            "${conditionText(rules.topMethodCc)} and ${conditionText(rules.topMethodMaxLocals)} local slots); " +
-            "classes of the kinds ${skippedKinds(result)} are skipped; the first $top"
+            "${conditionText(rules.topMethodCc)} and ${conditionText(rules.topMethodMaxLocals)} local slots). " +
+            "Classes of the kinds ${skippedKinds(result)} are skipped. The first $top"
     }
 
     /** The rule of the broad classes as a sentence, with the values of the thresholds. */
     private fun broadFilter(result: AnalysisResult.Success, top: Int): String {
         val rules = result.thresholds.reviewCandidates
-        return "a broad class (WMC ${conditionText(rules.wmc)} with ${conditionText(rules.methodCount)} methods); " +
-            "classes of the kinds ${skippedKinds(result)} are skipped; the first $top"
+        return "a broad class (WMC ${conditionText(rules.wmc)} with ${conditionText(rules.methodCount)} methods). " +
+            "Classes of the kinds ${skippedKinds(result)} are skipped. The first $top"
     }
 
     /** True if [dataShare], the Data Class Share of a package, makes it a data package by the thresholds. */

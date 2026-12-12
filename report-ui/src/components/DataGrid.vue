@@ -63,7 +63,7 @@ const rowHeight = 40;
 const noRows = computed(() => `<span class="no-rows">${props.empty}</span>`);
 
 // Shift+click on a second header adds it to the sort (AG Grid Community multi-sort); the Columns menu hides columns.
-const defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, minWidth: 60, suppressAutoSize: true, wrapHeaderText: true, autoHeaderHeight: true };
+const defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, lockPinned: true, minWidth: 60, suppressAutoSize: true, wrapHeaderText: true, autoHeaderHeight: true };
 const shown = reactive<Record<string, boolean>>(Object.fromEntries(props.columns.map((c) => [String(c.colId), c.hide !== true])));
 
 function onReady(event: GridReadyEvent) {
@@ -102,6 +102,15 @@ function toggleGroup(keys: string[], visible: boolean) {
 function toggle(key: string) {
   api.value?.setColumnsVisible([key], shown[key]);
 }
+
+// Pinned columns stay at the left when the table scrolls sideways. Dragging a column to the edge does not pin it (lockPinned),
+// the Columns menu does.
+const startsPinned = (c: ColDef) => c.pinned === 'left' || c.pinned === true;
+const pinned = reactive<Record<string, boolean>>(Object.fromEntries(props.columns.map((c) => [String(c.colId), startsPinned(c)])));
+function togglePin(key: string) {
+  pinned[key] = !pinned[key];
+  api.value?.applyColumnState({ state: [{ colId: key, pinned: pinned[key] ? 'left' : null }] });
+}
 function setAll(visible: boolean) {
   for (const c of props.columns) {
     shown[String(c.colId)] = visible;
@@ -112,6 +121,7 @@ function setAll(visible: boolean) {
 function resetColumns() {
   const sorted = (api.value?.getColumnState() ?? []).filter((c) => c.sort).map(({ colId, sort, sortIndex }) => ({ colId, sort, sortIndex }));
   api.value?.resetColumnState();
+  for (const c of props.columns) pinned[String(c.colId)] = startsPinned(c);
   if (sorted.length > 0) api.value?.applyColumnState({ state: sorted });
   for (const c of props.columns) {
     shown[String(c.colId)] = c.hide !== true;
@@ -259,17 +269,26 @@ defineExpose({ visibleRows, filterColumn, clearSelection });
               />
               {{ group.name }}
             </label>
-            <label v-for="c in group.columns" :key="c.key" :class="{ indent: group.name }">
-              <input v-model="shown[c.key]" type="checkbox" @change="toggle(c.key)" />
-              {{ c.label }}
-            </label>
+            <div v-for="c in group.columns" :key="c.key" :class="['col-row', { indent: group.name }]">
+              <label>
+                <input v-model="shown[c.key]" type="checkbox" @change="toggle(c.key)" />
+                {{ c.label }}
+              </label>
+              <button
+                type="button"
+                :class="['pin', { on: pinned[c.key] }]"
+                :aria-pressed="pinned[c.key] === true"
+                :title="pinned[c.key] ? 'Unpin this column' : 'Keep this column at the left when the table scrolls sideways'"
+                @click="togglePin(c.key)"
+              >{{ pinned[c.key] ? 'Pinned' : 'Pin' }}</button>
+            </div>
           </section>
         </div>
       </details>
-      <button type="button" title="Show the default columns, order and widths; the sort stays" @click="resetColumns">Reset columns</button>
+      <button type="button" title="Show the default columns, order and widths. The sort stays" @click="resetColumns">Reset columns</button>
       <button type="button" title="Clear the sorting" @click="resetSort">Reset sort</button>
       <button type="button" title="Clear the filters of all columns" @click="resetFilters">Reset filter</button>
-      <span class="muted hint">Sort: click a header; Shift+click or Ctrl+click adds a column to the sort.</span>
+      <span class="muted hint">Sort: click a header. Shift+click or Ctrl+click adds a column to the sort.</span>
       <span class="spacer" />
       <slot name="toolbar" />
     </div>
@@ -346,5 +365,9 @@ defineExpose({ visibleRows, filterColumn, clearSelection });
 .group + .group { border-top: 1px solid var(--border-strong); }
 .group-name { font-weight: 600; background: var(--bg-head); margin: 0 calc(var(--space-2) * -1) var(--space-1); padding: 2px var(--space-2) !important; }
 .indent { padding-left: var(--space-3); }
+.col-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.pin { height: 20px; padding: 0 var(--space-2); font-size: var(--fs-1); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text-muted); cursor: pointer; }
+.pin:hover { background: var(--bg-subtle); }
+.pin.on { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
 .menu-actions { display: flex; gap: var(--space-2); margin-bottom: var(--space-2); }
 </style>

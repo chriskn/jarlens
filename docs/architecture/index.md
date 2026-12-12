@@ -5,7 +5,7 @@ description: "How JarLens is built: a pipeline of stages from reading the JAR to
 
 # Architecture overview
 
-JarLens is a pipeline of stages and steps with typed results. Each step names what it needs and what it produces; the runner checks the order before it runs anything and then runs the stages one after another. The report writers only read the finished `AnalysisResult`.
+JarLens is a pipeline of stages and steps with typed results. Each step names what it needs and what it produces. The runner checks the order before it runs anything and then runs the stages one after another. The report writers only read the finished `AnalysisResult`.
 
 ```
 JAR → Read → Parse → Resolve → FilterAndMerge → Model → Structure → Metrics → Components → AnalysisResult → Judgment → writers
@@ -27,4 +27,4 @@ Writers compute nothing: the summary, the health scores, the violations and the 
 
 `AnalysisResult` is sealed (`Success`, `Failure`). A step reports a failure with `StepFailure`, and the runner turns it into `PipelineRun.Failed`. Invalid options, a faulty `--thresholds` or `--framework-annotations` file end the run with a message and a non-zero exit code before any report is written. A class that cannot be read is skipped with a warning in the result.
 
-The run reports progress through `ProgressReporter`; there is no logging framework.
+The run reports progress through `ProgressReporter`. There is no logging framework.

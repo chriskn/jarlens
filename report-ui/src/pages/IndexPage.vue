@@ -5,7 +5,6 @@ import EChart from '../components/EChart.vue';
 import Layout from '../components/Layout.vue';
 import HotspotBars from '../components/HotspotBars.vue';
 import HotspotMatrix from '../components/HotspotMatrix.vue';
-import RankedTable from '../components/RankedTable.vue';
 import { guard, loadFile } from '../data/loader';
 import { gradeLevel } from '../levels';
 import { percentileRows, tangleLevel } from '../summary';
@@ -30,6 +29,7 @@ interface Summary {
   judgmentInputs: Record<string, Count>;
   violations: { total: number };
   violationsByType: Record<string, number>;
+  worstSeverityByType: Record<string, string>;
   violationsBySeverity: Record<string, number>;
   classesByKind: Record<string, number>;
   classes: Record<string, number>;
@@ -50,7 +50,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const byType: BarItem[] = Object.entries(s?.violationsByType ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({
-  label: TYPE_LABEL[name] ?? name, value, href: link('violations', { type: name })
+  label: TYPE_LABEL[name] ?? name, value, href: link('violations', { type: name }), labelLevel: SEVERITY_LEVEL[s?.worstSeverityByType?.[name] ?? '']
 }));
 const byKind = Object.entries(s?.classesByKind ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }));
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -84,7 +84,7 @@ const TILES = s ? [
   { value: s.size.methods, label: 'methods', href: link('metrics') + '#methods' },
   { value: s.size.instructions, label: 'instructions' },
   { value: s.classes.generatedMethods, label: 'generated methods', note: 'created by the compiler, not written (lambdas, accessors, bridges)' },
-  { value: s.classes.frameworkInstantiated, label: 'classes created by a framework', note: 'services, SPI factories, beans or classes with a DI, JAX-RS, JPA or serialisation annotation; not unused' }
+  { value: s.classes.frameworkInstantiated, label: 'classes created by a framework', note: 'services, SPI factories, beans or classes with a DI, JAX-RS, JPA or serialisation annotation. Not unused' }
 ] : [];
 // two columns: what was analysed, and what was left out and which rules applied
 const META_LEFT: [string, string][] = s ? [
@@ -103,6 +103,8 @@ const META_RIGHT: [string, string][] = s ? [
 ] : [];
 const tangleBar = (label: string, percent: number, kind: 'package' | 'class'): BarItem[] =>
   [{ label, value: Math.round(percent * 10) / 10, level: tangleLevel(kind, percent) }];
+// the tangles of packages and of classes, added up for the header
+const tangleTotal = s ? Number(s.judgmentInputs.packageComponents) + Number(s.judgmentInputs.classComponents) : 0;
 const packageTangles = s ? tangleBar('Packages in tangles', s.judgmentInputs.packageComponentPercent as number, 'package') : [];
 const classTangles = s ? tangleBar('Classes in tangles', s.judgmentInputs.classTanglePercent as number, 'class') : [];
 // the same three figures for packages and for classes, side by side
@@ -112,12 +114,6 @@ const TANGLE_ROWS: [string, string, string, string][] = s ? [
   ['Tangles that are a package with its sub-packages', String(s.judgmentInputs.parentChildOnly), 'Tangles of an outer class with its nested classes', String(s.judgmentInputs.nestedOnlyClassComponents)]
 ] : [];
 
-// The raw count of a judgment input, and what is left after the suppression rules.
-const counted = Object.entries(s?.judgmentInputs ?? {}).filter(([, v]) => typeof v === 'object') as [string, { raw: number; afterFilter: number }][];
-const COUNTED_LABEL: Record<string, string> = {
-  unstablePackages: 'Unstable packages', godClasses: 'God classes', highCouplingClasses: 'Highly coupled classes',
-  complexMethods: 'Complex methods', lowCohesionClasses: 'Low cohesion classes'
-};
 // the 2x2 grid: the coupling metrics in the first row, complexity in the second
 const dist = s ? [
   { name: 'class ce', d: s.distributions.class.ce },
@@ -130,14 +126,15 @@ const HELP = [
   'The summary reads from the top down: what was analysed, the four health scores and how they add up (Scoring explains each point), the size of the JAR, what was found, how the values of this JAR are spread, and the hotspots to read first.',
   'The distributions show how the values of this JAR are spread, to judge a single value against the rest.',
   'The tiles and numbers link to the page that has the detail: the size tiles to the tables of Metrics, the violations to the Violations table, the health scores to Scoring.',
-  'Hotspots are the places most worth a look: each list answers one question and ranks within this JAR, and it is a pointer, not a verdict. The definition under each list says how it is ordered and filtered, with the limits of this run; the Hotspots page has the whole lists.'
+  'Hotspots are the places most worth a look: each list answers one question and ranks within this JAR, and it is a pointer, not a verdict. The definition under each list says how it is ordered and filtered, with the limits of this run. The Hotspots page has the whole lists.'
 ];
-const firstRanks = (list: List, n: number) => list.slice(0, n);
 // the ranked rows of a hotspot list; the complex classes are flattened to the columns of the table
 const rowsOf = (key: HotspotKey): List => (key === 'dominantMethod' || key === 'broadClasses' ? candidateRows(s?.[key] ?? []) : (s?.[key] as List) ?? []);
 // the overview of the hotspots: where the lists agree, and in which subsystem the entries lie
 const allLists = Object.fromEntries(HOTSPOTS.map((h) => [h.key, rowsOf(h.key)])) as Record<HotspotKey, List>;
-const matrixColumns = (keys: HotspotKey[]) => keys.map((key) => ({ key, title: HOTSPOTS.find((h) => h.key === key)!.title, color: HOTSPOT_COLORS[key] }));
+// short column titles for the matrices: one or two short words that fit a narrow column
+const SHORT_TITLE: Partial<Record<HotspotKey, string>> = { cycleHubs: 'In cycles', mostDependent: 'Most Ce', complexAndWidelyUsed: 'Widely used', dominantMethod: 'Dominant', broadClasses: 'Broad' };
+const matrixColumns = (keys: HotspotKey[]) => keys.map((key) => ({ key, title: SHORT_TITLE[key] ?? HOTSPOTS.find((h) => h.key === key)!.title, full: HOTSPOTS.find((h) => h.key === key)!.title, color: HOTSPOT_COLORS[key] }));
 const CLASS_LISTS: HotspotKey[] = ['complexAndWidelyUsed', 'dominantMethod', 'broadClasses'];
 const PACKAGE_LISTS: HotspotKey[] = ['cycleHubs', 'zoneOfPain', 'mostDependent'];
 const classMatrix = matrixRows(allLists, 'class', CLASS_LISTS);
@@ -185,32 +182,10 @@ const subsystems = subsystemCounts(allLists, rootPackage());
         <section class="panel"><h3>Classes by kind</h3><EChart :option="kindChart" height="260px" /></section>
       </div>
 
-      <!-- Findings -->
-      <h2>Findings</h2>
-      <div class="cols equal">
-        <section class="panel">
-          <h3><a :href="link('violations')">{{ s.violations.total }} violations</a> by severity</h3>
-          <EChart :option="severityChart" height="200px" @pick="openSeverity" />
-          <h3 class="sub">by type</h3>
-          <BarList :items="byType" />
-        </section>
-        <section class="panel">
-          <h3>Raw and counted</h3>
-          <p class="muted small">A violation that is expected for the kind of class stays in the list but is not counted in the score.</p>
-          <table class="plain">
-            <thead><tr><th>Finding</th><th class="num">Raw</th><th class="num">Counted</th></tr></thead>
-            <tbody>
-              <tr v-for="[key, v] in counted" :key="key"><td>{{ COUNTED_LABEL[key] ?? key }}</td><td class="num">{{ v.raw }}</td><td class="num">{{ v.afterFilter }}</td></tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
-
-      <!-- Structure -->
-      <h2>Structure</h2>
+      <!-- Tangles -->
+      <h2><a :href="link('tangles')">Tangles: {{ tangleTotal }}</a></h2>
       <section class="panel">
-        <h3><a :href="link('tangles')">Tangles</a></h3>
-        <p class="muted small">Share of the code that sits in a cycle. A package that only holds its own sub-packages, or a class that only holds its own nested classes, is not counted as a cycle.</p>
+        <p class="muted small">Share of the code that sits in a tangle: a group of packages or classes that depend on each other in a circle. A package that only holds its own sub-packages, or a class that only holds its own nested classes, is not counted as a tangle.</p>
         <div class="tangles">
           <h4>Packages</h4><h4>Classes</h4>
           <BarList :items="packageTangles" :max="100" unit=" %" />
@@ -222,14 +197,45 @@ const subsystems = subsystemCounts(allLists, rootPackage());
         </div>
       </section>
 
+      <!-- Hotspots -->
+      <h2 id="hotspots"><a :href="link('hotspots')">Hotspots</a></h2>
+      <section class="panel">
+        <h3>Where the hotspots lie</h3>
+        <p class="muted small">The entries of all lists by subsystem: the packages below the root package, as deep as it takes to tell at least five parts apart. A long bar is a part of the JAR with many places to read first.</p>
+        <HotspotBars :subsystems="subsystems" />
+      </section>
+      <div class="cols equal overview">
+        <section class="panel">
+          <h3>Packages</h3>
+          <p class="muted small">Each dot is a list that holds the package. The packages in most lists come first.</p>
+          <HotspotMatrix :columns="matrixColumns(PACKAGE_LISTS)" :rows="packageMatrix" name-label="Package" :limit="10" :name-href="(n) => link('metrics', { pkg: n })" />
+        </section>
+        <section class="panel">
+          <h3>Classes</h3>
+          <p class="muted small">Each dot is a list that holds the class. The classes in most lists come first.</p>
+          <HotspotMatrix :columns="matrixColumns(CLASS_LISTS)" :rows="classMatrix" name-label="Class" :limit="10" :name-href="(n) => link('metrics', { class: n })" />
+        </section>
+      </div>
+
+
+      <!-- Violations -->
+      <h2><a :href="link('violations')">Violations: {{ s.violations.total }}</a></h2>
+      <div class="cols equal">
+        <section class="panel">
+          <h3>Violations by type</h3>
+          <p class="muted small">The colour of a name is the worst severity of the type.</p>
+          <BarList :items="byType" />
+        </section>
+        <section class="panel">
+          <h3>Violations by severity</h3>
+          <EChart :option="severityChart" height="220px" @pick="openSeverity" />
+        </section>
+      </div>
+
       <!-- Is it normal -->
       <h2>Distribution of key metrics</h2>
       <section class="panel">
-        <p class="muted small">
-          Percentiles over the classes (the logic kinds) and methods, to judge a value against the rest of this JAR. {{ Math.round(s.distributions.confidence * 100) }} %
-          intervals; with fewer than {{ s.distributions.minN }} entities the numbers are weak.
-        </p>
-        <p class="muted small">The median (p50) of the method complexity is not reported: most methods are trivial, so it says nothing about the complex ones.</p>
+        <p class="muted small">Percentiles over the logic classes and methods</p>
         <DistributionHistograms :items="dist" :bins="s.distributions.bins" />
         <details class="numbers-table">
           <summary class="muted">The numbers</summary>
@@ -245,33 +251,6 @@ const subsystems = subsystemCounts(allLists, rootPackage());
         </table>
         </details>
       </section>
-
-      <!-- Hotspots -->
-      <h2 id="hotspots">Hotspots</h2>
-      <p class="muted small">
-        The places to read first, by level. Each list answers one question and ranks within this JAR; it is a pointer, not a verdict.
-        The first five of each are shown, <a :href="link('hotspots')">Hotspots</a> has the whole lists and says how to read them.
-      </p>
-      <div class="cols equal overview">
-        <section class="panel">
-          <h3>Where the lists agree</h3>
-          <p class="muted small">A place in several lists is the surest start: each dot is a list that holds it. Only places in a list are shown.</p>
-          <h4>Classes</h4>
-          <HotspotMatrix :columns="matrixColumns(CLASS_LISTS)" :rows="classMatrix" name-label="Class" split :name-href="(n) => link('metrics', { class: n })" />
-          <h4>Packages</h4>
-          <HotspotMatrix :columns="matrixColumns(PACKAGE_LISTS)" :rows="packageMatrix" name-label="Package" :name-href="(n) => link('metrics', { pkg: n })" />
-        </section>
-        <section class="panel">
-          <h3>Where the hotspots lie</h3>
-          <p class="muted small">The entries of all lists by subsystem: the packages below the root package, as deep as it takes to tell at least five parts apart. A long bar is a part of the JAR with many places to read first.</p>
-          <HotspotBars :subsystems="subsystems" />
-        </section>
-      </div>
-      <div class="lists">
-        <RankedTable v-for="h in HOTSPOTS" :key="h.key" :title="`${h.title} (${h.level.toLowerCase()})`" :question="h.question" :note="h.note"
-          :columns="h.columns" :rows="firstRanks(rowsOf(h.key), 5)" :definition="s.listDefinitions[h.key]"
-          :more="rowsOf(h.key).length > 5 ? { href: link('hotspots') + '#' + h.key, label: `All ${rowsOf(h.key).length} on the Hotspots page` } : undefined" />
-      </div>
 
       <!-- Thresholds -->
       <h2>Thresholds in effect</h2>
@@ -312,10 +291,10 @@ a.card:hover { border-color: var(--accent); background: var(--accent-bg); }
 .stat { display: flex; flex-direction: column; text-decoration: none; color: inherit; }
 .stat .kpi { margin: auto 0; padding: var(--space-2) 0; }
 .stat.linked:hover { border-color: var(--accent); background: var(--accent-bg); }
-.lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 @media (max-width: 800px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 h3.sub { margin-top: var(--space-4); }
-.overview { margin-bottom: var(--space-3); }
+.overview { margin-top: var(--space-3); grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
+@media (max-width: 900px) { .overview { grid-template-columns: minmax(0, 1fr); } }
 .overview h4 { margin: var(--space-3) 0 var(--space-1); font-size: var(--fs-2); }
 .small { margin-top: 0; }
 .plain { border-collapse: collapse; width: 100%; }

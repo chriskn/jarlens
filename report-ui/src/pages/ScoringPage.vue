@@ -17,11 +17,11 @@ const loaded = guard(() => loadFile('scoring') as unknown as Scoring);
 const scoring = loaded.value;
 
 const HELP = [
-  'The four health scores (coupling, complexity, cohesion, design quality) each run from 0 to 100; the overall score is their average. ' +
+  'The four health scores (coupling, complexity, cohesion, design quality) each run from 0 to 100. The overall score is their average. ' +
     'Each score is the sum of the points of two or three JAR-wide values, listed in the table of the score.',
   'Read a row from left to right: the value measured in this JAR, the points it earns of the points it could earn, and below the row all bands of the value with the points of each. ' +
-    'The band the measured value falls in is marked; the arrow shows where the value lies.',
-  'The bands and their points are thresholds (healthPoints), not measurements. They change with --thresholds; the Legend page lists them.'
+    'The band the measured value falls in is marked. The arrow shows where the value lies.',
+  'The bands and their points are thresholds (healthPoints), not measurements. They change with --thresholds. The Legend page lists them.'
 ];
 </script>
 

@@ -12,7 +12,7 @@ const loaded = guard(() => loadFile('legend') as unknown as Legend);
 const legend = loaded.value;
 
 const HELP = [
-  'The legend is the reference for the other pages. Thresholds lists the acceptable range of each metric and the severity of a value outside it; the steps are checked from top to bottom. Rules lists the other settings of this run, such as what is suppressed or which classes are complex classes.',
+  'The legend is the reference for the other pages. Thresholds lists the acceptable range of each metric and the severity of a value outside it. The steps are checked from top to bottom. Rules lists the other settings of this run, such as what is suppressed or which classes are complex classes.',
   'Columns lists every column of every table: the name the pages show, the name in the data files, and what it means. A column header in a table shows the same text as a tooltip.'
 ];
 </script>
