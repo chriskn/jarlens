@@ -9,14 +9,22 @@ import java.io.Writer
  */
 internal class ScriptSafeWriter(private val target: Writer) : Writer() {
     override fun write(cbuf: CharArray, off: Int, len: Int) {
-        for (i in off until off + len) {
-            when (val c = cbuf[i]) {
-                '<' -> target.write(ESCAPE_LESS_THAN)
-                LINE_SEPARATOR -> target.write(ESCAPE_LINE_SEPARATOR)
-                PARAGRAPH_SEPARATOR -> target.write(ESCAPE_PARAGRAPH_SEPARATOR)
-                else -> target.write(c.code)
-            }
+        val end = off + len
+        var runStart = off
+        for (i in off until end) {
+            val escape = escapeOf(cbuf[i]) ?: continue
+            target.write(cbuf, runStart, i - runStart)
+            target.write(escape)
+            runStart = i + 1
         }
+        target.write(cbuf, runStart, end - runStart)
+    }
+
+    private fun escapeOf(c: Char): String? = when (c) {
+        '<' -> ESCAPE_LESS_THAN
+        LINE_SEPARATOR -> ESCAPE_LINE_SEPARATOR
+        PARAGRAPH_SEPARATOR -> ESCAPE_PARAGRAPH_SEPARATOR
+        else -> null
     }
 
     override fun flush() = target.flush()
