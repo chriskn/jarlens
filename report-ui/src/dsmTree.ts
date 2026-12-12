@@ -29,7 +29,32 @@ export interface TreeFilter {
   classes?: readonly string[];
 }
 
-export function buildTree(nodeRows: Row[], filter: TreeFilter = {}): Tree {
+export interface TreeOptions {
+  /**
+   * A package with sub-packages keeps its own classes in one extra node `<package>#`, so that an expanded package
+   * shows its sub-packages and one row for itself instead of every own class.
+   */
+  groupOwnClasses?: boolean;
+}
+
+/** The id of the node that holds the own classes of a package with sub-packages. */
+export const ownClassesId = (pkg: string) => `${pkg}#`;
+/** An id as the matrix shows it: the node of the own classes of a package says so. */
+export const displayName = (id: string) => (id.endsWith('#') ? `${id.slice(0, -1)} (own)` : id);
+/**
+ * The name of a node in the outline: relative to its parent, so a package level that does not exist (`a.b` under `a`
+ * when there is no `a.x`) is not cut off; a root is shown in full.
+ */
+export function outlineName(tree: Tree, id: string): string {
+  const parent = tree.nodes.get(id)?.parent;
+  if (id.endsWith('#')) return displayName(`${id.slice(id.slice(0, -1).lastIndexOf('.') + 1)}`);
+  return parent ? id.slice(packageOfId(parent).length + 1) : id;
+}
+
+/** The package an id stands for: the package itself for the node of its own classes. */
+export const packageOfId = (id: string) => (id.endsWith('#') ? id.slice(0, -1) : id);
+
+export function buildTree(nodeRows: Row[], filter: TreeFilter = {}, options: TreeOptions = {}): Tree {
   const onlyPackages = filter.packages ? new Set(filter.packages) : undefined;
   const onlyClasses = filter.classes ? new Set(filter.classes) : undefined;
   const classRows = nodeRows.filter(
@@ -56,12 +81,15 @@ export function buildTree(nodeRows: Row[], filter: TreeFilter = {}): Tree {
     nodes.get(name)!.parent = parent;
     if (parent) nodes.get(parent)!.children.push(name);
   }
+  const withSubPackages = new Set(packageNames.filter((name) => nodes.get(name)!.children.length > 0));
   for (const c of classRows.sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
     const id = String(c.name);
-    const parent = String(c.package);
-    if (!nodes.has(parent)) continue;
+    const pkgId = String(c.package);
+    if (!nodes.has(pkgId)) continue;
+    const parent = options.groupOwnClasses && withSubPackages.has(pkgId) ? ownGroup(nodes, pkgId) : pkgId;
     nodes.set(id, { id, level: 'class', parent, children: [], size: 1 });
     nodes.get(parent)!.children.push(id);
+    if (parent !== pkgId) nodes.get(parent)!.size++;
   }
   // sizes bottom-up: the longest names first
   for (const name of [...packageNames].sort((a, b) => b.length - a.length)) {
@@ -70,6 +98,15 @@ export function buildTree(nodeRows: Row[], filter: TreeFilter = {}): Tree {
   }
   const roots = packageNames.filter((n) => nodes.get(n)!.parent === null);
   return { nodes, roots };
+}
+
+function ownGroup(nodes: Map<string, TreeNode>, pkgId: string): string {
+  const id = ownClassesId(pkgId);
+  if (!nodes.has(id)) {
+    nodes.set(id, { id, level: 'package', parent: pkgId, children: [], size: 0 });
+    nodes.get(pkgId)!.children.push(id);
+  }
+  return id;
 }
 
 /** The classes under a node. */
@@ -104,7 +141,10 @@ export function siblingDependencies(tree: Tree, deps: ClassDep[]): Map<string, {
     while (i < a.length && i < b.length && a[i] === b[i]) i++;
     if (i >= a.length || i >= b.length) continue; // one contains the other: no matrix cell
     const key = i === 0 ? '' : a[i - 1];
-    byParent.set(key, [...(byParent.get(key) ?? []), { from: a[i], to: b[i], cyclic: d.cyclic === true }]);
+    const entry = { from: a[i], to: b[i], cyclic: d.cyclic === true };
+    const list = byParent.get(key);
+    if (list) list.push(entry);
+    else byParent.set(key, [entry]);
   }
   return byParent;
 }
@@ -160,9 +200,43 @@ export function aggregate(
   return [...cells.values()];
 }
 
-/** The class dependencies behind one cell, for the list under the matrix. */
-export function dependenciesOfCell(tree: Tree, rows: string[], deps: ClassDep[], row: number, col: number): ClassDep[] {
-  const from = new Set(leavesOf(tree, rows[row]));
-  const to = new Set(leavesOf(tree, rows[col]));
-  return deps.filter((d) => from.has(d.from) && to.has(d.to));
+/**
+ * The rows that stand for a node of the outline: the row itself, every row under an opened package, or the row that
+ * holds the node folded into it. Indices into [rows].
+ */
+export function rowsOfNode(tree: Tree, rows: string[], id: string): number[] {
+  if (!tree.nodes.has(id)) return [];
+  const chain = (of: string) => chainOf(tree, of);
+  const wanted = chain(id);
+  return rows.flatMap((row, index) => {
+    const other = chain(row);
+    const shorter = Math.min(wanted.length, other.length);
+    return wanted.slice(0, shorter).every((part, i) => part === other[i]) ? [index] : [];
+  });
+}
+
+/** The class dependencies behind every cell, by `row * rows.length + col`; one pass instead of one per hover. */
+export function dependenciesByCell(tree: Tree, rows: string[], deps: ClassDep[]): Map<number, ClassDep[]> {
+  const rowOfLeaf = new Map<string, number>();
+  rows.forEach((id, index) => leavesOf(tree, id).forEach((leaf) => rowOfLeaf.set(leaf, index)));
+  const byCell = new Map<number, ClassDep[]>();
+  for (const d of deps) {
+    const row = rowOfLeaf.get(d.from);
+    const col = rowOfLeaf.get(d.to);
+    if (row === undefined || col === undefined || row === col) continue;
+    const key = row * rows.length + col;
+    const list = byCell.get(key);
+    if (list) list.push(d);
+    else byCell.set(key, [d]);
+  }
+  return byCell;
+}
+
+/**
+ * What is open when the matrix loads: the top package level. A single root is opened into its sub-packages and its own
+ * classes (one row each); several roots are the rows themselves.
+ */
+export function startExpansion(tree: Tree): Set<string> {
+  const [only] = tree.roots;
+  return tree.roots.length === 1 && tree.nodes.get(only)!.children.length > 0 ? new Set([only]) : new Set();
 }

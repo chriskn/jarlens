@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ColDef } from 'ag-grid-community';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import DataGrid, { type ColumnGroup } from '../components/DataGrid.vue';
 import DsmMatrix from '../components/DsmMatrix.vue';
 import MetricScatter from '../components/MetricScatter.vue';
@@ -8,6 +8,8 @@ import Modal from '../components/Modal.vue';
 import MetricTreemap from '../components/MetricTreemap.vue';
 import Layout from '../components/Layout.vue';
 import { columnKeys, DataError, guard, loadFile, loadManifest, loadRows, loadShardRows, shardOf, type Row, type ShardEntry } from '../data/loader';
+import { internalOf } from '../dsmCells';
+import { DSM_HELP } from '../dsmHelp';
 import { columnsFor } from '../grid';
 import { link, parseParams, type LinkParams } from '../links';
 
@@ -130,7 +132,15 @@ const visibleClasses = computed(() => (data?.classes ?? []).filter((c) => visibl
 // The DSM drills down into classes: it needs the class dependencies of the visible packages, loaded when it opens.
 const classDependencies = ref<Row[]>([]);
 const toolError = ref<string>();
+// While the DSM loads and is built, the button says so (as Apply layout does in the graph); the browser must paint
+// that first, because building the matrix blocks the page.
+const opening = ref(false);
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 async function open(which: Tool) {
+  if (which === 'dsm') {
+    opening.value = true;
+    await nextFrame();
+  }
   visiblePackages.value = (packageGrid.value?.visibleRows() ?? data?.packages ?? []) as Row[];
   toolError.value = undefined;
   if (which === 'dsm') {
@@ -143,7 +153,10 @@ async function open(which: Tool) {
     }
   }
   tool.value = which;
+  await nextTick();
+  opening.value = false;
 }
+const internal = computed(() => internalOf(data?.packages ?? [], data?.classes ?? []));
 const TITLES: Record<Tool, string> = { dsm: 'Dependency Structure Matrix', treemap: 'Treemap', scatter: 'Scatter plot' };
 
 const HELP = [
@@ -160,7 +173,7 @@ const HELP = [
       <h2 id="packages">Packages ({{ data.packages.length }})</h2>
       <DataGrid ref="packageGrid" :rows="data.packages" :columns="packageColumns" :groups="withFindings(data.groups.packages)" height="240px" empty="No packages" selectable @select="pickPackage">
         <template #toolbar>
-          <button type="button" title="Dependency Structure Matrix of the visible packages" @click="open('dsm')">Open DSM</button>
+          <button type="button" title="Dependency Structure Matrix of the visible packages" :disabled="opening" @click="open('dsm')">{{ opening ? 'Opening DSM ...' : 'Open DSM' }}</button>
           <button type="button" title="Treemap of the classes of the visible packages" @click="open('treemap')">Treemap</button>
           <button type="button" title="Scatter plot of the visible packages" @click="open('scatter')">Scatter</button>
         </template>
@@ -175,9 +188,9 @@ const HELP = [
       <p v-else-if="methodsLoading" class="muted">Loading the methods of {{ methodPackage }} ...</p>
       <DataGrid v-if="methodColumns && methods.length > 0" ref="methodGrid" :rows="methods" :columns="methodColumns" @ready="applyClass" :groups="withFindings(data.groups.methods)" height="300px" empty="No methods" />
 
-      <Modal v-if="tool" :title="`${TITLES[tool]}: ${visiblePackages.length} packages`" @close="tool = undefined">
+      <Modal v-if="tool" :title="`${TITLES[tool]}: ${visiblePackages.length} packages`" :help="tool === 'dsm' ? DSM_HELP : undefined" help-label="How to read the DSM" @close="tool = undefined">
         <p v-if="toolError" role="alert">{{ toolError }}</p>
-        <DsmMatrix v-else-if="tool === 'dsm'" :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="{ packages: visibleNames }" />
+        <DsmMatrix v-else-if="tool === 'dsm'" :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="{ packages: visibleNames }" :internal="internal" />
         <MetricTreemap v-else-if="tool === 'treemap'" :packages="visiblePackages" :classes="visibleClasses" :thresholds="data.thresholds" />
         <MetricScatter v-else :packages="visiblePackages" :thresholds="data.thresholds" />
       </Modal>

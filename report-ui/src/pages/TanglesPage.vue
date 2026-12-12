@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import DataGrid from '../components/DataGrid.vue';
 import DsmMatrix from '../components/DsmMatrix.vue';
 import Layout from '../components/Layout.vue';
 import Modal from '../components/Modal.vue';
-import { columnKeys, DataError, guard, loadManifest, loadRows, loadShardRows, shardOf, type Row } from '../data/loader';
+import { columnKeys, DataError, guard, loadManifest, loadRows, loadScript, loadShardRows, shardOf, type Row } from '../data/loader';
+import { internalOf } from '../dsmCells';
+import { DSM_HELP } from '../dsmHelp';
 import { columnsFor } from '../grid';
 import { link, parseParams } from '../links';
 
@@ -55,9 +57,26 @@ async function selectEdge(row: object | null) {
     await loadDependenciesOf([packageNamed(selectedEdge.value.from)]);
   }
 }
+// The diagonal of the DSM needs the internal coupling; packages.js and classes.js are loaded when the DSM opens.
+const internal = ref<ReadonlyMap<string, number>>(new Map());
+async function loadInternal() {
+  try {
+    const [packages, classes] = await Promise.all([loadScript('packages'), loadScript('classes')]);
+    internal.value = internalOf(packages.packages as Row[], classes.classes as Row[]);
+  } catch (e) {
+    if (!(e instanceof DataError)) throw e;
+    loadError.value = e.message;
+  }
+}
+// While the DSM loads and is built, the button says so; the browser must paint that before the matrix blocks the page.
+const opening = ref(false);
 async function openDsm() {
-  await loadDependenciesOf(members.value.map((m) => packageNamed(m.member)));
+  opening.value = true;
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  await Promise.all([loadDependenciesOf(members.value.map((m) => packageNamed(m.member))), loadInternal()]);
   showDsm.value = true;
+  await nextTick();
+  opening.value = false;
 }
 
 const component = computed(() => data?.components.find((c) => c.id === selected.value));
@@ -116,7 +135,7 @@ const dsmFilter = computed(() => {
       <template v-if="selected && component">
         <h2>{{ selected }}: {{ component.size }} {{ component.level }}s</h2>
         <p>
-          <button type="button" @click="openDsm">Open DSM of this tangle</button>
+          <button type="button" :disabled="opening" @click="openDsm">{{ opening ? 'Opening DSM ...' : 'Open DSM of this tangle' }}</button>
           <a class="gap" :href="link('graph', { cycle: selected })">Show this tangle in the graph</a>
         </p>
         <div class="two">
@@ -142,8 +161,8 @@ const dsmFilter = computed(() => {
         <p v-if="loadError" role="alert">{{ loadError }}</p>
       </template>
 
-      <Modal v-if="showDsm && selected" :title="`DSM of ${selected}`" @close="showDsm = false">
-        <DsmMatrix :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="dsmFilter" />
+      <Modal v-if="showDsm && selected" :title="`DSM of ${selected}`" :help="DSM_HELP" help-label="How to read the DSM" @close="showDsm = false">
+        <DsmMatrix :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="dsmFilter" :internal="internal" />
       </Modal>
     </template>
   </Layout>

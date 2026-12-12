@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregate, buildTree, dependenciesOfCell, siblingDependencies, visibleRows, type ClassDep } from '../src/dsmTree';
+import { aggregate, buildTree, dependenciesByCell, leavesOf, outlineName, packageOfId, rowsOfNode, startExpansion, siblingDependencies, visibleRows, type ClassDep } from '../src/dsmTree';
 
 const pkg = (name: string) => ({ name, level: 'package', kind: '', package: '', external: false });
 const cls = (name: string, p: string) => ({ name, level: 'class', kind: 'Class', package: p, external: false });
@@ -48,6 +48,45 @@ describe('buildTree', () => {
   });
 });
 
+describe('buildTree with the own classes of a package grouped', () => {
+  const tree = buildTree(NODES, {}, { groupOwnClasses: true });
+
+  it('keeps the own classes of a package with sub-packages in one node of their own', () => {
+    expect(tree.nodes.get('org.app')!.children).toEqual(['org.app.core', 'org.app.web', 'org.app#']);
+    expect(tree.nodes.get('org.app#')).toMatchObject({ level: 'package', parent: 'org.app', children: ['org.app.Main'], size: 1 });
+    expect(tree.nodes.get('org.app.Main')!.parent).toBe('org.app#');
+  });
+
+  it('leaves a package without sub-packages alone and counts every class once', () => {
+    expect(tree.nodes.get('org.app.web')!.children).toEqual(['org.app.web.Ctl', 'org.app.web.Page']);
+    expect(tree.nodes.has('org.app.web#')).toBe(false);
+    expect(tree.nodes.get('org.app')!.size).toBe(5);
+    expect(leavesOf(tree, 'org.app#')).toEqual(['org.app.Main']);
+  });
+
+  it('knows the package of such a node', () => {
+    expect(packageOfId('org.app#')).toBe('org.app');
+    expect(packageOfId('org.app')).toBe('org.app');
+  });
+});
+
+describe('outlineName', () => {
+  const tree = buildTree([...NODES, pkg('org.app.model.internal'), cls('org.app.model.internal.Dto', 'org.app.model.internal')], {}, { groupOwnClasses: true });
+
+  it('names a node relative to its parent, so a skipped package level stays visible', () => {
+    expect(outlineName(tree, 'org.app.model.internal')).toBe('model.internal');
+    expect(outlineName(tree, 'org.app.web')).toBe('web');
+    expect(outlineName(tree, 'org.app.web.Ctl')).toBe('Ctl');
+    expect(outlineName(tree, 'org.app.model.internal.Dto')).toBe('Dto');
+  });
+
+  it('names a root in full and the node of own classes after its package', () => {
+    expect(outlineName(tree, 'org.app')).toBe('org.app');
+    expect(outlineName(tree, 'org.app#')).toBe('app (own)');
+    expect(outlineName(tree, 'org.app.Main')).toBe('Main');
+  });
+});
+
 describe('visibleRows and aggregate', () => {
   const tree = buildTree(NODES);
   const siblings = siblingDependencies(tree, DEPS);
@@ -84,10 +123,65 @@ describe('visibleRows and aggregate', () => {
     const cells = aggregate(tree, rows, deps, component);
     expect(cells.filter((c) => c.cyclic).length).toBe(2);
   });
+});
 
-  it('lists the class dependencies behind a cell', () => {
-    const rows = visibleRows(tree, new Set(['org.app']), siblings, none);
-    const behind = dependenciesOfCell(tree, rows, DEPS, rows.indexOf('org.app.web'), rows.indexOf('org.app.core'));
-    expect(behind.map((d) => d.from).sort()).toEqual(['org.app.web.Ctl', 'org.app.web.Page']);
+describe('dependenciesByCell', () => {
+  const tree = buildTree(NODES);
+  const rows = ['lib', 'org.app.core', 'org.app.web'];
+
+  it('files every class dependency under the cell of its two rows', () => {
+    const byCell = dependenciesByCell(tree, rows, DEPS);
+    expect(byCell.get(2 * 3 + 1)).toHaveLength(2); // web -> core: Ctl and Page depend on Svc
+    expect(byCell.get(1 * 3 + 0)).toHaveLength(2); // core -> lib
+  });
+
+  it('has the same cells as aggregate, with the same counts', () => {
+    const byCell = dependenciesByCell(tree, rows, DEPS);
+    for (const cell of aggregate(tree, rows, DEPS, none)) {
+      expect(byCell.get(cell.row * rows.length + cell.col)).toHaveLength(cell.count);
+    }
+    expect(byCell.size).toBe(aggregate(tree, rows, DEPS, none).length);
+  });
+});
+
+describe('rowsOfNode', () => {
+  const tree = buildTree(NODES, {}, { groupOwnClasses: true });
+  const rows = visibleRows(tree, new Set(['org.app']), new Map(), none); // org.app.core, org.app.web, org.app#, lib
+
+  it('marks the row itself', () => {
+    expect(rowsOfNode(tree, rows, 'org.app.web').map((i) => rows[i])).toEqual(['org.app.web']);
+  });
+
+  it('marks every row under an opened package', () => {
+    expect(rowsOfNode(tree, rows, 'org.app').map((i) => rows[i]).sort()).toEqual(['org.app#', 'org.app.core', 'org.app.web']);
+  });
+
+  it('marks the row that holds a node folded into it', () => {
+    expect(rowsOfNode(tree, rows, 'org.app.web.Ctl').map((i) => rows[i])).toEqual(['org.app.web']);
+    expect(rowsOfNode(tree, rows, 'org.app.Main').map((i) => rows[i])).toEqual(['org.app#']);
+  });
+
+  it('marks nothing for an unknown id, and does not take a shared name prefix for a parent', () => {
+    expect(rowsOfNode(tree, rows, 'nowhere')).toEqual([]);
+    expect(rowsOfNode(buildTree([pkg('a'), pkg('ab')]), ['a', 'ab'], 'a')).toEqual([0]);
+  });
+});
+
+describe('startExpansion', () => {
+  it('opens a single root, so the matrix starts with its sub-packages and its own classes', () => {
+    const tree = buildTree([pkg('a'), pkg('a.x'), pkg('a.y'), pkg('a.y.z'), cls('a.A', 'a')], {}, { groupOwnClasses: true });
+    expect([...startExpansion(tree)]).toEqual(['a']);
+    expect(visibleRows(tree, startExpansion(tree), new Map(), none).sort()).toEqual(['a#', 'a.x', 'a.y']);
+  });
+
+  it('leaves several roots closed: the top package level is the rows', () => {
+    const tree = buildTree(NODES, {}, { groupOwnClasses: true });
+    expect(startExpansion(tree).size).toBe(0);
+    expect(visibleRows(tree, startExpansion(tree), new Map(), none).sort()).toEqual(['lib', 'org.app']);
+  });
+
+  it('is empty for an empty tree and for a root without children', () => {
+    expect(startExpansion(buildTree([])).size).toBe(0);
+    expect(startExpansion(buildTree([pkg('solo')])).size).toBe(0);
   });
 });

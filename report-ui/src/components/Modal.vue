@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 
-defineProps<{ title: string }>();
+// [help] is an explanation behind a button next to Close.
+defineProps<{ title: string; help?: string[]; helpLabel?: string }>();
+const helpOpen = ref(false);
 const emit = defineEmits<{ close: [] }>();
 
 function onKey(event: KeyboardEvent) {
@@ -16,8 +18,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
     <div class="dialog" role="dialog" aria-modal="true" :aria-label="title">
       <header>
         <h2>{{ title }}</h2>
-        <button type="button" aria-label="Close" @click="emit('close')">Close</button>
+        <div class="actions">
+          <button v-if="help" type="button" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">{{ helpOpen ? 'Hide the explanation' : (helpLabel ?? 'How to read this') }}</button>
+          <button type="button" aria-label="Close" @click="emit('close')">Close</button>
+        </div>
       </header>
+      <section v-if="help && helpOpen" class="help" :aria-label="helpLabel ?? 'How to read this'">
+        <p v-for="(paragraph, i) in help" :key="i">{{ paragraph }}</p>
+      </section>
       <div class="body"><slot /></div>
     </div>
   </div>
@@ -28,5 +36,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .dialog { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); width: min(1800px, 100%); height: min(960px, 100%); display: flex; flex-direction: column; }
 header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
 h2 { margin: 0; }
+.actions { display: flex; gap: var(--space-2); }
+.help { background: var(--accent-bg); border-bottom: 1px solid var(--border-strong); padding: var(--space-2) var(--space-3); }
+.help p { margin: 0 0 var(--space-1); max-width: 100ch; }
+.help p:last-child { margin-bottom: 0; }
 .body { padding: var(--space-3); overflow: auto; flex: 1; }
 </style>

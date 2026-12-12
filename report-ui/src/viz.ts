@@ -33,12 +33,21 @@ export function buildDsm(names: string[], deps: Dep[], componentOf: (name: strin
   }
   const ready = [...indegree].filter(([, n]) => n === 0).map(([u]) => u).sort();
   const sorted: string[] = [];
-  while (ready.length > 0) {
+  const placed = new Set<string>();
+  while (sorted.length < units.size) {
+    if (ready.length === 0) {
+      // a cycle that no tangle names (siblings of different levels): break it at the unit with the fewest unplaced
+      // predecessors, so the rows are not lost and the cycle costs as few cells below the diagonal as possible
+      const rest = [...indegree].filter(([u]) => !placed.has(u)).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
+      ready.push(rest[0][0]);
+    }
     const unit = ready.shift()!;
+    if (placed.has(unit)) continue;
+    placed.add(unit);
     sorted.push(unit);
     for (const next of [...(out.get(unit) ?? [])].sort()) {
       indegree.set(next, indegree.get(next)! - 1);
-      if (indegree.get(next) === 0) {
+      if (indegree.get(next) === 0 && !placed.has(next)) {
         ready.push(next);
         ready.sort();
       }
