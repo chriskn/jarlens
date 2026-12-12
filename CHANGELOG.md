@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.17.0 – Folder report
+
 - **Breaking, HTML report:** `--format html` writes the folder `report/` and no longer the single file `report.html`. Open `report/index.html`. The report works offline, nothing is loaded from a CDN. It has the pages Summary, Scoring, Metrics, Graph, Tangles, Hotspots, Violations and Legend. A script or an archive that expects `report.html` has to take the folder.
 - **`--top` sets every list:** every list of the summary holds the first `--top` entries (default 10). The threshold `reviewCandidates.rows` (25) is removed; a thresholds file that names it stops the run as an unknown part. The filter text of `List Definitions` names the `--top` of the run. **Breaking** for thresholds files.
 - **Two lists of classes instead of Review Candidates:** the summary has the lists `Dominant Method` (`dominantMethod` in JSON: classes with a dominant method, ordered by impact) and `Broad Classes` (`broadClasses`: ordered by WMC) in place of `Review Candidates` (`reviewCandidates`); the lists have their own entries in `List Definitions`. A class that meets both rules is in both lists, so the field `type` and the type `dominant and broad` are gone, and `Reasons` holds the metrics of the list. `Review Candidate Counts` counts the classes of each list before the cut: `dominantMethod` and `broad` (the entry `dominantAndBroad` is removed) and `droppedAsFlatSwitch`. The thresholds section `reviewCandidates:` keeps its name and parts. **Breaking for readers of `summary.json`:** its `schemaVersion` is 3.
