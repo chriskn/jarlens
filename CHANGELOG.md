@@ -19,6 +19,7 @@
 - **New table columns:** `packages`, `classes` and `methods` have `Violations`, the number of violations at that place without the suppressed ones. `packages` and `classes` also have `Hotspot Count` and `Hotspot Lists`, the hotspot lists of the summary that hold the place. The new columns sit before `Component` (and `Source File` in `classes`), which move to the right, so a reader of CSV or Excel should take those by their header.
 - **Method instability:** the column `Coupling` of `methods` is now `Instability` (`instability` in JSON). The value is unchanged. The threshold id `couplingFactor` stays.
 - **Wording:** a cycle is one closed dependency path, a tangle is a group of packages or classes that reach each other. Descriptions, legend texts and the report say tangle where they said cycle component. Names of columns, files, sheets and JSON keys are unchanged.
+- **Dependencies:** Gradle 9.9.3, Kotlin 2.5.0, Shadow 9.6.1, kotlinx-serialization 1.13.0, kaml 0.104.0, log4j 2.26.1, Kotest 6.2.7, mockk 1.14.13, and newer versions of the GitHub actions.
 
 ## 0.16.4 – Root package
 
