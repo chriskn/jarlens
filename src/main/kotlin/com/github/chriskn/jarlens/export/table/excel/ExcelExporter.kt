@@ -108,8 +108,7 @@ class ExcelExporter {
         try {
             FileOutputStream(file).use { streaming.write(it) }
         } finally {
-            streaming.dispose()
-            streaming.close()
+            streaming.close() // also removes the temporary files of the streaming workbook
         }
 
         return file.absolutePath
