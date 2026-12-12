@@ -7,7 +7,6 @@ import com.github.chriskn.jarlens.export.table.row.ClassRows
 import com.github.chriskn.jarlens.export.table.row.MethodRows
 import com.github.chriskn.jarlens.export.table.row.PackageRows
 import com.github.chriskn.jarlens.export.table.row.VIOLATIONS_COLUMN
-import com.github.chriskn.jarlens.export.table.row.ViolationCounts
 
 /**
  * The report tables of packages, classes and methods carry the violations of a place per severity next to the total
@@ -47,17 +46,17 @@ internal object SeverityColumns {
     val METHOD_HEADERS: List<String> = headers(MethodRows.HEADERS)
 
     fun packages(result: AnalysisResult.Success): List<List<Any>> {
-        val counts = ViolationCounts.of(result)
+        val counts = result.violations.placeCounts
         return extend(PackageRows.HEADERS, PackageRows.rows(result)) { counts.rowOfPackage(it[0] as String) }
     }
 
     fun classes(result: AnalysisResult.Success): List<List<Any>> {
-        val counts = ViolationCounts.of(result)
+        val counts = result.violations.placeCounts
         return extend(ClassRows.HEADERS, ClassRows.rows(result)) { counts.rowOfClass(it[0] as String) }
     }
 
     fun methods(result: AnalysisResult.Success): List<List<Any>> {
-        val counts = ViolationCounts.of(result)
+        val counts = result.violations.placeCounts
         val declaring = MethodRows.HEADERS.indexOf("Declaring Class")
         return extend(MethodRows.HEADERS, MethodRows.rows(result)) {
             val owner = it[CLASS] as String

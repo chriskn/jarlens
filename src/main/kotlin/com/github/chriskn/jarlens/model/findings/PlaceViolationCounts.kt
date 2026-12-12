@@ -1,19 +1,11 @@
-package com.github.chriskn.jarlens.export.table.row
-
-import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
-import com.github.chriskn.jarlens.model.findings.Severity
-import com.github.chriskn.jarlens.model.findings.Violation
-
-/** Column header and description of the violation count that packages, classes and methods carry. */
-internal val VIOLATIONS_COLUMN: Pair<String, String> = "Violations" to
-    "Number of violations at this place, without the suppressed ones (violations.csv lists them all). " +
-    "A package counts every violation of its classes and methods, a class those of its methods."
+package com.github.chriskn.jarlens.model.findings
 
 /**
  * The violations of the result without the suppressed ones, counted once per package, class and method, so the
- * three tables agree with the summary (which counts the same violations in afterFilter).
+ * three tables agree with the summary (which counts the same violations in afterFilter). The catalog holds them,
+ * so the writers only read.
  */
-internal class ViolationCounts private constructor(
+class PlaceViolationCounts private constructor(
     private val byPackage: Map<String, Int>,
     private val byClass: Map<String, Int>,
     private val byMethod: Map<List<String>, Int>,
@@ -44,11 +36,11 @@ internal class ViolationCounts private constructor(
         byMethod[listOf(className, name, descriptor, declaringClass)] ?: 0
 
     companion object {
-        fun of(result: Success): ViolationCounts {
-            val active = ViolationRows.violations(result).filter { it.suppressed == null }
+        fun of(catalog: ViolationCatalog): PlaceViolationCounts {
+            val active = catalog.byCategory.values.flatten().filter { it.suppressed == null }
             val withClass = active.filter { it.location.`class` != null }
             val withMethod = withClass.filter { it.location.method != null }
-            return ViolationCounts(
+            return PlaceViolationCounts(
                 active.groupingBy { it.location.`package` }.eachCount(),
                 withClass.groupingBy { it.location.`class`.orEmpty() }.eachCount(),
                 withMethod.groupingBy(::methodKey).eachCount(),

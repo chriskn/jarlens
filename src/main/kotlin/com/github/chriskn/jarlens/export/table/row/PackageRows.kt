@@ -49,7 +49,7 @@ internal object PackageRows {
      * when undefined).
      */
     fun rows(result: Success): List<List<Any>> {
-        val violations = ViolationCounts.of(result)
+        val violations = result.violations.placeCounts
         val hotspots = HotspotMembership.of(result)
         return result.packages.map { pkg ->
             val values = result.valuesOf(pkg)

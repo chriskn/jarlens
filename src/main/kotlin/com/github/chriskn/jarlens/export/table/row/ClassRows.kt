@@ -69,7 +69,7 @@ internal object ClassRows {
      */
     fun rows(result: Success): List<List<Any>> {
         val cycleCounts = result.classCycleCounts
-        val violations = ViolationCounts.of(result)
+        val violations = result.violations.placeCounts
         val hotspots = HotspotMembership.of(result)
         return result.packages.flatMap { pkg ->
             pkg.classes.map { cls ->

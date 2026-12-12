@@ -1,9 +1,9 @@
 package com.github.chriskn.jarlens.export.report
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
-import com.github.chriskn.jarlens.export.table.row.ViolationCounts
 import com.github.chriskn.jarlens.model.code.Class
 import com.github.chriskn.jarlens.model.code.Package
+import com.github.chriskn.jarlens.model.findings.PlaceViolationCounts
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import kotlin.math.roundToInt
 
@@ -53,7 +53,7 @@ internal class GraphRows private constructor(
 
         fun of(result: Success): GraphRows {
             val tree = Tree(result.packages.map { it.name })
-            val violations = ViolationCounts.of(result)
+            val violations = result.violations.placeCounts
             val edges = edges(result, tree)
             val below = tree.totals(result, violations)
             val pictures = pictures(tree, edges, below)
@@ -164,7 +164,7 @@ internal class GraphRows private constructor(
         /** A shard with the layout of its classes: the size of the picture goes to the node of the package. */
         private class Laid(val shard: ClassShard, val picture: LayeredLayout.Result)
 
-        private fun shards(result: Success, violations: ViolationCounts): Map<Int, Laid> {
+        private fun shards(result: Success, violations: PlaceViolationCounts): Map<Int, Laid> {
             val index = result.packages.withIndex().associate { (i, pkg) -> pkg.name to i }
             val collected = result.packages.indices.associateWith { Collected() }
             collect(result, index, collected)
@@ -173,7 +173,7 @@ internal class GraphRows private constructor(
             }
         }
 
-        private fun laid(result: Success, pkg: Package, found: Collected, violations: ViolationCounts): Laid {
+        private fun laid(result: Success, pkg: Package, found: Collected, violations: PlaceViolationCounts): Laid {
             val widths = pkg.classes.associate { it.name to LabelWidth.ofClass(it) }
             val picture = LayeredLayout.layout(
                 pkg.classes.map { it.name },
@@ -214,7 +214,7 @@ internal class GraphRows private constructor(
         private fun classRow(
             result: Success,
             cls: Class,
-            violations: ViolationCounts,
+            violations: PlaceViolationCounts,
             place: LayeredLayout.Point,
             isolated: Boolean
         ): List<Any> {
@@ -270,7 +270,7 @@ internal class GraphRows private constructor(
         }
 
         /** By package: classes, violations and tangled packages of it and below it. */
-        fun totals(result: Success, violations: ViolationCounts): Map<String, List<Int>> {
+        fun totals(result: Success, violations: PlaceViolationCounts): Map<String, List<Int>> {
             val below = names.associateWith { mutableListOf(0, 0, 0) }
             result.packages.forEach { pkg ->
                 val own = listOf(

@@ -4,6 +4,7 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 import com.github.chriskn.jarlens.model.code.Class
 import com.github.chriskn.jarlens.model.code.Method
 import com.github.chriskn.jarlens.model.code.Package
+import com.github.chriskn.jarlens.model.findings.PlaceViolationCounts
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import com.github.chriskn.jarlens.model.metrics.MetricValues
 import com.github.chriskn.jarlens.model.metrics.ValueDescriptor
@@ -50,7 +51,7 @@ internal object MethodRows {
 
     /** All methods of the result with their package and class, in package/class/method order. */
     fun rows(result: Success): List<List<Any>> =
-        ViolationCounts.of(result).let { violations ->
+        result.violations.placeCounts.let { violations ->
             result.packages.flatMap { pkg ->
                 pkg.classes.flatMap { cls ->
                     cls.methods.zip(result.methodValues.getValue(cls.name)) { method, values ->
@@ -69,7 +70,7 @@ internal object MethodRows {
         cls: Class,
         method: Method,
         values: MetricValues,
-        violations: ViolationCounts
+        violations: PlaceViolationCounts
     ): List<Any> = listOf(
         pkg.name,
         cls.name,
