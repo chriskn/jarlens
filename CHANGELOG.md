@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Violations column:** `packages`, `classes` and `methods` (CSV, JSON, Excel, `metrics-legend.csv`) have a column `Violations` with the number of violations at that place, without the suppressed ones. In packages and classes it sits before `Component`, in methods it is the last column. No other column changes.
+
 ## 0.16.4 – Root package
 
 The reports do not change.

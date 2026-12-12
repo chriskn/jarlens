@@ -44,7 +44,7 @@ class DataClassShareRegressionTest : FunSpec({
         val lines = File(dir, "packages.csv").readLines()
         val header = lines.first().split(',')
 
-        header.takeLast(3) shouldBe listOf("Cycles", "Data Class Share", "Component")
+        header.takeLast(3) shouldBe listOf("Data Class Share", "Violations", "Component")
         val shareColumn = header.indexOf("Data Class Share")
         lines.single { it.startsWith("$P.model,") }.split(',')[shareColumn] shouldBe "0.667"
         lines.single { it.startsWith("$P.service,") }.split(',')[shareColumn] shouldBe "0.000"
@@ -52,7 +52,7 @@ class DataClassShareRegressionTest : FunSpec({
 
         File(dir, "metrics.xlsx").inputStream().use(::XSSFWorkbook).use { workbook ->
             val headerRow = workbook.getSheet("Packages").getRow(0)
-            val last = headerRow.getCell(headerRow.lastCellNum - 2)
+            val last = headerRow.getCell(headerRow.lastCellNum - 3)
             last.stringCellValue shouldBe "Data Class Share"
             last.cellComment.string.string shouldContain "Accessor Ratio"
         }

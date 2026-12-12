@@ -5,6 +5,7 @@ import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.regression.OutputComparison
 import com.github.chriskn.jarlens.tools.FRAMEWORK_SERVICES
 import com.github.chriskn.jarlens.tools.JAVA_FIXTURE_PACKAGES
+import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -55,6 +56,18 @@ class ThresholdConfigIntegrationTest : FunSpec({
 
     fun differing(a: File, b: File): List<String> = OutputComparison.compareTrees(a, b)
 
+    fun withoutViolations(csv: File): List<List<String>> {
+        val rows = csvReader().readAll(csv)
+        val column = rows.first().indexOf("Violations")
+        return rows.map { row -> row.filterIndexed { i, _ -> i != column } }
+    }
+
+    fun violationCounts(csv: File): List<Int> {
+        val rows = csvReader().readAll(csv)
+        val column = rows.first().indexOf("Violations")
+        return rows.drop(1).map { it[column].toInt() }
+    }
+
     fun violations(dir: File): JsonArray = json(dir, "violations.json").getValue("violations").jsonArray
 
     fun healthScore(dir: File, part: String): Int =
@@ -90,10 +103,12 @@ class ThresholdConfigIntegrationTest : FunSpec({
             val header = health.getRow(0).map { it.stringCellValue }
             health.getRow(1).getCell(header.indexOf("Threshold WMC")).numericCellValue shouldBe 1.0
         }
-        // the CSV files do not judge, so they stay
+        // the CSV files judge only in the Violations column; every other column stays
         listOf("packages.csv", "classes.csv", "methods.csv").forEach {
-            OutputComparison.compareFile(it, File(defaultsRun, it), File(strict, it)) shouldBe null
+            withoutViolations(File(strict, it)) shouldBe withoutViolations(File(defaultsRun, it))
         }
+        val strictSum = violationCounts(File(strict, "classes.csv")).sum()
+        strictSum shouldNotBe violationCounts(File(defaultsRun, "classes.csv")).sum()
     }
 
     test("several metrics in one file") {

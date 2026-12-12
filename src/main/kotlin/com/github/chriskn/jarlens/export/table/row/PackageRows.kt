@@ -36,6 +36,7 @@ internal object PackageRows {
             "Number of package-level dependency cycles this package participates in " +
             "(listed in package-cycles.txt). Zero is ideal.",
         MetricMetadata.DATA_CLASS_SHARE.column(),
+        VIOLATIONS_COLUMN,
         COMPONENT_COLUMN
     )
 
@@ -45,8 +46,9 @@ internal object PackageRows {
      * All packages of the result, in order; values in [COLUMNS] order: Int, String, or Double for the ratios (NaN
      * when undefined).
      */
-    fun rows(result: Success): List<List<Any>> =
-        result.packages.map { pkg ->
+    fun rows(result: Success): List<List<Any>> {
+        val violations = ViolationCounts.of(result)
+        return result.packages.map { pkg ->
             val values = result.valuesOf(pkg)
             listOf(
                 pkg.name,
@@ -72,9 +74,11 @@ internal object PackageRows {
                 values[MetricMetadata.DISTANCE],
                 values.int(MetricMetadata.PKG_CYCLE_COUNT),
                 values[MetricMetadata.DATA_CLASS_SHARE],
+                violations.ofPackage(pkg.name),
                 result.cycleComponents.packageComponent(pkg.name)
             )
         }
+    }
 }
 
 private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description

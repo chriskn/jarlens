@@ -46,7 +46,8 @@ class MethodExportTest : FunSpec({
             "Cyclomatic Complexity", "Instructions", "Loops", "Max Loop Nesting", "Switch Cases",
             "Max Stack", "Max Locals", "Parameters", "Fan-In", "Fan-Out", "Coupling",
             "Distinct Called Classes", "ATFD", "ATFD Resolved",
-            "Is Static", "Has Body", "Is Generated", "Enclosing Method", "First Line", "Declaring Class"
+            "Is Static", "Has Body", "Is Generated", "Enclosing Method", "First Line", "Declaring Class",
+            "Violations"
         )
 
         fun methodResult(): AnalysisResult.Success {

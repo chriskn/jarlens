@@ -29,9 +29,9 @@ import kotlin.io.path.deleteRecursively
 
 // Identity and owner columns: not metrics and not descriptors of a property or classification.
 private val IDENTITY = mapOf(
-    "packages.csv" to setOf("Package", "Component"),
-    "classes.csv" to setOf("Class", "Package", "Component"),
-    "methods.csv" to setOf("Package", "Class", "Method", "Descriptor")
+    "packages.csv" to setOf("Package", "Violations", "Component"),
+    "classes.csv" to setOf("Class", "Package", "Violations", "Component"),
+    "methods.csv" to setOf("Package", "Class", "Method", "Descriptor", "Violations")
 )
 
 // The Summary sheet: identity, then 33 JAR-level metrics, all of them in the registry (level JAR).

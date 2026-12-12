@@ -42,17 +42,20 @@ internal object MethodRows {
         ValueDescriptor.IS_GENERATED.column(),
         ValueDescriptor.ENCLOSING_METHOD.column(),
         ValueDescriptor.FIRST_LINE.column(),
-        ValueDescriptor.DECLARING_CLASS.column()
+        ValueDescriptor.DECLARING_CLASS.column(),
+        VIOLATIONS_COLUMN
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** All methods of the result with their package and class, in package/class/method order. */
     fun rows(result: Success): List<List<Any>> =
-        result.packages.flatMap { pkg ->
-            pkg.classes.flatMap { cls ->
-                cls.methods.zip(result.methodValues.getValue(cls.name)) { method, values ->
-                    row(pkg, cls, method, values)
+        ViolationCounts.of(result).let { violations ->
+            result.packages.flatMap { pkg ->
+                pkg.classes.flatMap { cls ->
+                    cls.methods.zip(result.methodValues.getValue(cls.name)) { method, values ->
+                        row(pkg, cls, method, values, violations)
+                    }
                 }
             }
         }
@@ -61,7 +64,13 @@ internal object MethodRows {
      * Values in [COLUMNS] order: Int, Boolean, String, or Double (coupling; NaN when undefined).
      * Enclosing method and first line are empty strings when unknown.
      */
-    private fun row(pkg: Package, cls: Class, method: Method, values: MetricValues): List<Any> = listOf(
+    private fun row(
+        pkg: Package,
+        cls: Class,
+        method: Method,
+        values: MetricValues,
+        violations: ViolationCounts
+    ): List<Any> = listOf(
         pkg.name,
         cls.name,
         method.name,
@@ -88,7 +97,8 @@ internal object MethodRows {
         method.isGenerated,
         method.enclosingMethod.orEmpty(),
         method.firstLine ?: "",
-        cls.declaringClassOf(method)
+        cls.declaringClassOf(method),
+        violations.ofMethod(cls.name, method.name, method.descriptor, cls.declaringClassOf(method))
     )
 
     private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description
