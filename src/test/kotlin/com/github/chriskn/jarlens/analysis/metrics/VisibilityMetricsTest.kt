@@ -1,144 +1,123 @@
-package com.github.chriskn.jarlens.model.code
+package com.github.chriskn.jarlens.analysis.metrics
 
+import com.github.chriskn.jarlens.model.code.Field
+import com.github.chriskn.jarlens.model.code.Method
+import com.github.chriskn.jarlens.model.code.Package
+import com.github.chriskn.jarlens.model.code.Visibility
 import com.github.chriskn.jarlens.testdata.aClass
-import com.github.chriskn.jarlens.testdata.afferentCoupling
-import com.github.chriskn.jarlens.testdata.efferentCoupling
-import com.github.chriskn.jarlens.testdata.instability
 import com.github.chriskn.jarlens.testdata.nonPrivateClassCount
+import com.github.chriskn.jarlens.testdata.nonPrivateMethodCount
 import com.github.chriskn.jarlens.testdata.publicClassCount
+import com.github.chriskn.jarlens.testdata.publicMethodCount
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.doubles.shouldBeNaN
 import io.kotest.matchers.shouldBe
-import kotlin.math.abs
 
-class PackageTest : FunSpec({
+class VisibilityMetricsTest : FunSpec({
 
-    test("empty package has zero coupling") {
-        val pkg = Package(
-            name = "com.example.empty",
-            classes = emptyList()
-        )
-
-        pkg.afferentCoupling shouldBe 0
-        pkg.efferentCoupling shouldBe 0
-    }
-
-    test("package with no dependencies has NaN instability") {
-        val pkg = Package(
-            name = "com.example.isolated",
-            classes = listOf(
-                aClass(
-                    name = "com.example.isolated.Utility",
-                    methods = emptyList(),
-                    incomingDependencies = emptySet(),
-                    outgoingDependencies = emptySet()
-                )
-            )
-        )
-
-        pkg.instability.shouldBeNaN()
-    }
-
-    test("package with only outgoing dependencies has instability 1.0") {
-        val pkg = Package(
-            name = "com.example.unstable",
-            classes = listOf(
-                aClass(
-                    name = "com.example.unstable.Consumer",
-                    methods = emptyList(),
-                    incomingDependencies = emptySet(),
-                    outgoingDependencies = setOf(
-                        Dependency("com.example.unstable.Consumer", "com.other.Provider", DependencyType.DEPENDENCY)
-                    )
-                )
-            )
-        )
-
-        pkg.afferentCoupling shouldBe 0
-        pkg.efferentCoupling shouldBe 1
-        pkg.instability shouldBe 1.0
-    }
-
-    test("package with only incoming dependencies has instability 0.0") {
-        val pkg = Package(
-            name = "com.example.stable",
-            classes = listOf(
-                aClass(
-                    name = "com.example.stable.Foundation",
-                    methods = emptyList(),
-                    incomingDependencies = setOf(
-                        Dependency("com.other.Consumer", "com.example.stable.Foundation", DependencyType.INHERITANCE)
-                    ),
-                    outgoingDependencies = emptySet()
-                )
-            )
-        )
-
-        pkg.afferentCoupling shouldBe 1
-        pkg.efferentCoupling shouldBe 0
-        pkg.instability shouldBe 0.0
-    }
-
-    test("package with balanced coupling has instability around 0.5") {
-        val pkg = Package(
-            name = "com.example.balanced",
-            classes = listOf(
-                aClass(
-                    name = "com.example.balanced.Service",
-                    methods = emptyList(),
-                    incomingDependencies = setOf(
-                        Dependency("com.other.Controller", "com.example.balanced.Service", DependencyType.DEPENDENCY),
-                        Dependency("com.other.Handler", "com.example.balanced.Service", DependencyType.DEPENDENCY)
-                    ),
-                    outgoingDependencies = setOf(
-                        Dependency("com.example.balanced.Service", "com.other.Repository", DependencyType.DEPENDENCY),
-                        Dependency("com.example.balanced.Service", "com.other.Cache", DependencyType.DEPENDENCY)
-                    )
-                )
-            )
-        )
-
-        pkg.afferentCoupling shouldBe 2
-        pkg.efferentCoupling shouldBe 2
-        pkg.instability shouldBe 0.5
-    }
-
-    context("package with multiple classes") {
-        val multiClassPkg = Package(
-            name = "com.example.multi",
-            classes = listOf(
-                aClass(
-                    name = "com.example.multi.ClassA",
-                    methods = listOf(Method("doWork", "()V")),
-                    incomingDependencies = setOf(
-                        Dependency("com.external.Caller", "com.example.multi.ClassA", DependencyType.DEPENDENCY)
-                    ),
-                    outgoingDependencies = emptySet()
+    context("nonPrivateMethodCount") {
+        test("counts methods that are not private") {
+            val cls = aClass(
+                name = "com.example.MixedVisibility",
+                methods = listOf(
+                    Method("publicMethod", "()V", visibility = Visibility.PUBLIC),
+                    Method("protectedMethod", "()V", visibility = Visibility.PROTECTED),
+                    Method("packageMethod", "()V", visibility = Visibility.PACKAGE_PRIVATE),
+                    Method("privateMethod", "()V", visibility = Visibility.PRIVATE),
+                    Method("anotherPrivate", "()V", visibility = Visibility.PRIVATE)
                 ),
-                aClass(
-                    name = "com.example.multi.ClassB",
-                    methods = listOf(Method("process", "(I)I")),
-                    incomingDependencies = emptySet(),
-                    outgoingDependencies = setOf(
-                        Dependency("com.example.multi.ClassB", "com.external.Helper", DependencyType.DEPENDENCY),
-                        Dependency("com.example.multi.ClassB", "com.external.Logger", DependencyType.DEPENDENCY)
-                    )
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet()
+            )
+
+            cls.nonPrivateMethodCount shouldBe 3
+        }
+
+        test("returns 0 when all methods are private") {
+            val cls = aClass(
+                name = "com.example.AllPrivate",
+                methods = listOf(
+                    Method("private1", "()V", visibility = Visibility.PRIVATE),
+                    Method("private2", "()V", visibility = Visibility.PRIVATE)
+                ),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet()
+            )
+
+            cls.nonPrivateMethodCount shouldBe 0
+        }
+
+        test("returns count when no methods are private") {
+            val cls = aClass(
+                name = "com.example.AllPublic",
+                methods = listOf(
+                    Method("public1", "()V", visibility = Visibility.PUBLIC),
+                    Method("public2", "()V", visibility = Visibility.PUBLIC),
+                    Method("protected1", "()V", visibility = Visibility.PROTECTED)
+                ),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet()
+            )
+
+            cls.nonPrivateMethodCount shouldBe 3
+        }
+    }
+
+    context("publicMethodCount") {
+        test("counts only public methods") {
+            val cls = aClass(
+                name = "com.example.MixedVisibility",
+                methods = listOf(
+                    Method("publicMethod1", "()V", visibility = Visibility.PUBLIC),
+                    Method("protectedMethod", "()V", visibility = Visibility.PROTECTED),
+                    Method("packageMethod", "()V", visibility = Visibility.PACKAGE_PRIVATE),
+                    Method("publicMethod2", "()V", visibility = Visibility.PUBLIC),
+                    Method("privateMethod", "()V", visibility = Visibility.PRIVATE)
+                ),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet()
+            )
+
+            cls.publicMethodCount shouldBe 2
+        }
+
+        test("returns 0 when no public methods") {
+            val cls = aClass(
+                name = "com.example.NoPublic",
+                methods = listOf(
+                    Method("private1", "()V", visibility = Visibility.PRIVATE),
+                    Method("protected1", "()V", visibility = Visibility.PROTECTED)
+                ),
+                incomingDependencies = emptySet(),
+                outgoingDependencies = emptySet()
+            )
+
+            cls.publicMethodCount shouldBe 0
+        }
+    }
+
+    context("publicMethodCount includes non-synthetic constructors") {
+        test("public constructor counted in publicMethodCount") {
+            val cls = classWithMethods(
+                "com.example.MyClass",
+                fields = emptyList(),
+                methods = listOf(
+                    Method("<init>", "()V", visibility = Visibility.PUBLIC),
+                    Method("work", "()V", visibility = Visibility.PRIVATE)
                 )
             )
-        )
-
-        test("sums afferent coupling across all classes") {
-            multiClassPkg.afferentCoupling shouldBe 1
+            cls.publicMethodCount shouldBe 1
         }
 
-        test("sums efferent coupling across all classes") {
-            multiClassPkg.efferentCoupling shouldBe 2
-        }
-
-        test("calculates instability from aggregate coupling") {
-            // I = Ce / (Ca + Ce) = 2 / (1 + 2) = 0.666...
-            val expected = 2.0 / 3.0
-            abs(multiClassPkg.instability - expected) shouldBe 0.0
+        test("private constructor not counted in publicMethodCount") {
+            val cls = classWithMethods(
+                "com.example.MyClass",
+                fields = emptyList(),
+                methods = listOf(
+                    Method("<init>", "()V", visibility = Visibility.PRIVATE),
+                    Method("work", "()V", visibility = Visibility.PUBLIC)
+                )
+            )
+            cls.publicMethodCount shouldBe 1
         }
     }
 
@@ -333,3 +312,15 @@ class PackageTest : FunSpec({
         }
     }
 })
+
+private fun classWithMethods(
+    name: String,
+    fields: List<Field>,
+    methods: List<Method>
+) = aClass(
+    name = name,
+    methods = methods,
+    incomingDependencies = emptySet(),
+    outgoingDependencies = emptySet(),
+    fields = fields
+)

@@ -1,5 +1,6 @@
 package com.github.chriskn.jarlens.model.code
 
+import com.github.chriskn.jarlens.testdata.Dependency
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.incomingDependencies
 import com.github.chriskn.jarlens.testdata.outgoingDependencies

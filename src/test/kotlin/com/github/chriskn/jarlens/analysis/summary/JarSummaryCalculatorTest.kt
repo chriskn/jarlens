@@ -4,8 +4,8 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.model.code.Class
 import com.github.chriskn.jarlens.model.code.Method
 import com.github.chriskn.jarlens.model.code.Package
-import com.github.chriskn.jarlens.model.code.PackageLevelMetrics
 import com.github.chriskn.jarlens.model.code.Visibility
+import com.github.chriskn.jarlens.testdata.PackageLevelMetrics
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aMethod
 import com.github.chriskn.jarlens.testdata.aPackage
@@ -118,7 +118,7 @@ class JarSummaryCalculatorTest : FunSpec({
         }
 
         test("empty packageMetrics - all package-level metrics zero") {
-            // Every package has package values since 18-04 step 4c, so "no package metrics" is a JAR without packages
+            // Every package has package values, so "no package metrics" is a JAR without packages
             val result = createAnalysisResult(packages = emptyList(), packageMetrics = emptyMap())
 
             val summary = JarSummaryCalculator.calculate(result, "test.jar")

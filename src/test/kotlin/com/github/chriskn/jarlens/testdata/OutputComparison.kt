@@ -1,4 +1,4 @@
-package com.github.chriskn.jarlens.regression
+package com.github.chriskn.jarlens.testdata
 
 import java.io.File
 import java.util.zip.GZIPInputStream
@@ -10,8 +10,9 @@ private const val CONTEXT_WIDTH = 70
  * The comparison rules of `18-REGRESSION.md` section 1, with the masks of `tools/compare_reports.py`: every file byte
  * for byte, apart from the run-dependent timestamps.
  * - `.json` and `.js` (the data scripts of the folder report): the `timestamp` and `analysisDate` values;
+ * - `.csv`: the ISO analysis date;
  * - `.xlsx`: part by part; `dcterms:created` and `modified` in `docProps/core.xml`, the Analysis Date in
- *   `xl/sharedStrings.xml`;
+ *   `xl/sharedStrings.xml` and in the worksheets;
  * - everything else, including the `.json.gz` files of `--server`, byte for byte.
  *
  * Masks use the replacements of `compare_reports.py`, so masking a masked file changes nothing.
@@ -24,6 +25,7 @@ object OutputComparison {
     private const val ANALYSIS_DATE_MASK = "\"analysisDate\": \"<MASKED>\""
     private val DCTERMS = Regex("""(<dcterms:(?:created|modified)[^>]*>)[^<]*(</dcterms:(?:created|modified)>)""")
     private val XLSX_ANALYSIS_DATE = Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}""")
+    private val ISO_ANALYSIS_DATE = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[\d.]*""")
 
     /** Every difference between two case trees, the file set and each file's content; empty when they are equal. */
     fun compareTrees(expected: File, actual: File): List<String> {
@@ -55,6 +57,7 @@ object OutputComparison {
     fun masked(relativePath: String, bytes: ByteArray): ByteArray = when {
         relativePath.endsWith(".json") || relativePath.endsWith(".js") ->
             bytes.replace(TIMESTAMP, TIMESTAMP_MASK).replace(ANALYSIS_DATE, ANALYSIS_DATE_MASK)
+        relativePath.endsWith(".csv") -> bytes.replace(ISO_ANALYSIS_DATE, "<MASKED>")
         else -> bytes
     }
 
@@ -65,7 +68,7 @@ object OutputComparison {
     private fun maskedPart(part: String, bytes: ByteArray): ByteArray = when (part) {
         "docProps/core.xml" -> bytes.replace(DCTERMS, "$1<MASKED>$2")
         "xl/sharedStrings.xml" -> bytes.replace(XLSX_ANALYSIS_DATE, "<MASKED>")
-        else -> bytes
+        else -> if (part.startsWith("xl/worksheets/")) bytes.replace(ISO_ANALYSIS_DATE, "<MASKED>") else bytes
     }
 
     private fun compareXlsx(expected: File, actual: File): String? {

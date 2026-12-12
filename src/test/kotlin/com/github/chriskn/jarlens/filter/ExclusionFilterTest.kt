@@ -141,7 +141,7 @@ class ExclusionFilterTest : FunSpec({
         filter.shouldExclude("comXexampleXFoo") shouldBe false
     }
 
-    test("regex metacharacters in patterns are matched literally (B13)") {
+    test("regex metacharacters in patterns are matched literally") {
         val filter = ExclusionFilter(classPatterns = listOf("Foo[Impl", "*Bar?", "Baz(1)+"))
 
         filter.shouldExclude("Foo[Impl") shouldBe true

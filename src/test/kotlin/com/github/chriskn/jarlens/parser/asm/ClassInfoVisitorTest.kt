@@ -101,24 +101,19 @@ class ClassInfoVisitorTest : FunSpec({
 
         test("extracts method visibility from access flags") {
             val bytes = ClassInfoVisitorTest::class.java.classLoader
-                .getResourceAsStream("com/github/chriskn/jarlens/parser/asm/ClassInfoVisitorTest.class")!!
+                .getResourceAsStream("fixtures/visibility/Visibilities.class")!!
                 .readBytes()
 
-            val reader = ClassReader(bytes)
             val visitor = ClassInfoVisitor()
-            reader.accept(visitor, ClassReader.SKIP_FRAMES)
+            ClassReader(bytes).accept(visitor, ClassReader.SKIP_FRAMES)
 
-            val result = visitor.toParseResult()
-            // All methods should have visibility set (not just default)
-            result.methods.forEach { method ->
-                // Verify visibility is one of the valid values
-                method.visibility shouldBeIn listOf(
-                    Visibility.PUBLIC,
-                    Visibility.PROTECTED,
-                    Visibility.PACKAGE_PRIVATE,
-                    Visibility.PRIVATE
-                )
-            }
+            visitor.toParseResult().methods.associate { it.name to it.visibility } shouldBe mapOf(
+                "<init>" to Visibility.PUBLIC,
+                "open" to Visibility.PUBLIC,
+                "family" to Visibility.PROTECTED,
+                "packageLocal" to Visibility.PACKAGE_PRIVATE,
+                "hidden" to Visibility.PRIVATE
+            )
         }
 
         test("marks synthetic and bridge methods") {

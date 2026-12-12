@@ -1,7 +1,5 @@
 package com.github.chriskn.jarlens.model.code
 
-import com.github.chriskn.jarlens.testdata.couplingFactor
-import com.github.chriskn.jarlens.testdata.distinctCalledClasses
 import com.github.chriskn.jarlens.testdata.fanIn
 import com.github.chriskn.jarlens.testdata.fanOut
 import io.kotest.core.spec.style.FunSpec
@@ -9,49 +7,10 @@ import io.kotest.matchers.shouldBe
 
 class MethodTest : FunSpec({
 
-    // Helper to create MethodCall for testing
-    fun methodCall(
-        fromClass: String = "com.example.Caller",
-        fromMethod: String = "caller()V",
-        toClass: String = "com.example.Callee",
-        toMethod: String = "callee()V"
-    ) = MethodCall(fromClass, fromMethod, toClass, toMethod, DependencyType.DEPENDENCY)
-
     context("signature") {
         test("combines name and descriptor") {
             val method = Method("calculate", "(II)I")
             method.signature shouldBe "calculate(II)I"
-        }
-    }
-
-    context("distinctCalledClasses") {
-        test("is 0 without outgoing calls") {
-            Method("m", "()V").distinctCalledClasses shouldBe 0
-        }
-
-        test("counts each called class once however many of its methods are called") {
-            val method = Method(
-                "m",
-                "()V",
-                outgoingCalls = setOf(
-                    methodCall(toClass = "com.example.A", toMethod = "x()V"),
-                    methodCall(toClass = "com.example.A", toMethod = "y()V"),
-                    methodCall(toClass = "com.example.B", toMethod = "z()V")
-                )
-            )
-            method.distinctCalledClasses shouldBe 2
-        }
-
-        test("does not count calls into the own class") {
-            val method = Method(
-                "m",
-                "()V",
-                outgoingCalls = setOf(
-                    methodCall(fromClass = "com.example.Self", toClass = "com.example.Self", toMethod = "x()V"),
-                    methodCall(fromClass = "com.example.Self", toClass = "com.example.Other", toMethod = "y()V")
-                )
-            )
-            method.distinctCalledClasses shouldBe 1
         }
     }
 
@@ -65,111 +24,6 @@ class MethodTest : FunSpec({
         test("is false for ordinary methods") {
             Method("run", "()V").isLambda shouldBe false
             Method("lambdaFactory", "()V").isLambda shouldBe false
-        }
-    }
-
-    context("fanIn") {
-        test("method with no incoming calls has fanIn 0") {
-            val method = Method("isolated", "()V", emptySet(), emptySet())
-            method.fanIn shouldBe 0
-        }
-
-        test("method with one caller has fanIn 1") {
-            val method = Method(
-                "target",
-                "()V",
-                incomingCalls = setOf(methodCall(toMethod = "target()V")),
-                outgoingCalls = emptySet()
-            )
-            method.fanIn shouldBe 1
-        }
-
-        test("method with multiple callers counts each") {
-            val method = Method(
-                "popular",
-                "()V",
-                incomingCalls = setOf(
-                    methodCall(fromMethod = "caller1()V", toMethod = "popular()V"),
-                    methodCall(fromMethod = "caller2()V", toMethod = "popular()V"),
-                    methodCall(fromMethod = "caller3()V", toMethod = "popular()V")
-                ),
-                outgoingCalls = emptySet()
-            )
-            method.fanIn shouldBe 3
-        }
-    }
-
-    context("fanOut") {
-        test("method with no outgoing calls has fanOut 0") {
-            val method = Method("leaf", "()V", emptySet(), emptySet())
-            method.fanOut shouldBe 0
-        }
-
-        test("method with one callee has fanOut 1") {
-            val method = Method(
-                "caller",
-                "()V",
-                incomingCalls = emptySet(),
-                outgoingCalls = setOf(methodCall(fromMethod = "caller()V"))
-            )
-            method.fanOut shouldBe 1
-        }
-
-        test("method with multiple callees counts each") {
-            val method = Method(
-                "orchestrator",
-                "()V",
-                incomingCalls = emptySet(),
-                outgoingCalls = setOf(
-                    methodCall(fromMethod = "orchestrator()V", toMethod = "step1()V"),
-                    methodCall(fromMethod = "orchestrator()V", toMethod = "step2()V"),
-                    methodCall(fromMethod = "orchestrator()V", toMethod = "step3()V")
-                )
-            )
-            method.fanOut shouldBe 3
-        }
-    }
-
-    context("couplingFactor") {
-        test("method with no calls has NaN couplingFactor") {
-            val method = Method("isolated", "()V", emptySet(), emptySet())
-            method.couplingFactor.isNaN() shouldBe true
-        }
-
-        test("method with only incoming calls has couplingFactor 0.0") {
-            val method = Method(
-                "sink",
-                "()V",
-                incomingCalls = setOf(methodCall(toMethod = "sink()V")),
-                outgoingCalls = emptySet()
-            )
-            method.couplingFactor shouldBe 0.0
-        }
-
-        test("method with only outgoing calls has couplingFactor 1.0") {
-            val method = Method(
-                "source",
-                "()V",
-                incomingCalls = emptySet(),
-                outgoingCalls = setOf(methodCall(fromMethod = "source()V"))
-            )
-            method.couplingFactor shouldBe 1.0
-        }
-
-        test("method with equal fanIn and fanOut has couplingFactor 0.5") {
-            val method = Method(
-                "balanced",
-                "()V",
-                incomingCalls = setOf(
-                    methodCall(fromMethod = "caller1()V", toMethod = "balanced()V"),
-                    methodCall(fromMethod = "caller2()V", toMethod = "balanced()V")
-                ),
-                outgoingCalls = setOf(
-                    methodCall(fromMethod = "balanced()V", toMethod = "callee1()V"),
-                    methodCall(fromMethod = "balanced()V", toMethod = "callee2()V")
-                )
-            )
-            method.couplingFactor shouldBe 0.5
         }
     }
 

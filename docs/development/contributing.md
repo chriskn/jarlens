@@ -5,7 +5,7 @@ description: "How to contribute to JarLens: where to add a metric, a judgment or
 
 # Contributing
 
-Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.md) first. Run `./gradlew test detekt` before every commit.
+Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.md) first. Run `./gradlew check` before every commit.
 
 ## Where to put things
 
@@ -22,8 +22,8 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 - Files are PascalCase `.kt` and named after their main class.
 - Functions and variables are camelCase, functions start with a verb, collections are plural.
 - A class that implements `Step` ends in `Step`. An object that builds stages ends in `Stage` or `Stages`.
-- A package has about 12 files at most. More means a subpackage per concept. A class that every child of a package uses is in the root of that package, and the root uses no child.
-- Tests are Kotest `FunSpec`, one spec per class, in the package of the class.
+- A package has about 12 files at most; more means a subpackage per concept. A class that every child of a package uses is in the root of that package, and the root uses no child.
+- Tests are Kotest `FunSpec`, named after what they prove. `XTest` tests the class `X` on hand-built data, `XIntegrationTest` runs it through several stages on JARs, `*RegressionTest` proves one behaviour of a fixture package. A spec lies in the package of its class.
 - A call with more than three arguments, or with a literal as an argument, names its arguments.
 
 ## Errors

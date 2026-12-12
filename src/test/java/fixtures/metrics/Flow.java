@@ -1,6 +1,6 @@
 package fixtures.metrics;
 
-/** Cyclomatic complexity probes; expected values in MethodMetricsRegressionTest (B11). */
+/** Cyclomatic complexity probes; expected values in MethodMetricsRegressionTest. */
 public class Flow {
     void a() {
     }

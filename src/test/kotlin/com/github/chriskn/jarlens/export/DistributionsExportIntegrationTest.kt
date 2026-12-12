@@ -25,7 +25,7 @@ import java.io.File
 import java.nio.file.Files
 
 /** The distributions of the summary in JSON, CSV and Excel: one definition, the same numbers. */
-class DistributionsExportTest : FunSpec({
+class DistributionsExportIntegrationTest : FunSpec({
 
     val jar = FixtureJar.build(
         listOf("fixtures/cycles/p1", "fixtures/coupling/pkga", "fixtures/coupling/pkgb", "fixtures/metrics")

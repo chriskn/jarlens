@@ -6,10 +6,10 @@ import com.github.chriskn.jarlens.parser.ParsedMethod
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-/** Merged methods keep the class they were compiled into (18-01 step 3, bug 4). */
+/** Merged methods keep the class they were compiled into. */
 class ClassMergerDeclaringClassTest : FunSpec({
 
-    test("merged methods keep the class they were compiled into (bug 4)") {
+    test("merged methods keep the class they were compiled into") {
         fun cls(name: String, inner: InnerClassInfo?) = ParsedClass(
             name = name,
             superName = "java/lang/Object",

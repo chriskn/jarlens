@@ -1,5 +1,7 @@
-package com.github.chriskn.jarlens.model.code
+package com.github.chriskn.jarlens.analysis.metrics
 
+import com.github.chriskn.jarlens.model.code.FieldRef
+import com.github.chriskn.jarlens.model.code.Method
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.atfd
 import com.github.chriskn.jarlens.testdata.atfdClasses
@@ -18,7 +20,7 @@ private fun classOf(vararg methods: Method) = aClass(
     outgoingDependencies = emptySet()
 )
 
-class ClassAtfdTest : FunSpec({
+class AtfdMetricsTest : FunSpec({
 
     val beanName = FieldRef("com.example.Bean", "name")
     val beanAge = FieldRef("com.example.Bean", "age")

@@ -48,8 +48,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Static analysis, tests and coverage gates
-        run: ./gradlew detekt test --console=plain
+      - name: Static analysis, tests, coverage gates and smoke test
+        run: ./gradlew check --console=plain
       - name: Build the jar
         run: ./gradlew shadowJar --console=plain
       - name: Checksum

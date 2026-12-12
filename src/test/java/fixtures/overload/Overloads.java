@@ -1,7 +1,7 @@
 package fixtures.overload;
 
 /**
- * Two overloads of one method name with very different complexity (18-01 step 3, bug 4):
+ * Two overloads of one method name with very different complexity:
  * {@code m(int)} has cyclomatic complexity 12 (eleven {@code if}s), {@code m(String)} has 1.
  * Only {@code m(int)} exceeds the default threshold of 10, so only it may carry the
  * HIGH_COMPLEXITY_METHOD violation in the LLM report.

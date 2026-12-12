@@ -46,7 +46,7 @@ class MergeNestedRegressionTest : FunSpec({
     context("with --merge-nested") {
         val result = analyze(mergeNested = true)
 
-        test("the nested class is gone; it is part of its top-level class") {
+        test("the nested class is not a class of its own; it is part of its top-level class") {
             result.packages.flatMap { it.classes }.map { it.name.removePrefix("$P.") }.toSet() shouldBe
                 setOf("app.Reader", "model.Owner", "other.Host")
         }

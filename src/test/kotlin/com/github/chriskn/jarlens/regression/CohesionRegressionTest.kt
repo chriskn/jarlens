@@ -27,7 +27,7 @@ class CohesionRegressionTest : FunSpec({
         }
     }
 
-    context("B10: cohesion is measured on instance fields and is N/A without them") {
+    context("cohesion is measured on instance fields and is N/A without them") {
         test("TCC of a class without instance fields is N/A") {
             result.classNamed("fixtures.cohesion.StaticUtil").tightClassCohesion.shouldBeNaN()
         }

@@ -48,6 +48,10 @@ The documentation is published at <https://chriskn.github.io/jarlens/> and lives
 
 The changes of each release are in the [CHANGELOG](CHANGELOG.md).
 
+## Related work
+
+The metrics follow Chidamber and Kemerer (WMC, CBO, DIT, NOC, RFC), McCabe (cyclomatic complexity), Martin (Ca, Ce, instability, abstractness), Hitz and Montazeri (LCOM4), Bieman and Kang (TCC), Lanza and Marinescu (ATFD, God Class) and Tarjan (strongly connected components). The full references are on the [sources page](docs/sources.md), together with related tools such as [CK](https://github.com/mauricioaniche/ck), [Sonargraph](https://www.hello2morrow.com/products/sonargraph) and [Emerge](https://github.com/glato/emerge).
+
 ## Disclaimer
 
 > **Warning**

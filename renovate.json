@@ -1,7 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices", ":semanticCommits", "schedule:monthly"],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "commitMessagePrefix": "build(deps):",
   "lockFileMaintenance": { "enabled": false },
   "platformAutomerge": true,
