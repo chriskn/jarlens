@@ -387,7 +387,7 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
       <label class="size">
         Rows per page:
         <select v-model="size" aria-label="Rows per page">
-          <option v-if="fullscreen" value="fit">Fit</option>
+          <option v-if="fullscreen" value="fit" title="As many rows as the window shows">{{ fitRows }}</option>
           <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n === 'all' ? 'All' : n }}</option>
         </select>
       </label>

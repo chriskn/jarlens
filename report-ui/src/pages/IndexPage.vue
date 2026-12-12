@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TYPE_LABEL } from '../violationsModel';
 import BarList, { type BarItem } from '../components/BarList.vue';
 import DistributionHistograms from '../components/DistributionHistograms.vue';
 import EChart from '../components/EChart.vue';
@@ -43,10 +44,6 @@ const data = loaded.value;
 const s = data?.summary;
 
 const SEVERITY_LEVEL: Record<string, string> = { CRITICAL: 'critical', HIGH: 'high', MEDIUM: 'medium', LOW: 'low' };
-const TYPE_LABEL: Record<string, string> = {
-  GOD_CLASS: 'God class', HIGH_COMPLEXITY_METHOD: 'Complex method', LOW_COHESION_CLASS: 'Low cohesion class', CIRCULAR_DEPENDENCY: 'Circular dependency',
-  UNSTABLE_PACKAGE: 'Unstable package', HIGH_COUPLING_CLASS: 'Highly coupled class', HIGH_COUPLING_PACKAGE: 'Highly coupled package'
-};
 
 const byType: BarItem[] = Object.entries(s?.violationsByType ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({
   label: TYPE_LABEL[name] ?? name, value, href: link('violations', { type: name })
