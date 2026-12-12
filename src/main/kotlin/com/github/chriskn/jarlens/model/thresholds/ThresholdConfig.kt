@@ -60,8 +60,8 @@ class ThresholdConfig(
         const val DATA_HOLDER = "DATA_HOLDER"
 
         /**
-         * Ids of judgments that are not metrics of the registry: the severity of a cycle component, the health scores
-         * (HEALTH metrics, calculated by Judgment) and the node colors of the DSM and graph by instability.
+         * Ids of judgments that are not metrics of the registry: the severity of a cycle component and the health
+         * scores (HEALTH metrics, calculated by Judgment).
          */
         val EXTRA_IDS: Set<String> = setOf(
             "jarClassTanglePercent",
@@ -74,8 +74,7 @@ class ThresholdConfig(
             "couplingHealth",
             "complexityHealth",
             "cohesionHealth",
-            "designQualityHealth",
-            "instabilityNode"
+            "designQualityHealth"
         )
     }
 }

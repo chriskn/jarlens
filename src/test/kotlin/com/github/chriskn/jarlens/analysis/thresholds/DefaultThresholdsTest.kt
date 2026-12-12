@@ -70,17 +70,7 @@ class DefaultThresholdsTest : FunSpec({
         }
     }
 
-    context("colors the JavaScript of the HTML reports decides") {
-        test("instability colors: green below 0.3, yellow below 0.8, red from 0.8") {
-            grid.forEach { v ->
-                color("instabilityNode", v) shouldBe when {
-                    v < 0.3 -> ThresholdColor.LOW
-                    v < 0.8 -> ThresholdColor.MEDIUM
-                    else -> ThresholdColor.HIGH
-                }
-            }
-        }
-
+    context("colors of the DSM quality values") {
         test("DSM layer quality: low above 0.8, medium above 0.6; modularity above 0.7 and 0.5") {
             grid.forEach { v ->
                 color("jarLayerQuality", v) shouldBe when {

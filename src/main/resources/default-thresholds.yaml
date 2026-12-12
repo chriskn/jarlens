@@ -124,10 +124,7 @@ classComponentAcrossPackages:
   severity: [">= 3: HIGH", "else: MEDIUM"]
 
 
-# ------------------------------------------------- colors the JavaScript of the HTML reports decides
-instabilityNode:                           # node and cell colors of the DSM and the graph. A missing instability counts as 0.5
-  colors: ["< 0.3: LOW", "< 0.8: MEDIUM", "else: HIGH"]   # stable green, balanced yellow, unstable red from 0.8
-
+# ------------------------------------------------- colors of the DSM quality values
 jarLayerQuality:                           # layer quality of the layered DSM
   colors: ["> 0.8: LOW", "> 0.6: MEDIUM", "else: HIGH"]
 
