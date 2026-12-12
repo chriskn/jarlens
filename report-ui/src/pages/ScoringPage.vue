@@ -37,19 +37,19 @@ const HELP = [
       <section class="card overall">
         <div class="score-box">
           <div class="big">{{ scoring.overall.score }}</div>
-          <span :class="['chip', 'lv-' + gradeLevel(scoring.overall.grade)]">{{ scoring.overall.grade }}</span>
+          <span :class="['chip', 'lv-' + gradeLevel(scoring.overall.grade, scoring.gradeBands)]">{{ scoring.overall.grade }}</span>
         </div>
         <div class="parts">
           <div v-for="c in scoring.components" :key="c.id" class="part">
             <a :href="'#' + c.id">{{ c.title }}</a>
-            <span class="track"><span :class="['fill', 'lvf-' + gradeLevel(c.grade)]" :style="{ width: c.score + '%' }" /></span>
+            <span class="track"><span :class="['fill', 'lvf-' + gradeLevel(c.grade, scoring.gradeBands)]" :style="{ width: c.score + '%' }" /></span>
             <span class="num">{{ c.score }}</span>
           </div>
           <div class="grades" aria-label="Grades">
             <span
               v-for="g in scoring.gradeBands"
               :key="g.label"
-              :class="['chip', 'lv-' + gradeLevel(g.label), { current: g.label === scoring.overall.grade }]"
+              :class="['chip', 'lv-' + gradeLevel(g.label, scoring.gradeBands), { current: g.label === scoring.overall.grade }]"
             >{{ g.label }} <span class="muted">{{ g.rule }}</span></span>
           </div>
         </div>
@@ -58,7 +58,7 @@ const HELP = [
       <section v-for="c in scoring.components" :id="c.id" :key="c.id" class="card component">
         <header>
           <h2>{{ c.title }}</h2>
-          <div><span class="big small">{{ c.score }}</span><span class="muted"> / {{ c.maxPoints }}</span> <span :class="['chip', 'lv-' + gradeLevel(c.grade)]">{{ c.grade }}</span></div>
+          <div><span class="big small">{{ c.score }}</span><span class="muted"> / {{ c.maxPoints }}</span> <span :class="['chip', 'lv-' + gradeLevel(c.grade, scoring.gradeBands)]">{{ c.grade }}</span></div>
         </header>
         <table>
           <colgroup><col class="c-value" /><col class="c-measured" /><col class="c-points" /><col class="c-bands" /></colgroup>

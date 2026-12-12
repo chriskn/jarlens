@@ -37,7 +37,12 @@ interface Summary {
   distributions: { confidence: number; minN: number; bins: { from: number; to: number | null }[]; class: Record<string, Distribution>; method: Record<string, Distribution> };
   listDefinitions: Record<string, { order: string; filter: string }>;
 }
-interface Scoring { overall: { score: number; grade: string }; components: { id: string; title: string; score: number; grade: string }[] }
+interface ScoredInput { id: string; matched: number; bands: { rule: string; points: number }[] }
+interface Scoring {
+  overall: { score: number; grade: string };
+  gradeBands: { label: string }[];
+  components: { id: string; title: string; score: number; grade: string; inputs: ScoredInput[] }[];
+}
 
 const loaded = guard(() => ({ summary: loadFile('summary') as unknown as Summary, scoring: loadFile('scoring') as unknown as Scoring }));
 const data = loaded.value;
@@ -96,12 +101,16 @@ const META_RIGHT: [string, string][] = s ? [
   ['Classes excluded', String(s.provenance.excludedClasses)],
   ['Classes skipped', String(s.provenance.skippedClasses)]
 ] : [];
-const tangleBar = (label: string, percent: number, kind: 'package' | 'class'): BarItem[] =>
-  [{ label, value: Math.round(percent * 10) / 10, level: tangleLevel(kind, percent) }];
+// a tangle bar takes the colour of the band its share falls in for the health points of the run (scoring.js)
+const tangleBar = (label: string, percent: number, inputId: string): BarItem[] => [{
+  label,
+  value: Math.round(percent * 10) / 10,
+  level: tangleLevel(data?.scoring.components.flatMap((c) => c.inputs).find((input) => input.id === inputId))
+}];
 // the tangles of packages and of classes, added up for the header
 const tangleTotal = s ? Number(s.judgmentInputs.packageComponents) + Number(s.judgmentInputs.classComponents) : 0;
-const packageTangles = s ? tangleBar('Packages in tangles', s.judgmentInputs.packageComponentPercent as number, 'package') : [];
-const classTangles = s ? tangleBar('Classes in tangles', s.judgmentInputs.classTanglePercent as number, 'class') : [];
+const packageTangles = s ? tangleBar('Packages in tangles', s.judgmentInputs.packageComponentPercent as number, 'jarPackageComponentPercent') : [];
+const classTangles = s ? tangleBar('Classes in tangles', s.judgmentInputs.classTanglePercent as number, 'jarClassTanglePercent') : [];
 // the same three figures for packages and for classes, side by side
 const TANGLE_ROWS: [string, string, string, string][] = s ? [
   ['Tangles', String(s.judgmentInputs.packageComponents), 'Tangles', String(s.judgmentInputs.classComponents)],
@@ -145,13 +154,13 @@ const jarBar = wholeJar(subsystems);
       <div class="verdict">
         <a class="card overall" :href="link('scoring')" title="How the score is made">
           <div class="kpi">{{ data.scoring.overall.score }}</div>
-          <span :class="['chip', 'lv-' + gradeLevel(data.scoring.overall.grade)]">{{ data.scoring.overall.grade }}</span>
+          <span :class="['chip', 'lv-' + gradeLevel(data.scoring.overall.grade, data.scoring.gradeBands)]">{{ data.scoring.overall.grade }}</span>
           <div class="kpi-label">overall health</div>
         </a>
         <a v-for="c in data.scoring.components" :key="c.id" class="card component" :href="link('scoring') + '#' + c.id">
-          <div class="head"><strong>{{ c.title }}</strong><span :class="['chip', 'lv-' + gradeLevel(c.grade)]">{{ c.grade }}</span></div>
+          <div class="head"><strong>{{ c.title }}</strong><span :class="['chip', 'lv-' + gradeLevel(c.grade, data.scoring.gradeBands)]">{{ c.grade }}</span></div>
           <div class="kpi">{{ c.score }}<span class="muted unit"> / 100</span></div>
-          <span class="track"><span :class="['fill', 'lvf-' + gradeLevel(c.grade)]" :style="{ width: c.score + '%' }" /></span>
+          <span class="track"><span :class="['fill', 'lvf-' + gradeLevel(c.grade, data.scoring.gradeBands)]" :style="{ width: c.score + '%' }" /></span>
         </a>
       </div>
 

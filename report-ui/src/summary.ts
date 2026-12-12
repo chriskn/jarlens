@@ -1,11 +1,14 @@
-// The limits of the health points of the tangle shares (default-thresholds.yaml, jarPackageComponentPercent and
-// jarClassTanglePercent); the bar takes the colour of the band the share falls in.
-const TANGLE_LIMITS = { package: [10, 40, 60, 80], class: [10, 20, 35, 50] } as const;
 const LEVELS = ['ok', 'low', 'medium', 'high', 'critical'] as const;
 
-export function tangleLevel(level: 'package' | 'class', percent: number): (typeof LEVELS)[number] {
-  const index = TANGLE_LIMITS[level].findIndex((limit) => percent < limit);
-  return LEVELS[index === -1 ? LEVELS.length - 1 : index];
+/**
+ * The colour of a tangle share: the band of its health points (from scoring.js, so the thresholds of the run) spread over
+ * the levels, the best band is ok and the worst critical.
+ */
+export function tangleLevel(input: { matched: number; bands: unknown[] } | undefined): (typeof LEVELS)[number] {
+  if (!input || input.bands.length < 2) {
+    return LEVELS[0];
+  }
+  return LEVELS[Math.min(LEVELS.length - 1, Math.round((input.matched * (LEVELS.length - 1)) / (input.bands.length - 1)))];
 }
 
 interface Distribution {

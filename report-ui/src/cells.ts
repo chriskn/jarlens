@@ -18,7 +18,7 @@ export function formatCell(value: unknown): string {
 export const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
 
 /**
- * The sort of every column: empty cells come last in both directions (as in Excel), bands (severity, grade) run from
+ * The sort of every column: empty cells come last in both directions (as in Excel), bands (severity) run from
  * the most severe or best band down, numbers by value, text without regard to case and with numbers inside by value.
  */
 export function compareCells(a: unknown, b: unknown, descending: boolean): number {

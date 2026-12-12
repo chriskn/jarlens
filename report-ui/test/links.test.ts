@@ -50,21 +50,27 @@ import { nextBand, percentileRows, tangleLevel } from '../src/summary';
 
 describe('summary helpers', () => {
   it('maps grades to colour levels', () => {
-    expect(['Excellent', 'Good', 'Acceptable', 'Poor'].map(gradeLevel)).toEqual(['ok', 'good', 'medium', 'critical']);
+    const bands = ['Excellent', 'Good', 'Acceptable', 'Poor'].map((label) => ({ label }));
+    expect(bands.map((band) => gradeLevel(band.label, bands))).toEqual(['ok', 'good', 'medium', 'critical']);
+  });
+
+  it('colours a grade by its place among the grade bands of the run, whatever the labels are', () => {
+    const renamed = ['A', 'B', 'C', 'D', 'E'].map((label) => ({ label }));
+    expect(renamed.map((band) => gradeLevel(band.label, renamed))).toEqual(['ok', 'good', 'medium', 'medium', 'critical']);
+    expect(gradeLevel('unknown', renamed)).toBe('critical');
   });
 
   it('maps severities to levels and ranks the most severe band first', () => {
     expect(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map(severityLevel)).toEqual(['critical', 'high', 'medium', 'low']);
     expect(['HIGH', 'LOW', 'CRITICAL', 'MEDIUM'].sort((a, b) => bandRank(a)! - bandRank(b)!)).toEqual(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']);
-    expect(bandRank('Excellent')).toBeLessThan(bandRank('Poor')!);
     expect(bandRank('something else')).toBeUndefined();
   });
 
   it('colours a tangle share by the band of its health points', () => {
-    expect(tangleLevel('package', 5)).toBe('ok');
-    expect(tangleLevel('package', 50)).toBe('medium');
-    expect(tangleLevel('package', 95)).toBe('critical');
-    expect(tangleLevel('class', 25)).toBe('medium');
+    const bands = [1, 2, 3, 4, 5].map((points) => ({ rule: '', points }));
+    expect([0, 1, 2, 3, 4].map((matched) => tangleLevel({ matched, bands }))).toEqual(['ok', 'low', 'medium', 'high', 'critical']);
+    expect(tangleLevel({ matched: 1, bands: bands.slice(0, 3) })).toBe('medium');
+    expect(tangleLevel(undefined)).toBe('ok');
   });
 
   it('finds the next band that gives more points', () => {
