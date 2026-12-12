@@ -1,0 +1,2 @@
+window.JARLENS = window.JARLENS || {};
+window.JARLENS["cycle-members"] = {"schemaVersion":1,"members":[{"component":"PKGSCC_001","member":"com.acme.shop.api"},{"component":"PKGSCC_001","member":"com.acme.shop.service"},{"component":"PKGSCC_001","member":"com.acme.shop.repo"},{"component":"CLSSCC_001","member":"com.acme.shop.service.OrderService"},{"component":"CLSSCC_001","member":"com.acme.shop.repo.OrderRepo"},{"component":"CLSSCC_001","member":"com.acme.shop.repo.AuditLog"}]};

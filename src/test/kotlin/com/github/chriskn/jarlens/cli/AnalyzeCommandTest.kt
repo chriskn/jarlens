@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.nio.file.Files
 import io.kotest.matchers.collections.shouldNotContain as shouldNotContainElement
 
 class AnalyzeCommandTest : FunSpec({
@@ -245,6 +246,19 @@ class AnalyzeCommandTest : FunSpec({
             out.deleteRecursively()
         }
 
+        test("the hidden format report writes the data of the folder report, and no help or error names it") {
+            val out = outputDir()
+
+            run("--format report", out).statusCode shouldBe 0
+
+            File(out, "report/data/summary.js").exists() shouldBe true
+            File(out, "report/data/legend.js").exists() shouldBe true
+            files(out) shouldNotContainElement "summary.json"
+            AnalyzeCommand().test("--help").stdout shouldNotContain "html, report"
+            run("--format xml", outputDir()).stderr shouldNotContain "html or report"
+            out.deleteRecursively()
+        }
+
         test("an unknown format is a usage error and nothing is written") {
             val out = outputDir()
 
@@ -358,6 +372,21 @@ class AnalyzeCommandTest : FunSpec({
             } finally {
                 existingFile.delete()
             }
+        }
+
+        test("a file named report in the output directory is a failed write, not a stack trace") {
+            val out = Files.createTempDirectory("blocked-report").toFile().apply { deleteOnExit() }
+            File(out, "report").writeText("in the way")
+            val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
+
+            val outPath = out.absolutePath.replace(File.separatorChar, '/')
+
+            val result = AnalyzeCommand().test("--input $jarPath --output-dir $outPath --format report")
+
+            result.statusCode shouldBe 1
+            result.stderr shouldContain "Failed to write report to"
+            result.stderr shouldContain "Cannot create output directory"
+            out.deleteRecursively()
         }
     }
 })

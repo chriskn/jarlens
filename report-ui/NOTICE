@@ -1,0 +1,9 @@
+The JarLens report bundles these third-party libraries in assets/*.js:
+
+Vue 3                 MIT        https://github.com/vuejs/core
+AG Grid Community     MIT        https://github.com/ag-grid/ag-grid
+Cytoscape.js          MIT        https://github.com/cytoscape/cytoscape.js
+cytoscape-fcose       MIT        https://github.com/iVis-at-Bilkent/cytoscape.js-fcose
+Apache ECharts        Apache-2.0 https://github.com/apache/echarts
+
+Each library is the copyright of its authors; the full licence texts are in the packages named above.

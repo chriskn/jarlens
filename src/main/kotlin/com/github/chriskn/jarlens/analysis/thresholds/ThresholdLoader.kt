@@ -184,7 +184,9 @@ object ThresholdLoader {
             return SummaryListRules(
                 zoneOfPainMinClasses = parts.number("zoneOfPainMinClasses", SummaryListRules.MAX_NUMBER),
                 mostDependentMinClasses = parts.number("mostDependentMinClasses", SummaryListRules.MAX_NUMBER),
-                topCriticalCount = parts.number("topCriticalCount", SummaryListRules.MAX_NUMBER)
+                topCriticalCount = parts.number("topCriticalCount", SummaryListRules.MAX_NUMBER),
+                riskHotspotsMinWmc = parts.number("riskHotspotsMinWmc", SummaryListRules.MAX_NUMBER, min = 0),
+                riskHotspotsTangleFactor = parts.number("riskHotspotsTangleFactor", SummaryListRules.MAX_NUMBER)
             )
         }
 
@@ -262,9 +264,9 @@ object ThresholdLoader {
                 }
             }
 
-            fun number(part: String, max: Int): Int? = parts[part]?.let { node ->
-                (node as? YamlScalar)?.content?.toIntOrNull()?.takeIf { it in 1..max }
-                    ?: throw failure(rule, part, "expected a whole number from 1 to $max")
+            fun number(part: String, max: Int, min: Int = 1): Int? = parts[part]?.let { node ->
+                (node as? YamlScalar)?.content?.toIntOrNull()?.takeIf { it in min..max }
+                    ?: throw failure(rule, part, "expected a whole number from $min to $max")
             }
 
             fun flag(part: String): Boolean? = parts[part]?.let { node ->
@@ -283,7 +285,13 @@ object ThresholdLoader {
         private companion object {
             val REVIEW_PARTS = setOf("maxMethodCc", "hotspotMethodCc", "hotspotMaxLocals", "wmc", "methodCount", "rows")
             val DISTRIBUTION_PARTS = setOf("logicKinds", "methodExclude", "minN", "confidence")
-            val SUMMARY_PARTS = setOf("zoneOfPainMinClasses", "mostDependentMinClasses", "topCriticalCount")
+            val SUMMARY_PARTS = setOf(
+                "zoneOfPainMinClasses",
+                "mostDependentMinClasses",
+                "topCriticalCount",
+                "riskHotspotsMinWmc",
+                "riskHotspotsTangleFactor"
+            )
 
             /** The rules of the section and the parts each may have. */
             val RULES: Map<String, Set<String>> = mapOf(

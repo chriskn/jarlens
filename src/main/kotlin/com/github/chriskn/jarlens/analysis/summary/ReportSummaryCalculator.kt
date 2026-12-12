@@ -2,6 +2,7 @@ package com.github.chriskn.jarlens.analysis.summary
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.analysis.RunInfo
+import com.github.chriskn.jarlens.analysis.thresholds.ThresholdLoader
 import com.github.chriskn.jarlens.model.code.ClassKind
 import com.github.chriskn.jarlens.model.findings.Severity
 import com.github.chriskn.jarlens.model.findings.Violation
@@ -15,6 +16,7 @@ import com.github.chriskn.jarlens.model.summary.ListDefinition
 import com.github.chriskn.jarlens.model.summary.MostDependentPackage
 import com.github.chriskn.jarlens.model.summary.Provenance
 import com.github.chriskn.jarlens.model.summary.ReportSummary
+import com.github.chriskn.jarlens.model.summary.RiskHotspot
 import com.github.chriskn.jarlens.model.summary.RunOptions
 import com.github.chriskn.jarlens.model.summary.SkippedInTopLists
 import com.github.chriskn.jarlens.model.summary.ThresholdEntry
@@ -22,6 +24,7 @@ import com.github.chriskn.jarlens.model.summary.TopMethod
 import com.github.chriskn.jarlens.model.summary.ViolationCounts
 import com.github.chriskn.jarlens.model.summary.ZoneOfPainPackage
 import com.github.chriskn.jarlens.model.thresholds.Condition
+import com.github.chriskn.jarlens.model.thresholds.describe
 
 /** Calculates the [ReportSummary]: provenance, counts and the worst methods, classes and packages. */
 @Suppress("TooManyFunctions") // one small function per part of the summary
@@ -56,6 +59,7 @@ object ReportSummaryCalculator {
             largestClasses = classes,
             cycleHubs = cycleHubs(result, info.top),
             zoneOfPain = zoneOfPain(result, info.top),
+            riskHotspots = riskHotspots(result, info.top),
             mostDependent = mostDependent(result, info.top),
             skipped = SkippedInTopLists(skippedMethods, skippedClasses),
             reviewCandidates = ReviewCandidateCalculator.calculate(result),
@@ -72,22 +76,12 @@ object ReportSummaryCalculator {
         }
         val rules = (
             result.thresholds.suppression.entries(::describe) + result.thresholds.reviewCandidates.entries(::describe) +
-                result.thresholds.distributions.entries()
+                result.thresholds.distributions.entries() + result.thresholds.summaryLists.entries()
             ).map { (id, text) -> ThresholdEntry(id, text) }
         return (metrics + rules).sortedBy { it.id }
     }
 
-    private fun describe(condition: Condition): String = when (condition) {
-        is Condition.GreaterThan -> "> ${number(condition.limit)}"
-        is Condition.GreaterOrEqual -> ">= ${number(condition.limit)}"
-        is Condition.LessThan -> "< ${number(condition.limit)}"
-        is Condition.LessOrEqual -> "<= ${number(condition.limit)}"
-        is Condition.Between -> "${number(condition.from)} to ${number(condition.to)}"
-        is Condition.Equals -> "= ${number(condition.expected)}"
-        Condition.Else -> "any"
-    }
-
-    private fun number(value: Double): String = if (value == Math.floor(value)) value.toLong().toString() else "$value"
+    private fun describe(condition: Condition): String = condition.describe()
 
     private fun violationCounts(result: AnalysisResult.Success): ViolationCounts {
         val all = result.violations.byCategory.values.flatten()
@@ -234,11 +228,54 @@ object ReportSummaryCalculator {
             .take(top)
     }
 
+    /**
+     * The classes of the logic kinds with at least `summaryLists.riskHotspotsMinWmc` by WMC x (1 + Ca), multiplied by
+     * `summaryLists.riskHotspotsTangleFactor` for a class in a class tangle.
+     */
+    private fun riskHotspots(result: AnalysisResult.Success, top: Int): List<RiskHotspot> {
+        val kinds = logicKinds(result)
+        val rules = riskRules(result)
+        return result.packages.flatMap { it.classes }
+            .filter { it.kind in kinds }
+            .map { cls ->
+                val values = result.valuesOf(cls)
+                val wmc = values.int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS)
+                val afferent = values.int(MetricMetadata.AFFERENT_COUPLING_CLASS)
+                val inTangle = result.cycleComponents.classComponent(cls.name).isNotEmpty()
+                RiskHotspot(
+                    cls.name,
+                    cls.kind.label,
+                    wmc,
+                    afferent,
+                    inTangle,
+                    wmc.toLong() * (1 + afferent) * if (inTangle) rules.tangleFactor else 1
+                )
+            }
+            .filter { it.wmc >= rules.minWmc }
+            .sortedWith(compareByDescending<RiskHotspot> { it.priority }.thenBy { it.className })
+            .take(top)
+    }
+
+    private class RiskRules(val minWmc: Int, val tangleFactor: Int)
+
+    /** The settings of the risk hotspots; the bundled defaults fill what the thresholds leave unset. */
+    private fun riskRules(result: AnalysisResult.Success): RiskRules {
+        val rules = ThresholdLoader.defaults().summaryLists.overriddenBy(result.thresholds.summaryLists)
+        return RiskRules(checkNotNull(rules.riskHotspotsMinWmc), checkNotNull(rules.riskHotspotsTangleFactor))
+    }
+
+    /** The kinds the distributions count as logic; the bundled defaults fill what the thresholds leave unset. */
+    private fun logicKinds(result: AnalysisResult.Success): Set<ClassKind> =
+        checkNotNull(ThresholdLoader.defaults().distributions.overriddenBy(result.thresholds.distributions).logicKinds)
+
     /** How each top list is ordered and what it leaves out, from the code and the thresholds of this run. */
     private fun listDefinitions(result: AnalysisResult.Success, top: Int): List<ListDefinition> {
         val zoneOfPainMin = zoneOfPainMin(result)
         val mostDependentMin = mostDependentMin(result)
         val dataShare = result.thresholds.suppression.dataPackageShare?.let(::describe)
+        val riskKinds = ClassKind.entries.filter { it in logicKinds(result) }.joinToString { it.label }
+        val risk = riskRules(result)
+        val riskMin = if (risk.minWmc > 0) " with WMC of at least ${risk.minWmc}" else ""
         return listOf(
             ListDefinition(
                 "Top Methods",
@@ -263,6 +300,12 @@ object ReportSummaryCalculator {
                 "at least $zoneOfPainMin classes, a defined instability, no data package " +
                     "(Data Class Share ${dataShare ?: "not set"}), " +
                     "distance above 0 and Ca above 0; the first $top"
+            ),
+            ListDefinition(
+                "Risk Hotspots",
+                "priority desc, then class (priority = WMC x (1 + Ca), " +
+                    "times ${risk.tangleFactor} for a class in a class tangle)",
+                "classes of the kinds $riskKinds$riskMin; the first $top"
             ),
             ListDefinition(
                 "Most Dependent",

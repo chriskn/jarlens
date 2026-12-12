@@ -161,3 +161,9 @@ site/
 
 # Generated from CHANGELOG.md by the docs workflow
 docs/changelog.md
+
+###############################################################################
+# REPORT FRONTEND
+###############################################################################
+report-ui/node_modules/
+report-ui/dist/

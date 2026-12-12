@@ -138,6 +138,7 @@ internal object SummaryReport {
             ),
             cycleHubs(result),
             zoneOfPain(result),
+            riskHotspots(result),
             mostDependent(result)
         )
     }
@@ -384,6 +385,23 @@ internal object SummaryReport {
                     SummaryEntry("Instability", it.instability),
                     SummaryEntry("Abstractness", it.abstractness),
                     SummaryEntry("Classes", it.classes)
+                )
+            )
+        }
+    )
+
+    private fun riskHotspots(result: AnalysisResult.Success) = RankedSection(
+        "Risk Hotspots",
+        "Class",
+        result.report.riskHotspots.map {
+            RankedItem(
+                it.className,
+                listOf(
+                    SummaryEntry("Kind", it.kind),
+                    SummaryEntry("WMC", it.wmc),
+                    SummaryEntry("Ca", it.afferent),
+                    SummaryEntry("In Tangle", it.inTangle),
+                    SummaryEntry("Priority", it.priority)
                 )
             )
         }

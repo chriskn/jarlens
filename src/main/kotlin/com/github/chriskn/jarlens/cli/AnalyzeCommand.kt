@@ -21,6 +21,7 @@ import com.github.chriskn.jarlens.analysis.thresholds.ThresholdLoader
 import com.github.chriskn.jarlens.export.ReportWriter
 import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
+import com.github.chriskn.jarlens.export.report.ReportDataWriter
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.export.table.excel.XlsxReportWriter
 import com.github.chriskn.jarlens.filter.ExclusionFilter
@@ -227,6 +228,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         FORMAT_CSV -> CsvExporter()
         FORMAT_EXCEL -> XlsxReportWriter()
         FORMAT_HTML -> HtmlReportGenerator()
+        FORMAT_REPORT -> ReportDataWriter()
         else -> JsonReportWriter()
     }
 
@@ -244,6 +246,9 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         const val FORMAT_EXCEL = "excel"
         const val FORMAT_JSON = "json"
         const val FORMAT_HTML = "html"
-        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON, FORMAT_HTML)
+
+        // Hidden until the folder report replaces html (phase 26, D2): not in the help and not in the error message
+        const val FORMAT_REPORT = "report"
+        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON, FORMAT_HTML, FORMAT_REPORT)
     }
 }

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Violations column:** `packages`, `classes` and `methods` (CSV, JSON, Excel, `metrics-legend.csv`) have a column `Violations` with the number of violations at that place, without the suppressed ones. In packages and classes it sits before `Component`, in methods it is the last column. No other column changes.
+- **Risk Hotspots:** the summary has a new list `Risk Hotspots` (`riskHotspots` in JSON) and a matching entry in `List Definitions`: classes by WMC x (1 + Ca), doubled for a class in a class tangle. `summaryLists.riskHotspotsMinWmc` (0) and `summaryLists.riskHotspotsTangleFactor` (2) set the minimum WMC and the tangle weight.
+- **Thresholds echo:** the effective thresholds in the summary (`provenance`) now also list the five `summaryLists.*` settings, in every format.
 
 ## 0.16.4 – Root package
 

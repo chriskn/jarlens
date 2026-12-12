@@ -1,0 +1,61 @@
+/*
+ * Every design decision lives here (see the style guide): neutral greys for the interface, semantic colours only for
+ * severity and status, one data colour, one accent for selection, focus and links. Spacing is the 8 px grid.
+ */
+:root {
+  color-scheme: light;
+
+  /* neutral */
+  --bg: #eef0f4;
+  --surface: #ffffff;
+  --bg-subtle: #f5f6f8;
+  --bg-head: #e9ecf1;
+  --border: #dfe3ea;
+  --border-strong: #c3cad5;
+  --text: #1d2025;
+  --text-muted: #5f6673;
+
+  /* accent: selection, focus, links; no data colour looks like it */
+  --accent: #2557d6;
+  --accent-text: #ffffff;
+  --accent-bg: #eaf0fd;
+
+  /* data: bars and the like; a muted slate, so the accent stays the only blue */
+  --data: #6b8296;
+  --data-track: #eceff3;
+
+  /* semantic: severity and status only (red is for critical) */
+  --level-ok: #2e7d4f;
+  --level-low: #8f6b00;
+  --level-medium: #b85f00;
+  --level-high: #c8420f;
+  --level-critical: #b3261e;
+  --level-ok-bg: #e6f3ea;
+  --level-low-bg: #fbf1cc;
+  --level-medium-bg: #fde9cf;
+  --level-high-bg: #fddccd;
+  --level-critical-bg: #fadad7;
+
+  /* the grid reads the same tokens */
+  --ag-bg: var(--surface);
+  --ag-header-bg: var(--bg-head);
+  --ag-odd-row: #f8f9fb;
+  --ag-hover: #eaf0fb;
+
+  /* 8 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --radius: 4px;
+
+  /* type scale: 12 / 14 / 16 / 20 / 28, two weights */
+  --fs-1: 12px;
+  --fs-2: 14px;
+  --fs-3: 16px;
+  --fs-4: 20px;
+  --fs-5: 28px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}

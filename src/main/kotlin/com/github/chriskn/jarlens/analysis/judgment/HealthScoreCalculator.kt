@@ -1,6 +1,7 @@
 package com.github.chriskn.jarlens.analysis.judgment
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
+import com.github.chriskn.jarlens.model.findings.HealthInput
 import com.github.chriskn.jarlens.model.findings.HealthScores
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.jar.JarSummary
@@ -56,12 +57,15 @@ object HealthScoreCalculator {
         val thresholds = result.thresholds
 
         // Calculate health scores (0-100)
-        val classTanglePercent = classTanglePercent(result)
-        val couplingHealth = calculateCouplingHealth(summary, classTanglePercent, thresholds)
-        val complexityHealth = calculateComplexityHealth(summary, thresholds)
-        val cohesionHealth = calculateCohesionHealth(summary, thresholds)
-        val packageComponentPercent = packageComponentPercent(result)
-        val designHealth = calculateDesignQualityHealth(packageComponentPercent, averageDistance(result), thresholds)
+        val inputs = inputs(summary, result)
+        fun score(component: String) = inputs.getValue(component).sumOf { points(thresholds, it.id, it.value) }
+        fun value(id: String) = inputs.values.flatten().first { it.id == id }.value
+        val classTanglePercent = value("jarClassTanglePercent")
+        val packageComponentPercent = value("jarPackageComponentPercent")
+        val couplingHealth = score(HealthScores.COUPLING)
+        val complexityHealth = score(HealthScores.COMPLEXITY)
+        val cohesionHealth = score(HealthScores.COHESION)
+        val designHealth = score(HealthScores.DESIGN)
         val overallHealth = (
             couplingHealth + complexityHealth + cohesionHealth + designHealth
             ) / HEALTH_COMPONENTS_COUNT
@@ -117,21 +121,41 @@ object HealthScoreCalculator {
             thresholdHMin = thresholds.colorLimit("relationalCohesion", 0),
             thresholdHMax = thresholds.colorLimit("relationalCohesion", 1),
             classTanglePercent = classTanglePercent,
-            packageComponentPercent = packageComponentPercent
+            packageComponentPercent = packageComponentPercent,
+            inputs = inputs
         )
     }
 
     /**
-     * Coupling health (0-100): the points of the average instability, the average CBO and the share of the classes in
-     * class tangles (without the tangles of an outer class and its nested classes), which replaced the path count.
+     * The inputs of the four health scores by score id (`couplingHealth`, ...), in the order of the score: the value
+     * each points rule of the thresholds is asked about. The scores and the scoring file of the report read the same
+     * list. The coupling score also takes the share of the classes in class tangles (without the tangles of an outer
+     * class and its nested classes), the design score the share of the packages in package components (without a
+     * package and its sub-packages).
      */
-    private fun calculateCouplingHealth(
+    private fun inputs(
         summary: JarSummary,
-        classTanglePercent: Double,
-        thresholds: ThresholdConfig
-    ): Int = points(thresholds, "jarAvgInstability", summary.avgInstability) +
-        points(thresholds, "jarAvgCbo", summary.avgCBO) +
-        points(thresholds, "jarClassTanglePercent", classTanglePercent)
+        result: AnalysisResult.Success
+    ): Map<String, List<HealthInput>> = linkedMapOf(
+        HealthScores.COUPLING to listOf(
+            HealthInput("jarAvgInstability", summary.avgInstability),
+            HealthInput("jarAvgCbo", summary.avgCBO),
+            HealthInput("jarClassTanglePercent", classTanglePercent(result))
+        ),
+        HealthScores.COMPLEXITY to listOf(
+            HealthInput("jarAvgWmc", summary.avgWMC),
+            HealthInput("jarAvgMethodCc", summary.avgMethodCC),
+            HealthInput("jarMaxWmc", summary.maxWMC.toDouble())
+        ),
+        HealthScores.COHESION to listOf(
+            HealthInput("jarAvgLcom4", summary.avgLCOM4),
+            HealthInput("jarAvgPackageCohesion", summary.avgPackageCohesion)
+        ),
+        HealthScores.DESIGN to listOf(
+            HealthInput("jarPackageComponentPercent", packageComponentPercent(result)),
+            HealthInput("jarAvgDistance", averageDistance(result))
+        )
+    )
 
     /** The share (percent) of the classes in a class tangle that is not an outer class with its nested classes. */
     private fun classTanglePercent(result: AnalysisResult.Success): Double {
@@ -139,28 +163,6 @@ object HealthScoreCalculator {
         val tangled = result.cycleComponents.classes.filterNot { it.parentChildOnly }.sumOf { it.size }
         return if (classes == 0) 0.0 else 100.0 * tangled / classes
     }
-
-    /** Complexity health (0-100): the points of the average WMC, the average method CC and the biggest class. */
-    private fun calculateComplexityHealth(summary: JarSummary, thresholds: ThresholdConfig): Int =
-        points(thresholds, "jarAvgWmc", summary.avgWMC) +
-            points(thresholds, "jarAvgMethodCc", summary.avgMethodCC) +
-            points(thresholds, "jarMaxWmc", summary.maxWMC.toDouble())
-
-    /** Cohesion health (0-100): the points of the average LCOM4 and the average package cohesion. */
-    private fun calculateCohesionHealth(summary: JarSummary, thresholds: ThresholdConfig): Int =
-        points(thresholds, "jarAvgLcom4", summary.avgLCOM4) +
-            points(thresholds, "jarAvgPackageCohesion", summary.avgPackageCohesion)
-
-    /**
-     * Design quality health (0-100): the points of the share of the packages in package components (without the parent
-     * and child ones), which replaced the share of the packages in cycles, and the average distance.
-     */
-    private fun calculateDesignQualityHealth(
-        packageComponentPercent: Double,
-        averageDistance: Double,
-        thresholds: ThresholdConfig
-    ): Int = points(thresholds, "jarPackageComponentPercent", packageComponentPercent) +
-        points(thresholds, "jarAvgDistance", averageDistance)
 
     /** The share (percent) of the packages in a package component that is not a package with its sub-packages. */
     private fun packageComponentPercent(result: AnalysisResult.Success): Double {

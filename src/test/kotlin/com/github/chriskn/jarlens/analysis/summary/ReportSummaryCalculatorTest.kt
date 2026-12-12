@@ -16,6 +16,7 @@ import com.github.chriskn.jarlens.model.thresholds.Condition
 import com.github.chriskn.jarlens.model.thresholds.Threshold
 import com.github.chriskn.jarlens.model.thresholds.ThresholdConfig
 import com.github.chriskn.jarlens.testdata.aClass
+import com.github.chriskn.jarlens.testdata.aDependency
 import com.github.chriskn.jarlens.testdata.aMethod
 import com.github.chriskn.jarlens.testdata.aPackage
 import com.github.chriskn.jarlens.testdata.aPackageLevelMetrics
@@ -82,7 +83,7 @@ class ReportSummaryCalculatorTest : FunSpec({
         entries.forEach { it.acceptable.shouldNotBeBlank() }
         entries.map { it.id }.filterNot {
             it.startsWith("suppression.") || it.startsWith("reviewCandidates.") ||
-                it.startsWith("distributions.")
+                it.startsWith("distributions.") || it.startsWith("summaryLists.")
         }
             .toSet() shouldBe result.thresholds.ids.filter { result.thresholds[it]?.acceptable != null }.toSet()
     }
@@ -103,6 +104,11 @@ class ReportSummaryCalculatorTest : FunSpec({
         entries["distributions.methodExclude"] shouldBe "lambda;generated;getter;setter;bodiless"
         entries["distributions.minN"] shouldBe "30"
         entries["distributions.confidence"] shouldBe "0.95"
+        entries["summaryLists.zoneOfPainMinClasses"] shouldBe "5"
+        entries["summaryLists.mostDependentMinClasses"] shouldBe "3"
+        entries["summaryLists.topCriticalCount"] shouldBe "10"
+        entries["summaryLists.riskHotspotsMinWmc"] shouldBe "0"
+        entries["summaryLists.riskHotspotsTangleFactor"] shouldBe "2"
     }
 
     test("a custom config echoes only the rules it sets") {
@@ -233,7 +239,8 @@ class ReportSummaryCalculatorTest : FunSpec({
         val definitions = summary(top = 4).listDefinitions.associateBy { it.list }
 
         definitions.keys.toList() shouldBe listOf(
-            "Top Methods", "Largest Classes", "Review Candidates", "Cycle Hubs", "Zone of Pain", "Most Dependent"
+            "Top Methods", "Largest Classes", "Review Candidates", "Cycle Hubs", "Zone of Pain", "Risk Hotspots",
+            "Most Dependent"
         )
         definitions.values.forEach {
             it.order.shouldNotBeBlank()
@@ -321,6 +328,93 @@ class ReportSummaryCalculatorTest : FunSpec({
         largest.first().kind shouldBe "Class"
         largest.first().wmc shouldBe 41
         (largest[0].wmc >= largest[1].wmc) shouldBe true
+    }
+
+    context("the risk hotspots") {
+        fun cls(name: String, complexity: Int, kind: ClassKind = ClassKind.CLASS, uses: String? = null) =
+            aClass(
+                name,
+                listOf(aMethod("m", cyclomaticComplexity = complexity)),
+                incomingDependencies = uses?.let { setOf(aDependency(it, name)) }.orEmpty(),
+                outgoingDependencies = uses?.let { setOf(aDependency(name, it)) }.orEmpty(),
+                kind = kind
+            )
+
+        val risky = anAnalysisResult(
+            packages = listOf(
+                aPackage(
+                    "p",
+                    listOf(
+                        cls("p.Big", 20),
+                        cls("p.Mid", 11, uses = "p.Small"),
+                        cls("p.Small", 5, uses = "p.Mid"),
+                        cls("p.Data", 50, ClassKind.DATA_CLASS)
+                    )
+                )
+            ),
+            classCycles = listOf(listOf("p.Small", "p.Mid", "p.Small"))
+        )
+
+        fun hotspots(top: Int = 10) = ReportSummaryCalculator
+            .calculate(risky, RunInfo("1", top = top), options, 0).riskHotspots
+
+        test("the priority is WMC x (1 + Ca), doubled in a class tangle, and data classes are left out") {
+            val list = hotspots()
+
+            list.map { it.className } shouldBe listOf("p.Mid", "p.Big", "p.Small")
+            list.map { it.inTangle } shouldBe listOf(true, false, true)
+            list.forEach {
+                val factor = if (it.inTangle) 2L else 1L
+                it.priority shouldBe it.wmc * (1 + it.afferent) * factor
+            }
+        }
+
+        test("the list is cut to the top length") {
+            hotspots(top = 2).map { it.className } shouldBe listOf("p.Mid", "p.Big")
+        }
+
+        fun hotspotsWith(yaml: String) = ReportSummaryCalculator.calculate(
+            anAnalysisResult(
+                packages = risky.packages,
+                classCycles = listOf(listOf("p.Small", "p.Mid", "p.Small")),
+                thresholds = ThresholdLoader.defaults().overriddenBy(ThresholdLoader.parse(yaml, "t.yaml"))
+            ),
+            RunInfo("1"),
+            options,
+            0
+        )
+
+        test("a minimum WMC leaves the smaller classes out") {
+            hotspotsWith("summaryLists:\n  riskHotspotsMinWmc: 11\n").riskHotspots.map { it.className } shouldBe
+                listOf("p.Mid", "p.Big")
+        }
+
+        test("a tangle factor of 1 switches the doubling off, a higher one weighs the tangle more") {
+            val plain = hotspotsWith("summaryLists:\n  riskHotspotsTangleFactor: 1\n").riskHotspots
+            plain.map { it.className } shouldBe listOf("p.Mid", "p.Big", "p.Small")
+            plain.first { it.className == "p.Mid" }.priority shouldBe 11L * 2
+            hotspotsWith("summaryLists:\n  riskHotspotsTangleFactor: 5\n").riskHotspots.first()
+                .priority shouldBe 11L * 2 * 5
+        }
+
+        test("the definition names the minimum WMC and the tangle factor of the run") {
+            val definition = hotspotsWith("summaryLists:\n  riskHotspotsMinWmc: 6\n  riskHotspotsTangleFactor: 3\n")
+                .listDefinitions.first { it.list == "Risk Hotspots" }
+
+            definition.order shouldBe
+                "priority desc, then class (priority = WMC x (1 + Ca), times 3 for a class in a class tangle)"
+            definition.filter shouldBe
+                "classes of the kinds FileFacade, Object, Abstract, Class with WMC of at least 6; the first 10"
+        }
+
+        test("the list states its order and filter") {
+            val definition = ReportSummaryCalculator
+                .calculate(risky, RunInfo("1"), options, 0).listDefinitions.first { it.list == "Risk Hotspots" }
+
+            definition.order shouldBe
+                "priority desc, then class (priority = WMC x (1 + Ca), times 2 for a class in a class tangle)"
+            definition.filter shouldBe "classes of the kinds FileFacade, Object, Abstract, Class; the first 10"
+        }
     }
 
     context("the package lists") {

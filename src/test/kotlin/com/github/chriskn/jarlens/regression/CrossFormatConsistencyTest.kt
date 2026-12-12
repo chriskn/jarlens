@@ -4,6 +4,7 @@ import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.export.exportWithExcel
 import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
+import com.github.chriskn.jarlens.export.report.ReportDataWriter
 import com.github.chriskn.jarlens.export.table.SummaryReport
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.testdata.shown
@@ -63,6 +64,7 @@ class CrossFormatConsistencyTest : FunSpec({
     HtmlReportGenerator().generate(result, dir.path)
     CsvExporter().exportWithExcel(result, dir.path)
     JsonReportWriter().write(result, dir)
+    ReportDataWriter().write(result, dir)
 
     val classRows = csvReader().readAllWithHeader(File(dir, "classes.csv"))
     val packageRows = csvReader().readAllWithHeader(File(dir, "packages.csv"))
@@ -260,6 +262,97 @@ class CrossFormatConsistencyTest : FunSpec({
             }
         }
         workbook.close()
+    }
+
+    context("the report data scripts show the CSV values") {
+        fun script(key: String): JsonObject {
+            val text = File(dir, "report/data/$key.js").readText()
+            return Json.parseToJsonElement(text.substringAfter("] = ").removeSuffix(";\n")).jsonObject
+        }
+
+        fun rows(key: String, array: String) = script(key).getValue(array).jsonArray.map { it.jsonObject }
+
+        test("packages.js: the same ratios, counts and violation count as packages.csv") {
+            val scripts = rows("packages", "packages").associateBy { it.getValue("package").jsonPrimitive.content }
+
+            packageRows.forEach { row ->
+                val name = row.getValue("Package")
+                listOf(
+                    "Avg WMC" to true,
+                    "Max WMC" to false,
+                    "Cycles" to false,
+                    "Ca" to false,
+                    "Ce" to false,
+                    "Instability" to true,
+                    "Violations" to false,
+                    "Classes" to false
+                ).forEach { (header, ratio) ->
+                    withClue("$name, $header") {
+                        jsonShown(scripts.getValue(name), header, ratio) shouldBe row.getValue(header)
+                    }
+                }
+            }
+        }
+
+        test("classes.js: the same metrics and violation count as classes.csv") {
+            val scripts = rows("classes", "classes").associateBy { it.getValue("class").jsonPrimitive.content }
+
+            classRows.forEach { row ->
+                val name = row.getValue("Class")
+                listOf(
+                    "WMC" to false,
+                    "CBO" to false,
+                    "Cycles" to false,
+                    "Method Count" to false,
+                    "Afferent Coupling" to false,
+                    "Violations" to false,
+                    "Instability" to true
+                ).forEach { (header, ratio) ->
+                    withClue("$name, $header") {
+                        jsonShown(scripts.getValue(name), header, ratio) shouldBe row.getValue(header)
+                    }
+                }
+            }
+        }
+
+        test("the method shards hold every row of methods.csv, each in the shard of its package") {
+            val manifest = rows("shards", "methods")
+            val shardRows = manifest.flatMap { entry ->
+                entry.getValue("keys").jsonArray.flatMap { rows(it.jsonPrimitive.content, "methods") }
+            }
+
+            shardRows.size shouldBe csvReader().readAllWithHeader(File(dir, "methods.csv")).size
+            manifest.forEach { entry ->
+                val shard = entry.getValue("keys").jsonArray.flatMap { rows(it.jsonPrimitive.content, "methods") }
+                shard.map { it.getValue("package").jsonPrimitive.content }.distinct() shouldBe
+                    listOf(entry.getValue("package").jsonPrimitive.content)
+            }
+        }
+
+        test("graph.js and its shards: the class counts of packages.csv, the Ca and Ce of classes.csv") {
+            val nodes = rows("graph", "nodes").associateBy { it.getValue("package").jsonPrimitive.content }
+            packageRows.forEach { row ->
+                withClue(row.getValue("Package")) {
+                    nodes.getValue(row.getValue("Package")).getValue("ownClasses").jsonPrimitive.content shouldBe
+                        row.getValue("Classes")
+                }
+            }
+            val shardClasses = rows("shards", "graph")
+                .flatMap { entry ->
+                    entry.getValue(
+                        "keys"
+                    ).jsonArray.flatMap { rows(it.jsonPrimitive.content, "classes") }
+                }
+                .associateBy { it.getValue("class").jsonPrimitive.content }
+            classRows.forEach { row ->
+                withClue(row.getValue("Class")) {
+                    val shown = shardClasses.getValue(row.getValue("Class"))
+                    shown.getValue("ca").jsonPrimitive.content shouldBe row.getValue("Afferent Coupling")
+                    shown.getValue("ce").jsonPrimitive.content shouldBe row.getValue("Efferent Coupling")
+                    shown.getValue("violations").jsonPrimitive.content shouldBe row.getValue("Violations")
+                }
+            }
+        }
     }
 })
 

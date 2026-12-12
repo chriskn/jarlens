@@ -1,0 +1,2 @@
+window.JARLENS = window.JARLENS || {};
+window.JARLENS["cycle-back-edges"] = {"schemaVersion":1,"backEdges":[{"component":"PKGSCC_001","from":"com.acme.shop.repo","to":"com.acme.shop.service","count":1},{"component":"PKGSCC_001","from":"com.acme.shop.repo","to":"com.acme.shop.api","count":1},{"component":"CLSSCC_001","from":"com.acme.shop.repo.AuditLog","to":"com.acme.shop.service.OrderService","count":1}]};

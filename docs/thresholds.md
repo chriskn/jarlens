@@ -63,13 +63,15 @@ The class kinds are those of the `Kind` column (see [Class Kinds](bytecode.md#cl
 
 ## List lengths
 
-Three numbers decide how long a list is. A part you name replaces the default part; each is a whole number from 1.
+Five numbers decide what a list holds. A part you name replaces the default part; each is a whole number from 1, except `riskHotspotsMinWmc`, which starts at 0.
 
 ```yaml
 summaryLists:
   zoneOfPainMinClasses: 5       # Zone of Pain leaves out packages of fewer classes
   mostDependentMinClasses: 3    # Most Dependent leaves out packages of fewer classes
   topCriticalCount: 10          # entries of topCritical in the violation catalog
+  riskHotspotsMinWmc: 0         # Risk Hotspots leaves out classes of a lower WMC (0: no minimum)
+  riskHotspotsTangleFactor: 2   # Risk Hotspots: priority times this for a class in a class tangle (1: off)
 ```
 
 A file without the section uses the defaults shown here.

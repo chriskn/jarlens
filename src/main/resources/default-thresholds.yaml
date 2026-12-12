@@ -236,3 +236,5 @@ summaryLists:
   zoneOfPainMinClasses: 5                  # Zone of Pain: packages of fewer classes are left out
   mostDependentMinClasses: 3               # Most Dependent: packages of fewer classes are left out
   topCriticalCount: 10                     # entries of topCritical in the violation catalog (1 and more)
+  riskHotspotsMinWmc: 0                    # Risk Hotspots: classes of a lower WMC are left out (0 = no minimum)
+  riskHotspotsTangleFactor: 2              # Risk Hotspots: priority x this for a class in a class tangle (1 = off)

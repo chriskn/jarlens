@@ -323,7 +323,8 @@ class SummaryAndViolationsExportTest : FunSpec({
         val definitions = summaryJson["listDefinitions"]!!.jsonObject
 
         definitions.keys.toList() shouldBe listOf(
-            "topMethods", "largestClasses", "reviewCandidates", "cycleHubs", "zoneOfPain", "mostDependent"
+            "topMethods", "largestClasses", "reviewCandidates", "cycleHubs", "zoneOfPain", "riskHotspots",
+            "mostDependent"
         )
         definitions.values.forEach { it.jsonObject.keys.toList() shouldBe listOf("order", "filter") }
         val expected = result.report.listDefinitions.first { it.list == "Top Methods" }

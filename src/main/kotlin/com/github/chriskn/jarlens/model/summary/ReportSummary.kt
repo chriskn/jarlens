@@ -20,6 +20,7 @@ data class ReportSummary(
     val mostDependent: List<MostDependentPackage>,
     val skipped: SkippedInTopLists,
     val reviewCandidates: List<ReviewCandidate> = emptyList(),
+    val riskHotspots: List<RiskHotspot> = emptyList(),
     val listDefinitions: List<ListDefinition> = emptyList(),
     val reviewCandidateCounts: ReviewCandidateCounts = ReviewCandidateCounts(0, 0, 0, 0),
     val distributions: Distributions
@@ -178,6 +179,19 @@ data class ZoneOfPainPackage(
     val instability: Double,
     val abstractness: Double,
     val classes: Int
+)
+
+/**
+ * A class that is both complex and much used, ranked by [priority]: WMC x (1 + Ca), doubled for a class in a class
+ * tangle ([inTangle]).
+ */
+data class RiskHotspot(
+    val className: String,
+    val kind: String,
+    val wmc: Int,
+    val afferent: Int,
+    val inTangle: Boolean,
+    val priority: Long
 )
 
 /** A package of the most dependent: the packages with the most outgoing dependencies, shown with their cycles. */

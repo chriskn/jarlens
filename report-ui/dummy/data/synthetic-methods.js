@@ -1,0 +1,2 @@
+window.JARLENS = window.JARLENS || {};
+window.JARLENS["synthetic-methods"] = {"schemaVersion":1,"methods":[{"package":"com.acme.shop.model","class":"com.acme.shop.model.Order","method":"access$000","descriptor":"(Lcom/acme/shop/model/Order;)I","kind":"SYNTHETIC","declaringClass":"com.acme.shop.model.Order"},{"package":"com.acme.shop.model","class":"com.acme.shop.model.Money","method":"compareTo","descriptor":"(Ljava/lang/Object;)I","kind":"BRIDGE","declaringClass":"com.acme.shop.model.Money"}]};

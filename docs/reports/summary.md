@@ -24,6 +24,7 @@ One report with the judgment and the numbers behind it, in every format: `summar
 | List Definitions | the order and the filter of every top list, with the values of the thresholds of the run |
 | Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
 | Zone of Pain | stable, concrete packages by distance weighted by Ca; leaves out packages with fewer than 5 classes (`summaryLists.zoneOfPainMinClasses`), data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
+| Risk Hotspots | the classes of the logic kinds by priority, WMC x (1 + Ca), times `summaryLists.riskHotspotsTangleFactor` (2) for a class in a class tangle, from `summaryLists.riskHotspotsMinWmc` (0) on, with Kind, WMC, Ca and In Tangle |
 | Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more (`summaryLists.mostDependentMinClasses`), with their cycle count beside it |
 
 ## Review candidates

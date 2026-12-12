@@ -1,0 +1,35 @@
+{
+  "name": "jarlens-report-ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "dummy": "tsx scripts/make-dummy.ts",
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "ag-grid-community": "36.3.0",
+    "ag-grid-vue3": "36.3.0",
+    "cytoscape": "3.35.0",
+    "cytoscape-dagre": "4.1.0",
+    "cytoscape-expand-collapse": "4.1.1",
+    "cytoscape-fcose": "2.2.0",
+    "dagre": "0.8.5",
+    "echarts": "6.1.0",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@types/cytoscape": "3.21.9",
+    "@types/dagre": "0.7.54",
+    "@types/node": "26.6.11",
+    "@vitejs/plugin-vue": "5.2.4",
+    "jsdom": "27.0.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "6.4.6",
+    "vitest": "4.1.12",
+    "vue-tsc": "3.4.0"
+  }
+}
