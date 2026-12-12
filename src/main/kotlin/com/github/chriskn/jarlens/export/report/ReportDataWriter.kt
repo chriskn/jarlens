@@ -7,6 +7,7 @@ import com.github.chriskn.jarlens.export.table.row.ClassDependencyRows
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.io.IOException
 
 /**
  * The data of the folder report: `report/data/<name>.js`, one script per JSON document, each setting
@@ -21,6 +22,7 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
     constructor() : this(ShardWriter.MAX_CHARS)
 
     override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
+        clearReportDir(File(outputDir, REPORT_DIR))
         val dataDir = File(outputDir, DATA_DIR).also(ScriptFile::createDirectory)
         val documents = SeverityColumns.documents(result).filter { it.name !in NOT_WRITTEN && it.name !in SHARDED }
         val written = documents.map { document ->
@@ -34,6 +36,13 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
             "$DATA_DIR/${ShardWriter.MANIFEST}.js" +
             shards.map { (folder, count) -> "$DATA_DIR/$folder/ ($count files)" } +
             "report/ (${ReportAssets.copyTo(File(outputDir, REPORT_DIR))} pages and assets)"
+    }
+
+    /** An earlier report must not leave pages or data scripts of another version or JAR next to the new ones. */
+    private fun clearReportDir(reportDir: File) {
+        if (reportDir.isDirectory && !reportDir.deleteRecursively()) {
+            throw IOException("Cannot clear the report folder: ${reportDir.path}")
+        }
     }
 
     /** The methods, class dependencies and graph by package, and the manifest; the scripts written per folder. */

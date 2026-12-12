@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Row } from '../data/loader';
+import { escapeHtml } from '../html';
 import { labelOf } from '../labels';
 import { limitOf, limitSteps } from '../limits';
 import { relativeName, rootPackage } from '../cells';
@@ -71,7 +72,7 @@ const option = computed(() => {
   return {
     tooltip: {
       formatter: (p: { value: number[] | number; treePathInfo: { name: string }[]; data?: { full?: string } }) => {
-        const path = props.flat && p.data?.full ? relativeName(p.data.full, root) : p.treePathInfo.map((n) => n.name).filter(Boolean).join(' › ');
+        const path = escapeHtml(props.flat && p.data?.full ? relativeName(p.data.full, root) : p.treePathInfo.map((n) => n.name).filter(Boolean).join(' › '));
         return Array.isArray(p.value)
           ? `${path}<br/>${size.value.label[level.value]}: <b>${p.value[0]}</b><br/>${labelOf(key.value)}: <b>${p.value[1]}</b>`
           : `${path}<br/>${size.value.label[level.value]}: ${p.value}`;

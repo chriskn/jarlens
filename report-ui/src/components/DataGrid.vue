@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AgGridVue } from 'ag-grid-vue3';
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type GridApi, type GridReadyEvent, type IRowNode, type SelectionChangedEvent } from 'ag-grid-community';
+import { escapeHtml } from '../html';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -62,7 +63,7 @@ function updatePager() {
 }
 
 const rowHeight = 40;
-const noRows = computed(() => `<span class="no-rows">${props.empty}</span>`);
+const noRows = computed(() => `<span class="no-rows">${escapeHtml(props.empty)}</span>`);
 
 // Shift+click on a second header adds it to the sort (AG Grid Community multi-sort); the Columns menu hides columns.
 const defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, lockPinned: true, minWidth: 60, suppressAutoSize: true, wrapHeaderText: true, autoHeaderHeight: true };

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import type { Row } from '../data/loader';
+import { escapeHtml } from '../html';
 import { labelOf } from '../labels';
 import { limitSteps } from '../limits';
 import { relativeName, rootPackage } from '../cells';
@@ -159,7 +160,7 @@ const option = computed(() => {
     tooltip: {
       formatter: (p: { data: { name: string; value: number[] } }) => {
         const [vx, vy, vs, vc] = p.data.value;
-        return `${relativeName(p.data.name, root)}<br/>${labelOf(choice.x)}: <b>${formatValue(vx)}</b><br/>${labelOf(choice.y)}: <b>${formatValue(vy)}</b><br/>${labelOf(choice.size)}: ${formatValue(vs)}${hasColour.value ? `<br/>${labelOf(choice.colour)}: ${formatValue(vc)}` : ''}`;
+        return `${escapeHtml(relativeName(p.data.name, root))}<br/>${labelOf(choice.x)}: <b>${formatValue(vx)}</b><br/>${labelOf(choice.y)}: <b>${formatValue(vy)}</b><br/>${labelOf(choice.size)}: ${formatValue(vs)}${hasColour.value ? `<br/>${labelOf(choice.colour)}: ${formatValue(vc)}` : ''}`;
       }
     },
     ...(visualMap ? { visualMap } : {}),

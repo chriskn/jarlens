@@ -114,6 +114,21 @@ class ReportDataWriterTest : FunSpec({
         error.message shouldContain File(blocked, "report").path
     }
 
+    test("files of an earlier report are gone, the files of other folders stay") {
+        val again = Files.createTempDirectory("report-again").toFile().apply { deleteOnExit() }
+        File(again, "report/data/methods").mkdirs()
+        File(again, "report/review.html").writeText("old")
+        File(again, "report/data/methods/57-1.js").writeText("old")
+        File(again, "notes.txt").writeText("mine")
+
+        ReportDataWriter().write(result, again)
+
+        File(again, "report/review.html").exists() shouldBe false
+        File(again, "report/data/methods/57-1.js").exists() shouldBe false
+        File(again, "report/index.html").exists() shouldBe true
+        File(again, "notes.txt").readText() shouldBe "mine"
+    }
+
     test("the legend lists the columns of the written tables under their JSON keys") {
         val legend = payload("legend").jsonObject
         legend["schemaVersion"]!!.jsonPrimitive.content shouldBe "1"
