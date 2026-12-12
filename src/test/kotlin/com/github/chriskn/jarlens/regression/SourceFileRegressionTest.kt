@@ -2,8 +2,6 @@ package com.github.chriskn.jarlens.regression
 
 import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.export.exportWithExcel
-import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
-import com.github.chriskn.jarlens.export.html.reportHtml
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -46,7 +44,7 @@ class SourceFileRegressionTest : FunSpec({
                     result,
                     "classes"
                 ).associateBy { it.getValue("class").jsonPrimitive.content }
-                val html = HtmlReportGenerator().reportHtml(result)
+                val script = ReportJson.reportScript(result, "classes")
                 XSSFWorkbook(File(dir, "metrics.xlsx")).use { workbook ->
                     val sheet = workbook.getSheet("Classes")
                     sheet.getRow(0).getCell(column).stringCellValue shouldBe "Source File"
@@ -59,7 +57,7 @@ class SourceFileRegressionTest : FunSpec({
                         csv.getValue(fqn)[column] shouldBe file
                         xlsx.getValue(fqn) shouldBe file
                         json.getValue(fqn).getValue("sourceFile").jsonPrimitive.content shouldBe file
-                        html shouldContain ">$file</td>"
+                        script shouldContain "\"sourceFile\":\"$file\""
                     }
                 }
                 csv.getValue("$P.KData")[column] shouldBe "KKinds.kt"

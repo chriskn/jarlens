@@ -1,6 +1,5 @@
 package com.github.chriskn.jarlens.export
 
-import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.export.table.excel.XlsxReportWriter
@@ -31,7 +30,6 @@ class ReportWritersTest : FunSpec({
                 "class-cycles.txt"
             ),
             XlsxReportWriter() to listOf("metrics.xlsx"),
-            HtmlReportGenerator() to listOf("report.html"),
             JsonReportWriter() to listOf(
                 "summary.json", "violations.json", "packages.json", "classes.json", "methods.json",
                 "package-dependencies.json", "class-dependencies.json", "cycle-components.json", "cycle-members.json",

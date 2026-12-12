@@ -19,7 +19,7 @@ JAR → Read → Parse → Resolve → FilterAndMerge → Model → Structure �
 
 One writer per format, selected with `--format`. The table writers share the format-neutral row definitions in `export.table`: `PackageRows`, `ClassRows`, `MethodRows`, `ViolationRows`, `DependencyRows`, `CycleComponentRows`, `NodeRows`, `SyntheticMethodRows` and `SummaryReport` define each column once, and CSV, Excel and JSON follow them. The legend lists the same definitions. `MetricText` rounds a ratio to three decimals for all formats, and `ExcelCells` writes every value as a typed, formatted cell.
 
-The HTML writer produces the single-file interactive report. The summary and the violations files carry their own `schemaVersion` in JSON.
+The HTML writer produces the folder report: the data as scripts in `report/data/` and the pages, which are built from `report-ui/` and packed into the jar. The summary and the violations files carry their own `schemaVersion` in JSON.
 
 Writers compute nothing: the summary, the health scores, the violations and the cycle components come from the pipeline and are attached to the `AnalysisResult`.
 

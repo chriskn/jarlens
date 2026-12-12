@@ -35,7 +35,7 @@ The default formats are `csv` and `html`. `excel` and `json` are available with 
 | CSV | `packages.csv`, `classes.csv`, `methods.csv`, `violations.csv`, `summary.csv`, dependency and cycle component tables, `package-cycles.txt`, `class-cycles.txt`, `metrics-legend.csv` |
 | Excel | `metrics.xlsx` with one sheet per report |
 | JSON | the same reports as CSV, one file each |
-| HTML | `report.html`, an interactive report with a dependency graph, a dependency structure matrix, a treemap, a scatter plot and metric tables |
+| HTML | the folder `report/`, an interactive report with a dependency graph, a dependency structure matrix, a treemap, a scatter plot, metric tables and violations |
 
 ## Documentation
 

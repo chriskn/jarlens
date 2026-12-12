@@ -41,7 +41,7 @@ A `@Suppress` names the rule and gives a reason. Unused parameters are removed, 
 | Layers | cli, export / analysis, parser / reader, filter, pipeline, model. A layer is used only from above. `export` may use the class `analysis.AnalysisResult` |
 | No cycles | no cycle between the top-level packages. At any level a package cycle is only a parent with its direct children |
 | Pure model | the model uses only itself, the JDK, Kotlin, JGraphT and annotations, and no kotlinx.serialization |
-| Libraries | ASM only in `reader` and `parser`, JGraphT only in `model.graph` and `analysis`, kaml only in `ThresholdLoader`, POI only in `export.table.excel`, kotlinx.html only in `HtmlReportGenerator` |
+| Libraries | ASM only in `reader` and `parser`, JGraphT only in `model.graph` and `analysis`, kaml only in `ThresholdLoader`, POI only in `export.table.excel` |
 | Thresholds | only model, analysis, export and cli use `model.thresholds` |
 | Steps | steps live in `reader`, `parser` or `analysis` and use no other step |
 | Export | `export` uses no JarLens package but the model and `analysis.AnalysisResult` |

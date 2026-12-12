@@ -24,4 +24,4 @@ JarLens writes one directory of reports. The formats are described on [Formats](
 | nodes | `nodes.csv` | sheet `Nodes` | `nodes.json` |
 | synthetic methods | `synthetic-methods.csv` | sheet `Synthetic Methods` | `synthetic-methods.json` |
 
-Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `html` in `--format`: `report.html`.
+Also written with `csv`: `metrics-legend.csv`, which describes every column of the CSV files (the workbook has the same descriptions in its sheet `Legend`). With `html` in `--format`: the folder `report/`.

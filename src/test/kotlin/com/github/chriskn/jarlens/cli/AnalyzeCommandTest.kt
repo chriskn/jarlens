@@ -192,7 +192,7 @@ class AnalyzeCommandTest : FunSpec({
                 "package-dependencies.csv", "class-dependencies.csv", "cycle-components.csv", "cycle-members.csv",
                 "cycle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
                 "package-cycles.txt",
-                "class-cycles.txt", "report.html"
+                "class-cycles.txt", "report"
             )
             out.deleteRecursively()
         }
@@ -222,7 +222,7 @@ class AnalyzeCommandTest : FunSpec({
             val result = run("--format excel,html", out)
 
             result.statusCode shouldBe 0
-            files(out) shouldBe setOf("metrics.xlsx", "report.html")
+            files(out) shouldBe setOf("metrics.xlsx", "report")
             out.deleteRecursively()
         }
 
@@ -242,20 +242,20 @@ class AnalyzeCommandTest : FunSpec({
 
             files(out) shouldContain "summary.json"
             files(out) shouldNotContainElement "packages.csv"
-            files(out) shouldNotContainElement "report.html"
+            files(out) shouldNotContainElement "report"
             out.deleteRecursively()
         }
 
-        test("the hidden format report writes the data of the folder report, and no help or error names it") {
+        test("html writes the folder report with its pages and data, and report is no format") {
             val out = outputDir()
 
-            run("--format report", out).statusCode shouldBe 0
+            run("--format html", out).statusCode shouldBe 0
 
+            File(out, "report/index.html").exists() shouldBe true
             File(out, "report/data/summary.js").exists() shouldBe true
             File(out, "report/data/legend.js").exists() shouldBe true
-            files(out) shouldNotContainElement "summary.json"
-            AnalyzeCommand().test("--help").stdout shouldNotContain "html, report"
-            run("--format xml", outputDir()).stderr shouldNotContain "html or report"
+            files(out) shouldBe setOf("report")
+            run("--format report", outputDir()).statusCode shouldNotBe 0
             out.deleteRecursively()
         }
 
@@ -400,7 +400,7 @@ class AnalyzeCommandTest : FunSpec({
 
             val outPath = out.absolutePath.replace(File.separatorChar, '/')
 
-            val result = AnalyzeCommand().test("--input $jarPath --output-dir $outPath --format report")
+            val result = AnalyzeCommand().test("--input $jarPath --output-dir $outPath --format html")
 
             result.statusCode shouldBe 1
             result.stderr shouldContain "Failed to write report to"

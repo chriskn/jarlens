@@ -39,9 +39,9 @@ JarLens prints the number of packages, classes and cycles and the files it wrote
 | `package-cycles.txt`, `class-cycles.txt` | the cycle paths |
 | `cycle-components.csv` and the graph files | tangles and the dependency graph as tables |
 | `metrics-legend.csv` | the description of every column |
-| `report.html` | the interactive report |
+| `report/` | the interactive report, a folder of pages and data |
 
-Open `report.html` in a browser. Its graph views need network access, see [Formats](reports/formats.md#html).
+Open `report/index.html` in a browser. It needs no network, see [Formats](reports/formats.md#html).
 
 ## Where to go next
 

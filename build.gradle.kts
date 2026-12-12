@@ -16,7 +16,6 @@ plugins {
 // Versions of the dependencies: the only place where they are written down.
 val asmVersion = "9.11.1"
 val cliktVersion = "5.1.0"
-val kotlinxHtmlVersion = "0.12.0"
 val kotlinxSerializationVersion = "1.8.1"
 val kotlinCsvVersion = "1.10.0"
 val kotestVersion = "6.1.0"
@@ -51,7 +50,6 @@ dependencies {
     implementation("com.github.ajalt.clikt:clikt:$cliktVersion")
 
     // Export formats
-    implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:$kotlinxHtmlVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
     implementation("com.github.doyaaaaaken:kotlin-csv-jvm:$kotlinCsvVersion")
     implementation("org.apache.poi:poi:$poiVersion")
@@ -202,7 +200,7 @@ tasks.register<JavaExec>("reportUiSample") {
     val output = layout.projectDirectory.dir("report-ui/sample")
     argumentProviders.add(
         CommandLineArgumentProvider {
-            listOf("--input", input.get().asFile.path, "--output-dir", output.asFile.path, "--format", "report")
+            listOf("--input", input.get().asFile.path, "--output-dir", output.asFile.path, "--format", "html")
         }
     )
     // the files, not the folder: an editor or a browser that holds the folder open would fail the delete

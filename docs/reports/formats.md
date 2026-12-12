@@ -43,14 +43,20 @@ One workbook with every report in its own sheet:
 
 ## HTML
 
-The interactive report is one file, `report.html`. It opens with the key numbers and a warning if cycles were found, and then shows:
+`--format html` writes the folder `report/`. Open `report/index.html` in a browser. The report needs no server and no network: the pages, their scripts and the data in `report/data/` are files of the folder. Keep the folder together when you move or archive it.
 
-- **Dependency Graph** of packages and classes.
-- **Dependency Structure Matrix (DSM)**.
-- **Treemap** and **Scatter Plot** of the metrics.
-- **Package Metrics** and **Class Metrics** tables with filters.
+| Page | Content |
+|---|---|
+| Summary | the key figures, the hotspots, the tangles and the violations by type |
+| Scoring | the health scores |
+| Metrics | tables of packages, classes and methods, with a dependency structure matrix, a treemap and a scatter plot of the rows shown |
+| Graph | the dependency graph of packages, with the classes of a package opened in place |
+| Tangles | the cycle components |
+| Hotspots | the classes and methods to look at first |
+| Violations | the findings, in tabs for packages, classes and methods |
+| Legend | the thresholds, the other settings of the run and the meaning of every column |
 
-The graph views load Cytoscape.js and its layout extensions from `cdnjs.cloudflare.com` and `unpkg.com`, so opening the report needs network access to those hosts.
+Tables filter and sort, and a link from one page opens another already filtered.
 
 ## Text
 

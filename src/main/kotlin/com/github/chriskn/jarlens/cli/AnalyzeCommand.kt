@@ -19,7 +19,6 @@ import com.github.chriskn.jarlens.analysis.run.JarAnalyzer
 import com.github.chriskn.jarlens.analysis.thresholds.ThresholdConfigException
 import com.github.chriskn.jarlens.analysis.thresholds.ThresholdLoader
 import com.github.chriskn.jarlens.export.ReportWriter
-import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
 import com.github.chriskn.jarlens.export.report.ReportDataWriter
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
@@ -229,8 +228,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
     private fun writerOf(format: String): ReportWriter = when (format) {
         FORMAT_CSV -> CsvExporter()
         FORMAT_EXCEL -> XlsxReportWriter()
-        FORMAT_HTML -> HtmlReportGenerator()
-        FORMAT_REPORT -> ReportDataWriter()
+        FORMAT_HTML -> ReportDataWriter()
         else -> JsonReportWriter()
     }
 
@@ -248,9 +246,6 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         const val FORMAT_EXCEL = "excel"
         const val FORMAT_JSON = "json"
         const val FORMAT_HTML = "html"
-
-        // Hidden until the folder report replaces html (phase 26, D2): not in the help and not in the error message
-        const val FORMAT_REPORT = "report"
-        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON, FORMAT_HTML, FORMAT_REPORT)
+        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON, FORMAT_HTML)
     }
 }

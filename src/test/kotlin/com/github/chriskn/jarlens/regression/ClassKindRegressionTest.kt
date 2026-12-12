@@ -4,8 +4,6 @@ import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.classNamed
 import com.github.chriskn.jarlens.export.exportWithExcel
-import com.github.chriskn.jarlens.export.html.HtmlReportGenerator
-import com.github.chriskn.jarlens.export.html.reportHtml
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.testdata.accessorRatio
 import io.kotest.core.spec.style.FunSpec
@@ -141,8 +139,8 @@ class ClassKindRegressionTest : FunSpec({
             classes.getValue("$P.KData").getValue("kind").jsonPrimitive.content shouldBe "DataClass"
         }
 
-        test("the HTML report shows the kind in the class table") {
-            HtmlReportGenerator().reportHtml(result) shouldContain ">FileFacade</td>"
+        test("the data of the folder report has the kind per class") {
+            ReportJson.reportScript(result, "classes") shouldContain "\"kind\":\"FileFacade\""
         }
     }
 })
