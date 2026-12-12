@@ -96,14 +96,18 @@ function ancestors(id: string): string[] {
 }
 
 // The outline: every row with the expanded packages above it, indented by depth, with a +/- in front of a node that has children.
+// The pinned root (the whole matrix, always open) is no line of its own: its children start at the left.
 const outline = computed(() => {
   const out: { id: string; depth: number; expandable: boolean; open: boolean; size: number; level: string }[] = [];
   const emitted = new Set<string>();
   for (const row of rows.value) {
-    ancestors(row).forEach((id, depth) => {
+    const chain = ancestors(row);
+    chain.forEach((id, index) => {
       if (emitted.has(id)) return;
       emitted.add(id);
+      if (pinned.value.has(id)) return;
       const node = tree.value.nodes.get(id)!;
+      const depth = index - chain.slice(0, index).filter((x) => pinned.value.has(x)).length;
       out.push({ id, depth, expandable: node.children.length > 0 && !pinned.value.has(id), open: expanded.value.has(id) && node.children.length > 0, size: node.size, level: node.level });
     });
   }
@@ -124,20 +128,38 @@ const wrap = ref<HTMLElement>();
 const canvas = ref<HTMLCanvasElement>();
 const box = ref<Size>({ width: 900, height: 640 });
 // The margins for the row and column labels follow the longest label (measured bold, as a marked label is), up to a cap.
-const gutter = computed(() => {
+// Labels are drawn from a cell size of LABEL_SIZE px on. Below that the margin shrinks to COMPACT, so the matrix gets the room.
+const LABEL_SIZE = 11;
+const COMPACT = { left: 8, top: 8 };
+const labelGutter = computed(() => {
   const ctx = document.createElement('canvas').getContext('2d');
   if (!ctx) return { left: 200, top: 110 };
   ctx.font = `bold 12px ${LABEL_FONT}`;
   const longest = Math.max(0, ...labels.value.map((l) => ctx.measureText(l).width));
   return { left: gutterOf(longest, 80, 360, 14), top: gutterOf(longest, 60, 280, 14) };
 });
-const area = computed<Size>(() => ({ width: Math.max(1, box.value.width - gutter.value.left), height: Math.max(1, box.value.height - gutter.value.top) }));
+// A margin at the right and the bottom shows where the matrix ends.
+const EDGE = 16;
+const areaOf = (g: { left: number; top: number }): Size => ({ width: Math.max(1, box.value.width - g.left - EDGE), height: Math.max(1, box.value.height - g.top - EDGE) });
+const gutter = computed(() => (view.value.zoom * CELL >= LABEL_SIZE ? labelGutter.value : COMPACT));
+const area = computed<Size>(() => areaOf(gutter.value));
 const limits = computed(() => zoomLimits(n.value, area.value, CELL));
 const view = shallowRef<View>({ zoom: 1, panX: 0, panY: 0 });
 const hover = ref<CellPos | undefined>();
 const hoverAt = ref({ x: 0, y: 0 });
 const selected = ref<CellPos | undefined>();
-const fit = () => { view.value = fitView(n.value, area.value, CELL); };
+// The fit with the label margin, if the cells are big enough for labels then. Else the fit without it, held below the label size,
+// so the margin does not change at once (a fit just above the label size would need the label margin again).
+function fit() {
+  const withLabels = fitView(n.value, areaOf(labelGutter.value), CELL);
+  if (withLabels.zoom * CELL >= LABEL_SIZE) {
+    view.value = withLabels;
+    return;
+  }
+  const compact = areaOf(COMPACT);
+  const bare = fitView(n.value, compact, CELL);
+  view.value = bare.zoom * CELL < LABEL_SIZE ? bare : clampPan({ ...bare, zoom: (LABEL_SIZE - 0.01) / CELL }, n.value, compact, CELL);
+}
 let fitted = true;
 const percent = computed(() => Math.round(view.value.zoom * 100));
 
@@ -248,7 +270,7 @@ function draw() {
   ctx.restore();
 
   // the labels of the visible rows and columns
-  if (size >= 11) {
+  if (size >= LABEL_SIZE) {
     const font = `${Math.min(12, size - 3)}px ${LABEL_FONT}`;
     ctx.font = font;
     ctx.fillStyle = colors.text;
@@ -291,7 +313,7 @@ function schedule() {
 
 function resize() {
   if (!wrap.value) return;
-  box.value = { width: Math.max(320, wrap.value.clientWidth), height: Math.min(760, Math.max(420, window.innerHeight - 280)) };
+  box.value = { width: Math.max(320, wrap.value.clientWidth), height: Math.max(420, wrap.value.clientHeight) };
 }
 
 let observer: ResizeObserver | undefined;
@@ -355,7 +377,9 @@ function onUp(e: PointerEvent) {
   const p = pointOf(e);
   if (drag && !drag.moved && p.x >= 0 && p.y >= 0) {
     const hit = hitTest(view.value, p.x, p.y, n.value, CELL);
-    selected.value = hit && hit.row !== hit.col ? hit : undefined;
+    // a click on an empty cell or on the diagonal shows no details (and closes the ones shown)
+    const filled = hit && hit.row !== hit.col && (behindCell.value.get(hit.row * n.value + hit.col)?.length ?? 0) > 0;
+    selected.value = filled ? hit : undefined;
   }
   drag = undefined;
   canvas.value?.releasePointerCapture(e.pointerId);
@@ -484,7 +508,10 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
       <li v-if="showCycles"><i class="swatch tangle" />Inside a tangle</li>
     </ul>
     <section v-if="selected" class="behind card">
-      <h3>{{ displayName(rows[selected.row]) }} depends on {{ displayName(rows[selected.col]) }}</h3>
+      <header>
+        <h3>{{ displayName(rows[selected.row]) }} depends on {{ displayName(rows[selected.col]) }}</h3>
+        <button type="button" aria-label="Close the details" @click="selected = undefined">Close</button>
+      </header>
       <table>
         <thead><tr><th>From</th><th>To</th><th>Type</th></tr></thead>
         <tbody>
@@ -501,6 +528,7 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
 </template>
 
 <style scoped>
+.dsm { display: flex; flex-direction: column; height: 100%; }
 .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .controls section { display: flex; flex-direction: column; gap: var(--space-1); }
 .controls section + section { padding-left: var(--space-4); border-left: 1px solid var(--border); }
@@ -510,8 +538,8 @@ label.inline { display: inline-flex; align-items: center; gap: var(--space-1); w
 select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
 .percent { min-width: 4ch; text-align: center; }
 .count { margin-left: auto; }
-.body { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: var(--space-3); align-items: start; }
-.outline { list-style: none; margin: 0; padding: var(--space-2); max-height: 640px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.9em; }
+.body { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; grid-template-rows: minmax(0, 1fr); gap: var(--space-3); flex: 1; min-height: 420px; }
+.outline { list-style: none; margin: 0; padding: var(--space-2); min-height: 0; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.9em; }
 .outline li { display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .toggle { width: 18px; height: 18px; padding: 0; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .toggle.none { visibility: hidden; }
@@ -519,12 +547,12 @@ select { font: inherit; background: var(--surface); color: var(--text); border: 
 .name.package { font-weight: 600; }
 .name.marked { background: var(--border); }
 .size { font-size: 0.85em; }
-.matrix { position: relative; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-canvas { display: block; cursor: grab; touch-action: none; }
+.matrix { position: relative; min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+canvas { position: absolute; inset: 0; display: block; cursor: grab; touch-action: none; }
 canvas:active { cursor: grabbing; }
 .tip { position: absolute; pointer-events: none; max-width: 340px; padding: var(--space-1) var(--space-2); background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 0.85em; word-break: break-all; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
 .tip ul { margin: var(--space-1) 0 0; padding-left: 1.1em; }
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-3); list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: 0.85em; color: var(--text-muted); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-3); list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: 0.85em; color: var(--text-muted); flex: none; }
 .legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
 .swatch { width: 14px; height: 14px; border: 1px solid var(--border-strong); display: inline-block; }
 .swatch.diagonal { background: var(--accent); opacity: 0.4; }
@@ -532,8 +560,10 @@ canvas:active { cursor: grabbing; }
 .swatch.backward { background: var(--level-critical); }
 .swatch.tangle { background: var(--cycle); }
 .swatch.strength { background: linear-gradient(90deg, transparent, var(--accent)); }
-.behind { margin-top: var(--space-3); }
-.behind h3 { margin: 0 0 var(--space-2); font-size: 1rem; word-break: break-all; }
+.behind { margin-top: var(--space-3); flex: none; }
+.behind header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.behind h3 { margin: 0; font-size: 1rem; word-break: break-all; }
+.behind header button { flex: none; }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: 2px var(--space-2); border-bottom: 1px solid var(--border); text-align: left; word-break: break-all; }
 th { color: var(--text-muted); font-size: 0.85em; }

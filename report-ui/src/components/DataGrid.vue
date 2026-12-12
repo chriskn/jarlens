@@ -45,7 +45,9 @@ const size = ref(String(props.pageSize));
 // "All" grows the table to its rows; only a long table gets a fixed, scrolling height (the page's height, at least 600px).
 const ALL_GROWS_UP_TO = 100;
 const scrolls = computed(() => size.value === 'all' && props.rows.length > ALL_GROWS_UP_TO);
-const rowsPerPage = computed(() => (size.value === 'all' ? Math.max(props.rows.length, 1) : Number(size.value)));
+// Fit is for the fullscreen: as many rows per page as the window shows.
+const fitRows = ref(10);
+const rowsPerPage = computed(() => (size.value === 'all' ? Math.max(props.rows.length, 1) : size.value === 'fit' ? fitRows.value : Number(size.value)));
 const pager = reactive({ page: 1, pages: 1, first: 0, last: 0, total: 0 });
 function updatePager() {
   const grid = api.value;
@@ -241,6 +243,43 @@ onBeforeUnmount(() => {
 });
 
 
+// Fullscreen as in the dialogs of the tools: the table fills the window (the browser bar stays), Escape and Close end it.
+const fullscreen = ref(false);
+let sizeBefore = size.value;
+function measureFit() {
+  const el = root.value;
+  if (!el || !fullscreen.value) return;
+  // the grid fills what the toolbar, the pager and the top scrollbar leave; its header and its scrollbar take theirs
+  const height = (selector: string) => el.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0;
+  const free = height('.grid') - height('.ag-header') - height('.ag-body-horizontal-scroll');
+  fitRows.value = Math.max(1, Math.floor(free / rowHeight));
+}
+function toggleFullscreen() {
+  fullscreen.value = !fullscreen.value;
+  if (fullscreen.value) {
+    sizeBefore = size.value;
+    size.value = 'fit';
+  } else if (size.value === 'fit') {
+    size.value = sizeBefore;
+  }
+  void nextTick(() => { measureFit(); measureTop(); });
+}
+function escapeFullscreen(event: KeyboardEvent) {
+  if (event.key === 'Escape' && fullscreen.value && !columnsMenu.value?.open) toggleFullscreen();
+}
+// A tool of the toolbar (DSM, Treemap, Scatter) opens a dialog of the page: the table steps back first.
+function leaveFullscreen() {
+  if (fullscreen.value) toggleFullscreen();
+}
+onMounted(() => {
+  document.addEventListener('keydown', escapeFullscreen);
+  window.addEventListener('resize', measureFit);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', escapeFullscreen);
+  window.removeEventListener('resize', measureFit);
+});
+
 /** Deselects the selected row (the selection-changed event follows). */
 function clearSelection() {
   api.value?.deselectAll();
@@ -250,7 +289,7 @@ defineExpose({ visibleRows, filterColumn, clearSelection });
 </script>
 
 <template>
-  <div ref="root" class="wrap">
+  <div ref="root" :class="['wrap', { fullscreen }]">
     <div class="toolbar">
       <details ref="columnsMenu" class="columns">
         <summary>Columns</summary>
@@ -290,13 +329,14 @@ defineExpose({ visibleRows, filterColumn, clearSelection });
       <button type="button" title="Clear the filters of all columns" @click="resetFilters">Reset filter</button>
       <span class="muted hint">Sort: click a header. Shift+click or Ctrl+click adds a column to the sort.</span>
       <span class="spacer" />
-      <slot name="toolbar" />
+      <span class="tools" @click="leaveFullscreen"><slot name="toolbar" /></span>
+      <button type="button" :title="fullscreen ? 'Close the fullscreen' : 'Open the table in fullscreen'" @click="toggleFullscreen">{{ fullscreen ? 'Close' : 'Fullscreen' }}</button>
     </div>
     <div v-show="topVisible" ref="topScroll" class="top-scroll" aria-hidden="true" @scroll="followTop"><div :style="{ width: topWidth + 'px' }" /></div>
     <AgGridVue
       class="grid"
-      :style="scrolls ? { height: `max(${height}, 600px)` } : undefined"
-      :domLayout="scrolls ? 'normal' : 'autoHeight'"
+      :style="fullscreen ? { flex: 1, minHeight: 0 } : scrolls ? { height: `max(${height}, 600px)` } : undefined"
+      :domLayout="scrolls || fullscreen ? 'normal' : 'autoHeight'"
       :pagination="true"
       :paginationPageSize="rowsPerPage"
       :paginationPageSizeSelector="false"
@@ -325,6 +365,7 @@ defineExpose({ visibleRows, filterColumn, clearSelection });
       <label class="size">
         Rows per page:
         <select v-model="size" aria-label="Rows per page">
+          <option v-if="fullscreen" value="fit">Fit</option>
           <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n === 'all' ? 'All' : n }}</option>
         </select>
       </label>
@@ -344,6 +385,8 @@ defineExpose({ visibleRows, filterColumn, clearSelection });
 <style scoped>
 .wrap { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-2); }
 .grid { width: 100%; }
+.tools { display: contents; }
+.wrap.fullscreen { overflow: hidden; position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; margin: 0; border: 0; border-radius: 0; }
 .top-scroll { overflow-x: auto; overflow-y: hidden; height: 14px; border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
 .top-scroll > div { height: 1px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-subtle); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }

@@ -16,6 +16,12 @@ interface Scoring {
 const loaded = guard(() => loadFile('scoring') as unknown as Scoring);
 const scoring = loaded.value;
 
+// A share is measured in percent: 68.7%, and its bands read "< 10%". The title says so in words, so its "(%)" goes.
+const isPercent = (input: Input) => input.id.endsWith('Percent');
+const titleOf = (input: Input) => input.title.replace(/ \(%\)$/, '');
+const measured = (input: Input) => (isPercent(input) ? `${Math.round(input.value * 10) / 10}%` : String(input.value));
+const ruleOf = (input: Input, rule: string) => (isPercent(input) ? rule.replace(/\d+(\.\d+)?/g, '$&%') : rule);
+
 const HELP = [
   'The four health scores (coupling, complexity, cohesion, design quality) each run from 0 to 100. The overall score is their average. ' +
     'Each score is the sum of the points of two or three JAR-wide values, listed in the table of the score.',
@@ -60,11 +66,10 @@ const HELP = [
           <tbody>
             <tr v-for="i in c.inputs" :key="i.id">
               <td>
-                {{ i.title }}
+                {{ titleOf(i) }}
                 <div v-if="i.note" class="muted small">{{ i.note }}</div>
-                <code class="muted">{{ i.id }}</code>
               </td>
-              <td class="num">{{ i.value }}</td>
+              <td class="num">{{ measured(i) }}</td>
               <td>
                 <div class="points"><span class="track"><span :class="['fill', i.points === i.maxPoints ? 'lvf-ok' : i.points === 0 ? 'lvf-critical' : 'lvf-medium']" :style="{ width: (100 * i.points) / i.maxPoints + '%' }" /></span>
                 <span class="num">{{ i.points }} / {{ i.maxPoints }}</span></div>
@@ -72,8 +77,8 @@ const HELP = [
               <td>
                 <div class="bands">
                   <div v-for="(b, index) in i.bands" :key="b.rule" :class="['band', { matched: index === i.matched }]">
-                    <span class="marker">{{ index === i.matched ? '▼ ' + i.value : '' }}</span>
-                    <span class="rule">{{ b.rule }}</span>
+                    <span class="marker">{{ index === i.matched ? '▼ ' + measured(i) : '' }}</span>
+                    <span class="rule">{{ ruleOf(i, b.rule) }}</span>
                     <span class="pts"><b>{{ b.points }}</b> points</span>
                   </div>
                 </div>

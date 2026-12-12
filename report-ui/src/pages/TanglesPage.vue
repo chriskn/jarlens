@@ -161,7 +161,7 @@ const dsmFilter = computed(() => {
         <p v-if="loadError" role="alert">{{ loadError }}</p>
       </template>
 
-      <Modal v-if="showDsm && selected" :title="`DSM of ${selected}`" :help="DSM_HELP" help-label="How to read the DSM" @close="showDsm = false">
+      <Modal v-if="showDsm && selected" full :title="`DSM of ${selected}`" :help="DSM_HELP" help-label="How to read the DSM" @close="showDsm = false">
         <DsmMatrix :nodes="data.nodes" :package-dependencies="data.packageDependencies" :class-dependencies="classDependencies" :filter="dsmFilter" :internal="internal" />
       </Modal>
     </template>

@@ -54,9 +54,9 @@ internal object ScoringDocument {
     // What an input does not count, shown under its title
     private val INPUT_NOTES = mapOf(
         "jarClassTanglePercent" to
-            "A tangle of an outer class with its own nested classes is not counted: it is no real cycle.",
+            "Share of classes that are in a not parent child class tangle",
         "jarPackageComponentPercent" to
-            "A tangle of a package with its own sub-packages is not counted: it is no real cycle."
+            "Share of packages that are in a not parent child package tangle"
     )
 
     fun json(result: AnalysisResult.Success): JsonObject {

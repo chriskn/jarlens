@@ -271,7 +271,7 @@ const HELP = [
       <p v-else-if="methodsLoading" class="muted">Loading the methods of {{ methodPackage }} ...</p>
       <DataGrid v-if="methodColumns && methods.length > 0" ref="methodGrid" :page-size="10" @filter-reset="resetMethodFilter" :rows="methods" :columns="methodColumns" @ready="applyClass" :groups="withFindings(data.groups.methods)" height="300px" empty="No methods" />
 
-      <Modal v-if="tool" :full="tool !== 'dsm' && tool !== 'classDsm'" :title="`${TITLES[tool]}: ${toolCount}`" :help="TOOL_HELP[tool]?.text" :help-label="TOOL_HELP[tool]?.label" @close="tool = undefined">
+      <Modal v-if="tool" full :title="`${TITLES[tool]}: ${toolCount}`" :help="TOOL_HELP[tool]?.text" :help-label="TOOL_HELP[tool]?.label" @close="tool = undefined">
         <template v-if="isClassTool(tool)" #tools>
           <label class="limit" style="display: inline-flex; gap: var(--space-1); align-items: center" title="Show only the first rows of the class table, in the order the table shows them">
             Classes
