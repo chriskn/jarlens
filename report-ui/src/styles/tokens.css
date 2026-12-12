@@ -38,6 +38,11 @@
   --level-good-bg: #e3f1d9;
   --level-ok-bg: #d5eddf;
 
+  /* a dependency cycle (tangle): one meaning, one colour, in the graph, the matrix and wherever a tangle is drawn.
+     Violet, so it is never mistaken for a Critical violation (red); 5.4:1 on the white surface. Cytoscape and
+     ECharts cannot use CSS variables, they read this token by name. */
+  --cycle: #8e44ad;
+
   /* the grid reads the same tokens */
   --ag-bg: var(--surface);
   --ag-header-bg: var(--bg-head);

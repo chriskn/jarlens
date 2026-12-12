@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ancestorsOf, CLASS_LIMIT, childrenOf, classElements, classNote, levelNote, orderClasses, packageElements, packageOfClass, pathOf, startId
+  ancestorsOf, childrenOf, levelNote, orderClasses, packageElements, packageNode, packageOfClass, pathOf, startId
 } from '../src/graph';
 
 const node = (id: string, parent: string, extra: Record<string, unknown> = {}) => ({
@@ -50,11 +50,11 @@ describe('the boxes of a level', () => {
   ];
   const elements = packageElements(children, edges);
 
-  it('has a box per package, marked when it opens and when a tangle is inside', () => {
+  it('has a box per package, marked when a tangle is inside, and not by its sub-packages', () => {
     const boxes = elements.filter((e) => e.group === 'nodes');
     expect(boxes.map((b) => b.data.id)).toEqual(['app.web', 'app.core']);
-    expect(boxes[1].classes).toContain('opens');
-    expect(boxes[1].data.label).toContain('▸');
+    expect(boxes[1].classes).toBe('package');
+    expect(boxes[1].data.label).not.toContain('▸');
     expect(boxes[0].data.label).not.toContain('▸');
   });
 
@@ -64,10 +64,10 @@ describe('the boxes of a level', () => {
     expect(lines[1].classes).toBe('cycle');
   });
 
-  it('says what it shows and what it does not draw', () => {
-    expect(levelNote(children, edges, 0)).toBe('2 packages and 2 dependencies; the number on a dependency is the class dependencies behind it.');
-    expect(levelNote(children, edges, 5)).toContain('5 classes of this package itself are not drawn here');
-    expect(levelNote(children, edges, 1)).toContain('1 class of this package itself is not drawn here');
+  it('says what it does not draw, and nothing when all is drawn', () => {
+    expect(levelNote(0, 0)).toBe('');
+    expect(levelNote(5, 5)).toBe('');
+    expect(levelNote(300, 150)).toContain('150 of 300 classes are drawn, tangles first')
   });
 });
 
@@ -80,18 +80,17 @@ describe('the classes of a package', () => {
     ]).map((c) => c.class);
     expect(order).toEqual(['b', 'c', 'd', 'e', 'a']);
   });
+});
 
-  it('draws only the edges between drawn classes, with their type', () => {
-    const elements = classElements([cls('a'), cls('b')], [
-      { from: 'a', to: 'b', type: 'INHERITANCE', cyclic: false },
-      { from: 'a', to: 'gone', type: 'DEPENDENCY', cyclic: false }
-    ]);
-    expect(elements.filter((e) => e.group === 'edges')).toHaveLength(1);
-    expect(elements.find((e) => e.group === 'edges')!.data.type).toBe('INHERITANCE');
+describe('the label of a package box', () => {
+  const pkg = (extra: Record<string, unknown>) => packageNode({ id: 'app.a', package: 'app.a', label: 'a', ca: 0, ce: 0, violations: 0, instability: 0, ...extra });
+
+  it('has the name, then the classes, then the sub-packages', () => {
+    expect(pkg({ classes: 12, children: 3 }).data.label).toBe('a\n\n12 classes\n3 subpackages');
   });
 
-  it('names a cut: how many are drawn, in what order, and where the others are', () => {
-    expect(classNote(300, CLASS_LIMIT, 7)).toContain('150 of 300 classes drawn, tangles first');
-    expect(classNote(40, 40, 0)).toBe('40 classes. Dependencies to other packages (0) are listed below, not drawn.');
+  it('counts one of each in the singular, and shows none as 0', () => {
+    expect(pkg({ classes: 1, children: 1 }).data.label).toBe('a\n\n1 class\n1 subpackage');
+    expect(pkg({ classes: 4, children: 0 }).data.label).toBe('a\n\n4 classes\n0 subpackages');
   });
 });

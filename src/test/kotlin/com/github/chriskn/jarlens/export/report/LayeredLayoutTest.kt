@@ -33,6 +33,16 @@ class LayeredLayoutTest : FunSpec({
         result.positions.getValue("b").y shouldBeLessThan result.positions.getValue("c").y
     }
 
+    test("a long chain of 70 nodes is not a tower: the picture is not much higher than wide") {
+        val ids = (1..70).map { "n$it" }
+        val edges = ids.zipWithNext() + (ids.last() to ids.first())
+
+        val result = LayeredLayout.layout(ids, edges)
+
+        (result.height < result.width * 2) shouldBe true
+        overlaps(result) shouldBe false
+    }
+
     test("a cycle is laid out too, all nodes apart") {
         val result = layout(listOf("a", "b", "c"), "a" to "b", "b" to "c", "c" to "a")
 
@@ -82,6 +92,26 @@ class LayeredLayoutTest : FunSpec({
         }
     }
 
+    test("a star stays one picture without overlap and does not become one wide row") {
+        val ids = listOf("hub") + (1..200).map { "leaf$it" }
+        val result = LayeredLayout.layout(ids, ids.drop(1).map { it to "hub" })
+
+        overlaps(result) shouldBe false
+        result.width shouldBeLessThan 40 * LayeredLayout.NODE_WIDTH
+    }
+
+    test("the classes of the largest package of hibernate-core are laid out under the pass mark") {
+        val ids = (1..629).map { "c$it" }
+        val random = Random(3)
+        val edges = (1..3_000).map { ids[random.nextInt(ids.size)] to ids[random.nextInt(ids.size)] }
+        var result: LayeredLayout.Result? = null
+
+        val millis = measureTimeMillis { result = LayeredLayout.layout(ids, edges) }
+
+        millis shouldBeLessThan PASS_MARK_MILLIS
+        overlaps(result!!) shouldBe false
+    }
+
     test("the size of the hibernate-core package graph is laid out under the pass mark of D4") {
         val ids = (1..HIBERNATE_NODES).map { "p$it" }
         val random = Random(1)
@@ -92,5 +122,31 @@ class LayeredLayoutTest : FunSpec({
 
         millis shouldBeLessThan PASS_MARK_MILLIS
         overlaps(result!!) shouldBe false
+    }
+
+    test("nodes with their own widths stand a gap apart, and the picture is as wide as its widest row") {
+        val ids = listOf("a", "b", "c")
+        val widths = mapOf("a" to 400.0, "b" to 100.0, "c" to 250.0)
+
+        val result = LayeredLayout.layout(ids, emptyList(), widths)
+
+        val places = ids.map { it to result.positions.getValue(it) }.sortedBy { it.second.x }
+        places.zipWithNext().forEach { (left, right) ->
+            val leftEdge = right.second.x - widths.getValue(right.first) / 2
+            val rightEdge = left.second.x + widths.getValue(left.first) / 2
+            val gap = leftEdge - rightEdge
+            gap shouldBeGreaterThan 39.9
+        }
+        result.width shouldBe 750.0 + 2 * 40.0
+    }
+
+    test("a node height other than the class height is used for the rows") {
+        val result = LayeredLayout.layout(
+            listOf("a", "b"),
+            listOf("a" to "b"),
+            nodeHeight = LayeredLayout.PACKAGE_HEIGHT
+        )
+
+        result.height shouldBe 2 * LayeredLayout.PACKAGE_HEIGHT + 70.0
     }
 })

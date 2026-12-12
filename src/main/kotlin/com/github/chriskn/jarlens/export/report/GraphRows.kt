@@ -3,6 +3,7 @@ package com.github.chriskn.jarlens.export.report
 import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 import com.github.chriskn.jarlens.export.table.row.ViolationCounts
 import com.github.chriskn.jarlens.model.code.Class
+import com.github.chriskn.jarlens.model.code.Package
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import kotlin.math.roundToInt
 
@@ -36,10 +37,13 @@ internal class GraphRows private constructor(
 
         val NODE_HEADERS = listOf(
             "Index", "Id", "Package", "Label", "Parent", "Depth", "Children", "Own Classes", "Classes", "Violations",
-            "Tangle", "Ca", "Ce", "Instability", "Shard", "X", "Y", "Width", "Height"
+            "Tangle", "Ca", "Ce", "Instability", "Shard", "X", "Y", "Width", "Height", "Class Width", "Class Height",
+            "Node Width"
         )
         val EDGE_HEADERS = listOf("From", "To", "Classes", "Cyclic")
-        val CLASS_HEADERS = listOf("Class", "Label", "Kind", "Ca", "Ce", "Instability", "Violations", "Tangle")
+        val CLASS_HEADERS = listOf(
+            "Class", "Label", "Kind", "Ca", "Ce", "Instability", "Violations", "Tangle", "X", "Y", "Isolated", "Width"
+        )
         val CLASS_EDGE_HEADERS = listOf("From", "To", "Type", "Cyclic")
         val EXTERNAL_HEADERS = listOf("Class", "Package", "Direction", "Classes", "Cyclic")
 
@@ -51,41 +55,50 @@ internal class GraphRows private constructor(
             val tree = Tree(result.packages.map { it.name })
             val violations = ViolationCounts.of(result)
             val edges = edges(result, tree)
-            val pictures = pictures(tree, edges)
-            return GraphRows(nodes(result, tree, violations, pictures), edges, shards(result, violations))
+            val below = tree.totals(result, violations)
+            val pictures = pictures(tree, edges, below)
+            val shards = shards(result, violations)
+            val classPictures = shards.mapValues { it.value.picture }
+            return GraphRows(
+                nodes(result, tree, below, pictures, classPictures),
+                edges,
+                shards.mapValues { it.value.shard }
+            )
         }
 
         /** The layout of the children of every node (the top-level packages are the children of the empty name). */
-        private fun pictures(tree: Tree, edges: List<List<Any>>): Map<String, LayeredLayout.Result> {
+        private fun pictures(
+            tree: Tree,
+            edges: List<List<Any>>,
+            below: Map<String, List<Int>>
+        ): Map<String, LayeredLayout.Result> {
             val siblingEdges = edges.map { (it[0] as String) to (it[1] as String) }
             val parents = tree.names.groupBy { tree.parentOf(it)?.let(::id).orEmpty() }
             return parents.mapValues { (_, children) ->
                 val ids = children.map(::id)
-                LayeredLayout.layout(ids, siblingEdges.filter { it.first in ids && it.second in ids })
+                LayeredLayout.layout(
+                    ids,
+                    siblingEdges.filter { it.first in ids && it.second in ids },
+                    widths = children.associate { id(it) to tree.boxWidth(it, below.getValue(it)[0]) },
+                    nodeHeight = LayeredLayout.PACKAGE_HEIGHT
+                )
             }
         }
 
         private fun nodes(
             result: Success,
             tree: Tree,
-            violations: ViolationCounts,
-            pictures: Map<String, LayeredLayout.Result>
+            below: Map<String, List<Int>>,
+            pictures: Map<String, LayeredLayout.Result>,
+            classPictures: Map<Int, LayeredLayout.Result>
         ): List<List<Any>> {
-            val below = tree.names.associateWith { mutableListOf(0, 0, 0) } // classes, violations, tangled packages
-            result.packages.forEach { pkg ->
-                val own = listOf(
-                    pkg.classes.size,
-                    violations.ofPackage(pkg.name),
-                    if (result.cycleComponents.packageComponent(pkg.name).isEmpty()) 0 else 1
-                )
-                tree.chain(pkg.name).forEach { name -> own.forEachIndexed { i, v -> below.getValue(name)[i] += v } }
-            }
             return result.packages.mapIndexed { index, pkg ->
                 val values = result.valuesOf(pkg)
                 val parent = tree.parentOf(pkg.name)
                 val (classes, violationCount, tangled) = below.getValue(pkg.name)
                 val position = pictures.getValue(parent?.let(::id).orEmpty()).positions.getValue(id(pkg.name))
                 val children = pictures[id(pkg.name)]
+                val own = classPictures[index]
                 listOf(
                     index,
                     id(pkg.name),
@@ -105,7 +118,10 @@ internal class GraphRows private constructor(
                     position.x.roundToInt(),
                     position.y.roundToInt(),
                     (children?.width ?: 0.0).roundToInt(),
-                    (children?.height ?: 0.0).roundToInt()
+                    (children?.height ?: 0.0).roundToInt(),
+                    (own?.width ?: 0.0).roundToInt(),
+                    (own?.height ?: 0.0).roundToInt(),
+                    tree.boxWidth(pkg.name, classes).roundToInt()
                 )
             }
         }
@@ -145,20 +161,34 @@ internal class GraphRows private constructor(
             }
         }
 
-        private fun shards(result: Success, violations: ViolationCounts): Map<Int, ClassShard> {
+        /** A shard with the layout of its classes: the size of the picture goes to the node of the package. */
+        private class Laid(val shard: ClassShard, val picture: LayeredLayout.Result)
+
+        private fun shards(result: Success, violations: ViolationCounts): Map<Int, Laid> {
             val index = result.packages.withIndex().associate { (i, pkg) -> pkg.name to i }
             val collected = result.packages.indices.associateWith { Collected() }
             collect(result, index, collected)
             return result.packages.withIndex().filter { it.value.classes.isNotEmpty() }.associate { (i, pkg) ->
-                val found = collected.getValue(i)
-                i to ClassShard(
-                    pkg.classes.map { classRow(result, it, violations) },
-                    found.internal,
-                    found.external.map { (key, sum) ->
-                        listOf(key.first, key.second, key.third, sum.classes, sum.cyclic)
-                    }
-                )
+                i to laid(result, pkg, collected.getValue(i), violations)
             }
+        }
+
+        private fun laid(result: Success, pkg: Package, found: Collected, violations: ViolationCounts): Laid {
+            val widths = pkg.classes.associate { it.name to LabelWidth.ofClass(it) }
+            val picture = LayeredLayout.layout(
+                pkg.classes.map { it.name },
+                found.internal.map { (it[0] as String) to (it[1] as String) },
+                widths
+            )
+            val connected = found.internal.flatMap { listOf(it[0], it[1]) }.toSet() +
+                found.external.keys.map { it.first }
+            val classes = pkg.classes.map {
+                classRow(result, it, violations, picture.positions.getValue(it.name), it.name !in connected)
+            }
+            val external = found.external.map { (key, sum) ->
+                listOf(key.first, key.second, key.third, sum.classes, sum.cyclic)
+            }
+            return Laid(ClassShard(classes, found.internal, external), picture)
         }
 
         /** Sorts every class dependency into the internal edges of a package or the out and in rows of two. */
@@ -181,7 +211,13 @@ internal class GraphRows private constructor(
             }
         }
 
-        private fun classRow(result: Success, cls: Class, violations: ViolationCounts): List<Any> {
+        private fun classRow(
+            result: Success,
+            cls: Class,
+            violations: ViolationCounts,
+            place: LayeredLayout.Point,
+            isolated: Boolean
+        ): List<Any> {
             val values = result.valuesOf(cls)
             return listOf(
                 cls.name,
@@ -191,7 +227,11 @@ internal class GraphRows private constructor(
                 values.int(MetricMetadata.EFFERENT_COUPLING_CLASS),
                 values[MetricMetadata.INSTABILITY_CLASS],
                 violations.ofClass(cls.name),
-                result.cycleComponents.classComponent(cls.name).isNotEmpty()
+                result.cycleComponents.classComponent(cls.name).isNotEmpty(),
+                place.x.roundToInt(),
+                place.y.roundToInt(),
+                isolated,
+                LabelWidth.ofClass(cls).roundToInt()
             )
         }
     }
@@ -218,9 +258,29 @@ internal class GraphRows private constructor(
 
         fun childCount(name: String): Int = children[name] ?: 0
 
+        /** The width of the box of a package with [classes] classes at and below it: wide enough for its label. */
+        fun boxWidth(name: String, classes: Int): Double {
+            val label = parentOf(name)?.let { name.removePrefix("$it.") } ?: id(name)
+            return LabelWidth.ofPackage(label, classes, childCount(name))
+        }
+
         /** From the top-level package down to [name]; the names are package names, ids come from [id]. */
         fun chain(name: String): List<String> = chains.getOrPut(name) {
             parentOf(name)?.let { chain(it) + name } ?: listOf(name)
+        }
+
+        /** By package: classes, violations and tangled packages of it and below it. */
+        fun totals(result: Success, violations: ViolationCounts): Map<String, List<Int>> {
+            val below = names.associateWith { mutableListOf(0, 0, 0) }
+            result.packages.forEach { pkg ->
+                val own = listOf(
+                    pkg.classes.size,
+                    violations.ofPackage(pkg.name),
+                    if (result.cycleComponents.packageComponent(pkg.name).isEmpty()) 0 else 1
+                )
+                chain(pkg.name).forEach { name -> own.forEachIndexed { i, v -> below.getValue(name)[i] += v } }
+            }
+            return below
         }
     }
 }

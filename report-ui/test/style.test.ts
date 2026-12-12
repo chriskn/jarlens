@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { relativeName, stepColor } from '../src/cells';
 import { labelOf } from '../src/labels';
 import { limitOf, limitSteps } from '../src/limits';
@@ -59,5 +61,32 @@ describe('the colour steps of a metric', () => {
     expect(stepColor(5, [{ op: 'between', from: 1, to: 5, color: 'MEDIUM' }])).toBe('MEDIUM');
     expect(stepColor(6, [{ op: 'between', from: 1, to: 5, color: 'MEDIUM' }])).toBeUndefined();
     expect(stepColor(2, [{ op: 'eq', value: 2, color: 'HIGH' }])).toBe('HIGH');
+  });
+});
+
+describe('the cycle colour', () => {
+  const tokens = readFileSync(resolve(__dirname, '../src/styles/tokens.css'), 'utf8');
+  const hex = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(tokens)?.[1] ?? '';
+  const luminance = (color: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it('is a token, violet, and not the colour of a Critical violation', () => {
+    const cycle = hex('--cycle');
+    expect(cycle).not.toBe('');
+    expect(cycle).not.toBe(hex('--level-critical'));
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(cycle.slice(i, i + 2), 16));
+    expect(b).toBeGreaterThan(g);
+    expect(r).toBeGreaterThan(g);
+  });
+
+  it('can be read on the white surface (3:1 for graphical objects)', () => {
+    expect(contrast(hex('--cycle'), hex('--surface'))).toBeGreaterThanOrEqual(4.5);
   });
 });

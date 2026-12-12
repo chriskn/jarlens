@@ -80,7 +80,8 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
                 it,
                 listOf(
                     JsonTable.Table("nodes", GraphRows.NODE_HEADERS, graph.nodes),
-                    JsonTable.Table("edges", GraphRows.EDGE_HEADERS, graph.edges)
+                    JsonTable.Table("edges", GraphRows.EDGE_HEADERS, graph.edges),
+                    JsonTable.Table("pairs", PackagePairs.HEADERS, PackagePairs.of(result))
                 )
             )
         }

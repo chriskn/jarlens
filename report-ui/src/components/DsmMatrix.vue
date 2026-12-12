@@ -106,7 +106,7 @@ const option = computed(() => {
       type: 'heatmap',
       data: cells.value.map((c) => ({
         value: [c.col, c.row, c.count],
-        itemStyle: { color: c.cyclic ? css('--level-critical') : css('--accent'), opacity: 0.35 + (0.65 * c.count) / maxCount.value }
+        itemStyle: { color: c.cyclic ? css('--cycle') : css('--accent'), opacity: 0.35 + (0.65 * c.count) / maxCount.value }
       })),
       emphasis: { itemStyle: { borderColor: css('--text'), borderWidth: 1 } }
     }]

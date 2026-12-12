@@ -1,5 +1,6 @@
 package com.github.chriskn.jarlens.export.report
 
+import com.github.chriskn.jarlens.model.code.PackageDependency
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aDependency
 import com.github.chriskn.jarlens.testdata.aPackage
@@ -31,7 +32,7 @@ class ReportGraphDataTest : FunSpec({
             aPackage("app.core", listOf(cls("app.core.A", "app.core.impl.I"), cls("app.core.B"))),
             aPackage("app.core.impl", listOf(cls("app.core.impl.I", "app.core.A"))),
             aPackage("app.web", listOf(cls("app.web.Page", "app.core.A", "app.core.B", "lib.Util"))),
-            aPackage("lib", listOf(cls("lib.Util")))
+            aPackage("lib", listOf(cls("lib.Util"), cls("lib.Lonely")))
         )
     )
     val dir = Files.createTempDirectory("report-graph").toFile().apply { deleteOnExit() }
@@ -77,6 +78,27 @@ class ReportGraphDataTest : FunSpec({
         }
     }
 
+    test("the pairs table holds every package dependency, so any two boxes can be added up") {
+        val own = anAnalysisResult(
+            packages = listOf(
+                aPackage("app", listOf(cls("app.A"))),
+                aPackage("app.sub", listOf(cls("app.sub.B"))),
+                aPackage("lib", listOf(cls("lib.C")))
+            ),
+            packageDependencies = listOf(
+                PackageDependency("app.sub", "lib", 3),
+                PackageDependency("app", "lib", 1)
+            )
+        )
+        val out = Files.createTempDirectory("report-pairs").toFile().apply { deleteOnExit() }
+        ReportDataWriter().write(own, out)
+        val script = File(out, "report/data/graph.js").readText().substringAfter("] = ").removeSuffix(";\n")
+        val table = rows(Json.parseToJsonElement(script).jsonObject, "pairs")
+        val pairs = table.associate { (it.text("from") to it.text("to")) to it.number("classes") }
+
+        pairs shouldBe mapOf(("app.sub" to "lib") to 3, ("app" to "lib") to 1)
+    }
+
     test("a sibling edge counts the class dependencies from below one end to below the other") {
         val packageDependencies = result.graph.packageDependencies()
 
@@ -114,6 +136,49 @@ class ReportGraphDataTest : FunSpec({
         nodes.getValue("app.core.impl").number("width") shouldBe 0
         (nodes.getValue("app").number("width") > 0) shouldBe true
         (nodes.getValue("app").number("height") > 0) shouldBe true
+    }
+
+    val shardPayloads = payload("shards")["graph"]!!.jsonArray.map { it.jsonObject }.associate { entry ->
+        entry.text("package") to payload(entry["keys"]!!.jsonArray.single().jsonPrimitive.content)
+    }
+
+    test("every class of a shard has a place, no two on one point, and its node knows the size of the picture") {
+        shardPayloads.forEach { (pkg, shard) ->
+            val classes = rows(shard, "classes")
+            classes.map { it.number("x") to it.number("y") }.toSet().size shouldBe classes.size
+            val node = nodes.getValue(pkg.ifEmpty { "(default)" })
+            classes.forEach {
+                val halfWidth = node.number("classWidth") / 2 + 1
+                val halfHeight = node.number("classHeight") / 2 + 1
+                (abs(it.number("x")) + it.number("width") / 2 <= halfWidth) shouldBe true
+                (abs(it.number("y")) + LayeredLayout.NODE_HEIGHT / 2 <= halfHeight) shouldBe true
+            }
+        }
+    }
+
+    test("a node with classes of its own has a class picture, a node without has none") {
+        nodes.values.forEach { node ->
+            val has = node.number("ownClasses") > 0
+            (node.number("classWidth") > 0) shouldBe has
+            (node.number("classHeight") > 0) shouldBe has
+        }
+    }
+
+    test("isolated is true for a class without any dependency, internal or external, in either direction") {
+        val names = result.packages.flatMap { it.classes }.map { it.name }
+        val targets = names.flatMap { name -> result.graph.dependenciesOf(name).keys }.toSet()
+        val expected = names.filter { it !in targets && result.graph.dependenciesOf(it).isEmpty() }
+        val isolated = shardPayloads.values.flatMap { rows(it, "classes") }
+            .filter { it.getValue("isolated").jsonPrimitive.boolean }.map { it.text("class") }
+
+        expected shouldBe listOf("lib.Lonely")
+        isolated shouldContainExactlyInAnyOrder expected
+    }
+
+    test("the layout columns are only in the graph data of the report") {
+        val others = File(dir, "report").walkTopDown().filter { it.isFile && it.extension == "js" }
+            .filter { !it.path.replace('\\', '/').contains("/data/graph") }
+        others.forEach { it.readText().contains("classWidth") shouldBe false }
     }
 
     test("an edge inside a tangle is cyclic") {

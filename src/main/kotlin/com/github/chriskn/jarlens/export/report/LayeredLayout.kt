@@ -13,6 +13,9 @@ import kotlin.math.sqrt
 internal object LayeredLayout {
     const val NODE_WIDTH = 160.0
     const val NODE_HEIGHT = 48.0
+
+    /** A package box has three lines of label: its name, its classes and its sub-packages. */
+    const val PACKAGE_HEIGHT = 84.0
     private const val GAP_X = 40.0
     private const val GAP_Y = 70.0
     private const val SWEEPS = 8
@@ -23,8 +26,16 @@ internal object LayeredLayout {
     /** Centres of the nodes around the centre of the picture, and the size of the picture. */
     class Result(val positions: Map<String, Point>, val width: Double, val height: Double)
 
-    /** [edges] go from the node that depends on another to that one; unknown nodes and self loops are ignored. */
-    fun layout(ids: List<String>, edges: List<Pair<String, String>>): Result {
+    /**
+     * [edges] go from the node that depends on another to that one; unknown nodes and self loops are ignored. A node
+     * is [NODE_WIDTH] wide unless [widths] gives its own, and [nodeHeight] high.
+     */
+    fun layout(
+        ids: List<String>,
+        edges: List<Pair<String, String>>,
+        widths: Map<String, Double> = emptyMap(),
+        nodeHeight: Double = NODE_HEIGHT
+    ): Result {
         if (ids.isEmpty()) return Result(emptyMap(), 0.0, 0.0)
         val index = ids.withIndex().associate { (i, id) -> id to i }
         val out = List(ids.size) { mutableSetOf<Int>() }
@@ -35,7 +46,7 @@ internal object LayeredLayout {
         }
         val layers = layers(out)
         val rows = order(layers, out)
-        return place(ids, rows)
+        return place(ids, rows, widths, nodeHeight)
     }
 
     /** Longest path from the top over the edges that are no back edges of a depth-first walk. */
@@ -115,21 +126,44 @@ internal object LayeredLayout {
             }
         }
         val perRow = max(MIN_PER_ROW, ceil(sqrt(out.size * 2.0)).toInt())
-        return ordered.flatMap { it.chunked(perRow) }
+        val rows = ordered.flatMap { it.chunked(perRow) }
+        return if (rows.size > perRow) pack(rows, perRow) else rows
     }
 
-    private fun place(ids: List<String>, rows: List<List<Int>>): Result {
-        val widest = rows.maxOf { it.size }
-        val width = widest * NODE_WIDTH + (widest - 1) * GAP_X
-        val height = rows.size * NODE_HEIGHT + (rows.size - 1) * GAP_Y
+    /**
+     * A long chain (a cycle-ridden level gives one node per layer) would stand as a tower: neighbouring rows are
+     * joined while they fit one row, so the picture is about as wide as it is high.
+     */
+    private fun pack(rows: List<List<Int>>, perRow: Int): List<List<Int>> {
+        val packed = mutableListOf<List<Int>>()
+        rows.forEach { row ->
+            val last = packed.lastOrNull()
+            if (last != null && last.size + row.size <= perRow) {
+                packed[packed.size - 1] = last + row
+            } else {
+                packed.add(row)
+            }
+        }
+        return packed
+    }
+
+    private fun place(
+        ids: List<String>,
+        rows: List<List<Int>>,
+        widths: Map<String, Double>,
+        nodeHeight: Double
+    ): Result {
+        fun widthOf(node: Int) = widths[ids[node]] ?: NODE_WIDTH
+        fun rowWidth(row: List<Int>) = row.sumOf(::widthOf) + (row.size - 1) * GAP_X
+        val width = rows.maxOf(::rowWidth)
+        val height = rows.size * nodeHeight + (rows.size - 1) * GAP_Y
         val positions = HashMap<String, Point>(ids.size * 2)
         rows.forEachIndexed { r, row ->
-            val rowWidth = row.size * NODE_WIDTH + (row.size - 1) * GAP_X
-            row.forEachIndexed { c, node ->
-                positions[ids[node]] = Point(
-                    -rowWidth / 2 + NODE_WIDTH / 2 + c * (NODE_WIDTH + GAP_X),
-                    -height / 2 + NODE_HEIGHT / 2 + r * (NODE_HEIGHT + GAP_Y)
-                )
+            var left = -rowWidth(row) / 2
+            row.forEach { node ->
+                val top = -height / 2 + nodeHeight / 2 + r * (nodeHeight + GAP_Y)
+                positions[ids[node]] = Point(left + widthOf(node) / 2, top)
+                left += widthOf(node) + GAP_X
             }
         }
         return Result(positions, width, height)

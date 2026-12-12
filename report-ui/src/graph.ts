@@ -1,20 +1,16 @@
 import type { ElementDefinition } from 'cytoscape';
 import type { Row } from './data/loader';
+import { graphBudget } from './graphBudget';
+import type { Item, Link } from './graphFilters';
 
-/** The size of a package box; the JVM layout of graph.js places the boxes with these sizes. */
+/** The smallest size of a package box (its width grows with its label, see `nodeWidth`); the JVM layout of graph.js places the boxes with these sizes. */
 export const NODE_WIDTH = 160;
-export const NODE_HEIGHT = 48;
-
-/** From this many classes on, the classes are laid out by force instead of in layers. */
-export const FORCE_LAYOUT_FROM = 40;
-
-/** A package with more classes than this draws the most important ones first; the rest is listed, never dropped. */
-export const CLASS_LIMIT = 150;
-export const DRAW_MORE = 50;
-
-export const CYCLE_COLOR = '#b3261e';
+export const NODE_HEIGHT = 84;
 
 const num = (value: unknown) => Number(value) || 0;
+
+/** The width of the box of a package: the one the analysis wrote for its label, or the minimum for a report without. */
+export const nodeWidth = (n: Row): number => num(n.nodeWidth) || NODE_WIDTH;
 const text = (value: unknown) => String(value ?? '');
 const plural = (n: number, one: string, many = `${one}es`) => `${n} ${n === 1 ? one : many}`;
 
@@ -55,21 +51,35 @@ export function ancestorsOf(name: string): string[] {
   return parts.map((_, i) => parts.slice(0, i + 1).join('.'));
 }
 
-/** The box of a package: two lines (name, then classes and violations), the place from the JVM layout. */
-function packageNode(n: Row): ElementDefinition {
+/** The box of a package: three lines (name, classes, sub-packages), the place from the JVM layout. */
+/** The stereotype above a class name, UML style, by the kind the analysis wrote; every kind has one. The widths come from `LabelWidth.stereotype`. */
+const STEREOTYPES: Record<string, string> = {
+  Interface: 'interface', Abstract: 'abstract class', Enum: 'enum', Annotation: 'annotation', Record: 'record', Object: 'object', DataClass: 'data class', Companion: 'companion object',
+  Class: 'class', FileFacade: 'file facade', Synthetic: 'synthetic class'
+};
+export const stereotypeOf = (kind: string): string | undefined => STEREOTYPES[kind];
+
+/** The text of a class node: the stereotype in `<< >>` on its own line above the name. */
+export const classLabel = (name: string, kind: string): string => {
+  const stereotype = stereotypeOf(kind);
+  return stereotype ? `<<${stereotype}>>\n\n${name}` : name;
+};
+
+export function packageNode(n: Row): ElementDefinition {
   const classes = num(n.classes);
   const violations = num(n.violations);
-  const opens = num(n.children) > 0;
   return {
     group: 'nodes',
     data: {
       id: text(n.id),
-      label: `${text(n.label)}${opens ? ' ▸' : ''}\n${plural(classes, 'class')}${violations > 0 ? ` · ${plural(violations, 'violation', 'violations')}` : ''}`,
-      opens,
+      label: `${text(n.label)}\n\n${plural(classes, 'class')}\n${plural(num(n.children), 'subpackage', 'subpackages')}`,
+      width: nodeWidth(n),
+      name: text(n.label),
+      score: num(n.ca) + num(n.ce),
       title: `${text(n.package)}\n${classes} classes, ${violations} violations, Ca ${num(n.ca)}, Ce ${num(n.ce)}, instability ${num(n.instability)}`
     },
     position: { x: num(n.x), y: num(n.y) },
-    classes: ['package', n.tangle === true ? 'tangle' : '', opens ? 'opens' : ''].filter(Boolean).join(' ')
+    classes: ['package', n.tangle === true ? 'tangle' : ''].filter(Boolean).join(' ')
   };
 }
 
@@ -99,49 +109,81 @@ export function orderClasses(classes: Row[]): Row[] {
     || text(a.class).localeCompare(text(b.class)));
 }
 
-/** The elements of the classes of one package: the classes drawn and the dependencies between those. */
-export function classElements(drawn: Row[], edges: Row[]): ElementDefinition[] {
-  const ids = new Set(drawn.map((c) => text(c.class)));
-  const boxes = drawn.map<ElementDefinition>((c) => ({
-    group: 'nodes',
-    data: {
-      id: text(c.class), label: text(c.label), kind: text(c.kind),
-      title: `${text(c.class)}\n${text(c.kind)}, ${num(c.violations)} violations, Ca ${num(c.ca)}, Ce ${num(c.ce)}, instability ${num(c.instability)}`
-    },
-    classes: ['class', c.tangle === true ? 'tangle' : '', num(c.violations) > 0 ? 'violations' : ''].filter(Boolean).join(' ')
+/**
+ * How many classes of a level are drawn first: what is left of the node budget after its packages, or up to a class
+ * that is asked for (a link from another page); the rest is listed, never dropped.
+ */
+export function initialDrawCount(total: number, boxes: number, wanted = -1): number {
+  return Math.min(total, Math.max(graphBudget() - boxes, wanted + 1, 0));
+}
+
+/** The nodes of a picture as items for the filters: score Ca + Ce, the box a node sits in, `isolated` where the shard says so. */
+export const itemsOf = (elements: ElementDefinition[]): Item[] =>
+  elements.filter((e) => e.group === 'nodes').map((e) => ({
+    id: text(e.data.id), score: num(e.data.score), label: text(e.data.name), parent: e.data.parent ? text(e.data.parent) : undefined,
+    isolated: e.data.isolated === undefined ? undefined : e.data.isolated === true,
+    kind: String(e.classes ?? '').split(' ').includes('class') ? 'class' : 'package'
   }));
-  const lines = edges
-    .filter((e) => ids.has(text(e.from)) && ids.has(text(e.to)))
-    .map<ElementDefinition>((e) => ({
-      group: 'edges',
-      data: { id: `${text(e.from)}>${text(e.to)}>${text(e.type)}`, source: text(e.from), target: text(e.to), type: text(e.type) },
-      classes: ['class-edge', e.cyclic === true ? 'cycle' : ''].filter(Boolean).join(' ')
-    }));
-  return [...boxes, ...lines];
-}
 
-/** What a level shows and what it does not draw: said in a line above the picture. */
-export function levelNote(children: Row[], edges: Row[], ownClasses: number): string {
-  const ids = new Set(children.map((n) => text(n.id)));
-  const lines = edges.filter((e) => ids.has(text(e.from)) && ids.has(text(e.to))).length;
-  const base = `${plural(children.length, 'package', 'packages')} and ${plural(lines, 'dependency', 'dependencies')}; the number on a dependency is the class dependencies behind it.`;
-  return ownClasses > 0 ? `${base} ${plural(ownClasses, 'class')} of this package itself ${ownClasses === 1 ? 'is' : 'are'} not drawn here.` : base;
-}
+/** The dependencies of a picture as links between the ids of the filters. */
+export const linksOfElements = (elements: ElementDefinition[]): Link[] =>
+  elements.filter((e) => e.group === 'edges').map((e) => ({ source: text(e.data.source), target: text(e.data.target) }));
 
-/** What the class view of a package shows and what it does not draw. */
-export function classNote(total: number, drawn: number, external: number): string {
-  const part = drawn < total ? `${drawn} of ${total} classes drawn, tangles first, then violations, then coupling; the others are listed below.` : plural(total, 'class') + '.';
-  return `${part} Dependencies to other packages (${external}) are listed below, not drawn.`;
-}
-
-/** The layout of a package's classes: layered, as there is no position from the JVM for them. */
-export function classLayout(count = 0): Record<string, unknown> {
-  // many classes in layers are one very wide row around a hub; a force layout spreads them
-  if (count > FORCE_LAYOUT_FROM) {
-    return { name: 'cose', fit: true, padding: 30, animate: false, randomize: false, nodeRepulsion: () => 400000, idealEdgeLength: () => 170, nodeOverlap: 40, numIter: 1000, gravity: 0.2, componentSpacing: 100, nestingFactor: 1 };
-  }
-  return { name: 'dagre', rankDir: 'TB', ranker: 'network-simplex', nodeSep: 30, rankSep: 70, edgeSep: 10, fit: true, padding: 30, animate: false };
+/** What a level does not draw, said in a line above the picture; empty when everything is drawn. */
+export function levelNote(classes: number, drawn: number): string {
+  return drawn < classes
+    ? `${drawn} of ${classes} classes are drawn, tangles first, then violations, then coupling; the others are listed below.`
+    : '';
 }
 
 /** The layout of a level: the boxes stand where the JVM put them. */
 export const presetLayout = (): Record<string, unknown> => ({ name: 'preset', fit: true, padding: 40, animate: false });
+
+/** The layouts the panel offers; `bounded` ones cost more than linear time and run only within the node budget. */
+export const LAYOUTS = [
+  { name: 'preset', label: 'Preset (from the analysis)', bounded: false },
+  { name: 'dagre', label: 'Dagre (layers)', bounded: true },
+  { name: 'fcose', label: 'fCoSE (force)', bounded: true },
+  { name: 'cose', label: 'CoSE (force)', bounded: true },
+  { name: 'breadthfirst', label: 'Breadthfirst', bounded: false },
+  { name: 'circle', label: 'Circle', bounded: false },
+  { name: 'grid', label: 'Grid', bounded: false }
+] as const;
+
+export type LayoutName = (typeof LAYOUTS)[number]['name'];
+
+/** A browser layout runs within the node budget, unless it is linear; the picture's own places always can. */
+export function layoutAllowed(name: string, visibleNodes: number): boolean {
+  const layout = LAYOUTS.find((l) => l.name === name);
+  return layout !== undefined && (!layout.bounded || visibleNodes <= graphBudget());
+}
+
+/** Why a layout is not offered, or empty. */
+export const layoutReason = (name: string, visibleNodes: number): string =>
+  layoutAllowed(name, visibleNodes) ? '' : `up to ${graphBudget()} nodes (${visibleNodes} shown)`;
+
+/** The options of a browser layout; [spacing] widens (above 1) or tightens (below 1) the distances. */
+export function layoutOptions(name: string, spacing = 1): Record<string, unknown> {
+  const common = { fit: true, padding: 30, animate: false };
+  switch (name) {
+    case 'dagre':
+      return { ...common, name, rankDir: 'TB', ranker: 'network-simplex', nodeSep: 30 * spacing, rankSep: 70 * spacing, edgeSep: 10 };
+    case 'fcose':
+      return {
+        ...common, name, quality: 'default', randomize: true, nodeDimensionsIncludeLabels: true, idealEdgeLength: 150 * spacing,
+        nodeRepulsion: 8000 * spacing, gravity: 0.25, numIter: 2500, tile: true, tilingPaddingVertical: 20, tilingPaddingHorizontal: 20
+      };
+    case 'cose':
+      return {
+        ...common, name, randomize: false, nodeRepulsion: () => 400000 * spacing, idealEdgeLength: () => 170 * spacing, nodeOverlap: 40,
+        numIter: 1000, gravity: 0.2, componentSpacing: 100 * spacing
+      };
+    case 'breadthfirst':
+      return { ...common, name, directed: true, spacingFactor: spacing };
+    case 'circle':
+    case 'grid':
+      return { ...common, name, spacingFactor: spacing };
+    default:
+      return { ...common, name: 'preset' };
+  }
+}
