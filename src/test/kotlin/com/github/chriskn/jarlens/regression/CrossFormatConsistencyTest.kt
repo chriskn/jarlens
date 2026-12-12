@@ -27,9 +27,8 @@ import java.util.Locale
 /**
  * One fixture, written to every output format, every shared metric cross-checked against
  * `classes.csv` / `packages.csv`. Keeps every later refactoring step honest: a value that
- * disagrees between formats fails here before it reaches a real JAR (18-01, step 1,
- * `18-RESEARCH.md` bug 1 — the Cycles column of the old HTML report diverged from `classes.csv` on every
- * real JAR tested). The data scripts of the folder report are checked like the other formats.
+ * disagrees between formats fails here before it reaches a real JAR. The data scripts of the folder report are
+ * checked like the other formats.
  *
  * Metric precision differs legitimately by design (CSV/Excel use 3 decimals), so numeric comparisons round
  * to 3 decimals before comparing.
