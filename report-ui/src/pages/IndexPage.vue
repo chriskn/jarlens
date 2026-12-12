@@ -4,14 +4,13 @@ import DistributionHistograms from '../components/DistributionHistograms.vue';
 import EChart from '../components/EChart.vue';
 import Layout from '../components/Layout.vue';
 import HotspotBars from '../components/HotspotBars.vue';
-import HotspotMatrix from '../components/HotspotMatrix.vue';
+import HotspotFigures from '../components/HotspotFigures.vue';
 import { guard, loadFile } from '../data/loader';
 import { gradeLevel } from '../levels';
 import { percentileRows, tangleLevel } from '../summary';
 import { link } from '../links';
-import { candidateRows, HOTSPOTS, type HotspotKey } from '../hotspots';
+import { overviewOf, wholeJar } from '../hotspotOverview';
 import { rootPackage } from '../cells';
-import { HOTSPOT_COLORS, matrixRows, subsystemCounts } from '../hotspotMap';
 import { formatTime } from '../time';
 
 type Count = number | { raw: number; afterFilter: number };
@@ -50,7 +49,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const byType: BarItem[] = Object.entries(s?.violationsByType ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({
-  label: TYPE_LABEL[name] ?? name, value, href: link('violations', { type: name }), labelLevel: SEVERITY_LEVEL[s?.worstSeverityByType?.[name] ?? '']
+  label: TYPE_LABEL[name] ?? name, value, href: link('violations', { type: name })
 }));
 const byKind = Object.entries(s?.classesByKind ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }));
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -70,9 +69,8 @@ const SEVERITY_COLOR: Record<string, string> = {
 };
 const severityChart = {
   tooltip: { trigger: 'item', formatter: '{b}: {c} ({d} %)' },
-  legend: { orient: 'vertical', right: 0, top: 'middle', textStyle: { color: css('--text') }, formatter: (name: string) => `${name}  ${s?.violationsBySeverity[name] ?? ''}` },
   series: [{
-    type: 'pie', radius: ['48%', '78%'], center: ['34%', '50%'], label: { show: false },
+    type: 'pie', radius: ['48%', '78%'], center: ['50%', '50%'], label: { show: false },
     itemStyle: { borderColor: css('--surface'), borderWidth: 2 },
     data: Object.entries(s?.violationsBySeverity ?? {}).map(([name, value]) => ({ name, value, itemStyle: { color: SEVERITY_COLOR[name] } }))
   }]
@@ -128,18 +126,8 @@ const HELP = [
   'The tiles and numbers link to the page that has the detail: the size tiles to the tables of Metrics, the violations to the Violations table, the health scores to Scoring.',
   'Hotspots are the places most worth a look: each list answers one question and ranks within this JAR, and it is a pointer, not a verdict. The definition under each list says how it is ordered and filtered, with the limits of this run. The Hotspots page has the whole lists.'
 ];
-// the ranked rows of a hotspot list; the complex classes are flattened to the columns of the table
-const rowsOf = (key: HotspotKey): List => (key === 'dominantMethod' || key === 'broadClasses' ? candidateRows(s?.[key] ?? []) : (s?.[key] as List) ?? []);
-// the overview of the hotspots: where the lists agree, and in which subsystem the entries lie
-const allLists = Object.fromEntries(HOTSPOTS.map((h) => [h.key, rowsOf(h.key)])) as Record<HotspotKey, List>;
-// short column titles for the matrices: one or two short words that fit a narrow column
-const SHORT_TITLE: Partial<Record<HotspotKey, string>> = { cycleHubs: 'In cycles', mostDependent: 'Most Ce', complexAndWidelyUsed: 'Widely used', dominantMethod: 'Dominant', broadClasses: 'Broad' };
-const matrixColumns = (keys: HotspotKey[]) => keys.map((key) => ({ key, title: SHORT_TITLE[key] ?? HOTSPOTS.find((h) => h.key === key)!.title, full: HOTSPOTS.find((h) => h.key === key)!.title, color: HOTSPOT_COLORS[key] }));
-const CLASS_LISTS: HotspotKey[] = ['complexAndWidelyUsed', 'dominantMethod', 'broadClasses'];
-const PACKAGE_LISTS: HotspotKey[] = ['cycleHubs', 'zoneOfPain', 'mostDependent'];
-const classMatrix = matrixRows(allLists, 'class', CLASS_LISTS);
-const packageMatrix = matrixRows(allLists, 'package', PACKAGE_LISTS);
-const subsystems = subsystemCounts(allLists, rootPackage());
+const { figures, subsystems } = overviewOf(s as unknown as Record<string, unknown> | undefined, rootPackage());
+const jarBar = wholeJar(subsystems);
 </script>
 
 <template>
@@ -198,37 +186,31 @@ const subsystems = subsystemCounts(allLists, rootPackage());
       </section>
 
       <!-- Hotspots -->
-      <h2 id="hotspots"><a :href="link('hotspots')">Hotspots</a></h2>
+      <h2 id="hotspots"><a :href="link('hotspots')">Hotspots: {{ jarBar[0]?.total ?? 0 }}</a></h2>
       <section class="panel">
+        <HotspotFigures :figures="figures" />
         <h3>Where the hotspots lie</h3>
-        <p class="muted small">The entries of all lists by subsystem: the packages below the root package, as deep as it takes to tell at least five parts apart. A long bar is a part of the JAR with many places to read first.</p>
-        <HotspotBars :subsystems="subsystems" />
+        <p class="muted small">The entries of all lists in the whole JAR.</p>
+        <HotspotBars :subsystems="jarBar" />
       </section>
-      <div class="cols equal overview">
-        <section class="panel">
-          <h3>Packages</h3>
-          <p class="muted small">Each dot is a list that holds the package. The packages in most lists come first.</p>
-          <HotspotMatrix :columns="matrixColumns(PACKAGE_LISTS)" :rows="packageMatrix" name-label="Package" :limit="10" :name-href="(n) => link('metrics', { pkg: n })" />
-        </section>
-        <section class="panel">
-          <h3>Classes</h3>
-          <p class="muted small">Each dot is a list that holds the class. The classes in most lists come first.</p>
-          <HotspotMatrix :columns="matrixColumns(CLASS_LISTS)" :rows="classMatrix" name-label="Class" :limit="10" :name-href="(n) => link('metrics', { class: n })" />
-        </section>
-      </div>
-
 
       <!-- Violations -->
       <h2><a :href="link('violations')">Violations: {{ s.violations.total }}</a></h2>
       <div class="cols equal">
         <section class="panel">
           <h3>Violations by type</h3>
-          <p class="muted small">The colour of a name is the worst severity of the type.</p>
           <BarList :items="byType" />
         </section>
         <section class="panel">
           <h3>Violations by severity</h3>
-          <EChart :option="severityChart" height="220px" @pick="openSeverity" />
+          <div class="severity">
+            <EChart class="pie" :option="severityChart" height="220px" @pick="openSeverity" />
+            <ul class="severity-legend">
+              <li v-for="(count, name) in s.violationsBySeverity" :key="name">
+                <a :href="link('violations', { severity: String(name) })"><span class="swatch" :style="{ background: SEVERITY_COLOR[name] }" />{{ name }}  {{ count }}</a>
+              </li>
+            </ul>
+          </div>
         </section>
       </div>
 
@@ -251,13 +233,6 @@ const subsystems = subsystemCounts(allLists, rootPackage());
         </table>
         </details>
       </section>
-
-      <!-- Thresholds -->
-      <h2>Thresholds in effect</h2>
-      <p>
-        <span v-for="(value, key) in s.thresholds" :key="key" class="chip neutral"><code>{{ key }}</code> {{ value }}</span>
-      </p>
-      <p class="muted small">The defaults, or those of <code>--thresholds</code>. <a :href="link('legend')">The Legend</a> explains the columns and rules; <a :href="link('scoring')">Scoring</a> the points.</p>
     </template>
   </Layout>
 </template>
@@ -304,4 +279,10 @@ h3.sub { margin-top: var(--space-4); }
 .plain tr > :last-child { padding-right: 0; }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 .numbers-table { margin-top: var(--space-3); }
+.severity { display: flex; align-items: center; gap: var(--space-3); }
+.severity .pie { flex: 1 1 auto; min-width: 0; }
+.severity-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.severity-legend a { text-decoration: none; color: var(--text); white-space: nowrap; }
+.severity-legend a:hover { color: var(--accent); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-1); }
 </style>

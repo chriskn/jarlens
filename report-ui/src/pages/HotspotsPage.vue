@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import type { ColDef } from 'ag-grid-community';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import DataGrid, { type ColumnGroup } from '../components/DataGrid.vue';
+import HotspotBars from '../components/HotspotBars.vue';
+import HotspotFigures from '../components/HotspotFigures.vue';
+import HotspotMatrix from '../components/HotspotMatrix.vue';
 import Layout from '../components/Layout.vue';
+import { relativeName, rootPackage } from '../cells';
 import { guard, loadFile, loadRows, type Row } from '../data/loader';
 import { columnsFor } from '../grid';
 import { CANDIDATE_LISTS, HOTSPOTS, LEVELS, type HotspotKey, type HotspotList } from '../hotspots';
+import { packageOfClass } from '../hotspotMap';
+import { framedPackage, listsHolding, NO_MARK, scopeRows, toggleClass, toggleScope, type Mark } from '../hotspotMark';
+import { CLASS_LISTS, matrixColumns, overviewOf, PACKAGE_LISTS } from '../hotspotOverview';
 import { link } from '../links';
 import { COUNT_LABELS } from '../reviewLabels';
 
@@ -58,10 +66,8 @@ function candidateGridRows(key: HotspotKey): Row[] {
 
 interface ListGrid { rows: Row[]; columns: ColDef[]; groups?: ColumnGroup[]; pageSize: number }
 
-const COMMON = {
-  legendKeys: { ca: 'afferentCoupling', ce: 'efferentCoupling' },
-  links: { class: { page: 'metrics', param: 'class' }, package: { page: 'metrics', param: 'pkg' } }
-} as const;
+// The names are no links here: a click on a row marks the place. The mark bar links to Metrics.
+const COMMON = { legendKeys: { ca: 'afferentCoupling', ce: 'efferentCoupling' } } as const;
 
 /** The complex classes: the columns of the old page, in the order of the rows. */
 function candidateGrid(key: HotspotKey): ListGrid {
@@ -108,6 +114,95 @@ function rankedGrid(h: HotspotList): ListGrid {
 const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
   HOTSPOTS.map((h) => [h.key, CANDIDATE_LISTS.includes(h.key) ? candidateGrid(h.key) : rankedGrid(h)])
 ) as Record<HotspotKey, ListGrid>;
+// ---- the mark: one place the reader pointed at; it narrows the levels below and frames the places above ----
+const root = rootPackage();
+const overview = overviewOf(summary as unknown as Record<string, unknown> | undefined, root);
+const mark = ref<Mark>(NO_MARK);
+const scope = computed(() => mark.value.scope);
+const packageOfRow = (level: HotspotList['level']) => (row: Row) => (level === 'Packages' ? String(row.package) : packageOfClass(String(row.class)));
+// only a change of the scope gives a list new rows: marking a class leaves the tables as they are
+const shownRows = computed(() =>
+  Object.fromEntries(HOTSPOTS.map((h) => [h.key, scopeRows(h.level, grids[h.key].rows, { scope: scope.value }, packageOfRow(h.level))])) as Record<HotspotKey, Row[]>
+);
+const emptyText = (h: HotspotList) => (scope.value ? `Nothing in ${h.title.toLowerCase()} for ${scope.value.name}` : `Nothing in ${h.title.toLowerCase()}`);
+
+// A folded list shows only its title; everything under it is hidden, the table keeps its state.
+// All lists start folded. A list opens when the reader marks a place it holds in the overview, and when a link points at it.
+const folded = ref<Set<HotspotKey>>(new Set(HOTSPOTS.map((h) => h.key)));
+function fold(key: HotspotKey) {
+  const next = new Set(folded.value);
+  if (!next.delete(key)) next.add(key);
+  folded.value = next;
+}
+function open(keys: HotspotKey[]) {
+  if (keys.some((k) => folded.value.has(k))) folded.value = new Set([...folded.value].filter((k) => !keys.includes(k)));
+}
+/** Opens the lists that hold the place just marked in the overview and folds all others. */
+function openHolding() {
+  if (!mark.value.scope && !mark.value.cls) return;
+  const holding = listsHolding(mark.value, HOTSPOTS.map((h) => ({ key: h.key, level: h.level, rows: shownRows.value[h.key] })));
+  folded.value = new Set(HOTSPOTS.map((h) => h.key).filter((k) => !holding.includes(k)));
+}
+// Removing the mark, by whatever click, folds every list again.
+watch(mark, (now, before) => {
+  if (!now.scope && !now.cls && (before.scope || before.cls)) folded.value = new Set(HOTSPOTS.map((h) => h.key));
+});
+/** A link to `#<list key>` opens that list and shows it. */
+function openLinked() {
+  const key = HOTSPOTS.find((h) => h.key === window.location.hash.slice(1))?.key;
+  if (!key) return;
+  open([key]);
+  void nextTick(() => document.getElementById(key)?.scrollIntoView());
+}
+onMounted(() => {
+  openLinked();
+  window.addEventListener('hashchange', openLinked);
+});
+onBeforeUnmount(() => window.removeEventListener('hashchange', openLinked));
+
+const gridRefs = new Map<HotspotKey, InstanceType<typeof DataGrid>>();
+const setGrid = (key: HotspotKey, el: unknown) => (el ? gridRefs.set(key, el as InstanceType<typeof DataGrid>) : gridRefs.delete(key));
+/** Every table shows the marked place as its selected row: the package in the package lists, the class below. */
+function syncSelection() {
+  for (const h of HOTSPOTS) {
+    gridRefs.get(h.key)?.selectWhere(h.level === 'Packages' ? 'package' : 'class', h.level === 'Packages' ? framedPackage(mark.value) : mark.value.cls);
+  }
+}
+watch([mark, shownRows], () => void nextTick(syncSelection), { flush: 'post' });
+
+/** A click in a table: the row is the new mark, the same row again (or none) removes it. */
+function onPick(h: HotspotList, row: object | null) {
+  const picked = row as Row | null;
+  const current = mark.value;
+  if (h.level === 'Packages') {
+    const name = picked ? String(picked.package) : undefined;
+    if (name && !(current.scope?.kind === 'package' && current.scope.name === name)) mark.value = toggleScope(current, { kind: 'package', name });
+    else if (!name && current.scope?.kind === 'package') mark.value = toggleScope(current, current.scope);
+  } else {
+    const name = picked ? String(picked.class) : undefined;
+    if (name && current.cls !== name) mark.value = toggleClass(current, name);
+    else if (!name && current.cls) mark.value = toggleClass(current, current.cls);
+  }
+}
+function fromOverview(next: Mark) {
+  mark.value = next;
+  openHolding();
+}
+const pickPackage = (name: string) => fromOverview(toggleScope(mark.value, { kind: 'package', name }));
+const pickClass = (name: string) => fromOverview(toggleClass(mark.value, name));
+// a bar is a subsystem: the package below the root, and everything below that
+const pickSubsystem = (name: string) => {
+  const full = name === '(root)' ? root : root ? `${root}.${name}` : name;
+  fromOverview(toggleScope(mark.value, { kind: name === '(root)' ? 'package' : 'subsystem', name: full }));
+};
+const markedSubsystem = computed(() => {
+  const s = scope.value;
+  if (!s) return undefined;
+  return s.kind === 'subsystem' ? relativeName(s.name, root) : s.name === root ? '(root)' : undefined;
+});
+const markedPackage = computed(() => (scope.value?.kind === 'package' ? scope.value.name : undefined));
+
+const { figures } = overview;
 </script>
 
 
@@ -116,6 +211,8 @@ const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
     <template v-if="summary" #help>
       <h2>What this page shows</h2>
       <p>Hotspots are the packages, classes and methods to read first. Each list answers one question and ranks within this JAR: the top of a list is the most extreme place for that question, not a place that is broken. A hotspot is a pointer, not a verdict.</p>
+      <h2>Mark a place</h2>
+      <p>The page reads from the package down to the method. A click on a bar, on a row of the matrix or on a row of a table marks that place. Marking a package or a subsystem narrows the lists of classes and methods below to its places. Marking a class shows its package in the package lists and the class in the class lists. The lists above a mark stay whole and show the marked row as selected. A list that holds the marked place opens in the overview and the others close. Ctrl+click on the marked row removes the mark and folds all lists. A click on the title line folds or unfolds a list.</p>
       <h2>Difference to Violations</h2>
       <p>A violation is one value over its limit and has a severity. A hotspot list ranks by a value or a combination of values and has no limit. Many hotspots also have violations. The Findings columns show how many.</p>
       <h2>Impact</h2>
@@ -126,7 +223,7 @@ const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
         <li><strong>Dominant method:</strong> one method does most of the work. Its cyclomatic complexity is {{ t('reviewCandidates.maxMethodCc') }} and it passes the flat switch filter. Ordered by impact.</li>
         <li><strong>Broad classes:</strong> the class does too much. Its weighted methods per class (WMC) are {{ t('reviewCandidates.wmc') }} and it has {{ t('reviewCandidates.methodCount') }} methods. Ordered by WMC.</li>
       </ul>
-      <p>A class can be in several lists. The Summary shows it in the matrix as one dot per list, and the columns Hotspot Count and Hotspot Lists of the class table name them. Classes whose God class violation is suppressed are skipped in Dominant method and Broad classes.</p>
+      <p>A class can be in several lists. The matrices of the overview show it as one dot per list, and the columns Hotspot Count and Hotspot Lists of the class table name them. Classes whose God class violation is suppressed are skipped in Dominant method and Broad classes.</p>
       <h2>Flat switch filter</h2>
       <p>The most complex method of a class in Dominant method has a cyclomatic complexity of {{ t('reviewCandidates.topMethodCc') }} or more and {{ t('reviewCandidates.topMethodMaxLocals') }} or more local variable slots.</p>
       <p>A long, flat switch has a high complexity but few local variables. It fails the filter and its class is left out. The counts show these as <strong>dropped as a flat switch</strong>.</p>
@@ -134,23 +231,47 @@ const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
       <p>Every list shows what the analysis kept: the first {{ top }} entries (--top, default 10). How this list is made under each list gives its order and filter.</p>
     </template>
     <template v-if="summary">
-      <p class="lead">The places to read first, by level. Each list answers one question.</p>
+      <section class="panel overview">
+        <HotspotFigures :figures="figures" />
+        <h3>Where the hotspots lie</h3>
+        <p class="muted small">The entries of all lists by subsystem. A click marks the subsystem.</p>
+        <HotspotBars :subsystems="overview.subsystems" markable :marked="markedSubsystem" @pick="pickSubsystem" />
+        <div class="pair">
+          <div>
+            <h3>Packages</h3>
+            <p class="muted small">Each dot is a list that holds the package. The packages in most lists come first.</p>
+            <HotspotMatrix :columns="matrixColumns(PACKAGE_LISTS)" :rows="overview.packageMatrix" name-label="Package" :limit="10" markable :marked="markedPackage" @pick="pickPackage" />
+          </div>
+          <div>
+            <h3>Classes</h3>
+            <p class="muted small">Each dot is a list that holds the class. The classes in most lists come first.</p>
+            <HotspotMatrix :columns="matrixColumns(CLASS_LISTS)" :rows="overview.classMatrix" name-label="Class" :limit="10" markable :marked="mark.cls" @pick="pickClass" />
+          </div>
+        </div>
+      </section>
+
       <template v-for="level in LEVELS" :key="level">
         <h2>{{ level }}</h2>
         <div class="lists">
-          <section v-for="h in HOTSPOTS.filter((x) => x.level === level)" :id="h.key" :key="h.key" class="panel">
-            <h3>{{ h.title }}</h3>
-            <p class="question">{{ h.question }}</p>
-            <p v-if="h.note" class="muted note">{{ h.note }}</p>
-            <p v-if="countsOf(h.key).length > 0">
-              <span v-for="[name, count] in countsOf(h.key)" :key="name" class="chip count">{{ COUNT_LABELS[name] ?? name }}: {{ count }}</span>
-            </p>
-            <DataGrid :rows="grids[h.key].rows" :columns="grids[h.key].columns" :groups="grids[h.key].groups" :page-size="grids[h.key].pageSize"
-              height="470px" :empty="`Nothing in ${h.title.toLowerCase()}`" />
-            <details v-if="summary.listDefinitions[h.key]" class="definition">
-              <summary class="muted">How this list is made</summary>
-              <p class="muted"><strong>Order:</strong> {{ summary.listDefinitions[h.key].order }}<br /><strong>Filter:</strong> {{ summary.listDefinitions[h.key].filter }}</p>
-            </details>
+          <section v-for="h in HOTSPOTS.filter((x) => x.level === level)" :id="h.key" :key="h.key" :class="['panel', { folded: folded.has(h.key) }]">
+            <h3 class="head" role="button" tabindex="0" :aria-expanded="!folded.has(h.key)" :title="folded.has(h.key) ? 'Show the list' : 'Hide the list'"
+              @click="fold(h.key)" @keydown.enter.prevent="fold(h.key)" @keydown.space.prevent="fold(h.key)">
+              <span :class="['chevron', { open: !folded.has(h.key) }]" aria-hidden="true">&rsaquo;</span>
+              <span>{{ h.title }}</span>
+            </h3>
+            <div v-show="!folded.has(h.key)">
+              <p class="question">{{ h.question }}</p>
+              <p v-if="h.note" class="muted note">{{ h.note }}</p>
+              <p v-if="countsOf(h.key).length > 0">
+                <span v-for="[name, count] in countsOf(h.key)" :key="name" class="chip count">{{ COUNT_LABELS[name] ?? name }}: {{ count }}</span>
+              </p>
+              <DataGrid :ref="(el) => setGrid(h.key, el)" :rows="shownRows[h.key]" :columns="grids[h.key].columns" :groups="grids[h.key].groups" :page-size="grids[h.key].pageSize"
+                height="470px" :empty="emptyText(h)" selectable @select="(row) => onPick(h, row)" />
+              <details v-if="summary.listDefinitions[h.key]" class="definition">
+                <summary class="muted">How this list is made</summary>
+                <p class="muted"><strong>Order:</strong> {{ summary.listDefinitions[h.key].order }}<br /><strong>Filter:</strong> {{ summary.listDefinitions[h.key].filter }}</p>
+              </details>
+            </div>
           </section>
         </div>
       </template>
@@ -159,10 +280,19 @@ const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
 </template>
 
 <style scoped>
-.lead { margin-top: 0; }
+.small { font-size: var(--fs-1); margin: 0 0 var(--space-2); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-5, 32px); margin-top: var(--space-3); }
+@media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
 .lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .chip { margin-right: var(--space-2); }
 .count { background: var(--ag-header-bg); }
+.head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); cursor: pointer; user-select: none; }
+.head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.chevron { display: inline-block; width: 1em; text-align: center; font-size: 1.3em; line-height: 1; transition: transform 0.12s; }
+.chevron.open { transform: rotate(90deg); }
+.panel { scroll-margin-top: 64px; }
+.panel.folded { padding-bottom: 0; }
+.panel.folded > .head:first-child { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius); }
 .question { margin: 0 0 var(--space-1); font-weight: 600; }
 .note { margin: 0 0 var(--space-2); font-size: var(--fs-1); }
 .definition { margin-top: var(--space-2); font-size: var(--fs-1); }

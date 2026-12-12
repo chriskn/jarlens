@@ -14,7 +14,8 @@ import { TREEMAP_HELP } from '../treemapHelp';
 import { SCATTER_HELP } from '../scatterHelp';
 import { CLASS_DSM_HELP, CLASS_SCATTER_HELP, CLASS_TREEMAP_HELP } from '../classHelp';
 import { classModel } from '../classScatterModel';
-import { columnsFor } from '../grid';
+import { fillWidth } from '../cells';
+import { columnsFor, NAME_COLUMNS } from '../grid';
 import { link, parseParams, type LinkParams } from '../links';
 
 // The violations columns are part of the rows (the writer counts them); the methods come by package, when one is selected.
@@ -54,8 +55,12 @@ const arranged = (keys: string[], defaults: string[]) => {
 
 // The first column (the name of the place) starts pinned at the left; its width is capped so the others keep room.
 const NAME_WIDTH = 360;
-const pinFirst = (columns: ColDef[]): ColDef[] =>
-  columns.map((c, i) => (i === 0 ? { ...c, pinned: 'left', width: Math.min(c.width ?? NAME_WIDTH, NAME_WIDTH) } : c));
+// A pinned column keeps its width, so the room the others leave goes to the next name column.
+const pinFirst = (columns: ColDef[]): ColDef[] => {
+  const [name, ...others] = columns;
+  const pinned: ColDef = { ...name, flex: undefined, minWidth: undefined, pinned: 'left', width: Math.min(name.width ?? NAME_WIDTH, NAME_WIDTH) };
+  return [pinned, ...fillWidth(others.map(({ flex, minWidth, ...c }) => ({ ...c, width: c.width ?? minWidth })), NAME_COLUMNS)];
+};
 
 const params = parseParams(window.location.search);
 const selectedPackage = ref<string | undefined>(params.pkg ?? (params.class ? String(data?.classes.find((c) => c.class === params.class)?.package ?? '') || undefined : undefined));

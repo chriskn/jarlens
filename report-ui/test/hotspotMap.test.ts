@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { matrixRows, packageOfClass, subsystemCounts, subsystemDepth, subsystemOf } from '../src/hotspotMap';
+import { matrixRows, packageOfClass, subsystemCounts, subsystemDepth, subsystemOf, type SubsystemCount } from '../src/hotspotMap';
+import { wholeJar } from '../src/hotspotOverview';
 import type { HotspotKey } from '../src/hotspots';
 
 describe('subsystems', () => {
@@ -57,5 +58,16 @@ describe('the subsystem depth', () => {
 
   it('stays at 1 when the first level already tells the parts apart', () => {
     expect(subsystemDepth(['a.b', 'a.c', 'a.d', 'a.e', 'a.f'], 'a')).toBe(1);
+  });
+});
+
+describe('the bar of the whole JAR', () => {
+  const counts = (n: number) => ({ cycleHubs: n, zoneOfPain: 0, mostDependent: 0, complexAndWidelyUsed: 1, dominantMethod: 0, broadClasses: 0, topMethods: 0 }) as SubsystemCount['counts'];
+  it('sums every list over the subsystems and is empty without hotspots', () => {
+    const [bar] = wholeJar([{ subsystem: 'a', total: 3, counts: counts(2) }, { subsystem: 'b', total: 5, counts: counts(4) }]);
+    expect(bar.total).toBe(8);
+    expect(bar.counts.cycleHubs).toBe(6);
+    expect(bar.counts.complexAndWidelyUsed).toBe(2);
+    expect(wholeJar([])).toEqual([]);
   });
 });

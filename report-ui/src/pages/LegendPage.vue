@@ -8,11 +8,12 @@ interface Legend {
   rules: { id: string; text: string }[];
 }
 
-const loaded = guard(() => loadFile('legend') as unknown as Legend);
-const legend = loaded.value;
+const loaded = guard(() => ({ legend: loadFile('legend') as unknown as Legend, summary: loadFile('summary') as unknown as { thresholds: Record<string, string> } }));
+const legend = loaded.value?.legend;
+const thresholds = loaded.value?.summary.thresholds ?? {};
 
 const HELP = [
-  'The legend is the reference for the other pages. Thresholds lists the acceptable range of each metric and the severity of a value outside it. The steps are checked from top to bottom. Rules lists the other settings of this run, such as what is suppressed or which classes are complex classes.',
+  'The legend is the reference for the other pages. Thresholds lists the acceptable range of each metric and the severity of a value outside it. The steps are checked from top to bottom. Thresholds in effect lists every setting of this run. Rules lists the other settings of this run, such as what is suppressed or which classes are complex classes.',
   'Columns lists every column of every table: the name the pages show, the name in the data files, and what it means. A column header in a table shows the same text as a tooltip.'
 ];
 </script>
@@ -29,6 +30,12 @@ const HELP = [
           </tr>
         </tbody>
       </table>
+
+      <h2>Thresholds in effect</h2>
+      <p>
+        <span v-for="(value, key) in thresholds" :key="key" class="chip neutral"><code>{{ key }}</code> {{ value }}</span>
+      </p>
+      <p class="muted small">The defaults, or those of <code>--thresholds</code>.</p>
 
       <h2>Rules</h2>
       <dl>

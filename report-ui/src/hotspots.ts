@@ -62,7 +62,8 @@ export const HOTSPOTS: HotspotList[] = [
   }
 ];
 
-export const LEVELS: HotspotLevel[] = ['Classes', 'Packages', 'Methods'];
+/** The order of the Hotspots page: the drill-down from the package to the class to the method. */
+export const LEVELS: HotspotLevel[] = ['Packages', 'Classes', 'Methods'];
 
 interface Candidate {
   rank: number; class: string; impact: number; wmc: number; ca: number; lcom4: number;

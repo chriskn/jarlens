@@ -4,7 +4,7 @@ import RegexFilter from './components/RegexFilter.vue';
 import { labelOf } from './labels';
 import { link, type LinkParams, type Page } from './links';
 import { loadFile, type Row } from './data/loader';
-import { compareCells, formatCell, isEmpty, listedValues, relativeName, rootPackage, stepColor, widthOf, type ColorStep } from './cells';
+import { compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, stepColor, widthOf, type ColorStep } from './cells';
 import { severityLevel } from './levels';
 
 export interface ColumnOptions {
@@ -27,7 +27,7 @@ export interface ColumnOptions {
 }
 
 /** Names of classes, packages and methods: monospace, relative to the root package, the tooltip has the whole name. */
-const NAME_COLUMNS = new Set(['package', 'class', 'method', 'name', 'declaringClass', 'member', 'from', 'to', 'topMethod', 'descriptor']);
+export const NAME_COLUMNS = new Set(['package', 'class', 'method', 'name', 'declaringClass', 'member', 'from', 'to', 'topMethod', 'descriptor']);
 
 /** What the legend says about a column: the name and description of the model and the colour steps of its values. */
 interface LegendColumn { key: string; label?: string; description: string; colors?: ColorStep[] }
@@ -61,7 +61,6 @@ function colorOf(value: unknown, steps: ColorStep[] | undefined): string | undef
 }
 
 /** The count columns of the violations by severity, and the severity they stand for. */
-const SEVERITY_COUNTS: Record<string, string> = { violationsCritical: 'CRITICAL', violationsHigh: 'HIGH', violationsMedium: 'MEDIUM', violationsLow: 'LOW' };
 
 function linkRenderer(page: Page, param: keyof LinkParams) {
   return (params: ICellRendererParams) => {
@@ -103,7 +102,7 @@ function severityRenderer(params: ICellRendererParams) {
 export function columnsFor(keys: readonly string[], rows: Row[], options: ColumnOptions = {}): ColDef[] {
   const legend = legendOf(options.file);
   const root = rootPackage();
-  return keys
+  const defs = keys
     .map((key) => {
       const sample = rows.find((r) => !isEmpty(r[key]))?.[key];
       const entry = legend.get(options.legendKeys?.[key] ?? key);
@@ -140,9 +139,8 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       def.width = widthOf(label, rows.map(shown), named);
       // the number takes the colour of its level, the cell keeps its background
       const steps = entry?.colors;
-      const severity = SEVERITY_COUNTS[key];
-      if (typeof sample === 'number' && (steps || severity)) {
-        def.cellClass = (p) => ['ag-right-aligned-cell', severity ? (p.value ? `lt-${severityLevel(severity)}` : '') : (colorOf(p.value, steps) ?? '')];
+      if (typeof sample === 'number' && steps) {
+        def.cellClass = (p) => ['ag-right-aligned-cell', colorOf(p.value, steps) ?? ''];
       }
       if (options.regex?.includes(key)) {
         def.filter = RegexFilter;
@@ -161,4 +159,5 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       }
       return def;
     });
+  return fillWidth(defs, NAME_COLUMNS);
 }

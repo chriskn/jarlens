@@ -1,3 +1,4 @@
+import type { ColDef } from 'ag-grid-community';
 import type { Row } from './data/loader';
 import { bandRank } from './levels';
 
@@ -104,4 +105,13 @@ export function relativeName(name: string, root: string): string {
 export function rootPackage(): string {
   const summary = (window as unknown as { JARLENS?: { summary?: { provenance?: { rootPackage?: string } } } }).JARLENS?.summary;
   return summary?.provenance?.rootPackage ?? '';
+}
+
+/**
+ * The first visible name column takes the room the others leave, so a table with few columns still reaches the right edge.
+ * It never gets narrower than its content width; a column the user resizes drops out of the flex by itself.
+ */
+export function fillWidth(defs: ColDef[], names: ReadonlySet<string>): ColDef[] {
+  const first = defs.find((d) => d.hide !== true && names.has(String(d.field)));
+  return defs.map((d) => (d === first ? { ...d, flex: 1, minWidth: d.width } : d));
 }

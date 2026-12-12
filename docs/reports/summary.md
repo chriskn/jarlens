@@ -41,7 +41,7 @@ A hotspot is a package, a class or a method that a list puts at the top for one 
 | Package | Which packages depend on the most others? | Most Dependent (`mostDependent`) | Ce |
 | Method | Which methods are the most complex? | Top Methods (`topMethods`) | cyclomatic complexity |
 
-The report shows the subsystem overview and the packages and classes in the most lists on the Summary, and the whole lists on the page Hotspots. `List Definitions` gives the order and the filter of every list.
+The Summary shows the key figures and one bar for the whole JAR, split by hotspot list. The page Hotspots has the overview with the matrices and the whole lists, from the package down to the method. A click on a subsystem, a row of the matrix or a row of a list marks a place and narrows the lists below it: a marked package or subsystem limits the classes and methods to its places, a marked class shows its own methods. `List Definitions` gives the order and the filter of every list.
 
 ## Dominant method and broad classes
 

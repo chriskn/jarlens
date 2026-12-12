@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AgGridVue } from 'ag-grid-vue3';
-import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type GridApi, type GridReadyEvent, type SelectionChangedEvent } from 'ag-grid-community';
+import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type GridApi, type GridReadyEvent, type IRowNode, type SelectionChangedEvent } from 'ag-grid-community';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -77,7 +77,8 @@ function onReady(event: GridReadyEvent) {
 // One event per change of the selection, with the row that is selected now. A row-selected event comes per row, and the
 // deselect of the old row can arrive after the select of the new one (after a sort it does): that would clear the choice.
 function onSelectionChanged(event: SelectionChangedEvent) {
-  if (props.selectable) {
+  // a selection the page made itself (selectWhere, new rows) is no choice of the reader
+  if (props.selectable && event.source !== 'api' && event.source !== 'rowDataChanged') {
     emit('select', (event.api.getSelectedRows()[0] as object | undefined) ?? null);
   }
 }
@@ -285,7 +286,28 @@ function clearSelection() {
   api.value?.deselectAll();
 }
 
-defineExpose({ visibleRows, filterColumn, clearSelection });
+/**
+ * Selects the row whose [field] is [value] and shows its page, or clears the selection when no row has it. It sends no
+ * select event: the page that calls it knows the choice already.
+ */
+function selectWhere(field: string, value: string | undefined) {
+  const grid = api.value;
+  if (!grid) return;
+  let found: IRowNode | undefined;
+  if (value !== undefined) {
+    grid.forEachNode((node) => {
+      if (!found && String((node.data as Record<string, unknown> | undefined)?.[field]) === value) found = node;
+    });
+  }
+  if (found) {
+    grid.setNodesSelected({ nodes: [found], newValue: true, source: 'api' });
+    grid.ensureNodeVisible(found);
+  } else if (grid.getSelectedNodes().length > 0) {
+    grid.setNodesSelected({ nodes: grid.getSelectedNodes(), newValue: false, source: 'api' });
+  }
+}
+
+defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
 </script>
 
 <template>
