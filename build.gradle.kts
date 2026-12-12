@@ -26,7 +26,7 @@ val jgraphtVersion = "1.5.3"
 val kamlVersion = "0.104.0"
 val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
 val slf4jVersion = "2.0.20"
-val log4jVersion = "2.20.0"
+val log4jVersion = "2.26.1"
 val nodeVersion = "22.11.0" // downloaded by the node plugin; the build of report-ui/ needs no local Node
 
 group = "com.github.chriskn"
