@@ -210,17 +210,18 @@ suppression:
 
 # ------------------------------------------------------------ review candidates
 # The summary lists classes that deserve a human look, not a verdict. A class is a candidate when it has a dominant
-# method (a method of cyclomatic complexity maxMethodCc whose top method is also a hotspot: complexity hotspotMethodCc
-# with hotspotMaxLocals local variable slots) or when it is broad (wmc with methodCount methods). Classes whose God
-# class violation is suppressed are skipped. A part in a --thresholds file replaces the part here. The values are
-# heuristic, not validated against independent data.
+# method (a method of cyclomatic complexity maxMethodCc whose top method also passes the flat switch filter:
+# complexity topMethodCc with topMethodMaxLocals local variable slots) or when it is broad (wmc with methodCount
+# methods). Classes whose God class violation is suppressed are skipped. A part in a --thresholds file replaces the
+# part here. The length of the list is --top. The values are heuristic, not validated against independent data. The
+# parts hotspotMethodCc and hotspotMaxLocals are the old names of topMethodCc and topMethodMaxLocals; they are read with
+# a warning.
 reviewCandidates:
   maxMethodCc: ">= 20"                     # a dominant method: the most complex method of the class ...
-  hotspotMethodCc: ">= 15"                 # ... and its top method has this complexity ...
-  hotspotMaxLocals: ">= 16"                # ... and this many local variable slots
+  topMethodCc: ">= 15"                     # ... and its top method has this complexity ...
+  topMethodMaxLocals: ">= 16"              # ... and this many local variable slots
   wmc: ">= 100"                            # a broad class: this many weighted methods ...
   methodCount: ">= 40"                     # ... in this many methods
-  rows: 25                                 # how many candidates the summary lists (1 to 100)
 
 # The distributions of the summary: the shape of the class and method metrics of one JAR. The values are heuristic;
 # minN 30 is a convenience, not a statistical limit.
@@ -236,5 +237,5 @@ summaryLists:
   zoneOfPainMinClasses: 5                  # Zone of Pain: packages of fewer classes are left out
   mostDependentMinClasses: 3               # Most Dependent: packages of fewer classes are left out
   topCriticalCount: 10                     # entries of topCritical in the violation catalog (1 and more)
-  riskHotspotsMinWmc: 0                    # Risk Hotspots: classes of a lower WMC are left out (0 = no minimum)
-  riskHotspotsTangleFactor: 2              # Risk Hotspots: priority x this for a class in a class tangle (1 = off)
+  complexAndWidelyUsedMinWmc: 0           # Complex And Widely Used: classes of a lower WMC are left out (0 = no minimum)
+  complexAndWidelyUsedTangleFactor: 2     # Complex And Widely Used: impact x this for a class in a class tangle (1 = off)

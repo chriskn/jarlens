@@ -33,7 +33,7 @@ export const CLASS_METRICS: Metric[] = [
 
 /**
  * The questions for classes: 1 and 2 are the review candidate rules and the tiers of the research (Iteration 29),
- * 3 the Risk Hotspots of the summary, 4 the God class rule of Lanza and Marinescu (literature, not tested by our research).
+ * 3 the Complex and widely used list of the summary, 4 the God class rule of Lanza and Marinescu (literature, not tested by our research).
  */
 export const CLASS_PRESETS: Preset[] = [
   { id: 'tier', label: 'Look first: complexity × most complex method', x: 'wmc', y: 'maxMethodCc', size: 'methodCount', colour: 'violations' },

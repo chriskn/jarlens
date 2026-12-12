@@ -3,15 +3,21 @@ import BarList, { type BarItem } from '../components/BarList.vue';
 import DistributionHistograms from '../components/DistributionHistograms.vue';
 import EChart from '../components/EChart.vue';
 import Layout from '../components/Layout.vue';
-import RankedTable, { type RankedColumn } from '../components/RankedTable.vue';
+import HotspotBars from '../components/HotspotBars.vue';
+import HotspotMatrix from '../components/HotspotMatrix.vue';
+import RankedTable from '../components/RankedTable.vue';
 import { guard, loadFile } from '../data/loader';
 import { gradeLevel } from '../levels';
 import { percentileRows, tangleLevel } from '../summary';
 import { link } from '../links';
+import { candidateRows, HOTSPOTS, type HotspotKey } from '../hotspots';
+import { rootPackage } from '../cells';
+import { HOTSPOT_COLORS, matrixRows, subsystemCounts } from '../hotspotMap';
 import { formatTime } from '../time';
 
 type Count = number | { raw: number; afterFilter: number };
 type List = Record<string, unknown>[];
+interface ReviewCandidateRow { rank: number; class: string; impact: number; wmc: number; ca: number; lcom4: number; topMethod: { name: string; cyclomaticComplexity: number } | null }
 interface Distribution { n: number; lowN: boolean; p50: { value: number }; p75: { value: number }; p90: { value: number }; max: number; limit: number | null; shareAbove: number | null; histogram?: number[] }
 interface Summary {
   provenance: {
@@ -27,8 +33,7 @@ interface Summary {
   violationsBySeverity: Record<string, number>;
   classesByKind: Record<string, number>;
   classes: Record<string, number>;
-  topMethods: List; largestClasses: List; reviewCandidates: List; cycleHubs: List; zoneOfPain: List; riskHotspots: List; mostDependent: List;
-  reviewCandidateCounts: Record<string, number>;
+  topMethods: List; dominantMethod: ReviewCandidateRow[]; broadClasses: ReviewCandidateRow[]; cycleHubs: List; zoneOfPain: List; complexAndWidelyUsed: List; mostDependent: List;
   distributions: { confidence: number; minN: number; bins: { from: number; to: number | null }[]; class: Record<string, Distribution>; method: Record<string, Distribution> };
   listDefinitions: Record<string, { order: string; filter: string }>;
 }
@@ -43,7 +48,6 @@ const TYPE_LABEL: Record<string, string> = {
   GOD_CLASS: 'God class', HIGH_COMPLEXITY_METHOD: 'Complex method', LOW_COHESION_CLASS: 'Low cohesion class', CIRCULAR_DEPENDENCY: 'Circular dependency',
   UNSTABLE_PACKAGE: 'Unstable package', HIGH_COUPLING_CLASS: 'Highly coupled class', HIGH_COUPLING_PACKAGE: 'Highly coupled package'
 };
-const COUNT_LABEL: Record<string, string> = { dominantMethod: 'dominant method', broad: 'broad', both: 'both', droppedByHotspotFilter: 'dropped by the hotspot filter' };
 
 const byType: BarItem[] = Object.entries(s?.violationsByType ?? {}).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({
   label: TYPE_LABEL[name] ?? name, value, href: link('violations', { type: name })
@@ -122,22 +126,23 @@ const dist = s ? [
   { name: 'method cc', d: s.distributions.method.cc }
 ] : [];
 
-const col = (key: string, label: string, extra: Partial<RankedColumn> = {}): RankedColumn => ({ key, label, ...extra });
-const COLUMNS = {
-  topMethods: [col('class', 'Class', { link: { page: 'metrics', param: 'class' } }), col('name', 'Method'), col('cyclomaticComplexity', 'Complexity', { numeric: true }), col('instructions', 'Instructions', { numeric: true })],
-  largestClasses: [col('class', 'Class', { link: { page: 'metrics', param: 'class' } }), col('kind', 'Kind'), col('wmc', 'Complexity', { numeric: true }), col('cbo', 'Coupling', { numeric: true }), col('lcom4', 'Lack of cohesion', { numeric: true })],
-  cycleHubs: [col('package', 'Package', { link: { page: 'metrics', param: 'pkg' } }), col('cycles', 'Cycles', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('ce', 'Ce', { numeric: true })],
-  zoneOfPain: [col('package', 'Package', { link: { page: 'metrics', param: 'pkg' } }), col('distance', 'Distance', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('instability', 'Instability', { numeric: true }), col('abstractness', 'Abstractness', { numeric: true })],
-  riskHotspots: [col('class', 'Class', { link: { page: 'metrics', param: 'class' } }), col('priority', 'Priority', { numeric: true }), col('wmc', 'Complexity', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('inTangle', 'In tangle')],
-  mostDependent: [col('package', 'Package', { link: { page: 'metrics', param: 'pkg' } }), col('ce', 'Ce', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('cycles', 'Cycles', { numeric: true })]
-};
 const HELP = [
-  'The summary reads from the top down: what was analysed, the four health scores and how they add up (Scoring explains each point), the size of the JAR, what was found, how the values of this JAR are spread, and where to start reading.',
+  'The summary reads from the top down: what was analysed, the four health scores and how they add up (Scoring explains each point), the size of the JAR, what was found, how the values of this JAR are spread, and the hotspots to read first.',
   'The distributions show how the values of this JAR are spread, to judge a single value against the rest.',
   'The tiles and numbers link to the page that has the detail: the size tiles to the tables of Metrics, the violations to the Violations table, the health scores to Scoring.',
-  'Where to start lists the places most worth a look, each by its own measure; the definition under each list says how it is ordered and filtered, with the limits of this run.'
+  'Hotspots are the places most worth a look: each list answers one question and ranks within this JAR, and it is a pointer, not a verdict. The definition under each list says how it is ordered and filtered, with the limits of this run; the Hotspots page has the whole lists.'
 ];
 const firstRanks = (list: List, n: number) => list.slice(0, n);
+// the ranked rows of a hotspot list; the complex classes are flattened to the columns of the table
+const rowsOf = (key: HotspotKey): List => (key === 'dominantMethod' || key === 'broadClasses' ? candidateRows(s?.[key] ?? []) : (s?.[key] as List) ?? []);
+// the overview of the hotspots: where the lists agree, and in which subsystem the entries lie
+const allLists = Object.fromEntries(HOTSPOTS.map((h) => [h.key, rowsOf(h.key)])) as Record<HotspotKey, List>;
+const matrixColumns = (keys: HotspotKey[]) => keys.map((key) => ({ key, title: HOTSPOTS.find((h) => h.key === key)!.title, color: HOTSPOT_COLORS[key] }));
+const CLASS_LISTS: HotspotKey[] = ['complexAndWidelyUsed', 'dominantMethod', 'broadClasses'];
+const PACKAGE_LISTS: HotspotKey[] = ['cycleHubs', 'zoneOfPain', 'mostDependent'];
+const classMatrix = matrixRows(allLists, 'class', CLASS_LISTS);
+const packageMatrix = matrixRows(allLists, 'package', PACKAGE_LISTS);
+const subsystems = subsystemCounts(allLists, rootPackage());
 </script>
 
 <template>
@@ -198,11 +203,6 @@ const firstRanks = (list: List, n: number) => list.slice(0, n);
               <tr v-for="[key, v] in counted" :key="key"><td>{{ COUNTED_LABEL[key] ?? key }}</td><td class="num">{{ v.raw }}</td><td class="num">{{ v.afterFilter }}</td></tr>
             </tbody>
           </table>
-          <h3 class="sub">Review candidates</h3>
-          <p>
-            <a :href="link('review')">{{ s.reviewCandidates.length }} classes shown</a>:
-            <span v-for="(count, name) in s.reviewCandidateCounts" :key="name" class="chip neutral">{{ COUNT_LABEL[name] ?? name }} {{ count }}</span>
-          </p>
         </section>
       </div>
 
@@ -246,17 +246,32 @@ const firstRanks = (list: List, n: number) => list.slice(0, n);
         </details>
       </section>
 
-      <!-- Where to start -->
-      <h2>Where to start</h2>
-      <div class="lists">
-        <RankedTable title="Risk hotspots" note="Classes that are complex and much used: the priority is the complexity (WMC) times (1 + Ca), so a change here reaches many classes. A class in a class tangle counts more; the factor is in How this list is made." :columns="COLUMNS.riskHotspots" :rows="firstRanks(s.riskHotspots, 5)" :definition="s.listDefinitions.riskHotspots" />
-        <RankedTable title="Packages in most cycles" :columns="COLUMNS.cycleHubs" :rows="firstRanks(s.cycleHubs, 5)" :definition="s.listDefinitions.cycleHubs" />
-        <RankedTable title="Zone of pain" :columns="COLUMNS.zoneOfPain" :rows="firstRanks(s.zoneOfPain, 5)" :definition="s.listDefinitions.zoneOfPain" />
-        <RankedTable title="Packages with most dependencies" :columns="COLUMNS.mostDependent" :rows="firstRanks(s.mostDependent, 5)" :definition="s.listDefinitions.mostDependent" />
-        <RankedTable title="Largest classes" :columns="COLUMNS.largestClasses" :rows="firstRanks(s.largestClasses, 5)" :definition="s.listDefinitions.largestClasses" />
-        <RankedTable title="Most complex methods" :columns="COLUMNS.topMethods" :rows="firstRanks(s.topMethods, 5)" :definition="s.listDefinitions.topMethods" />
+      <!-- Hotspots -->
+      <h2 id="hotspots">Hotspots</h2>
+      <p class="muted small">
+        The places to read first, by level. Each list answers one question and ranks within this JAR; it is a pointer, not a verdict.
+        The first five of each are shown, <a :href="link('hotspots')">Hotspots</a> has the whole lists and says how to read them.
+      </p>
+      <div class="cols equal overview">
+        <section class="panel">
+          <h3>Where the lists agree</h3>
+          <p class="muted small">A place in several lists is the surest start: each dot is a list that holds it. Only places in a list are shown.</p>
+          <h4>Classes</h4>
+          <HotspotMatrix :columns="matrixColumns(CLASS_LISTS)" :rows="classMatrix" name-label="Class" split :name-href="(n) => link('metrics', { class: n })" />
+          <h4>Packages</h4>
+          <HotspotMatrix :columns="matrixColumns(PACKAGE_LISTS)" :rows="packageMatrix" name-label="Package" :name-href="(n) => link('metrics', { pkg: n })" />
+        </section>
+        <section class="panel">
+          <h3>Where the hotspots lie</h3>
+          <p class="muted small">The entries of all lists by subsystem: the packages below the root package, as deep as it takes to tell at least five parts apart. A long bar is a part of the JAR with many places to read first.</p>
+          <HotspotBars :subsystems="subsystems" />
+        </section>
       </div>
-      <p class="muted small">Each list shows its first five entries; <a :href="link('metrics')">Metrics</a> has every row, <a :href="link('review')">Review candidates</a> the classes to read first.</p>
+      <div class="lists">
+        <RankedTable v-for="h in HOTSPOTS" :key="h.key" :title="`${h.title} (${h.level.toLowerCase()})`" :question="h.question" :note="h.note"
+          :columns="h.columns" :rows="firstRanks(rowsOf(h.key), 5)" :definition="s.listDefinitions[h.key]"
+          :more="rowsOf(h.key).length > 5 ? { href: link('hotspots') + '#' + h.key, label: `All ${rowsOf(h.key).length} on the Hotspots page` } : undefined" />
+      </div>
 
       <!-- Thresholds -->
       <h2>Thresholds in effect</h2>
@@ -300,6 +315,8 @@ a.card:hover { border-color: var(--accent); background: var(--accent-bg); }
 .lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 @media (max-width: 800px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 h3.sub { margin-top: var(--space-4); }
+.overview { margin-bottom: var(--space-3); }
+.overview h4 { margin: var(--space-3) 0 var(--space-1); font-size: var(--fs-2); }
 .small { margin-top: 0; }
 .plain { border-collapse: collapse; width: 100%; }
 .plain td, .plain th { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border); text-align: left; }

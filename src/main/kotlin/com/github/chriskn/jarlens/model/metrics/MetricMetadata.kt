@@ -208,7 +208,7 @@ enum class MetricMetadata(
     MAX_STACK_CLASS(
         id = "maxMethodStack",
         displayName = "Max Stack",
-        description = "Peak JVM operand stack depth across all methods (expression complexity hotspot)",
+        description = "Peak JVM operand stack depth across all methods (deeply nested expressions)",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.CLASS,
         csvHeader = "Max Stack"

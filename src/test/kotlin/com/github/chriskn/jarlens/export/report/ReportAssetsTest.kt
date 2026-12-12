@@ -14,7 +14,7 @@ import java.nio.file.Files
 /** The pages and assets of the frontend, copied out of the jar next to the data. */
 class ReportAssetsTest : FunSpec({
 
-    val pages = listOf("index", "scoring", "violations", "review", "metrics", "tangles", "graph", "legend")
+    val pages = listOf("index", "scoring", "violations", "hotspots", "metrics", "tangles", "graph", "legend")
     val result = anAnalysisResult(
         packages = listOf(aPackage("a", listOf(aClass("a.One", listOf(aMethod("m"))))))
     )

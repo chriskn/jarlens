@@ -20,6 +20,8 @@ export interface ColumnOptions {
   file?: string;
   /** Columns whose name in the legend differs from their key: key -> key in the legend of [file]. */
   legendKeys?: Record<string, string>;
+  /** Columns whose header differs from the legend label and from the key: key -> header text. */
+  labels?: Record<string, string>;
   /** Descriptions of columns the legend does not have: key -> text. */
   describe?: Record<string, string>;
 }
@@ -106,7 +108,7 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       const sample = rows.find((r) => !isEmpty(r[key]))?.[key];
       const entry = legend.get(options.legendKeys?.[key] ?? key);
       // a header written as one word (ParentChildOnly) is split at its capitals
-      const label = entry?.label ? entry.label.replace(/([a-z])([A-Z])/g, '$1 $2') : labelOf(key);
+      const label = options.labels?.[key] ?? (entry?.label ? entry.label.replace(/([a-z])([A-Z])/g, '$1 $2') : labelOf(key));
       const def: ColDef = { field: key, headerName: label, colId: key, hide: options.hide?.includes(key) === true };
       const description = options.describe?.[key] ?? entry?.description;
       def.headerTooltip = description ? `${label}: ${description}` : label;

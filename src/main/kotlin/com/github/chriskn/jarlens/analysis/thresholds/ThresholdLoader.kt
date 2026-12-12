@@ -70,17 +70,18 @@ object ThresholdLoader {
     }
 
     /** The defaults with the overrides of the file at [path] applied (`--thresholds`). */
-    fun withOverrides(path: String): ThresholdConfig = defaults().overriddenBy(load(path))
+    fun withOverrides(path: String, onWarning: (String) -> Unit = {}): ThresholdConfig =
+        defaults().overriddenBy(load(path, onWarning))
 
-    /** The thresholds of the file at [path]. */
-    fun load(path: String): ThresholdConfig {
+    /** The thresholds of the file at [path]; [onWarning] hears about names that are read but out of date. */
+    fun load(path: String, onWarning: (String) -> Unit = {}): ThresholdConfig {
         val file = File(path)
         if (!file.isFile) throw ThresholdConfigException("Thresholds file not found: $path")
-        return parse(file.readText(Charsets.UTF_8), path)
+        return parse(file.readText(Charsets.UTF_8), path, onWarning)
     }
 
-    /** The thresholds written in [text]; [source] names the file in error messages. */
-    fun parse(text: String, source: String): ThresholdConfig {
+    /** The thresholds written in [text]; [source] names the file in messages, [onWarning] hears about old names. */
+    fun parse(text: String, source: String, onWarning: (String) -> Unit = {}): ThresholdConfig {
         val (raw, sections) = try {
             split(text)
         } catch (e: YamlException) {
@@ -89,7 +90,8 @@ object ThresholdLoader {
         return ThresholdConfig(
             raw.mapValues { (id, parts) -> threshold(id, parts, source) },
             sections[SUPPRESSION]?.let { SectionReader(source, SUPPRESSION).suppression(it) } ?: SuppressionRules(),
-            sections[REVIEW_CANDIDATES]?.let { SectionReader(source, REVIEW_CANDIDATES).reviewCandidates(it) }
+            sections[REVIEW_CANDIDATES]
+                ?.let { SectionReader(source, REVIEW_CANDIDATES, onWarning).reviewCandidates(it) }
                 ?: ReviewCandidateRules(),
             sections[DISTRIBUTIONS]?.let { SectionReader(source, DISTRIBUTIONS).distributions(it) }
                 ?: DistributionRules(),
@@ -132,7 +134,11 @@ object ThresholdLoader {
      * A rule or a part the section does not know, a value of the wrong shape, an unknown class kind and a malformed
      * condition stop the run with a [ThresholdConfigException] that names the file, the rule and the part.
      */
-    private class SectionReader(private val source: String, private val section: String) {
+    private class SectionReader(
+        private val source: String,
+        private val section: String,
+        private val onWarning: (String) -> Unit = {}
+    ) {
         fun suppression(node: YamlNode): SuppressionRules {
             val groups = map(node, null, RULES.keys)
 
@@ -158,15 +164,28 @@ object ThresholdLoader {
         }
 
         fun reviewCandidates(node: YamlNode): ReviewCandidateRules {
-            val parts = Group(null, map(node, null, REVIEW_PARTS, flat = true))
+            val parts = Group(null, renamed(map(node, null, REVIEW_PARTS + OLD_REVIEW_PARTS.keys, flat = true)))
             return ReviewCandidateRules(
                 maxMethodCc = parts.condition("maxMethodCc"),
-                hotspotMethodCc = parts.condition("hotspotMethodCc"),
-                hotspotMaxLocals = parts.condition("hotspotMaxLocals"),
+                topMethodCc = parts.condition("topMethodCc"),
+                topMethodMaxLocals = parts.condition("topMethodMaxLocals"),
                 wmc = parts.condition("wmc"),
-                methodCount = parts.condition("methodCount"),
-                rows = parts.number("rows", ReviewCandidateRules.MAX_ROWS)
+                methodCount = parts.condition("methodCount")
             )
+        }
+
+        /** The parts of the review candidates under their current names; an old name is read with a warning. */
+        private fun renamed(parts: Map<String, YamlNode>): Map<String, YamlNode> {
+            val current = parts.toMutableMap()
+            OLD_REVIEW_PARTS.forEach { (old, new) ->
+                val value = current.remove(old) ?: return@forEach
+                if (new in current) throw failure(null, old, "$old is the old name of $new; name only $new")
+                current[new] = value
+                onWarning(
+                    "$source: $section.$old is now $section.$new; the old name will be removed in a later release"
+                )
+            }
+            return current
         }
 
         fun distributions(node: YamlNode): DistributionRules {
@@ -185,8 +204,15 @@ object ThresholdLoader {
                 zoneOfPainMinClasses = parts.number("zoneOfPainMinClasses", SummaryListRules.MAX_NUMBER),
                 mostDependentMinClasses = parts.number("mostDependentMinClasses", SummaryListRules.MAX_NUMBER),
                 topCriticalCount = parts.number("topCriticalCount", SummaryListRules.MAX_NUMBER),
-                riskHotspotsMinWmc = parts.number("riskHotspotsMinWmc", SummaryListRules.MAX_NUMBER, min = 0),
-                riskHotspotsTangleFactor = parts.number("riskHotspotsTangleFactor", SummaryListRules.MAX_NUMBER)
+                complexAndWidelyUsedMinWmc = parts.number(
+                    "complexAndWidelyUsedMinWmc",
+                    SummaryListRules.MAX_NUMBER,
+                    min = 0
+                ),
+                complexAndWidelyUsedTangleFactor = parts.number(
+                    "complexAndWidelyUsedTangleFactor",
+                    SummaryListRules.MAX_NUMBER
+                )
             )
         }
 
@@ -283,14 +309,17 @@ object ThresholdLoader {
         }
 
         private companion object {
-            val REVIEW_PARTS = setOf("maxMethodCc", "hotspotMethodCc", "hotspotMaxLocals", "wmc", "methodCount", "rows")
+            val REVIEW_PARTS = setOf("maxMethodCc", "topMethodCc", "topMethodMaxLocals", "wmc", "methodCount")
+
+            /** The names the top method parts had until 0.16.x, and what they are called now. */
+            val OLD_REVIEW_PARTS = mapOf("hotspotMethodCc" to "topMethodCc", "hotspotMaxLocals" to "topMethodMaxLocals")
             val DISTRIBUTION_PARTS = setOf("logicKinds", "methodExclude", "minN", "confidence")
             val SUMMARY_PARTS = setOf(
                 "zoneOfPainMinClasses",
                 "mostDependentMinClasses",
                 "topCriticalCount",
-                "riskHotspotsMinWmc",
-                "riskHotspotsTangleFactor"
+                "complexAndWidelyUsedMinWmc",
+                "complexAndWidelyUsedTangleFactor"
             )
 
             /** The rules of the section and the parts each may have. */

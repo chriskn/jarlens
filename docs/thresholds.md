@@ -5,7 +5,7 @@ description: "How JarLens judges metrics: default thresholds for complexity, cou
 
 # Thresholds
 
-Every judgment in the reports (colors, violations and their severity, health points, grades, the data holder rule, which violations are expected for a kind of class, which classes are review candidates) comes from a threshold. The defaults are bundled in the JAR; [`default-thresholds.yaml`](https://github.com/chriskn/jarlens/blob/main/src/main/resources/default-thresholds.yaml) lists them with comments. They are heuristic values, not validated against independent data. Override some of them with `--thresholds`:
+Every judgment in the reports (colors, violations and their severity, health points, grades, the data holder rule, which violations are expected for a kind of class, which classes are complex classes) comes from a threshold. The defaults are bundled in the JAR; [`default-thresholds.yaml`](https://github.com/chriskn/jarlens/blob/main/src/main/resources/default-thresholds.yaml) lists them with comments. They are heuristic values, not validated against independent data. Override some of them with `--thresholds`:
 
 ```bash
 java -jar jarlens-<version>.jar -i myapp.jar --thresholds my-thresholds.yaml -o reports/
@@ -63,34 +63,35 @@ The class kinds are those of the `Kind` column (see [Class Kinds](bytecode.md#cl
 
 ## List lengths
 
-Five numbers decide what a list holds. A part you name replaces the default part; each is a whole number from 1, except `riskHotspotsMinWmc`, which starts at 0.
+Five numbers decide what a list holds. A part you name replaces the default part; each is a whole number from 1, except `complexAndWidelyUsedMinWmc`, which starts at 0.
 
 ```yaml
 summaryLists:
   zoneOfPainMinClasses: 5       # Zone of Pain leaves out packages of fewer classes
   mostDependentMinClasses: 3    # Most Dependent leaves out packages of fewer classes
   topCriticalCount: 10          # entries of topCritical in the violation catalog
-  riskHotspotsMinWmc: 0         # Risk Hotspots leaves out classes of a lower WMC (0: no minimum)
-  riskHotspotsTangleFactor: 2   # Risk Hotspots: priority times this for a class in a class tangle (1: off)
+  complexAndWidelyUsedMinWmc: 0         # Complex And Widely Used leaves out classes of a lower WMC (0: no minimum)
+  complexAndWidelyUsedTangleFactor: 2   # Complex And Widely Used: impact times this for a class in a class tangle (1: off)
 ```
 
 A file without the section uses the defaults shown here.
 
-## Review candidates
+## Dominant method and broad classes
 
 The summary lists classes that deserve a human look: a pre-selection, never a verdict. The rules are data in the thresholds; a part you name replaces the default part.
 
 ```yaml
 reviewCandidates:
   maxMethodCc: ">= 20"        # a dominant method: the most complex method of the class ...
-  hotspotMethodCc: ">= 15"    # ... whose complexity ...
-  hotspotMaxLocals: ">= 16"   # ... and number of local variable slots make it a hotspot
+  topMethodCc: ">= 15"        # ... whose top method has this complexity ...
+  topMethodMaxLocals: ">= 16" # ... and number of local variable slots pass the flat switch filter
   wmc: ">= 100"               # a broad class: this many weighted methods ...
   methodCount: ">= 40"        # ... in this many methods
-  rows: 25                    # how many candidates are listed (1 to 100)
 ```
 
-See [Review candidates](reports/summary.md#review-candidates). Unknown parts, a malformed condition and a `rows` outside 1 to 100 stop the run with a message that names the file and the part.
+The parts `topMethodCc` and `topMethodMaxLocals` make the flat switch filter: a method with a high complexity but few local variable slots is a table of cases, not tangled logic. Their old names `hotspotMethodCc` and `hotspotMaxLocals` are still read, with a warning on stderr; a file that names an old and its new name stops the run.
+
+See [Dominant method and broad classes](reports/summary.md#dominant-method-and-broad-classes). Unknown parts (also `rows`, which `--top` replaced) and a malformed condition stop the run with a message that names the file and the part.
 
 ## Distributions
 

@@ -37,6 +37,8 @@ internal object PackageRows {
             "(listed in package-cycles.txt). Zero is ideal.",
         MetricMetadata.DATA_CLASS_SHARE.column(),
         VIOLATIONS_COLUMN,
+        HOTSPOT_COUNT_COLUMN,
+        HOTSPOT_LISTS_COLUMN,
         COMPONENT_COLUMN
     )
 
@@ -48,6 +50,7 @@ internal object PackageRows {
      */
     fun rows(result: Success): List<List<Any>> {
         val violations = ViolationCounts.of(result)
+        val hotspots = HotspotMembership.of(result)
         return result.packages.map { pkg ->
             val values = result.valuesOf(pkg)
             listOf(
@@ -75,6 +78,8 @@ internal object PackageRows {
                 values.int(MetricMetadata.PKG_CYCLE_COUNT),
                 values[MetricMetadata.DATA_CLASS_SHARE],
                 violations.ofPackage(pkg.name),
+                hotspots.ofPackage(pkg.name).size,
+                hotspots.ofPackage(pkg.name).joinToString(";"),
                 result.cycleComponents.packageComponent(pkg.name)
             )
         }

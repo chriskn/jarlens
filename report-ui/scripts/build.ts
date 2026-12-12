@@ -13,7 +13,7 @@ const PAGES: Record<string, { title: string; data: string[] }> = {
   index: { title: 'JarLens report', data: ['summary', 'scoring'] },
   scoring: { title: 'Scoring', data: ['summary', 'scoring'] },
   violations: { title: 'Violations', data: ['summary', 'legend', 'violations'] },
-  review: { title: 'Review candidates', data: ['summary', 'classes'] },
+  hotspots: { title: 'Hotspots', data: ['summary', 'legend', 'classes', 'packages'] },
   metrics: { title: 'Metrics', data: ['legend', 'summary', 'shards', 'packages', 'classes', 'nodes', 'package-dependencies'] },
   tangles: { title: 'Tangles', data: ['summary', 'legend', 'shards', 'cycle-components', 'cycle-members', 'cycle-back-edges', 'nodes', 'package-dependencies'] },
   graph: { title: 'Graph', data: ['summary', 'shards', 'graph', 'cycle-members'] },

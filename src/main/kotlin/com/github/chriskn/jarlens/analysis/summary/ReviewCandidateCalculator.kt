@@ -12,44 +12,52 @@ import com.github.chriskn.jarlens.model.thresholds.Condition
 import com.github.chriskn.jarlens.model.thresholds.ReviewCandidateRules
 
 /**
- * The review candidates of the summary: classes that deserve a human look, not a verdict. By the rules of the
- * thresholds (`reviewCandidates:`), a class is a candidate when it has a **dominant method** (the most complex method
- * is complex enough and a hotspot: complex, with many local variable slots; the hotspot filter drops the flat
- * switches) or when it is **broad** (many weighted methods in many methods). The type says which, or both. A class of
- * a kind whose God class violation is expected (a data class, an enum, ...) is skipped.
+ * The two hotspot lists of classes that are hard to read inside: classes that deserve a human look, not a verdict. By
+ * the rules of the thresholds (`reviewCandidates:`), a class has a **dominant method** (the most complex method is
+ * complex enough, and its top method passes the flat switch filter: complex, with many local variable slots; the
+ * filter drops the flat switches) or it is **broad** (many weighted methods in many methods). A class that is both is
+ * in both lists. A class of a kind whose God class violation is expected (a data class, an enum, ...) is skipped.
  *
- * Each group is ranked by its own key and cut to the number of rows by itself, so many broad classes cannot push out
- * the dominant ones: the dominant methods and the classes that are both first, by the complexity of the top method
- * weighted by the number of classes that use the class; then the broad ones, by WMC. Ties by class name.
+ * Each list is ranked by its own key and cut to `top` rows: the dominant methods by the complexity of the top method
+ * weighted by the number of classes that use the class, the broad classes by WMC. Ties by class name.
  */
 internal object ReviewCandidateCalculator {
-    private const val DEFAULT_ROWS = 25
-    const val DOMINANT = "dominant method"
-    const val BROAD = "broad"
-    const val BOTH = "both"
 
-    /** A class judged by the rules: the candidate it makes, or the fact that the hotspot filter dropped it. */
-    private class Assessment(val candidate: ReviewCandidate?, val droppedByHotspotFilter: Boolean)
+    /** A class judged by the rules: what it is, and whether the flat switch filter dropped it. */
+    private class Assessment(
+        val candidate: ReviewCandidate?,
+        val methodCount: Int,
+        val dominant: Boolean,
+        val broad: Boolean,
+        val droppedAsFlatSwitch: Boolean
+    )
 
-    fun calculate(result: AnalysisResult.Success): List<ReviewCandidate> {
-        val rows = result.thresholds.reviewCandidates.rows ?: DEFAULT_ROWS
-        val found = assess(result).mapNotNull { it.candidate }
-        val dominant = found.filter { it.type != BROAD }
-            .sortedWith(compareByDescending<ReviewCandidate> { it.impact }.thenBy { it.className })
-        val broad = found.filter { it.type == BROAD }
-            .sortedWith(compareByDescending<ReviewCandidate> { it.wmc }.thenBy { it.className })
-        return dominant.take(rows) + broad.take(rows)
-    }
+    /** The classes with a dominant method, the highest impact first. */
+    fun dominantMethod(result: AnalysisResult.Success, top: Int): List<ReviewCandidate> =
+        assess(result).filter { it.dominant }.mapNotNull { a ->
+            a.candidate?.let {
+                it.copy(
+                    reasons = listOf(
+                        "maxCc=${it.topMethod.cyclomaticComplexity}",
+                        "topMethodMaxLocals=${it.topMethod.maxLocals}"
+                    )
+                )
+            }
+        }.sortedWith(compareByDescending<ReviewCandidate> { it.impact }.thenBy { it.className }).take(top)
 
-    /** How many classes are of each type before the groups are cut, and how many the hotspot filter dropped. */
+    /** The broad classes, the highest WMC first. */
+    fun broad(result: AnalysisResult.Success, top: Int): List<ReviewCandidate> =
+        assess(result).filter { it.broad }.mapNotNull { a ->
+            a.candidate?.copy(reasons = listOf("wmc=${a.candidate.wmc}", "methodCount=${a.methodCount}"))
+        }.sortedWith(compareByDescending<ReviewCandidate> { it.wmc }.thenBy { it.className }).take(top)
+
+    /** How many classes are in each list before it is cut, and how many the flat switch filter dropped. */
     fun counts(result: AnalysisResult.Success): ReviewCandidateCounts {
         val assessed = assess(result)
-        val types = assessed.mapNotNull { it.candidate }.groupingBy { it.type }.eachCount()
         return ReviewCandidateCounts(
-            dominant = types[DOMINANT] ?: 0,
-            broad = types[BROAD] ?: 0,
-            both = types[BOTH] ?: 0,
-            droppedByHotspotFilter = assessed.count { it.droppedByHotspotFilter }
+            dominantMethod = assessed.count { it.dominant },
+            broad = assessed.count { it.broad },
+            droppedAsFlatSwitch = assessed.count { it.droppedAsFlatSwitch }
         )
     }
 
@@ -74,12 +82,8 @@ internal object ReviewCandidateCalculator {
         val methodCount = values.int(MetricMetadata.METHOD_COUNT)
 
         val complex = isComplex(rules, top, maxCc)
-        val dominant = complex && isHotspot(rules, top)
+        val dominant = complex && passesFlatSwitchFilter(rules, top)
         val broad = holds(rules.wmc, wmc) && holds(rules.methodCount, methodCount)
-        val reasons = buildList {
-            if (dominant) addAll(listOf("maxCc=$maxCc", "topMethodMaxLocals=${top?.maxLocals}"))
-            if (broad) addAll(listOf("wmc=$wmc", "methodCount=$methodCount"))
-        }
         val afferent = values.int(MetricMetadata.AFFERENT_COUPLING_CLASS)
 
         val candidate = top?.takeIf { dominant || broad }?.let {
@@ -87,12 +91,7 @@ internal object ReviewCandidateCalculator {
                 className = cls.name,
                 packageName = packageName,
                 kind = cls.kind.label,
-                type = when {
-                    dominant && broad -> BOTH
-                    dominant -> DOMINANT
-                    else -> BROAD
-                },
-                reasons = reasons,
+                reasons = emptyList(),
                 topMethod = it,
                 afferent = afferent,
                 cbo = values.int(MetricMetadata.COUPLING_BETWEEN_OBJECTS),
@@ -102,17 +101,17 @@ internal object ReviewCandidateCalculator {
                 wmc = wmc
             )
         }
-        return Assessment(candidate, droppedByHotspotFilter = complex && !dominant && !broad)
+        return Assessment(candidate, methodCount, dominant, broad, droppedAsFlatSwitch = complex && !dominant && !broad)
     }
 
-    /** The class has a method of the complexity of a dominant method (whether or not it is a hotspot). */
+    /** The class has a method of the complexity of a dominant method (it need not pass the flat switch filter). */
     private fun isComplex(rules: ReviewCandidateRules, top: CandidateMethod?, maxCc: Int): Boolean =
         top != null && holds(rules.maxMethodCc, maxCc)
 
-    /** The top method is a hotspot: complex enough and with enough local variable slots (not a flat switch). */
-    private fun isHotspot(rules: ReviewCandidateRules, top: CandidateMethod?): Boolean =
-        top != null && holds(rules.hotspotMethodCc, top.cyclomaticComplexity) &&
-            holds(rules.hotspotMaxLocals, top.maxLocals)
+    /** The top method is complex enough and has enough local variable slots: not a flat switch. */
+    private fun passesFlatSwitchFilter(rules: ReviewCandidateRules, top: CandidateMethod?): Boolean =
+        top != null && holds(rules.topMethodCc, top.cyclomaticComplexity) &&
+            holds(rules.topMethodMaxLocals, top.maxLocals)
 
     /** The method with the highest complexity (then the most instructions, then the name), or null without methods. */
     private fun topMethod(cls: Class, methodValues: List<MetricValues>): CandidateMethod? =

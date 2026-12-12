@@ -29,9 +29,9 @@ class SummaryListRulesLoaderTest : FunSpec({
             rules.topCriticalCount shouldBe 10
         }
 
-        test("Risk Hotspots have no minimum WMC and double a class in a tangle") {
-            rules.riskHotspotsMinWmc shouldBe 0
-            rules.riskHotspotsTangleFactor shouldBe 2
+        test("Complex And Widely Used have no minimum WMC and double a class in a tangle") {
+            rules.complexAndWidelyUsedMinWmc shouldBe 0
+            rules.complexAndWidelyUsedTangleFactor shouldBe 2
         }
     }
 
@@ -69,9 +69,11 @@ class SummaryListRulesLoaderTest : FunSpec({
         }
 
         test("the tangle factor needs a whole number from 1, the minimum WMC one from 0") {
-            refused("summaryLists:\n  riskHotspotsTangleFactor: 0\n") shouldContain "riskHotspotsTangleFactor"
-            refused("summaryLists:\n  riskHotspotsMinWmc: -1\n") shouldContain "riskHotspotsMinWmc"
-            withFile("summaryLists:\n  riskHotspotsMinWmc: 0\n").summaryLists.riskHotspotsMinWmc shouldBe 0
+            refused("summaryLists:\n  complexAndWidelyUsedTangleFactor: 0\n") shouldContain
+                "complexAndWidelyUsedTangleFactor"
+            refused("summaryLists:\n  complexAndWidelyUsedMinWmc: -1\n") shouldContain "complexAndWidelyUsedMinWmc"
+            withFile("summaryLists:\n  complexAndWidelyUsedMinWmc: 0\n").summaryLists
+                .complexAndWidelyUsedMinWmc shouldBe 0
         }
     }
 

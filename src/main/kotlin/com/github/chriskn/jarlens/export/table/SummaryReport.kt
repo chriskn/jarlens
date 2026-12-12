@@ -6,6 +6,7 @@ import com.github.chriskn.jarlens.model.summary.CandidateMethod
 import com.github.chriskn.jarlens.model.summary.HistogramBin
 import com.github.chriskn.jarlens.model.summary.MetricDistribution
 import com.github.chriskn.jarlens.model.summary.Percentile
+import com.github.chriskn.jarlens.model.summary.ReviewCandidate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -35,7 +36,7 @@ internal sealed interface SummarySection {
 internal data class ScalarSection(override val title: String, val entries: List<SummaryEntry>) : SummarySection
 
 /**
- * A ranked list (top methods, largest classes, worst packages); [subjectName] says what the subject is. The subject is
+ * A ranked list (top methods, worst packages); [subjectName] says what the subject is. The subject is
  * the key column of the CSV; [subjectInJson] false leaves it out of the JSON objects, whose entries already hold the
  * parts of the subject as fields.
  */
@@ -67,7 +68,7 @@ internal object SummaryReport {
     const val SCHEMA_VERSION = 1
 
     /** The summary changed its meaning in 0.10.0: the filtered counts are objects of raw and afterFilter. */
-    const val SUMMARY_SCHEMA_VERSION = 2
+    const val SUMMARY_SCHEMA_VERSION = 3
 
     /** The violations changed their meaning in 0.10.0: one circular dependency violation per cycle component. */
     const val VIOLATIONS_SCHEMA_VERSION = 2
@@ -128,21 +129,18 @@ internal object SummaryReport {
                 )
             ),
             topMethods(result),
-            largestClasses(result),
-            reviewCandidates(result),
+            dominantMethod(result),
+            broadClasses(result),
             reviewCandidateCounts(result),
             distributions(result),
             listDefinitions(result),
             ScalarSection(
                 "Suppressed In Top Lists",
-                listOf(
-                    SummaryEntry("Top Methods", report.skipped.topMethods),
-                    SummaryEntry("Largest Classes", report.skipped.largestClasses)
-                )
+                listOf(SummaryEntry("Top Methods", report.skipped.topMethods))
             ),
             cycleHubs(result),
             zoneOfPain(result),
-            riskHotspots(result),
+            complexAndWidelyUsed(result),
             mostDependent(result)
         )
     }
@@ -248,14 +246,13 @@ internal object SummaryReport {
         subjectInJson = false
     )
 
-    /** How many classes the rules found before the groups are cut, and how many the hotspot filter dropped. */
+    /** How many classes the rules found before the lists are cut, and how many the flat switch filter dropped. */
     private fun reviewCandidateCounts(result: AnalysisResult.Success) = ScalarSection(
         "Review Candidate Counts",
         listOf(
-            SummaryEntry("Dominant Method", result.report.reviewCandidateCounts.dominant),
+            SummaryEntry("Dominant Method", result.report.reviewCandidateCounts.dominantMethod),
             SummaryEntry("Broad", result.report.reviewCandidateCounts.broad),
-            SummaryEntry("Both", result.report.reviewCandidateCounts.both),
-            SummaryEntry("Dropped By Hotspot Filter", result.report.reviewCandidateCounts.droppedByHotspotFilter)
+            SummaryEntry("Dropped As Flat Switch", result.report.reviewCandidateCounts.droppedAsFlatSwitch)
         )
     )
 
@@ -319,17 +316,22 @@ internal object SummaryReport {
         }
     )
 
-    /** Classes that deserve a human look, by impact; no verdict: the type says what kind of look. */
-    private fun reviewCandidates(result: AnalysisResult.Success) = RankedSection(
-        "Review Candidates",
+    /** Classes that deserve a human look, no verdict: the classes with a dominant method, by impact. */
+    private fun dominantMethod(result: AnalysisResult.Success) =
+        candidates("Dominant Method", result.report.dominantMethod)
+
+    /** Classes that deserve a human look, no verdict: the broad classes, by WMC. */
+    private fun broadClasses(result: AnalysisResult.Success) = candidates("Broad Classes", result.report.broadClasses)
+
+    private fun candidates(title: String, classes: List<ReviewCandidate>) = RankedSection(
+        title,
         "Class",
-        result.report.reviewCandidates.map {
+        classes.map {
             RankedItem(
                 it.className,
                 listOf(
                     SummaryEntry("Package", it.packageName),
                     SummaryEntry("Kind", it.kind),
-                    SummaryEntry("Type", it.type),
                     SummaryEntry("Reasons", it.reasons),
                     SummaryEntry("Top Method", topMethodOf(it.topMethod)),
                     SummaryEntry("Ca", it.afferent),
@@ -357,21 +359,6 @@ internal object SummaryReport {
             method.firstLine?.let { "line $it" },
             "${method.maxLocals} locals"
         ).joinToString(", ", "${method.name}${method.descriptor} (", ")")
-    )
-    private fun largestClasses(result: AnalysisResult.Success) = RankedSection(
-        "Largest Classes",
-        "Class",
-        result.report.largestClasses.map {
-            RankedItem(
-                it.className,
-                listOf(
-                    SummaryEntry("Kind", it.kind),
-                    SummaryEntry("WMC", it.wmc),
-                    SummaryEntry("CBO", it.cbo),
-                    SummaryEntry("LCOM4", it.lcom4)
-                )
-            )
-        }
     )
 
     private fun cycleHubs(result: AnalysisResult.Success) = RankedSection(
@@ -407,10 +394,10 @@ internal object SummaryReport {
         }
     )
 
-    private fun riskHotspots(result: AnalysisResult.Success) = RankedSection(
-        "Risk Hotspots",
+    private fun complexAndWidelyUsed(result: AnalysisResult.Success) = RankedSection(
+        "Complex And Widely Used",
         "Class",
-        result.report.riskHotspots.map {
+        result.report.complexAndWidelyUsed.map {
             RankedItem(
                 it.className,
                 listOf(
@@ -418,7 +405,7 @@ internal object SummaryReport {
                     SummaryEntry("WMC", it.wmc),
                     SummaryEntry("Ca", it.afferent),
                     SummaryEntry("In Tangle", it.inTangle),
-                    SummaryEntry("Priority", it.priority)
+                    SummaryEntry("Impact", it.impact)
                 )
             )
         }

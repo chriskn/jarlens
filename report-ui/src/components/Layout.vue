@@ -8,7 +8,7 @@ const props = defineProps<{ page: Page; title: string; error?: string; wide?: bo
 // The sidebar groups the pages: the verdict, the metrics, what the tool found, the structure of the dependencies.
 const SECTIONS: { title?: string; pages: { page: Page; label: string }[] }[] = [
   { pages: [{ page: 'index', label: 'Summary' }, { page: 'scoring', label: 'Scoring' }, { page: 'metrics', label: 'Metrics' }] },
-  { title: 'Findings', pages: [{ page: 'review', label: 'Review candidates' }, { page: 'violations', label: 'Violations' }] },
+  { title: 'Findings', pages: [{ page: 'hotspots', label: 'Hotspots' }, { page: 'violations', label: 'Violations' }] },
   { title: 'Structure', pages: [{ page: 'graph', label: 'Graph' }, { page: 'tangles', label: 'Tangles' }] },
   { pages: [{ page: 'legend', label: 'Legend' }] }
 ];
@@ -72,12 +72,13 @@ const version = summary?.provenance?.jarlensVersion;
     <main class="main">
       <header class="page-head">
         <h1>{{ title }}</h1>
-        <button v-if="help" type="button" class="help-button" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
+        <button v-if="help || $slots.help" type="button" class="help-button" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">
           {{ helpOpen ? 'Hide the explanation' : 'How to read this page' }}
         </button>
         <slot name="head" />
       </header>
-      <section v-if="help && helpOpen" class="help" aria-label="How to read this page">
+      <section v-if="(help || $slots.help) && helpOpen" class="help" aria-label="How to read this page">
+        <slot name="help" />
         <p v-for="(paragraph, i) in help" :key="i">{{ paragraph }}</p>
         <p class="muted">The columns, limits and rules are explained in <a :href="link('legend')">the Legend</a>.</p>
       </section>
@@ -111,7 +112,8 @@ const version = summary?.provenance?.jarlensVersion;
 .page-head h1 { margin: 0; }
 .help-button { margin-left: auto; }
 .help { background: var(--accent-bg); border-bottom: 1px solid var(--border-strong); padding: var(--space-3) var(--space-5); }
-.help p { max-width: 90ch; }
+.help p, .help ul { max-width: 90ch; }
+.help h2 { font-size: var(--fs-3); margin: var(--space-3) 0 var(--space-1); }
 .content { padding: var(--space-4) var(--space-5) var(--space-5); }
 .content.reading { max-width: 1560px; }
 @media (max-width: 700px) { .nav { flex-basis: 128px; } .content, .page-head { padding-left: var(--space-3); padding-right: var(--space-3); } }

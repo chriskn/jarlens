@@ -104,7 +104,7 @@ class SummaryAndViolationsExportTest : FunSpec({
     test("summary.json starts with its schema version and nests the sections") {
         summaryJson.keys.first() shouldBe "schemaVersion"
         summaryJson["schemaVersion"]!!.jsonPrimitive.int shouldBe SummaryReport.SUMMARY_SCHEMA_VERSION
-        SummaryReport.SUMMARY_SCHEMA_VERSION shouldBe 2
+        SummaryReport.SUMMARY_SCHEMA_VERSION shouldBe 3
         summaryJson.keys.toList() shouldBe listOf("schemaVersion") + SummaryReport.sections(result)
             .map { SummaryReport.camel(it.title) }
         val first = summaryJson["topMethods"]!!.jsonArray.first().jsonObject
@@ -323,7 +323,7 @@ class SummaryAndViolationsExportTest : FunSpec({
         val definitions = summaryJson["listDefinitions"]!!.jsonObject
 
         definitions.keys.toList() shouldBe listOf(
-            "topMethods", "largestClasses", "reviewCandidates", "cycleHubs", "zoneOfPain", "riskHotspots",
+            "topMethods", "dominantMethod", "broadClasses", "cycleHubs", "zoneOfPain", "complexAndWidelyUsed",
             "mostDependent"
         )
         definitions.values.forEach { it.jsonObject.keys.toList() shouldBe listOf("order", "filter") }
@@ -333,15 +333,13 @@ class SummaryAndViolationsExportTest : FunSpec({
         csvRow[4] shouldBe "${expected.order}; ${expected.filter}"
     }
 
-    test("the summary says how many suppressed methods and classes the top lists passed over") {
+    test("the summary says how many suppressed methods the top list passed over") {
         val skipped = summaryJson["suppressedInTopLists"]!!.jsonObject
 
-        skipped.keys.toList() shouldBe listOf("topMethods", "largestClasses")
+        skipped.keys.toList() shouldBe listOf("topMethods")
         skipped["topMethods"]!!.jsonPrimitive.int shouldBe result.report.skipped.topMethods
-        skipped["largestClasses"]!!.jsonPrimitive.int shouldBe result.report.skipped.largestClasses
         val csvRows = csv(dir, "summary.csv").filter { it[0] == "Suppressed In Top Lists" }.associate { it[3] to it[4] }
         csvRows["Top Methods"] shouldBe result.report.skipped.topMethods.toString()
-        csvRows["Largest Classes"] shouldBe result.report.skipped.largestClasses.toString()
     }
 
     test("the fixture has a package tangle, or the component checks prove nothing") {

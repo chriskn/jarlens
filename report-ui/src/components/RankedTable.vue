@@ -10,7 +10,16 @@ export interface RankedColumn {
   numeric?: boolean;
 }
 
-defineProps<{ title: string; columns: RankedColumn[]; rows: Record<string, unknown>[]; definition?: { order: string; filter: string }; note?: string }>();
+defineProps<{
+  title: string; columns: RankedColumn[]; rows: Record<string, unknown>[]; definition?: { order: string; filter: string };
+  /** The question the list answers. */
+  question?: string;
+  note?: string;
+  /** The anchor of the section, so that a link can point at the list. */
+  id?: string;
+  /** A link to the whole list, shown under the rows. */
+  more?: { href: string; label: string };
+}>();
 
 // names show relative to the root package of the JAR; the tooltip has the whole name
 const root = rootPackage();
@@ -20,8 +29,9 @@ const href = (column: RankedColumn, row: Record<string, unknown>) =>
 </script>
 
 <template>
-  <section class="panel ranked">
+  <section :id="id" class="panel ranked">
     <h3>{{ title }}</h3>
+    <p v-if="question" class="question">{{ question }}</p>
     <p v-if="note" class="muted note">{{ note }}</p>
     <div class="scroll">
       <table>
@@ -40,6 +50,7 @@ const href = (column: RankedColumn, row: Record<string, unknown>) =>
         </tbody>
       </table>
     </div>
+    <p v-if="more" class="more"><a :href="more.href">{{ more.label }}</a></p>
     <details v-if="definition">
       <summary class="muted">How this list is made</summary>
       <p class="muted"><strong>Order:</strong> {{ definition.order }}<br /><strong>Filter:</strong> {{ definition.filter }}</p>
@@ -49,7 +60,9 @@ const href = (column: RankedColumn, row: Record<string, unknown>) =>
 
 <style scoped>
 .ranked { min-width: 0; }
+.question { margin: 0 0 var(--space-1); font-weight: 600; }
 .note { margin: 0 0 var(--space-2); font-size: var(--fs-1); }
+.more { margin: var(--space-2) 0 0; font-size: var(--fs-1); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }

@@ -1,4 +1,4 @@
-export type Page = 'index' | 'violations' | 'review' | 'scoring' | 'metrics' | 'tangles' | 'graph' | 'legend';
+export type Page = 'index' | 'violations' | 'hotspots' | 'scoring' | 'metrics' | 'tangles' | 'graph' | 'legend';
 
 export interface LinkParams {
   pkg?: string;

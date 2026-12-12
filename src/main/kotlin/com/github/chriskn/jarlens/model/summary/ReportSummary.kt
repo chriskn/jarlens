@@ -14,15 +14,15 @@ data class ReportSummary(
     val violations: ViolationCounts,
     val classes: ClassCounts,
     val topMethods: List<TopMethod>,
-    val largestClasses: List<LargestClass>,
     val cycleHubs: List<CycleHub>,
     val zoneOfPain: List<ZoneOfPainPackage>,
     val mostDependent: List<MostDependentPackage>,
     val skipped: SkippedInTopLists,
-    val reviewCandidates: List<ReviewCandidate> = emptyList(),
-    val riskHotspots: List<RiskHotspot> = emptyList(),
+    val dominantMethod: List<ReviewCandidate> = emptyList(),
+    val broadClasses: List<ReviewCandidate> = emptyList(),
+    val complexAndWidelyUsed: List<ComplexAndWidelyUsedClass> = emptyList(),
     val listDefinitions: List<ListDefinition> = emptyList(),
-    val reviewCandidateCounts: ReviewCandidateCounts = ReviewCandidateCounts(0, 0, 0, 0),
+    val reviewCandidateCounts: ReviewCandidateCounts = ReviewCandidateCounts(0, 0, 0),
     val distributions: Distributions
 ) {
     companion object {
@@ -42,15 +42,14 @@ data class ReportSummary(
             emptyList(),
             emptyList(),
             emptyList(),
-            emptyList(),
-            SkippedInTopLists(0, 0),
+            SkippedInTopLists(0),
             distributions = Distributions.PENDING
         )
     }
 }
 
-/** How many suppressed methods and classes the top lists passed over to fill their entries. */
-data class SkippedInTopLists(val topMethods: Int, val largestClasses: Int)
+/** How many suppressed methods the top list passed over to fill its entries. */
+data class SkippedInTopLists(val topMethods: Int)
 
 /** Where the numbers come from: the JAR, the tool, the limits and the options of the run, and what was left out. */
 data class Provenance(
@@ -116,11 +115,15 @@ data class TopMethod(
 data class ListDefinition(val list: String, val order: String, val filter: String)
 
 /**
- * How many classes are of each review candidate type before the groups are cut to their rows, and how many classes the
- * hotspot filter dropped: they have a method of the complexity of a dominant method but neither a hotspot nor a broad
- * class (flat switches such as a table of names), so the list stays explainable.
+ * How many classes are in each of the two lists (dominant method, broad) before they are cut to `top` rows, and how
+ * many classes the flat switch filter dropped: they have a method of the complexity of a dominant method but neither
+ * pass the filter nor are broad (flat switches such as a table of names), so the lists stay explainable.
  */
-data class ReviewCandidateCounts(val dominant: Int, val broad: Int, val both: Int, val droppedByHotspotFilter: Int)
+data class ReviewCandidateCounts(
+    val dominantMethod: Int,
+    val broad: Int,
+    val droppedAsFlatSwitch: Int
+)
 
 /** The most complex method of a review candidate. */
 data class CandidateMethod(
@@ -133,15 +136,15 @@ data class CandidateMethod(
 )
 
 /**
- * A class that deserves a human look: a pre-selection, not a verdict. [type] is `dominant method`, `broad` or `both`,
- * [reasons] the metrics that fired (`maxCc=34`), [impact] what ordered the list: the complexity of the top method
- * weighted by the number of classes that use the class. [className] is the key that joins it to classes.csv.
+ * A class that deserves a human look: a pre-selection, not a verdict. It is in the list of the dominant methods, of the
+ * broad classes, or of both. [reasons] are the metrics that fired for the list (`maxCc=34`), [impact] what ordered the
+ * dominant methods: the complexity of the top method weighted by the number of classes that use the class.
+ * [className] is the key that joins it to classes.csv.
  */
 data class ReviewCandidate(
     val className: String,
     val packageName: String,
     val kind: String,
-    val type: String,
     val reasons: List<String>,
     val topMethod: CandidateMethod,
     val afferent: Int,
@@ -150,15 +153,6 @@ data class ReviewCandidate(
     val frameworkInstantiated: List<String>,
     val impact: Int,
     val wmc: Int // what ordered the broad classes
-)
-
-/** A class of the top by WMC. */
-data class LargestClass(
-    val className: String,
-    val kind: String,
-    val wmc: Int,
-    val cbo: Int,
-    val lcom4: Int
 )
 
 /** A package of the cycle hubs: the packages in the most package cycles. */
@@ -184,16 +178,16 @@ data class ZoneOfPainPackage(
 )
 
 /**
- * A class that is both complex and much used, ranked by [priority]: WMC x (1 + Ca), doubled for a class in a class
+ * A class that is both complex and much used, ranked by [impact]: WMC x (1 + Ca), doubled for a class in a class
  * tangle ([inTangle]).
  */
-data class RiskHotspot(
+data class ComplexAndWidelyUsedClass(
     val className: String,
     val kind: String,
     val wmc: Int,
     val afferent: Int,
     val inTangle: Boolean,
-    val priority: Long
+    val impact: Long
 )
 
 /** A package of the most dependent: the packages with the most outgoing dependencies, shown with their cycles. */

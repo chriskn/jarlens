@@ -70,7 +70,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
     private val top by option(
         "--top",
-        help = "Entries in each top list of the summary (top methods, largest classes, worst packages), " +
+        help = "Entries in each top list of the summary (top methods, worst packages), " +
             "from ${RunInfo.MIN_TOP} to ${RunInfo.MAX_TOP} (default: ${RunInfo.DEFAULT_TOP})"
     )
         .int()
@@ -190,7 +190,9 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
     /** The default thresholds, with the overrides of --thresholds. */
     private fun loadThresholds(): ThresholdConfig = try {
-        thresholdsFile?.let { ThresholdLoader.withOverrides(it.path) } ?: ThresholdLoader.defaults()
+        thresholdsFile?.let { file ->
+            ThresholdLoader.withOverrides(file.path) { echo("Warning: $it", err = true) }
+        } ?: ThresholdLoader.defaults()
     } catch (e: ThresholdConfigException) {
         throw CliktError("Invalid --thresholds file: ${e.message}", cause = e)
     }

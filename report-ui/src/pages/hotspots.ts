@@ -1,4 +1,4 @@
 import { mountPage } from '../mount';
-import Page from './ReviewPage.vue';
+import Page from './HotspotsPage.vue';
 
 mountPage(Page);

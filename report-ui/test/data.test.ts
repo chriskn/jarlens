@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { REVIEW_CANDIDATE_KEYS } from '../src/data/columns';
+import { candidateRows, HOTSPOTS } from '../src/hotspots';
 import { columnKeys, DataError, guard, loadFile, loadManifest, loadRows, loadShardRows, shardOf } from '../src/data/loader';
 
 // The data of the tests is the report of JarLens on its own classes, written by `./gradlew reportUiSample`.
@@ -114,8 +115,8 @@ describe('loader', () => {
     expect(guard(() => loadFile('packages', win)).error).toContain('schema version 2, this report reads version 1');
   });
 
-  it('reads the version the writer gives each file: 2 for summary and violations, 1 for the others', () => {
-    const win = { JARLENS: { violations: { schemaVersion: 2 }, summary: { schemaVersion: 2 }, legend: { schemaVersion: 1 } } } as unknown as Window;
+  it('reads the version the writer gives each file: 3 for summary, 2 for violations, 1 for the others', () => {
+    const win = { JARLENS: { violations: { schemaVersion: 2 }, summary: { schemaVersion: 3 }, legend: { schemaVersion: 1 } } } as unknown as Window;
     for (const name of ['violations', 'summary', 'legend']) {
       expect(guard(() => loadFile(name, win)).error).toBeUndefined();
     }
@@ -150,21 +151,23 @@ describe('column groups of the legend', () => {
   });
 });
 
-describe('review candidates of the summary', () => {
-  const summary = loadFile('summary', load('summary')) as unknown as { reviewCandidates: Record<string, unknown>[]; reviewCandidateCounts: object; listDefinitions: { reviewCandidates: object } };
+describe('the class lists of the summary', () => {
+  const summary = loadFile('summary', load('summary')) as unknown as Record<'dominantMethod' | 'broadClasses', Record<string, unknown>[]> & { reviewCandidateCounts: object; listDefinitions: Record<string, object> };
 
-  it('have the keys of summary.json on every entry, ranked from 1', () => {
-    expect(summary.reviewCandidates.length).toBeGreaterThan(0);
-    summary.reviewCandidates.forEach((c, i) => {
-      expect(Object.keys(c)).toEqual([...REVIEW_CANDIDATE_KEYS]);
-      expect(c.rank).toBe(i + 1);
+  for (const key of ['dominantMethod', 'broadClasses'] as const) {
+    it(`${key} has the keys of summary.json on every entry, ranked from 1, and a definition`, () => {
+      expect(summary[key].length).toBeGreaterThan(0);
+      summary[key].forEach((c, i) => {
+        expect(Object.keys(c)).toEqual([...REVIEW_CANDIDATE_KEYS]);
+        expect(c.rank).toBe(i + 1);
+      });
+      expect(summary.listDefinitions[key]).toHaveProperty('order');
+      expect(summary.listDefinitions[key]).toHaveProperty('filter');
     });
-  });
+  }
 
-  it('come with their counts and the definition of the list', () => {
-    expect(Object.keys(summary.reviewCandidateCounts)).toEqual(['dominantMethod', 'broad', 'both', 'droppedByHotspotFilter']);
-    expect(summary.listDefinitions.reviewCandidates).toHaveProperty('order');
-    expect(summary.listDefinitions.reviewCandidates).toHaveProperty('filter');
+  it('come with their counts before the cut', () => {
+    expect(Object.keys(summary.reviewCandidateCounts)).toEqual(['dominantMethod', 'broad', 'droppedAsFlatSwitch']);
   });
 });
 
@@ -210,16 +213,29 @@ describe('summary of the index', () => {
 
   it('has every section of summary.json the pages read', () => {
     for (const key of ['provenance', 'thresholds', 'size', 'health', 'judgmentInputs', 'violationsByType', 'violationsBySeverity', 'classesByKind',
-      'topMethods', 'largestClasses', 'cycleHubs', 'zoneOfPain', 'riskHotspots', 'mostDependent', 'distributions', 'listDefinitions']) {
+      'topMethods', 'cycleHubs', 'zoneOfPain', 'complexAndWidelyUsed', 'mostDependent', 'distributions', 'listDefinitions']) {
       expect(summary, key).toHaveProperty(key);
     }
   });
 
   it('has a list definition for every top list, and ranks from 1', () => {
     const defs = summary.listDefinitions as Record<string, unknown>;
-    for (const list of ['topMethods', 'largestClasses', 'reviewCandidates', 'cycleHubs', 'zoneOfPain', 'riskHotspots', 'mostDependent']) {
+    for (const list of ['topMethods', 'dominantMethod', 'broadClasses', 'cycleHubs', 'zoneOfPain', 'complexAndWidelyUsed', 'mostDependent']) {
       expect(defs[list], list).toHaveProperty('order');
       (summary[list] as { rank: number }[]).forEach((row, i) => expect(row.rank).toBe(i + 1));
+    }
+  });
+
+  it('has rows for every column of every hotspot list, and a definition', () => {
+    const defs = summary.listDefinitions as Record<string, unknown>;
+    for (const list of HOTSPOTS) {
+      const raw = summary[list.key] as Record<string, unknown>[];
+      const rows = list.key === 'dominantMethod' || list.key === 'broadClasses' ? candidateRows(raw as never) : raw;
+      expect(defs[list.key], list.key).toHaveProperty('filter');
+      expect(rows.length, list.key).toBeGreaterThan(0);
+      for (const column of list.columns) {
+        expect(rows[0], `${list.key}.${column.key}`).toHaveProperty(column.key);
+      }
     }
   });
 

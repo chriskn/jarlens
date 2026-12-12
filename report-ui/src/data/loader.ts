@@ -1,5 +1,5 @@
-/** The schema version of each data file that this report reads (the writer numbers every file; summary and violations are at 2). */
-const VERSIONS: Record<string, number> = { summary: 2, violations: 2 };
+/** The schema version of each data file that this report reads (the writer numbers every file; summary is at 3, violations at 2). */
+const VERSIONS: Record<string, number> = { summary: 3, violations: 2 };
 export const versionOf = (name: string): number => VERSIONS[name] ?? 1;
 
 export type Row = Record<string, unknown>;

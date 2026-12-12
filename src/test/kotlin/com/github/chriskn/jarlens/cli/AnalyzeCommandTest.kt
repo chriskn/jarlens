@@ -277,7 +277,6 @@ class AnalyzeCommandTest : FunSpec({
             val summary = Json.parseToJsonElement(File(out, "summary.json").readText()).jsonObject
             summary.getValue("provenance").jsonObject.getValue("top").jsonPrimitive.int shouldBe 2
             summary.getValue("topMethods").jsonArray.size shouldBe 2
-            summary.getValue("largestClasses").jsonArray.size shouldBe 2
             listOf("cycleHubs", "zoneOfPain", "mostDependent").forEach { key ->
                 (summary.getValue(key).jsonArray.size <= 2) shouldBe true
             }
@@ -356,6 +355,26 @@ class AnalyzeCommandTest : FunSpec({
 
             result.statusCode shouldBe 1
             result.stderr shouldContain "${annotations.name}:2"
+        }
+    }
+
+    context("a --thresholds file with an old name") {
+        test("is read, and the run says on stderr that the name is out of date") {
+            val thresholds = File.createTempFile("thresholds", ".yaml").apply {
+                deleteOnExit()
+                writeText("reviewCandidates:\n  hotspotMethodCc: \">= 30\"\n")
+            }
+            val out = File.createTempFile("out", "").apply { delete() }
+            val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
+
+            val result = AnalyzeCommand().test(
+                "--input $jarPath --output-dir ${out.absolutePath.replace('\\', '/')} --format json " +
+                    "--thresholds ${thresholds.absolutePath.replace('\\', '/')}"
+            )
+
+            result.statusCode shouldBe 0
+            result.stderr shouldContain "reviewCandidates.hotspotMethodCc is now reviewCandidates.topMethodCc"
+            out.deleteRecursively()
         }
     }
 

@@ -10,7 +10,7 @@ The analysis runs as a pipeline. It reads the JAR, builds a model of the code an
 - **Cycles** between packages and classes, grouped into tangles with their hubs and the dependencies to cut first.
 - **Violations** against configurable thresholds, with a reason when a finding is expected for a kind of class (a data class, a generated method).
 - **Health scores** for coupling, complexity, cohesion and design.
-- **Review candidates** and **distributions** of the class and method metrics in the summary.
+- **Hotspots** (the places to read first, by level) and **distributions** of the class and method metrics in the summary.
 
 ## Requirements
 
