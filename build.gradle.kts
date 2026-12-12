@@ -222,6 +222,18 @@ val reportUiTest = tasks.register<com.github.gradle.node.npm.task.NpmTask>("repo
     outputs.upToDateWhen { true }
 }
 
+// Smoke test of the pages in a real browser on file://: every page draws, no console error or warning, no request outside
+// the folder. It needs Chromium (npx playwright-core install chromium) or Chrome, so it is not part of check; CI runs it.
+tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiCheck") {
+    description = "Opens every page of the sample report in a browser and fails on a console error, warning or outside request"
+    group = "verification"
+    dependsOn(reportUiInstall, "reportUiSample")
+    args.set(listOf("run", "smoke"))
+    inputs.dir("report-ui/sample")
+    inputs.dir("report-ui/scripts")
+    outputs.upToDateWhen { false }
+}
+
 tasks.named("check") {
     dependsOn(reportUiTest)
 }

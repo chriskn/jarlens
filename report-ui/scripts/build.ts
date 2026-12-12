@@ -1,10 +1,11 @@
 // One Vite build per page with IIFE output: Chrome blocks ES modules on file://, and Rollup writes no IIFE
 // for a build with several inputs (26-CONTEXT correction 2). Shared code is bundled into each page.
 import vue from '@vitejs/plugin-vue';
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { bundledPackages, renderNotice, type Lockfile } from './notice';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'dist', 'report');
@@ -69,7 +70,8 @@ for (const name of Object.keys(PAGES)) {
   sizes[name] = { js: statSync(join(OUT, 'assets', `${name}.js`)).size, css: statSync(join(OUT, 'assets', `${name}.css`)).size };
 }
 
-cpSync(join(ROOT, 'NOTICE'), join(OUT, 'assets', 'NOTICE'));
+// the licences of the bundled packages, from the lockfile: nothing to keep up to date by hand
+writeFileSync(join(OUT, 'assets', 'NOTICE'), renderNotice(bundledPackages(JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) as Lockfile)));
 // The Kotlin writer copies the pages and assets named here out of the jar (a jar cannot be listed as a folder).
 const listed = readdirSync(OUT, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())

@@ -9,8 +9,8 @@
   "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "Merge minor, patch, pin and digest updates once the required checks pass; major updates wait for review",
-      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "description": "Merge every update, major ones included, once the required checks pass",
+      "matchUpdateTypes": ["major", "minor", "patch", "pin", "pinDigest", "digest"],
       "automerge": true
     },
     {
@@ -19,8 +19,8 @@
       "groupName": "kotlin"
     },
     {
-      "description": "detekt plugin and detekt-formatting must have the same version",
-      "matchPackageNames": ["io.gitlab.arturbosch.detekt", "io.gitlab.arturbosch.detekt:detekt-formatting"],
+      "description": "detekt plugin and its dependencies (detekt-formatting) must have the same version, one pull request",
+      "matchPackageNames": ["io.gitlab.arturbosch.detekt", "io.gitlab.arturbosch.detekt{/,:}**"],
       "groupName": "detekt"
     },
     {
@@ -43,6 +43,30 @@
       "description": "Documentation tooling",
       "matchManagers": ["pip_requirements"],
       "groupName": "docs tooling"
+    },
+    {
+      "description": "Vue and the Vite toolchain move together (npm, report-ui)",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["vue", "vue-tsc", "vite", "vitest", "@vitejs/{/,}**"],
+      "groupName": "vue and vite"
+    },
+    {
+      "description": "Cytoscape, its layout plugins and the layout library they wrap (npm, report-ui)",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["cytoscape", "cytoscape-{/,}**", "@types/cytoscape", "dagre", "@types/dagre"],
+      "groupName": "cytoscape"
+    },
+    {
+      "description": "AG Grid core and the Vue wrapper share one version (npm, report-ui)",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["ag-grid-{/,}**"],
+      "groupName": "ag-grid"
+    },
+    {
+      "description": "Charts (npm, report-ui)",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["echarts"],
+      "groupName": "echarts"
     }
   ]
 }
