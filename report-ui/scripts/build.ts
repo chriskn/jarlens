@@ -1,8 +1,8 @@
 // One Vite build per page with IIFE output: Chrome blocks ES modules on file://, and Rollup writes no IIFE
 // for a build with several inputs (26-CONTEXT correction 2). Shared code is bundled into each page.
 import vue from '@vitejs/plugin-vue';
-import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
@@ -71,6 +71,14 @@ for (const name of Object.keys(PAGES)) {
 
 cpSync(join(ROOT, 'dummy', 'data'), join(OUT, 'data'), { recursive: true });
 cpSync(join(ROOT, 'NOTICE'), join(OUT, 'assets', 'NOTICE'));
+// The Kotlin writer copies the pages and assets named here out of the jar (a jar cannot be listed as a folder); the
+// dummy data stays in the dev folder.
+const listed = readdirSync(OUT, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(OUT, join(entry.parentPath, entry.name)).split(sep).join('/'))
+  .filter((file) => !file.startsWith('data/'))
+  .sort();
+writeFileSync(join(OUT, 'files.txt'), listed.join('\n') + '\n');
 writeFileSync(join(ROOT, 'dist', 'bundle-sizes.json'), JSON.stringify(sizes, null, 2) + '\n');
 
 console.log('page         js (kB)  css (kB)');

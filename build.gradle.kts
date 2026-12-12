@@ -7,6 +7,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization") version "2.3.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
     id("com.gradleup.shadow") version "8.3.5"
+    id("com.github.node-gradle.node") version "7.1.0" // builds report-ui/
     id("com.adarshr.test-logger") version "4.0.0"
     application
     jacoco
@@ -27,6 +28,7 @@ val kamlVersion = "0.83.0"
 val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
 val slf4jVersion = "2.0.9"
 val log4jVersion = "2.20.0"
+val nodeVersion = "22.11.0" // downloaded by the node plugin; the build of report-ui/ needs no local Node
 
 group = "com.github.chriskn"
 version = "0.16.4"
@@ -162,6 +164,38 @@ tasks.register("generateVersionFile") {
 
 tasks.named("processResources") {
     dependsOn("generateVersionFile")
+}
+
+// The frontend of the folder report: report-ui/ is built with Vite into report-ui/dist/report and packed into the jar
+// under report-ui/. Node comes from the plugin (download), npm ci installs from the lockfile.
+node {
+    download.set(true)
+    version.set(nodeVersion)
+    nodeProjectDir.set(layout.projectDirectory.dir("report-ui"))
+}
+
+val reportUiInstall = tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiInstall") {
+    description = "Installs the packages of report-ui from its lockfile"
+    args.set(listOf("ci"))
+    inputs.files("report-ui/package.json", "report-ui/package-lock.json")
+    outputs.dir("report-ui/node_modules")
+}
+
+val reportUiBuild = tasks.register<com.github.gradle.node.npm.task.NpmTask>("reportUiBuild") {
+    description = "Builds the pages of the folder report"
+    dependsOn(reportUiInstall)
+    args.set(listOf("run", "build"))
+    inputs.files("report-ui/package.json", "report-ui/package-lock.json", "report-ui/tsconfig.json")
+    inputs.dir("report-ui/src")
+    inputs.dir("report-ui/scripts")
+    outputs.dir("report-ui/dist/report")
+}
+
+tasks.named<ProcessResources>("processResources") {
+    from(reportUiBuild) {
+        into("report-ui")
+        exclude("data/**") // the dummy data of the skeleton; the writer produces the real data
+    }
 }
 
 detekt {

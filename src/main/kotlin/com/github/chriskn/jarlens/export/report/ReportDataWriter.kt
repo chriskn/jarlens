@@ -15,7 +15,8 @@ import java.io.File
  * `window.JARLENS["<name>"]` to the content of the JSON file of the same name (written by [JsonDocuments], so a
  * row has one mapping), plus `scoring.js` from [ScoringDocument] and `legend.js` from [LegendDocument]. The methods and
  * the class dependencies are written per
- * package (`methods/<n>.js`, `class-dependencies/<n>.js`, listed in `shards.js`) by [ShardWriter]. The report
+ * package (`methods/<n>.js`, `class-dependencies/<n>.js`, listed in `shards.js`) by [ShardWriter]. The pages and
+ * assets of the frontend are copied out of the jar by [ReportAssets]. The report
  * pages load the scripts with `<script src>`, so they need no server.
  */
 class ReportDataWriter internal constructor(private val maxShardChars: Int) : ReportWriter {
@@ -33,7 +34,8 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
         val legend = ScriptFile.write(dataDir, LEGEND) { it.write(encode(LegendDocument.json(result, legendFiles))) }
         return written + "$DATA_DIR/$scoring" + "$DATA_DIR/$GRAPH.js" + "$DATA_DIR/$legend" +
             "$DATA_DIR/${ShardWriter.MANIFEST}.js" +
-            shards.map { (folder, count) -> "$DATA_DIR/$folder/ ($count files)" }
+            shards.map { (folder, count) -> "$DATA_DIR/$folder/ ($count files)" } +
+            "report/ (${ReportAssets.copyTo(File(outputDir, REPORT_DIR))} pages and assets)"
     }
 
     /** The methods, class dependencies and graph by package, and the manifest; the scripts written per folder. */
@@ -103,6 +105,7 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
 
     companion object {
         const val DATA_DIR = "report/data"
+        private const val REPORT_DIR = "report"
         private const val LEGEND = "legend"
         private const val GRAPH = "graph"
         private const val SCORING = "scoring"

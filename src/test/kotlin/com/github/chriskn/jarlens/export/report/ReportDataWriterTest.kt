@@ -64,7 +64,8 @@ class ReportDataWriterTest : FunSpec({
             "report/data/methods/ (1 files)",
             "report/data/class-dependencies/ (0 files)",
             "report/data/graph/ (1 files)"
-        )
+        ) + written.last()
+        written.last().startsWith("report/ (") shouldBe true
         val scriptNames = written.take(13).map { it.substringAfterLast('/') }
         data.list()!!.toSet() shouldBe scriptNames.toSet() + listOf("methods", "graph")
     }
