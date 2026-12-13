@@ -20,7 +20,7 @@ class ReportAssetsTest : FunSpec({
     )
     val dir = Files.createTempDirectory("report-assets").toFile().apply { deleteOnExit() }
     val written = ReportDataWriter().write(result, dir)
-    val report = File(dir, "report")
+    val report = dir
 
     test("every page and its script and style are in the report folder") {
         pages.forEach { page ->
@@ -46,7 +46,7 @@ class ReportAssetsTest : FunSpec({
 
     test("the list of files of the build is not copied and the result names the assets") {
         File(report, "files.txt").exists() shouldBe false
-        written.last() shouldContain "report/ ("
-        written.filter { it.endsWith(".js") } shouldContainAll listOf("report/data/summary.js")
+        written.last() shouldContain "pages and assets"
+        written.filter { it.endsWith(".js") } shouldContainAll listOf("data/summary.js")
     }
 })

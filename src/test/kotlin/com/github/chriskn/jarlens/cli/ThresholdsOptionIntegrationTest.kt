@@ -36,7 +36,7 @@ class ThresholdsOptionIntegrationTest : FunSpec({
     /** One CLI run with all formats; [yaml] is written to a file and passed as --thresholds. */
     fun run(yaml: String?): Pair<Int, File> {
         val out = File(work, "run-${counter++}")
-        val args = mutableListOf("--input", jar.path, "--output-dir", out.path, "--format", "csv,excel,json,html")
+        val args = mutableListOf("--input", jar.path, "--output-dir", out.path, "--format", "csv,xlsx,json,html")
         if (yaml != null) {
             val file = File(work, "thresholds-$counter.yaml").apply { writeText(yaml) }
             args += listOf("--thresholds", file.path)
@@ -52,13 +52,13 @@ class ThresholdsOptionIntegrationTest : FunSpec({
     fun ok(yaml: String?): File = run(yaml).also { it.first shouldBe 0 }.second
 
     fun json(dir: File, name: String = "summary.json"): JsonObject =
-        Json.parseToJsonElement(File(dir, name).readText()).jsonObject
+        Json.parseToJsonElement(File(dir, "json/$name").readText()).jsonObject
 
     fun differing(a: File, b: File): List<String> = OutputComparison.compareTrees(a, b)
 
-    /** The color steps of every column that the report reads from its legend (report/data/legend.js). */
+    /** The color steps of every column that the report reads from its legend (html/data/legend.js). */
     fun legendColors(dir: File): List<String> {
-        val text = File(dir, "report/data/legend.js").readText()
+        val text = File(dir, "html/data/legend.js").readText()
         val legend = Json.parseToJsonElement(text.substringAfter("] = ").trim().removeSuffix(";")).jsonObject
         return legend.getValue("files").jsonArray.flatMap { file ->
             val name = file.jsonObject.getValue("file")
@@ -96,14 +96,15 @@ class ThresholdsOptionIntegrationTest : FunSpec({
 
         // The summary names the thresholds file (and the date), so it differs in its provenance and in nothing else
         val summaries = listOf(defaultsRun, withCopy).map { dir ->
-            File(dir, "summary.csv").readLines().filterNot { it.startsWith("Provenance,") } to
+            File(dir, "csv/summary.csv").readLines().filterNot { it.startsWith("Provenance,") } to
                 json(dir).toMutableMap().apply { remove("provenance") }
         }
         differing(defaultsRun, withCopy)
             .filterNot { path ->
                 listOf(
-                    "summary.",
-                    "report/data/summary.js",
+                    "csv/summary.",
+                    "json/summary.",
+                    "html/data/summary.js",
                     "metrics.xlsx"
                 ).any { path.startsWith(it) }
             }
@@ -124,10 +125,10 @@ class ThresholdsOptionIntegrationTest : FunSpec({
         }
         // the CSV files judge only in the Violations column; every other column stays
         listOf("packages.csv", "classes.csv", "methods.csv").forEach {
-            withoutViolations(File(strict, it)) shouldBe withoutViolations(File(defaultsRun, it))
+            withoutViolations(File(strict, "csv/$it")) shouldBe withoutViolations(File(defaultsRun, "csv/$it"))
         }
-        val strictSum = violationCounts(File(strict, "classes.csv")).sum()
-        strictSum shouldNotBe violationCounts(File(defaultsRun, "classes.csv")).sum()
+        val strictSum = violationCounts(File(strict, "csv/classes.csv")).sum()
+        strictSum shouldNotBe violationCounts(File(defaultsRun, "csv/classes.csv")).sum()
     }
 
     test("several metrics in one file") {
@@ -151,8 +152,8 @@ class ThresholdsOptionIntegrationTest : FunSpec({
         legendColors(red) shouldNotBe legendColors(defaultsRun)
         OutputComparison.compareFile(
             "violations.json",
-            File(defaultsRun, "violations.json"),
-            File(red, "violations.json")
+            File(defaultsRun, "json/violations.json"),
+            File(red, "json/violations.json")
         ) shouldBe null
     }
 
@@ -169,7 +170,7 @@ class ThresholdsOptionIntegrationTest : FunSpec({
         val all = ok("accessorRatio:\n  classification: [\">= 0.0: DATA_HOLDER\"]\n")
 
         fun shares(dir: File): List<Double> {
-            val lines = File(dir, "packages.csv").readLines()
+            val lines = File(dir, "csv/packages.csv").readLines()
             val column = lines.first().split(',').indexOf("Data Class Share")
             return lines.drop(1).map { it.split(',')[column].toDoubleOrNull() ?: 0.0 }
         }

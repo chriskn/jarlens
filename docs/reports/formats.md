@@ -5,7 +5,7 @@ description: "What the CSV, Excel, JSON and interactive HTML reports of JarLens 
 
 # Formats
 
-`--format` takes `csv`, `excel`, `json` and `html`, separated by commas (default `csv,html`).
+`--format` takes `csv`, `xlsx`, `json` and `html`, separated by commas (default `csv,html`). `csv`, `json` and `html` write into a folder of the same name inside the output directory. `xlsx` writes `metrics.xlsx` into the output directory itself.
 
 ## CSV
 
@@ -43,7 +43,7 @@ One workbook with every report in its own sheet:
 
 ## HTML
 
-`--format html` writes the folder `report/`. Open `report/index.html` in a browser. The report needs no server and no network: the pages, their scripts and the data in `report/data/` are files of the folder. Keep the folder together when you move or archive it.
+`--format html` writes the folder `html/`. Open `html/index.html` in a browser. The report needs no server and no network: the pages, their scripts and the data in `html/data/` are files of the folder. Keep the folder together when you move or archive it.
 
 | Page | Content |
 |---|---|

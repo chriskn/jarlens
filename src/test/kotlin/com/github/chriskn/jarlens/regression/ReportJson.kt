@@ -22,11 +22,11 @@ object ReportJson {
     /** The text of `<name>.json`. */
     fun text(result: AnalysisResult.Success, name: String): String = File(write(result), "$name.json").readText()
 
-    /** The text of the data script `report/data/<name>.js` that the folder report reads. */
+    /** The text of the data script `data/<name>.js` that the folder report reads. */
     fun reportScript(result: AnalysisResult.Success, name: String): String {
         val dir = Files.createTempDirectory("report-script").toFile().apply { deleteOnExit() }
         ReportDataWriter().write(result, dir)
-        return File(dir, "report/data/$name.js").readText()
+        return File(dir, "data/$name.js").readText()
     }
 
     /** The objects of the entity file `packages`, `classes` or `methods`. */

@@ -33,7 +33,7 @@ import java.io.IOException
  * Main CLI command for jarlens.
  *
  * Analyzes a JAR file for package-level coupling metrics and circular dependencies,
- * exporting results in HTML, JSON, CSV or Excel format.
+ * exporting results in HTML, JSON, CSV or Excel (xlsx) format.
  */
 @Suppress("TooManyFunctions") // one small helper per step of the run
 class AnalyzeCommand : CliktCommand(name = "jarlens") {
@@ -62,7 +62,8 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
     private val formats by option(
         "--format",
         "-f",
-        help = "Report formats, separated by commas: csv, excel, json, html (default: csv,html)"
+        help = "Report formats, separated by commas: csv, xlsx, json, html (default: csv,html). csv, json and html " +
+            "are written into a folder of the same name, xlsx as metrics.xlsx into the output directory"
     )
         .split(",")
         .default(listOf(FORMAT_CSV, FORMAT_HTML))
@@ -208,7 +209,7 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         val requested = formats.map { it.trim().lowercase() }
         val unknown = requested.firstOrNull { it !in ALL_FORMATS }
         if (unknown != null) {
-            throw UsageError("Invalid value for --format: '$unknown' (use csv, excel, json or html)")
+            throw UsageError("Invalid value for --format: '$unknown' (use csv, xlsx, json or html)")
         }
         return ALL_FORMATS.filter { it in requested }
     }
@@ -221,13 +222,19 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
         outputDir.mkdirs()
         return selected.flatMap { format ->
             progress.reportExportStart(format)
-            writerOf(format).write(result, outputDir)
+            val writer = writerOf(format)
+            val folder = writer.folder
+            val target = if (folder == null) outputDir else File(outputDir, folder)
+            if (!target.isDirectory && !target.mkdirs()) {
+                throw IOException("Cannot create output directory: ${target.path}")
+            }
+            writer.write(result, target).map { if (folder == null) it else "$folder/$it" }
         }
     }
 
     private fun writerOf(format: String): ReportWriter = when (format) {
         FORMAT_CSV -> CsvExporter()
-        FORMAT_EXCEL -> XlsxReportWriter()
+        FORMAT_XLSX -> XlsxReportWriter()
         FORMAT_HTML -> ReportDataWriter()
         else -> JsonReportWriter()
     }
@@ -243,9 +250,9 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
 
     private companion object {
         const val FORMAT_CSV = "csv"
-        const val FORMAT_EXCEL = "excel"
+        const val FORMAT_XLSX = "xlsx"
         const val FORMAT_JSON = "json"
         const val FORMAT_HTML = "html"
-        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_EXCEL, FORMAT_JSON, FORMAT_HTML)
+        val ALL_FORMATS = listOf(FORMAT_CSV, FORMAT_XLSX, FORMAT_JSON, FORMAT_HTML)
     }
 }

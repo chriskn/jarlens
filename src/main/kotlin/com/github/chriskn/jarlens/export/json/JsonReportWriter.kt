@@ -9,6 +9,8 @@ import java.io.File
  * `methods.json`, the dependency files and the cycle files. The content of each is defined in [JsonDocuments].
  */
 class JsonReportWriter : ReportWriter {
+    override val folder = "json"
+
     override fun write(result: AnalysisResult.Success, outputDir: File): List<String> =
         JsonDocuments.of(result).map { document ->
             val file = "${document.name}.json"

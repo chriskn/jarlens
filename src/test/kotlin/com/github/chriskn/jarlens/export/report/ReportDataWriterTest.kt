@@ -5,7 +5,6 @@ import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aMethod
 import com.github.chriskn.jarlens.testdata.aPackage
 import com.github.chriskn.jarlens.testdata.anAnalysisResult
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -18,7 +17,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
-import java.io.IOException
 import java.nio.file.Files
 
 private const val LINE_SEPARATOR = 0x2028
@@ -26,7 +24,7 @@ private const val PARAGRAPH_SEPARATOR = 0x2029
 private const val E_ACUTE = 0xE9
 private const val BACKSLASH = 0x5C
 
-/** The scripts in `report/data`: the JSON documents as scripts, safe in a script, with the legend of the columns. */
+/** The scripts in `data`: the JSON documents as scripts, safe in a script, with the legend of the columns. */
 class ReportDataWriterTest : FunSpec({
 
     val separators = "" + Char(LINE_SEPARATOR) + Char(PARAGRAPH_SEPARATOR)
@@ -39,7 +37,7 @@ class ReportDataWriterTest : FunSpec({
     val dir = Files.createTempDirectory("report-data").toFile().apply { deleteOnExit() }
     val written = ReportDataWriter().write(result, dir)
     JsonReportWriter().write(result, dir)
-    val data = File(dir, "report/data")
+    val data = File(dir, "data")
 
     fun script(name: String): String = File(data, "$name.js").readText()
 
@@ -60,12 +58,12 @@ class ReportDataWriterTest : FunSpec({
         written shouldBe listOf(
             "summary", "violations", "packages", "classes", "package-dependencies", "tangles",
             "tangle-members", "tangle-back-edges", "nodes", "scoring", "graph", "legend", "shards"
-        ).map { "report/data/$it.js" } + listOf(
-            "report/data/methods/ (1 files)",
-            "report/data/class-dependencies/ (0 files)",
-            "report/data/graph/ (1 files)"
+        ).map { "data/$it.js" } + listOf(
+            "data/methods/ (1 files)",
+            "data/class-dependencies/ (0 files)",
+            "data/graph/ (1 files)"
         ) + written.last()
-        written.last().startsWith("report/ (") shouldBe true
+        written.last().endsWith("pages and assets") shouldBe true
         val scriptNames = written.take(13).map { it.substringAfterLast('/') }
         data.list()!!.toSet() shouldBe scriptNames.toSet() + listOf("methods", "graph")
     }
@@ -104,29 +102,17 @@ class ReportDataWriterTest : FunSpec({
         packageNames(payload("packages")) shouldContain awkward
     }
 
-    test("a folder that cannot be created is an IOException that names it") {
-        val blocked = Files.createTempDirectory("blocked").toFile().apply { deleteOnExit() }
-        File(blocked, "report").writeText("in the way")
-
-        val error = shouldThrow<IOException> { ReportDataWriter().write(result, blocked) }
-
-        error.message shouldContain "Cannot create output directory"
-        error.message shouldContain File(blocked, "report").path
-    }
-
-    test("files of an earlier report are gone, the files of other folders stay") {
+    test("files of an earlier report are gone") {
         val again = Files.createTempDirectory("report-again").toFile().apply { deleteOnExit() }
-        File(again, "report/data/methods").mkdirs()
-        File(again, "report/review.html").writeText("old")
-        File(again, "report/data/methods/57-1.js").writeText("old")
-        File(again, "notes.txt").writeText("mine")
+        File(again, "data/methods").mkdirs()
+        File(again, "review.html").writeText("old")
+        File(again, "data/methods/57-1.js").writeText("old")
 
         ReportDataWriter().write(result, again)
 
-        File(again, "report/review.html").exists() shouldBe false
-        File(again, "report/data/methods/57-1.js").exists() shouldBe false
-        File(again, "report/index.html").exists() shouldBe true
-        File(again, "notes.txt").readText() shouldBe "mine"
+        File(again, "review.html").exists() shouldBe false
+        File(again, "data/methods/57-1.js").exists() shouldBe false
+        File(again, "index.html").exists() shouldBe true
     }
 
     test("the legend lists the columns of the written tables under their JSON keys") {

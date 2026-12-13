@@ -56,7 +56,7 @@ class ReportShardsTest : FunSpec({
 
     fun written(maxChars: Int): File {
         val dir = Files.createTempDirectory("report-shards").toFile().apply { deleteOnExit() }
-        ReportDataWriter(maxChars).write(result, dir)
+        ReportDataWriter(maxChars).write(result, File(dir, "html"))
         JsonReportWriter().write(result, dir)
         return dir
     }
@@ -69,7 +69,7 @@ class ReportShardsTest : FunSpec({
     fun rows(dir: File, keys: List<String>, array: String): List<JsonObject> =
         keys.flatMap {
             payload(
-                File(dir, "report/data/$it.js")
+                File(dir, "html/data/$it.js")
             ).jsonObject[array]!!.jsonArray.map { r -> r.jsonObject }
         }
 
@@ -77,7 +77,7 @@ class ReportShardsTest : FunSpec({
         Json.parseToJsonElement(File(dir, file).readText()).jsonObject[array]!!.jsonArray.map { it.jsonObject }
 
     fun manifest(dir: File, table: String): List<JsonObject> =
-        payload(File(dir, "report/data/shards.js")).jsonObject[table]!!.jsonArray.map { it.jsonObject }
+        payload(File(dir, "html/data/shards.js")).jsonObject[table]!!.jsonArray.map { it.jsonObject }
 
     fun keys(entry: JsonObject): List<String> = (entry["keys"] as JsonArray).map { it.jsonPrimitive.content }
 
@@ -119,12 +119,12 @@ class ReportShardsTest : FunSpec({
         keys(entry).size shouldBe keys(entry).distinct().size
         (keys(entry).size > 1) shouldBe true
         keys(entry).first() shouldBe "methods/0-0"
-        keys(entry).forEach { File(dir, "report/data/$it.js").length() shouldBeLessThan limit * 2L }
+        keys(entry).forEach { File(dir, "html/data/$it.js").length() shouldBeLessThan limit * 2L }
         rows(dir, keys(entry), "methods").size shouldBe 13
     }
 
     test("no file of the folder report is written for the unsharded names") {
-        val data = File(written(ShardWriter.MAX_CHARS), "report/data")
+        val data = File(written(ShardWriter.MAX_CHARS), "html/data")
 
         File(data, "methods.js").exists() shouldBe false
         File(data, "class-dependencies.js").exists() shouldBe false

@@ -9,7 +9,7 @@ import { DEFAULT_COLUMNS } from '../src/metricsColumns';
 import { columnKeys, DataError, guard, loadFile, loadManifest, loadRows, loadShardRows, shardOf } from '../src/data/loader';
 
 // The data of the tests is the report of JarLens on its own classes, written by `./gradlew reportUiSample`.
-const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'sample', 'report', 'data');
+const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'sample', 'html', 'data');
 if (!existsSync(DATA)) {
   throw new Error(`No sample data in ${DATA}: run ./gradlew reportUiSample first.`);
 }

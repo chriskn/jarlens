@@ -8,8 +8,14 @@ import java.io.File
  */
 interface ReportWriter {
     /**
-     * Writes the report into [outputDir] (which exists).
-     * @return the names of the files written, as the CLI lists them
+     * The folder of the output directory this writer writes into (named like its format), or null when it writes
+     * its single file straight into the output directory.
+     */
+    val folder: String?
+
+    /**
+     * Writes the report into [outputDir] (which exists): the output directory itself, or its [folder].
+     * @return the names of the files written, relative to [outputDir], as the CLI lists them
      */
     fun write(result: AnalysisResult.Success, outputDir: File): List<String>
 }
