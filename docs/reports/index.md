@@ -5,7 +5,7 @@ description: "The report files JarLens writes for packages, classes, methods, vi
 
 # Reports
 
-JarLens writes one directory of reports. The formats are described on [Formats](formats.md). What the files contain on [Summary](summary.md), [Graph and cycle files](graph.md) and [Violations](violations.md). The columns of the entity files (packages, classes, methods) are in `metrics-legend.csv` and in the [metrics](../metrics/index.md).
+JarLens writes one directory of reports, by default the folder `html/`. The CSV, Excel and JSON files below are written with `--format`. The formats are described on [Formats](formats.md). What the files contain on [Summary](summary.md), [Graph and cycle files](graph.md) and [Violations](violations.md). The columns of the entity files (packages, classes, methods) are in `metrics-legend.csv` and in the [metrics](../metrics/index.md).
 
 | Report | CSV | Excel (`metrics.xlsx`, one workbook) | JSON |
 |---|---|---|---|

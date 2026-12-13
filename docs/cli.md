@@ -13,7 +13,7 @@ java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 |---|---|
 | `-i`, `--input` | JAR file to analyze |
 | `-o`, `--output-dir` | directory for the reports (default: the current directory) |
-| `-f`, `--format` | report formats, separated by commas: `csv`, `xlsx`, `json`, `html` (default `csv,html`) |
+| `-f`, `--format` | report formats, separated by commas: `csv`, `xlsx`, `json`, `html` (default `html`) |
 | `--top` | entries in each top list of the summary, 1 to 100 (default 10) |
 | `--merge-nested` | merge named nested classes into their parent, see [below](#merge-nested-classes) |
 | `-ep`, `--exclude-package` | package prefix to exclude. Can be given several times |

@@ -62,11 +62,11 @@ class AnalyzeCommand : CliktCommand(name = "jarlens") {
     private val formats by option(
         "--format",
         "-f",
-        help = "Report formats, separated by commas: csv, xlsx, json, html (default: csv,html). csv, json and html " +
+        help = "Report formats, separated by commas: csv, xlsx, json, html (default: html). csv, json and html " +
             "are written into a folder of the same name, xlsx as metrics.xlsx into the output directory"
     )
         .split(",")
-        .default(listOf(FORMAT_CSV, FORMAT_HTML))
+        .default(listOf(FORMAT_HTML))
 
     private val top by option(
         "--top",
