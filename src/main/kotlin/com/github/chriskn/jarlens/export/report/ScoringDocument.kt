@@ -28,7 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * ```
  */
 internal object ScoringDocument {
-    private const val UNDEFINED = "undefined"
+    private const val UNDEFINED = "not defined"
     private const val OVERALL = "overallHealth"
 
     private val COMPONENT_TITLES = mapOf(
@@ -54,9 +54,9 @@ internal object ScoringDocument {
     // What an input does not count, shown under its title
     private val INPUT_NOTES = mapOf(
         "jarClassTanglePercent" to
-            "Share of classes that are in a not parent child class tangle",
+            "Tangles of a class with only its nested classes are not counted",
         "jarPackageComponentPercent" to
-            "Share of packages that are in a not parent child package tangle"
+            "Tangles of a package with only its sub-packages are not counted"
     )
 
     fun json(result: AnalysisResult.Success): JsonObject {
@@ -140,7 +140,7 @@ internal object ScoringDocument {
     /** One band of a points rule: its text and points. */
     private class Band(val rule: String, val points: Int)
 
-    /** The bands in the order of the rule: the one for an undefined value first, then the steps. */
+    /** The bands in the order of the rule: the one for a value that is not defined first, then the steps. */
     private fun bands(rule: StepRule<Int>): List<Band> =
         listOfNotNull(rule.missing?.let { Band(UNDEFINED, it) }) +
             rule.steps.map { Band(text(it.condition), it.outcome) }
@@ -154,7 +154,7 @@ internal object ScoringDocument {
     private fun band(condition: Condition, label: String) =
         JsonObject(linkedMapOf("rule" to JsonPrimitive(text(condition)), "label" to JsonPrimitive(label)))
 
-    /** The rule text of a condition as the thresholds file writes it: `else` for the last step. */
+    /** The rule text of a condition as the thresholds file writes it, `otherwise` for the last step. */
     fun text(condition: Condition): String =
-        if (condition is Condition.Else) "else" else condition.describe()
+        if (condition is Condition.Else) "otherwise" else condition.describe()
 }

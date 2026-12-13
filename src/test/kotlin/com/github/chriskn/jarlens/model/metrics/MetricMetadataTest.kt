@@ -8,19 +8,19 @@ class MetricMetadataTest : FunSpec({
 
     test("every metric has a unique id, and a unique column header on its level") {
         MetricMetadata.entries.groupBy { it.id }.filterValues { it.size > 1 }.keys.shouldBeEmpty()
-        MetricMetadata.entries.groupBy { it.level to it.csvHeader }.filterValues { it.size > 1 }.keys.shouldBeEmpty()
+        MetricMetadata.entries.groupBy { it.level to it.columnName }.filterValues { it.size > 1 }.keys.shouldBeEmpty()
     }
 
     test("value descriptors have unique ids and column headers on their level, and no metric shares an id") {
-        ValueDescriptor.entries.groupBy { it.level to it.csvHeader }.filterValues { it.size > 1 }.keys.shouldBeEmpty()
+        ValueDescriptor.entries.groupBy { it.level to it.columnName }.filterValues { it.size > 1 }.keys.shouldBeEmpty()
         val ids = (MetricMetadata.entries.map { it.id } + ValueDescriptor.entries.map { it.id })
         ids.groupBy { it }.filterValues { it.size > 1 }.keys.shouldBeEmpty()
     }
 
     test("a metric and a descriptor never carry the same column header on one level") {
         MetricMetadata.entries.forEach { metric ->
-            ValueDescriptor.entries.filter { it.level == metric.level }.map { it.csvHeader }
-                .contains(metric.csvHeader) shouldBe false
+            ValueDescriptor.entries.filter { it.level == metric.level }.map { it.columnName }
+                .contains(metric.columnName) shouldBe false
         }
     }
 

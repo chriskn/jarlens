@@ -15,7 +15,7 @@ The metrics of JarLens follow these publications. Where JarLens deviates, the me
 | LCOM4 | Hitz and Montazeri (1995) |
 | TCC | Bieman and Kang (1995) |
 | ATFD and the God Class rule (ATFD, WMC, TCC) | Lanza and Marinescu (2006) |
-| Strongly connected components (tangles, cycle components) | Tarjan (1972) |
+| Strongly connected components (tangles) | Tarjan (1972) |
 
 ## References
 

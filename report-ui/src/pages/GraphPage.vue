@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { SORT_HELP, type HelpBlock } from '../help';
+import Icon from '../components/Icon.vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import DataGrid from '../components/DataGrid.vue';
 import GraphControls, { type GraphOptions, type SearchResult } from '../components/GraphControls.vue';
@@ -24,7 +26,7 @@ const loaded = guard(() => {
     edges: graph.edges,
     pairs: graph.pairs ?? [],
     manifest: loadManifest(),
-    members: loadRows('cycle-members', 'members')
+    members: loadRows('tangle-members', 'tangleMembers')
   };
 });
 const data = loaded.value;
@@ -248,7 +250,7 @@ async function unfoldAll() {
     return;
   }
   unfoldMessage.value = plan.skipped > 0
-    ? `${plan.unfold.length} of ${closed.length} packages unfolded; ${plan.skipped} did not fit the node budget of ${budget.value}.`
+    ? `${plan.unfold.length} of ${closed.length} packages unfolded, ${plan.skipped} did not fit the node budget of ${budget.value}.`
     : `${plan.unfold.length} of ${closed.length} packages unfolded.`;
 }
 const foldAll = () => {
@@ -310,7 +312,7 @@ function drawClass(row: object | null) {
 function followLink() {
   if (!data) return;
   const params = parseParams(window.location.search);
-  const target = params.focus ?? params.class ?? params.pkg ?? (params.cycle ? text(data.members.find((m) => m.component === params.cycle)?.member) : '');
+  const target = params.focus ?? params.class ?? params.pkg ?? (params.cycle ? text(data.members.find((m) => m.tangle === params.cycle)?.member) : '');
   if (!target) void showLevel(start);
   else if (nodeById(target)) void showLevel(text(nodeById(target)?.parent), target);
   else void showLevel(packageOfClass(target), target);
@@ -353,13 +355,48 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', fullscreenChanged);
 });
 
-const HELP = [
-  'The graph shows the dependencies of the code one level at a time. A node is a package or a class. The number on an arrow between packages is how many class dependencies run from one package to the other, counting everything below them. A violet arrow is part of a tangle, and a violet frame means the package has a tangle inside.',
-  'A package holds packages and classes alike, and a level shows both side by side: its packages and its own classes, with their dependencies (inheritance, composition, dependency, annotation).',
-  'A package with a plus in its corner unfolds in place: its packages and classes appear inside it, and the packages around it move aside. The minus folds it again, and Unfold all and Fold all do it for every package. A dependency between two classes that are both shown connects the two classes. Otherwise it ends at the package, drawn from the classes of an unfolded package, and what they do not account for stays on the package. To see one package alone, double-click it to zoom in (or select it and use Zoom in). The path at the top goes back out.',
-  `The node budget (${DEFAULTS.budget} by default, a field in the controls, or ?budget=400 in the address) is how many nodes, packages and classes together, one picture shows. A package that would go over it does not unfold and says so. Unfold all unfolds what fits and says how many did not. A level draws its packages first and then as many of its own classes as the budget leaves, most important first (tangles, then violations, then coupling). The others are listed below the picture, and Draw more adds them. Nothing is dropped silently.`,
-  'The controls on the right. Search takes a regular expression, or capitals for a camel-case name (HRW finds HtmlReportWriter), in packages, classes or both. It fades or hides what does not match in the picture, or, with Focus the matches, keeps the matches and what lies within the focus depth of them clear (the depth is at least 1). Under the field it lists every match in the JAR, even in a package that is not drawn, as long as the cursor is in the field. A click on one shows it: the packages on the way unfold, or the level of its package opens when they do not fit the node budget. The slider keeps the most coupled nodes (Ca + Ce). Focus depth keeps a selected node and the nodes within one to three dependencies of it clear. Hide isolated drops nodes without any dependency. Hide internal package dependencies hides the arrows between siblings (nodes that sit directly in the same unfolded package) and leaves those between other packages. Highlight cycles and the five most coupled nodes can be switched off or on.',
-  'Nodes stand where the analysis put them. Apply layout draws them again in the browser with Dagre, fCoSE, CoSE, Breadthfirst, Circle or Grid. The first three cost much time on big pictures and are off above the node budget. The page needs no network. From other pages, a link to a package, a class or a tangle opens this page at that place.'
+const HELP: HelpBlock[] = [
+  {
+    heading: 'What it shows',
+    text: 'The graph shows the dependencies of the code one level at a time. A node is a package or a class, and a level shows the packages and the own classes of one package side by side. The arrows are dependencies: inheritance, composition, dependency and annotation.'
+  },
+  {
+    heading: 'Arrows',
+    text: 'The number on an arrow between packages is how many class dependencies run from one package to the other, counting everything below them. A violet arrow is part of a tangle, and a violet frame means the package has a tangle inside.'
+  },
+  {
+    heading: 'Unfold and zoom',
+    text: 'A package with a plus in its corner unfolds in place: its packages and classes appear inside it, and the packages around it move aside. The minus folds it again, and Unfold all and Fold all do it for every package. To see one package alone, double-click it to zoom in (or select it and use Zoom in), and the path at the top goes back out.'
+  },
+  {
+    heading: 'Dependencies of unfolded packages',
+    text: 'A dependency between two classes that are both shown connects the two classes. Otherwise it ends at the package, drawn from the classes of an unfolded package, and what they do not account for stays on the package.'
+  },
+  {
+    heading: 'Node budget',
+    text: `The node budget (${DEFAULTS.budget} by default, a field in the controls) is how many nodes, packages and classes together, one picture shows. A package that would go over it does not unfold and says so, and Unfold all unfolds what fits and says how many did not.`
+  },
+  {
+    heading: 'Classes over the budget',
+    text: 'A level draws its packages first and then as many of its own classes as the budget leaves, most important first (tangles, then violations, then coupling). The others are listed below the picture, and Draw more adds them. Nothing is dropped silently.'
+  },
+  {
+    heading: 'Search',
+    text: 'Search takes a regular expression, or capitals for a camel-case name (HRW finds HtmlReportWriter), in packages, classes or both. It fades or hides what does not match, or with Focus the matches it keeps the matches and what lies within the focus depth of them clear. While the cursor is in the field it lists every match in the JAR, even in a package that is not drawn, and a click on one shows it.'
+  },
+  {
+    heading: 'Filters',
+    text: 'The slider keeps the most coupled nodes (Ca + Ce). Focus depth keeps a selected node and the nodes within one to three dependencies of it clear. Hide isolated drops nodes without a dependency, Hide internal package dependencies hides the arrows between siblings, and Highlight tangles and Highlight the 5 most coupled can be switched on and off.'
+  },
+  {
+    heading: 'Layout',
+    text: 'Nodes stand where the analysis put them. Apply layout draws them again in the browser with Dagre, fCoSE, CoSE, Breadthfirst, Circle or Grid. The first three cost much time on big pictures and are off above the node budget.'
+  },
+  {
+    heading: 'Links from other pages',
+    text: 'A link to a package, a class or a tangle on another page opens this page at that place.'
+  },
+  SORT_HELP
 ];
 </script>
 
@@ -379,7 +416,7 @@ const HELP = [
           </nav>
         </GraphView>
         <div class="side">
-        <button v-if="!sideOpen" type="button" class="reopen" title="Show the controls and the details" aria-label="Show the controls and the details" aria-expanded="false" @click="sideOpen = true">«</button>
+        <button v-if="!sideOpen" type="button" class="reopen" title="Show the controls and the details" aria-label="Show the controls and the details" aria-expanded="false" @click="sideOpen = true"><Icon name="sideOpen" /></button>
         <div v-show="sideOpen" class="panels">
         <GraphControls :options="options" :budget="budget" :search-error="compiled.error" :results="results" :result-total="found.total" :results-note="resultsNote" :focus-possible="selected !== undefined" :visible-nodes="visibleNodes" :preset-available="presetAvailable" :laying="laying" @budget="setBudget" @apply="applyLayout" @unfold-all="unfoldAll" @fold-all="foldAll" @reveal="reveal" @hide="sideOpen = false" />
         <aside class="details" aria-label="Selection">

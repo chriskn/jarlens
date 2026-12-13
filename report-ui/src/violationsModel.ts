@@ -24,7 +24,7 @@ export const TYPE_LABEL: Record<string, string> = {
 
 /** The columns each tab starts with, in this order. The place comes first, then how bad and what, then the extras of the level. */
 export const COLUMN_ORDER: Record<ViolationLevel, readonly string[]> = {
-  packages: ['package', 'severity', 'metric', 'value', 'threshold', 'unit', 'title', 'cycle', 'id'],
+  packages: ['package', 'severity', 'metric', 'value', 'threshold', 'unit', 'title', 'tangleHubs', 'id'],
   classes: ['class', 'severity', 'metric', 'value', 'threshold', 'unit', 'classKind', 'suppressed', 'id'],
   methods: ['class', 'method', 'severity', 'metric', 'value', 'threshold', 'unit', 'id']
 };

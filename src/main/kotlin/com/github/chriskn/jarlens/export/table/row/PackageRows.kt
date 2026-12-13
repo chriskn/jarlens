@@ -32,9 +32,7 @@ internal object PackageRows {
         MetricMetadata.INSTABILITY_PKG.column(),
         MetricMetadata.ABSTRACTNESS.column(),
         MetricMetadata.DISTANCE.column(),
-        MetricMetadata.PKG_CYCLE_COUNT.csvHeader to
-            "Number of package-level dependency cycles this package participates in " +
-            "(listed in package-cycles.txt). Zero is ideal.",
+        MetricMetadata.PKG_CYCLE_COUNT.column(),
         MetricMetadata.DATA_CLASS_SHARE.column(),
         VIOLATIONS_COLUMN,
         HOTSPOT_COUNT_COLUMN,
@@ -86,4 +84,4 @@ internal object PackageRows {
     }
 }
 
-private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description
+private fun MetricMetadata.column(): Pair<String, String> = columnName to description

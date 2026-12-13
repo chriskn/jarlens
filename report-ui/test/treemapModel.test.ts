@@ -5,9 +5,9 @@ const size = (id: string) => SIZES.find((s) => s.id === id)!;
 const colour = (id: string) => COLOURS.find((c) => c.id === id)!;
 
 const classes = [
-  { class: 'a.One', package: 'a', instructions: 50, methodCount: 3, afferentCoupling: 2, efferentCoupling: 4, wmc: 7, cbo: 6 },
-  { class: 'a.Two', package: 'a', instructions: 200, methodCount: 9, afferentCoupling: 0, efferentCoupling: 1, wmc: 30, cbo: 1 },
-  { class: 'b.Empty', package: 'b', instructions: 0, methodCount: 0, afferentCoupling: 0, efferentCoupling: 0, wmc: 0, cbo: 0 }
+  { class: 'a.One', package: 'a', instructions: 50, methodCount: 3, ca: 2, ce: 4, wmc: 7, cbo: 6 },
+  { class: 'a.Two', package: 'a', instructions: 200, methodCount: 9, ca: 0, ce: 1, wmc: 30, cbo: 1 },
+  { class: 'b.Empty', package: 'b', instructions: 0, methodCount: 0, ca: 0, ce: 0, wmc: 0, cbo: 0 }
 ];
 const packages = [
   { package: 'a', totalInstructions: 250, classes: 2, coupling: 7, maxWmc: 30, violations: 3 },

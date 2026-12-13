@@ -77,7 +77,7 @@ class CycleComponentViolationTest : FunSpec({
             val found = violations(packages("PKGSCC_001", "a.x", "a.y", "b.z")).single()
 
             found.metric.value shouldBe 3.0
-            found.metric.name shouldBe "Component Size"
+            found.metric.name shouldBe "Tangle Size"
             found.cycle shouldBe listOf("a.x", "a.y")
             found.location.`package` shouldBe "a.x"
             found.location.`class` shouldBe null
@@ -86,7 +86,7 @@ class CycleComponentViolationTest : FunSpec({
         test("the title and description say how many packages and which are the hubs") {
             val found = violations(packages("PKGSCC_002", "a.x", "a.y", "b.z")).single()
 
-            found.title shouldBe "Circular dependency between 3 packages"
+            found.title shouldBe "Circular dependency: 3 packages"
             found.description.contains("a.x") shouldBe true
             found.description.contains("7") shouldBe true // the paths inside
         }
@@ -119,7 +119,7 @@ class CycleComponentViolationTest : FunSpec({
 
             found.id shouldBe "CLSSCC_001"
             found.location.`package` shouldBe "" // the first hub is Top
-            found.title shouldBe "Circular dependency between 3 classes"
+            found.title shouldBe "Circular dependency: 3 classes"
         }
     }
 

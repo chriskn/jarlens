@@ -25,20 +25,20 @@ export const HOTSPOTS: HotspotList[] = [
   {
     key: 'complexAndWidelyUsed', level: 'Classes', title: 'Complex and widely used',
     question: 'Which classes are complex and used by many others?',
-    note: 'The impact is the complexity (WMC) times (1 + Ca), so a change here reaches many classes. A class in a class tangle counts more. The factor is in How this list is made.',
-    columns: [classCol, col('impact', 'Impact', { numeric: true }), col('wmc', 'Complexity', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('inTangle', 'In tangle')]
+    note: 'Impact = WMC × (1 + Ca), so a change here reaches many classes. A class in a class tangle counts more, as How this list is made says.',
+    columns: [classCol, col('impact', 'Impact', { numeric: true }), col('wmc', 'WMC', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('inTangle', 'In Tangle')]
   },
   {
     key: 'dominantMethod', level: 'Classes', title: 'Dominant method',
     question: 'Which classes have one tangled method?',
-    note: 'One method does most of the work: complex, with many local variables, not a flat switch. The impact is the complexity of that method times (1 + Ca).',
-    columns: [classCol, col('impact', 'Impact', { numeric: true }), col('topMethod', 'Most complex method'), col('topMethodCc', 'Method CC', { numeric: true }), col('wmc', 'Complexity', { numeric: true })]
+    note: 'One method does most of the work: complex, with many local variables, not a flat switch. Impact = the complexity of that method × (1 + Ca).',
+    columns: [classCol, col('impact', 'Impact', { numeric: true }), col('topMethod', 'Top Method'), col('topMethodCc', 'Top Method CC', { numeric: true }), col('wmc', 'WMC', { numeric: true })]
   },
   {
     key: 'broadClasses', level: 'Classes', title: 'Broad classes',
     question: 'Which classes do too much?',
-    note: 'Many weighted methods in many methods. Ordered by the complexity (WMC) of the class.',
-    columns: [classCol, col('wmc', 'Complexity', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('lcom4', 'Lack of cohesion', { numeric: true })]
+    note: 'A high WMC in many methods. Ordered by the WMC of the class.',
+    columns: [classCol, col('wmc', 'WMC', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('lcom4', 'LCOM4', { numeric: true })]
   },
   {
     key: 'cycleHubs', level: 'Packages', title: 'Packages in most cycles',
@@ -58,7 +58,7 @@ export const HOTSPOTS: HotspotList[] = [
   {
     key: 'topMethods', level: 'Methods', title: 'Most complex methods',
     question: 'Which methods are the most complex?',
-    columns: [classCol, col('name', 'Method'), col('cyclomaticComplexity', 'Complexity', { numeric: true }), col('instructions', 'Instructions', { numeric: true })]
+    columns: [classCol, col('name', 'Method'), col('cyclomaticComplexity', 'Cyclomatic Complexity', { numeric: true }), col('instructions', 'Instructions', { numeric: true })]
   }
 ];
 

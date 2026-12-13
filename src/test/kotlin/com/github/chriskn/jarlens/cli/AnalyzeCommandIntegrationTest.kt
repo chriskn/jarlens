@@ -46,8 +46,8 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             result.statusCode shouldBe 0
             files(out) shouldBe setOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
-                "package-dependencies.csv", "class-dependencies.csv", "cycle-components.csv", "cycle-members.csv",
-                "cycle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
+                "package-dependencies.csv", "class-dependencies.csv", "tangles.csv", "tangle-members.csv",
+                "tangle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
                 "package-cycles.txt",
                 "class-cycles.txt", "report"
             )

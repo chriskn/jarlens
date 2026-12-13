@@ -8,9 +8,9 @@ const num = (row: Row, key: string) => Number(row[key]) || 0;
 export interface SizeOption { id: string; label: Record<Level, string>; of: Partial<Record<Level, (row: Row) => number>> }
 
 export const SIZES: SizeOption[] = [
-  { id: 'instructions', label: { classes: 'Instructions', packages: 'Instructions' }, of: { classes: (r) => num(r, 'instructions'), packages: (r) => num(r, 'totalInstructions') } },
-  { id: 'members', label: { classes: 'Methods', packages: 'Classes' }, of: { classes: (r) => num(r, 'methodCount'), packages: (r) => num(r, 'classes') } },
-  { id: 'coupling', label: { classes: 'Coupling (Ca + Ce)', packages: 'Coupling (Ca + Ce)' }, of: { classes: (r) => num(r, 'afferentCoupling') + num(r, 'efferentCoupling'), packages: (r) => num(r, 'coupling') } }
+  { id: 'instructions', label: { classes: 'Instructions', packages: 'Total Instructions' }, of: { classes: (r) => num(r, 'instructions'), packages: (r) => num(r, 'totalInstructions') } },
+  { id: 'members', label: { classes: 'Method Count', packages: 'Classes' }, of: { classes: (r) => num(r, 'methodCount'), packages: (r) => num(r, 'classes') } },
+  { id: 'coupling', label: { classes: 'Ca + Ce', packages: 'Coupling' }, of: { classes: (r) => num(r, 'ca') + num(r, 'ce'), packages: (r) => num(r, 'coupling') } }
 ];
 
 /** The sizes a level offers. */
@@ -21,10 +21,10 @@ export interface ColourOption { id: string; label: Record<Level, string>; classK
 
 // The first five are ready-made pairs as in NDepend and have a limit, so their steps are fixed; the last has none.
 export const COLOURS: ColourOption[] = [
-  { id: 'complexity', label: { classes: 'WMC', packages: 'Max class WMC' }, classKey: 'wmc', packageKey: 'maxWmc', packageAgg: 'the highest class complexity' },
-  { id: 'coupling', label: { classes: 'Coupling (CBO)', packages: 'Coupling (Ca + Ce)' }, classKey: 'cbo', packageKey: 'coupling', packageAgg: 'Ca + Ce, the class dependencies across the package boundary' },
+  { id: 'complexity', label: { classes: 'WMC', packages: 'Max WMC' }, classKey: 'wmc', packageKey: 'maxWmc', packageAgg: 'the highest class complexity' },
+  { id: 'coupling', label: { classes: 'CBO', packages: 'Coupling' }, classKey: 'cbo', packageKey: 'coupling', packageAgg: 'Ca + Ce, the class dependencies across the package boundary' },
   { id: 'cohesion', label: { classes: 'LCOM4', packages: 'Avg LCOM4' }, classKey: 'lcom4', packageKey: 'avgLcom4', packageAgg: 'the average of its classes' },
-  { id: 'method', label: { classes: 'Max method CC', packages: 'Max method CC' }, classKey: 'maxMethodCc', packageKey: 'maxMethodCc', packageAgg: 'the most complex method' },
+  { id: 'method', label: { classes: 'Max Method CC', packages: 'Max Method CC' }, classKey: 'maxMethodCc', packageKey: 'maxMethodCc', packageAgg: 'the most complex method' },
   { id: 'instability', label: { classes: 'Instability', packages: 'Instability' }, classKey: 'instability', packageKey: 'instability', packageAgg: 'the package value' },
   { id: 'violations', label: { classes: 'Violations', packages: 'Violations' }, classKey: 'violations', packageKey: 'violations', packageAgg: 'the sum of the violations of its classes and methods' }
 ];

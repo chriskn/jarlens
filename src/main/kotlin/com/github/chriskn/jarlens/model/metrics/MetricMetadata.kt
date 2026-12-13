@@ -43,130 +43,119 @@ private const val ATFD_RESOLVED = "ATFD plus fields reached through interface or
 @Suppress("LongParameterList")
 enum class MetricMetadata(
     val id: String,
-    val displayName: String,
     val description: String,
     val category: MetricCategory,
     val level: MetricLevel,
-    val csvHeader: String
+    val columnName: String,
+    val shortName: String? = null
 ) {
     // ===== METRICS =====
 
     INSTRUCTION_COUNT(
         id = "instructionCount",
-        displayName = "Instructions",
-        description = "Bytecode instruction count (direct measure of implementation size)",
+        description = "Number of bytecode instructions, a direct measure of size",
         category = MetricCategory.SIZE,
         level = MetricLevel.METHOD,
-        csvHeader = "Instructions"
+        columnName = "Instructions"
     ),
     PARAMETER_COUNT(
         id = "parameterCount",
-        displayName = "Params",
-        description = "Parameter count (>5 = potential code smell)",
+        description = "Number of parameters of the method",
         category = MetricCategory.SIZE,
         level = MetricLevel.METHOD,
-        csvHeader = "Parameters"
+        columnName = "Parameters",
+        shortName = "Params"
     ),
     CYCLOMATIC_COMPLEXITY(
         id = "cyclomaticComplexity",
-        displayName = "CC",
-        description = "Cyclomatic complexity: decision points in control flow (McCabe). >10 = high complexity",
+        description = "Decision points in the control flow of the method (McCabe)",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.METHOD,
-        csvHeader = "Cyclomatic Complexity"
+        columnName = "Cyclomatic Complexity",
+        shortName = "CC"
     ),
     LOOP_COUNT(
         id = "loopCount",
-        displayName = "Loops",
         description = "Number of loops in the method (backward jumps grouped by loop header)",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.METHOD,
-        csvHeader = "Loops"
+        columnName = "Loops"
     ),
     MAX_LOOP_NESTING_DEPTH(
         id = "maxLoopNestingDepth",
-        displayName = "Max Loop Nesting",
         description = "Deepest loop nesting in the method (0 = no loops, 2 = loop inside a loop)",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.METHOD,
-        csvHeader = "Max Loop Nesting"
+        columnName = "Max Loop Nesting"
     ),
     MAX_STACK(
         id = "maxStack",
-        displayName = "Max Stack",
-        description = "JVM operand stack depth: peak expression complexity. " +
-            "Deeply chained calls or complex arithmetic push this up.",
+        description = "Peak JVM operand stack depth, a sign of expression complexity. Deeply chained calls or " +
+            "complex arithmetic raise it",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.METHOD,
-        csvHeader = "Max Stack"
+        columnName = "Max Stack"
     ),
     MAX_LOCALS(
         id = "maxLocals",
-        displayName = "Max Locals",
-        description = "Local variable slots: this + parameters + local variables. " +
-            "Measures state complexity of a method.",
+        description = "Local variable slots: this, the parameters and the local variables. A sign of the state a " +
+            "method holds",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.METHOD,
-        csvHeader = "Max Locals"
+        columnName = "Max Locals"
     ),
     SWITCH_CASE_COUNT(
         id = "switchCaseCount",
-        displayName = "Switch Cases",
-        description = "Cases of tableswitch/lookupswitch instructions (default branch excluded). " +
-            "A high CC with many switch cases is a flat dispatch, not tangled logic",
+        description = "Cases of tableswitch and lookupswitch instructions, the default branch excluded. A high " +
+            "cyclomatic complexity with many switch cases is a flat dispatch, not tangled logic",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.METHOD,
-        csvHeader = "Switch Cases"
+        columnName = "Switch Cases"
     ),
     DISTINCT_CALLED_CLASSES(
         id = "distinctCalledClasses",
-        displayName = "Called Classes",
         description = "Distinct classes of the JAR called by this method, excluding its own class",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
-        csvHeader = "Distinct Called Classes"
+        columnName = "Distinct Called Classes",
+        shortName = "Called Classes"
     ),
     ATFD_METHOD(
         id = "atfdMethod",
-        displayName = "ATFD",
         description = "Access To Foreign Data: fields of unrelated classes of the JAR this method reads or " +
             "writes, directly or through getters and setters. Constants (static final) are not counted",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
-        csvHeader = "ATFD"
+        columnName = "ATFD"
     ),
     ATFD_RESOLVED_METHOD(
         id = "atfdResolvedMethod",
-        displayName = "ATFD Resolved",
         description = "$ATFD_RESOLVED. Equals ATFD when the method uses no such accessors",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
-        csvHeader = "ATFD Resolved"
+        columnName = "ATFD Resolved"
     ),
     FAN_IN(
         id = "fanIn",
-        displayName = "Fan-In",
         description = "Number of methods calling this method",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
-        csvHeader = "Fan-In"
+        columnName = "Fan-In"
     ),
     FAN_OUT(
         id = "fanOut",
-        displayName = "Fan-Out",
         description = "Number of methods called by this method",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
-        csvHeader = "Fan-Out"
+        columnName = "Fan-Out"
     ),
     COUPLING_FACTOR(
         id = "couplingFactor",
-        displayName = "Instability",
-        description = "Instability of the method, Fan-Out / (Fan-In + Fan-Out) as for classes and packages: " +
-            "0.0 if it is only called, 1.0 if it only calls. Undefined for methods without calls",
+        description = "Instability of the method, Fan-Out / (Fan-In + Fan-Out), as for classes and packages: 0 if " +
+            "it is only called, 1 if it only calls. Not defined for methods without calls",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
-        csvHeader = "Instability"
+        columnName = "Instability"
     ),
 
     // Ids are keys of the thresholds file, so a rename breaks user files. A level suffix (`Class`, `Pkg`) tells apart
@@ -174,562 +163,481 @@ enum class MetricMetadata(
     // level metrics start with `jar`.
     METHOD_COUNT(
         id = "methodCount",
-        displayName = "Methods",
         description = "Total number of methods in class",
         category = MetricCategory.SIZE,
         level = MetricLevel.CLASS,
-        csvHeader = "Method Count"
+        columnName = "Method Count"
     ),
     PUBLIC_METHOD_COUNT(
         id = "publicMethodCount",
-        displayName = "Public",
         description = "Number of public methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Public Methods"
+        columnName = "Public Methods"
     ),
     NON_PRIVATE_METHOD_COUNT(
         id = "nonPrivateMethodCount",
-        displayName = "Non-Private",
-        description = "Non-Private Methods: Methods accessible outside this class " +
-            "(public + protected + package-private, excludes private methods)",
+        description = "Methods accessible outside the class: public, protected and package-private, without the " +
+            "private ones",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Non-Private Methods"
+        columnName = "Non-Private Methods"
     ),
     TOTAL_INSTRUCTION_COUNT_CLASS(
         id = "totalInstructionCountClass",
-        displayName = "Instructions",
-        description = "Total bytecode instructions (direct measure of implementation size)",
+        description = "Total bytecode instructions of the class, a direct measure of size",
         category = MetricCategory.SIZE,
         level = MetricLevel.CLASS,
-        csvHeader = "Instructions"
+        columnName = "Instructions"
     ),
     MAX_STACK_CLASS(
         id = "maxMethodStack",
-        displayName = "Max Stack",
-        description = "Peak JVM operand stack depth across all methods (deeply nested expressions)",
+        description = "Peak JVM operand stack depth across all methods, a sign of deeply nested expressions",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Max Stack"
+        columnName = "Max Stack"
     ),
     MAX_LOCALS_CLASS(
         id = "maxMethodLocals",
-        displayName = "Max Locals",
-        description = "Maximum local variable slots in any method (this + parameters + locals)",
+        description = "Most local variable slots of any method (this, parameters and locals)",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Max Locals"
+        columnName = "Max Locals"
     ),
     AVG_METHOD_PARAMETER_COUNT(
         id = "avgMethodParameterCount",
-        displayName = "Avg Params",
         description = "Average parameter count per method",
         category = MetricCategory.SIZE,
         level = MetricLevel.CLASS,
-        csvHeader = "Avg Params"
+        columnName = "Avg Params"
     ),
     MAX_METHOD_PARAMETER_COUNT(
         id = "maxMethodParameterCount",
-        displayName = "Max Params",
-        description = "Maximum parameter count (>5 = potential code smell)",
+        description = "Largest parameter count of any method of the class",
         category = MetricCategory.SIZE,
         level = MetricLevel.CLASS,
-        csvHeader = "Max Params"
+        columnName = "Max Params"
     ),
     WEIGHTED_METHODS_PER_CLASS(
         id = "weightedMethodsPerClass",
-        displayName = "WMC",
-        description = "WMC: Weighted Methods per Class (sum of cyclomatic complexity). " +
-            ">50 = high complexity",
+        description = "Weighted Methods per Class: the sum of the cyclomatic complexity of the methods of the class",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.CLASS,
-        csvHeader = "WMC"
+        columnName = "WMC"
     ),
     AVG_METHOD_COMPLEXITY(
         id = "avgMethodComplexity",
-        displayName = "Avg CC",
-        description = "Avg CC: Average cyclomatic complexity per method. " +
-            ">10 = high complexity",
+        description = "Average cyclomatic complexity per method of the class",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Avg Method CC"
+        columnName = "Avg Method CC"
     ),
     MAX_METHOD_COMPLEXITY(
         id = "maxMethodComplexity",
-        displayName = "Max CC",
-        description = "Max CC: Maximum cyclomatic complexity in class. " +
-            ">10 = high complexity",
+        description = "Highest cyclomatic complexity of any method of the class",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Max Method CC"
+        columnName = "Max Method CC"
     ),
     INTERNAL_COUPLING(
         id = "internalCoupling",
-        displayName = "Int. Coupling",
-        description = "Int. Coupling: Number of method-to-method calls within this class " +
-            "(internal method dependencies)",
+        description = "Number of method-to-method calls inside the class (internal method dependencies)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "Internal Coupling"
+        columnName = "Internal Coupling"
     ),
     AFFERENT_COUPLING_CLASS(
         id = "afferentCouplingClass",
-        displayName = "Ca",
-        description = "Afferent Coupling: Number of classes that depend on this class " +
-            "(incoming dependencies)",
+        description = "Afferent coupling: number of classes that depend on this class (incoming dependencies)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "Afferent Coupling"
+        columnName = "Ca"
     ),
     EFFERENT_COUPLING_CLASS(
         id = "efferentCouplingClass",
-        displayName = "Ce",
-        description = "Efferent Coupling: Number of classes this class depends on " +
-            "(outgoing dependencies)",
+        description = "Efferent coupling: number of classes this class depends on (outgoing dependencies)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "Efferent Coupling"
+        columnName = "Ce"
     ),
     TOTAL_COUPLING_CLASS(
         id = "totalCouplingClass",
-        displayName = "Coupling",
-        description = "Total Coupling: Ca + Ce (total number of dependencies)",
+        description = "Ca + Ce, the total number of dependencies of the class",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "Coupling"
+        columnName = "Coupling"
     ),
     INSTABILITY_CLASS(
         id = "instabilityClass",
-        displayName = "Instability",
-        description = "Instability: Ce / (Ca + Ce). Range 0-1. " +
-            "0 = stable (max incoming), 1 = unstable (max outgoing)",
+        description = "I = Ce / (Ca + Ce), from 0 to 1. 0 is stable (only incoming dependencies), 1 is unstable " +
+            "(only outgoing)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "Instability"
+        columnName = "Instability"
     ),
     COUPLING_BETWEEN_OBJECTS(
         id = "couplingBetweenObjects",
-        displayName = "CBO",
-        description = "Coupling Between Objects: distinct classes that use this class or are used by it " +
-            "(union of Ca and Ce). The outgoing-only count is Ce (1-4 good, 5-9 acceptable, >9 high)",
+        description = "Coupling Between Objects: distinct classes that use this class or are used by it, the union " +
+            "of Ca and Ce. Ce alone counts only the outgoing ones",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "CBO"
+        columnName = "CBO"
     ),
     RESPONSE_FOR_CLASS(
         id = "responseForClass",
-        displayName = "RFC",
-        description = "Response For Class (<20 simple, 20-100 moderate, >100 complex)",
+        description = "Response For Class: the methods of the class plus the distinct methods of other classes that " +
+            "they call",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "RFC"
+        columnName = "RFC"
     ),
 
     // Quirk (kept, 18-RESEARCH.md section 5): LCOM4 is 1 when undefined, so it cannot tell "cohesive" from "no data".
     LCOM4(
         id = "lcom4",
-        displayName = "LCOM4",
-        description = "LCOM4: Lack of Cohesion (connected components). " +
-            "1 = cohesive, >1 = should split class",
+        description = "Lack of Cohesion of Methods, as connected components of methods and fields. 1 is cohesive, " +
+            "more than 1 means the class could be split",
         category = MetricCategory.COHESION,
         level = MetricLevel.CLASS,
-        csvHeader = "LCOM4"
+        columnName = "LCOM4"
     ),
     TIGHT_CLASS_COHESION(
         id = "tightClassCohesion",
-        displayName = "TCC",
-        description = "Tight Class Cohesion (0.0-1.0, higher = more cohesive). " +
-            "Share of method pairs using a common instance field. " +
-            "Undefined without instance fields or with fewer than 2 methods",
+        description = "Tight Class Cohesion, from 0 to 1, higher is more cohesive: the share of method pairs that " +
+            "use a common instance field. Not defined without instance fields or with fewer than 2 methods",
         category = MetricCategory.COHESION,
         level = MetricLevel.CLASS,
-        csvHeader = "TCC"
+        columnName = "TCC"
     ),
     DEPTH_OF_INHERITANCE(
         id = "depthOfInheritance",
-        displayName = "DIT",
-        description = "Depth of Inheritance Tree: Maximum length from this class to root of hierarchy. " +
-            "Sweet spot: 2-5. Too deep (>5) = fragile, too shallow (0-1) = potential duplication",
+        description = "Depth of the Inheritance Tree: the longest path from this class to the root of its hierarchy",
         category = MetricCategory.INHERITANCE,
         level = MetricLevel.CLASS,
-        csvHeader = "DIT"
+        columnName = "DIT"
     ),
     NUMBER_OF_CHILDREN(
         id = "numberOfChildren",
-        displayName = "NOC",
-        description = "Number of Children: Count of direct subclasses. " +
-            "High value indicates widely reused class - changes affect many subclasses",
+        description = "Number of direct subclasses. A high value means a widely reused class, a change affects many " +
+            "subclasses",
         category = MetricCategory.INHERITANCE,
         level = MetricLevel.CLASS,
-        csvHeader = "NOC"
+        columnName = "NOC"
     ),
     CONSTRUCTOR_COUNT(
         id = "constructorCount",
-        displayName = "Constructors",
         description = "Number of constructors (no synthetic or default-argument constructors)",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
-        csvHeader = "Constructors"
+        columnName = "Constructors"
     ),
     GETTER_COUNT(
         id = "getterCount",
-        displayName = "Getters",
         description = "Number of getters: methods that only return one field of the class. " +
             "Kotlin data class componentN and copy are not counted",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
-        csvHeader = "Getters"
+        columnName = "Getters"
     ),
     SETTER_COUNT(
         id = "setterCount",
-        displayName = "Setters",
         description = "Number of setters: methods that only store their parameter in one field of the class",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
-        csvHeader = "Setters"
+        columnName = "Setters"
     ),
     FACTORY_COUNT(
         id = "factoryCount",
-        displayName = "Factories",
         description = "Number of factory methods: methods that only create and return an instance of another type",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
-        csvHeader = "Factories"
+        columnName = "Factories"
     ),
     DELEGATE_COUNT(
         id = "delegateCount",
-        displayName = "Delegates",
         description = "Number of delegating methods: methods that only forward to one instance method " +
             "of another class of the JAR",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
-        csvHeader = "Delegates"
+        columnName = "Delegates"
     ),
     ACCESSOR_RATIO(
         id = "accessorRatio",
-        displayName = "Accessor Ratio",
         description = "Share of behavioural methods that are plain getters or setters (0.0-1.0). " +
             "Close to 1 = data holder. $BEHAVIOURAL_METHODS. Undefined without behavioural methods",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
-        csvHeader = "Accessor Ratio"
+        columnName = "Accessor Ratio"
     ),
     DELEGATION_RATIO(
         id = "delegationRatio",
-        displayName = "Delegation Ratio",
         description = "Share of behavioural methods that only forward to another class of the JAR (0.0-1.0). " +
             "Close to 1 = facade or wrapper. $BEHAVIOURAL_METHODS. Undefined without behavioural methods",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
-        csvHeader = "Delegation Ratio"
+        columnName = "Delegation Ratio"
     ),
     ATFD_CLASS(
         id = "atfd",
-        displayName = "ATFD",
         description = "Access To Foreign Data (Lanza & Marinescu): distinct fields of unrelated classes of the JAR " +
             "that the class reads or writes, directly or through getters and setters. Unrelated: not the class, " +
             "its nested classes or their supertypes. Constants (static final) are not counted",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "ATFD"
+        columnName = "ATFD"
     ),
     ATFD_CLASSES(
         id = "atfdClasses",
-        displayName = "ATFD Classes",
         description = "Distinct classes whose fields make up ATFD",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "ATFD Classes"
+        columnName = "ATFD Classes"
     ),
     CLASS_CYCLE_COUNT(
         id = "cycleCountClass",
-        displayName = "Cycles",
-        description = "Cycles: Number of dependency cycles this class participates in. " +
-            "Hover over the number to see which cycles. Zero is ideal.",
+        description = "Number of dependency cycles this class takes part in. Zero is ideal",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.CLASS,
-        csvHeader = "Cycles"
+        columnName = "Cycles"
     ),
     GENERATED_METHOD_COUNT(
         id = "generatedMethodCount",
-        displayName = "Generated Methods",
         description = "Compiler-generated methods: $GENERATED_METHODS. Lambda bodies are code of the class and " +
-            "not counted. Synthetic methods are not in Method Count or methods.csv. Generated methods are not " +
-            "behavioural (Accessor Ratio, Delegation Ratio)",
+            "not counted. Synthetic methods are not in Method Count or in the method table. Generated methods are " +
+            "not behavioural (Accessor Ratio, Delegation Ratio)",
         category = MetricCategory.SIZE,
         level = MetricLevel.CLASS,
-        csvHeader = "Generated Methods"
+        columnName = "Generated Methods"
     ),
     ATFD_RESOLVED_CLASS(
         id = "atfdResolved",
-        displayName = "ATFD Resolved",
         description = "$ATFD_RESOLVED. Equals ATFD when the class uses no such accessors",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "ATFD Resolved"
+        columnName = "ATFD Resolved"
     ),
     ATFD_CLASSES_RESOLVED(
         id = "atfdClassesResolved",
-        displayName = "ATFD Classes Resolved",
         description = "Distinct classes whose fields make up ATFD Resolved",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
-        csvHeader = "ATFD Classes Resolved"
+        columnName = "ATFD Classes Resolved"
     ),
     DATA_CLASS_SHARE(
         id = "dataClassShare",
-        displayName = "Data Class Share",
-        description = "Share of the package's classes that hold data (0.0-1.0): Kotlin data classes, records and " +
-            "classes with Accessor Ratio >= 0.5, each class once. Interfaces count in the denominator. A stable, " +
-            "concrete package with a high share is a data package (DTOs, domain model), for which a large " +
-            "Distance towards the Zone of Pain is expected. Undefined for an empty package",
+        description = "Share of the classes of the package that hold data, from 0 to 1: Kotlin data classes, " +
+            "records and classes with an Accessor Ratio of at least 0.5, each class once. Interfaces count in the " +
+            "denominator. A stable, concrete package with a high share is a data package (DTOs, domain model), for " +
+            "which a large Distance towards the Zone of Pain is expected. Not defined for an empty package",
         category = MetricCategory.ROLE,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Data Class Share"
+        columnName = "Data Class Share"
     ),
     CLASS_COUNT(
         id = "classCount",
-        displayName = "Classes",
         description = "Total number of classes in package",
         category = MetricCategory.SIZE,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Classes"
+        columnName = "Classes"
     ),
     PUBLIC_CLASS_COUNT(
         id = "publicClassCount",
-        displayName = "Public",
         description = "Number of public classes",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Public Classes"
+        columnName = "Public Classes"
     ),
     NON_PRIVATE_CLASS_COUNT(
         id = "nonPrivateClassCount",
-        displayName = "Non-Private",
-        description = "Non-Private Classes: Classes accessible outside their declaring class " +
-            "(public + protected + package-private, excludes private nested classes)",
+        description = "Classes accessible outside their declaring class: public, protected and package-private, " +
+            "without private nested classes",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Non-Private Classes"
+        columnName = "Non-Private Classes"
     ),
     TOTAL_INSTRUCTION_COUNT_PKG(
         id = "totalInstructionCountPkg",
-        displayName = "Total Inst",
-        description = "Total Instructions: Sum of bytecode instructions across all classes " +
-            "in package",
+        description = "Sum of the bytecode instructions of all classes of the package",
         category = MetricCategory.SIZE,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Total Instructions"
+        columnName = "Total Instructions",
+        shortName = "Total Inst"
     ),
     AVG_INSTRUCTION_COUNT_PKG(
         id = "avgInstructionCountPkg",
-        displayName = "Avg Inst",
-        description = "Avg Instructions: Average bytecode instruction count per class " +
-            "in package",
+        description = "Average bytecode instruction count per class of the package",
         category = MetricCategory.SIZE,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Avg Instructions"
+        columnName = "Avg Instructions",
+        shortName = "Avg Inst"
     ),
     MAX_INSTRUCTION_COUNT_PKG(
         id = "maxInstructionCountPkg",
-        displayName = "Max Inst",
-        description = "Max Instructions: Maximum bytecode instruction count in any class " +
-            "in package",
+        description = "Highest bytecode instruction count of any class of the package",
         category = MetricCategory.SIZE,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Max Instructions"
+        columnName = "Max Instructions",
+        shortName = "Max Inst"
     ),
     AVG_CLASS_WMC(
         id = "avgClassWmc",
-        displayName = "Avg WMC",
-        description = "Avg WMC: Average Weighted Methods per Class (sum of cyclomatic complexity) " +
-            "across package. >50 indicates high complexity",
+        description = "Average Weighted Methods per Class (the sum of the cyclomatic complexity of the methods) " +
+            "over the classes of the package",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Avg WMC"
+        columnName = "Avg WMC"
     ),
     MAX_CLASS_WMC(
         id = "maxClassWmc",
-        displayName = "Max WMC",
-        description = "Max WMC: Maximum Weighted Methods per Class in package. " +
-            ">50 indicates high complexity",
+        description = "Highest Weighted Methods per Class of any class of the package",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Max WMC"
+        columnName = "Max WMC"
     ),
     AVG_LCOM4(
         id = "avgLcom4",
-        displayName = "Avg LCOM4",
-        description = "Avg LCOM4: Average Lack of Cohesion (connected components). " +
-            "1=cohesive, >1=should split class",
+        description = "Average Lack of Cohesion of Methods (connected components) over the classes of the package",
         category = MetricCategory.COHESION,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Avg LCOM4"
+        columnName = "Avg LCOM4"
     ),
     MAX_METHOD_CC_PKG(
         id = "maxMethodCcPkg",
-        displayName = "Max Method CC",
-        description = "Max Method CC: Highest cyclomatic complexity of any method in package. " +
-            ">10 indicates high complexity",
+        description = "Highest cyclomatic complexity of any method of the package",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Max Method CC"
+        columnName = "Max Method CC"
     ),
     INTERNAL_DEPENDENCIES(
         id = "internalDependencies",
-        displayName = "Int. Coupling",
-        description = "Int. Coupling: Number of dependency relationships between classes " +
-            "within this package (intra-package dependencies)",
+        description = "Number of dependency relationships between classes inside the package",
         category = MetricCategory.COUPLING,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Internal"
+        columnName = "Internal Coupling"
     ),
 
     // Quirk (kept, 18-RESEARCH.md section 5): 0.0 for an empty package.
     RELATIONAL_COHESION(
         id = "relationalCohesion",
-        displayName = "Cohesion",
-        description = "Cohesion: H = (R + 1) / N where R = Int. Coupling, N = Classes. " +
-            "Recommended: 1.5-4.0. Low (<1.5) = weak cohesion, High (>4.0) = over-coupling",
+        description = "H = (R + 1) / N, where R is the Internal Coupling and N the number of classes. Low values " +
+            "mean weak cohesion, high values over-coupling",
         category = MetricCategory.COHESION,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Cohesion"
+        columnName = "Relational Cohesion"
     ),
     AFFERENT_COUPLING_PKG(
         id = "afferentCouplingPkg",
-        displayName = "Ca",
-        description = "Ca: Afferent coupling - number of inter-package class dependencies " +
-            "coming into this package (sum of incoming edge labels in graph)",
+        description = "Afferent coupling: number of class dependencies from other packages into this package",
         category = MetricCategory.COUPLING,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Ca"
+        columnName = "Ca"
     ),
     EFFERENT_COUPLING_PKG(
         id = "efferentCouplingPkg",
-        displayName = "Ce",
-        description = "Ce: Efferent coupling - number of inter-package class dependencies " +
-            "going out of this package (sum of outgoing edge labels in graph)",
+        description = "Efferent coupling: number of class dependencies from this package to other packages",
         category = MetricCategory.COUPLING,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Ce"
+        columnName = "Ce"
     ),
     TOTAL_COUPLING_PKG(
         id = "totalCouplingPkg",
-        displayName = "Coupling",
-        description = "Coupling: Total inter-package coupling (Ca + Ce)",
+        description = "Ca + Ce, the total inter-package coupling",
         category = MetricCategory.COUPLING,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Coupling"
+        columnName = "Coupling"
     ),
     INSTABILITY_PKG(
         id = "instabilityPkg",
-        displayName = "Instability",
-        description = "Instability: I = Ce / (Ca + Ce). " +
-            "Range: 0.0 (stable, max incoming) to 1.0 (unstable, max outgoing)",
+        description = "I = Ce / (Ca + Ce), from 0 to 1. 0 is stable (only incoming dependencies), 1 is unstable " +
+            "(only outgoing)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Instability"
+        columnName = "Instability"
     ),
 
     // Quirk (kept, 18-RESEARCH.md section 5): HTML shows 0.0 where the CSV shows NaN for an empty package.
     ABSTRACTNESS(
         id = "abstractness",
-        displayName = "Abstractness",
-        description = "Abstractness: A = (Abstract Classes + Interfaces) / Total Classes. " +
-            "Range: 0.0 (fully concrete) to 1.0 (fully abstract)",
+        description = "A = (abstract classes + interfaces) / classes, from 0 (fully concrete) to 1 (fully abstract)",
         category = MetricCategory.DESIGN,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Abstractness"
+        columnName = "Abstractness"
     ),
     DISTANCE(
         id = "distance",
-        displayName = "Distance",
-        description = "Distance from Main Sequence: D = |Abstractness + Instability - 1|. " +
-            "Measures balance between abstraction and stability. " +
-            "Range: 0.0 (ideal balance) to 1.0 (problematic). " +
-            "Low values are good for application/service layers. " +
-            "High values indicate either 'Zone of Pain' (concrete + stable = rigid, hard to change) " +
-            "or 'Zone of Uselessness' (abstract + unstable = no implementations). " +
-            "Note: High D is acceptable for foundation packages like DTOs, models, and utilities " +
-            "which are intentionally concrete and stable.",
+        description = "Distance from the main sequence, D = |A + I - 1|, from 0 (ideal balance of abstraction and " +
+            "stability) to 1. High values mean either the Zone of Pain (concrete and stable, rigid and hard to " +
+            "change) or the Zone of Uselessness (abstract and unstable, no implementations). A high value is " +
+            "acceptable for foundation packages such as DTOs, models and utilities, which are concrete and stable " +
+            "on purpose",
         category = MetricCategory.DESIGN,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Distance"
+        columnName = "Distance"
     ),
     PKG_CYCLE_COUNT(
         id = "cycleCountPkg",
-        displayName = "Cycles",
-        description = "Cycles: Number of dependency cycles this package participates in. " +
-            "Hover over the number to see which cycles. Zero is ideal.",
+        description = "Number of dependency cycles this package takes part in. Zero is ideal",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Cycles"
+        columnName = "Cycles"
     ),
 
     // ===== ADDED IN 18-04 (the exporters read them) =====
 
     PROTECTED_CLASS_COUNT(
         id = "protectedClassCount",
-        displayName = "Protected Classes",
         description = "Number of protected classes",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Protected Classes"
+        columnName = "Protected Classes"
     ),
 
     PACKAGE_PRIVATE_CLASS_COUNT(
         id = "packagePrivateClassCount",
-        displayName = "Package-Private Classes",
         description = "Number of package-private classes",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Package-Private Classes"
+        columnName = "Package-Private Classes"
     ),
 
     PRIVATE_CLASS_COUNT(
         id = "privateClassCount",
-        displayName = "Private Classes",
         description = "Number of private classes",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Private Classes"
+        columnName = "Private Classes"
     ),
 
     PROTECTED_METHOD_COUNT(
         id = "protectedMethodCount",
-        displayName = "Protected Methods",
         description = "Number of protected methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Protected Methods"
+        columnName = "Protected Methods"
     ),
 
     PACKAGE_PRIVATE_METHOD_COUNT(
         id = "packagePrivateMethodCount",
-        displayName = "Package-Private Methods",
         description = "Number of package-private methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Package-Private Methods"
+        columnName = "Package-Private Methods"
     ),
 
     PRIVATE_METHOD_COUNT(
         id = "privateMethodCount",
-        displayName = "Private Methods",
         description = "Number of private methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.CLASS,
-        csvHeader = "Private Methods"
+        columnName = "Private Methods"
     ),
 
     AVG_CBO_PKG(
         id = "avgCboPkg",
-        displayName = "Avg CBO",
-        description = "Average CBO (coupling between objects) of the classes of the package",
+        description = "Average CBO (Coupling Between Objects) of the classes of the package",
         category = MetricCategory.COUPLING,
         level = MetricLevel.PACKAGE,
-        csvHeader = "Avg CBO"
+        columnName = "Avg CBO"
     ),
 
     // Quirk (kept, 18-RESEARCH.md section 5): averages over an empty list are 0.0.
@@ -738,327 +646,291 @@ enum class MetricMetadata(
     // comment today; the texts here are new. The Summary sheet shows them as cell comments (ExcelExporter).
     JAR_PACKAGES(
         id = "jarPackages",
-        displayName = "Packages",
         description = "Total number of packages analyzed",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Packages"
+        columnName = "Packages"
     ),
 
     JAR_CLASSES(
         id = "jarClasses",
-        displayName = "Classes",
         description = "Total number of classes in the JAR",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Classes"
+        columnName = "Classes"
     ),
 
     JAR_ABSTRACT_CLASSES(
         id = "jarAbstractClasses",
-        displayName = "Abstract Classes",
         description = "Number of abstract classes",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Abstract Classes"
+        columnName = "Abstract Classes"
     ),
 
     JAR_INTERFACES(
         id = "jarInterfaces",
-        displayName = "Interfaces",
         description = "Number of interfaces",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Interfaces"
+        columnName = "Interfaces"
     ),
 
     JAR_ENUMS(
         id = "jarEnums",
-        displayName = "Enums",
         description = "Number of enum types",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Enums"
+        columnName = "Enums"
     ),
 
     JAR_METHODS(
         id = "jarMethods",
-        displayName = "Methods",
         description = "Total number of methods across all classes",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Methods"
+        columnName = "Methods"
     ),
 
     JAR_PUBLIC_METHODS(
         id = "jarPublicMethods",
-        displayName = "Public Methods",
         description = "Number of public methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.JAR,
-        csvHeader = "Public Methods"
+        columnName = "Public Methods"
     ),
 
     JAR_PROTECTED_METHODS(
         id = "jarProtectedMethods",
-        displayName = "Protected Methods",
         description = "Number of protected methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.JAR,
-        csvHeader = "Protected Methods"
+        columnName = "Protected Methods"
     ),
 
     JAR_PACKAGE_PRIVATE_METHODS(
         id = "jarPackagePrivateMethods",
-        displayName = "Package-Private Methods",
         description = "Number of package-private methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.JAR,
-        csvHeader = "Package-Private Methods"
+        columnName = "Package-Private Methods"
     ),
 
     JAR_PRIVATE_METHODS(
         id = "jarPrivateMethods",
-        displayName = "Private Methods",
         description = "Number of private methods",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.JAR,
-        csvHeader = "Private Methods"
+        columnName = "Private Methods"
     ),
 
     JAR_TOTAL_INSTRUCTIONS(
         id = "jarTotalInstructions",
-        displayName = "Total Instructions",
-        description = "Total Instructions: Sum of bytecode instructions across all classes in the JAR",
+        description = "Sum of the bytecode instructions of all classes of the JAR",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Total Instructions"
+        columnName = "Total Instructions"
     ),
 
     JAR_AVG_INSTRUCTIONS_PER_CLASS(
         id = "jarAvgInstructionsPerClass",
-        displayName = "Avg Instructions Per Class",
         description = "Average bytecode instructions per class",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Avg Instructions Per Class"
+        columnName = "Avg Instructions"
     ),
 
     JAR_MAX_INSTRUCTIONS_PER_CLASS(
         id = "jarMaxInstructionsPerClass",
-        displayName = "Max Instructions Per Class",
         description = "Maximum bytecode instructions in any single class",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
-        csvHeader = "Max Instructions Per Class"
+        columnName = "Max Instructions"
     ),
 
     JAR_CYCLES(
         id = "jarCycles",
-        displayName = "Cycles",
-        description = "Number of circular dependency cycles detected",
+        description = "Number of package dependency cycles",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
-        csvHeader = "Cycles"
+        columnName = "Package Cycles"
     ),
 
     JAR_PACKAGES_IN_CYCLES(
         id = "jarPackagesInCycles",
-        displayName = "Packages In Cycles",
         description = "Number of packages in a tangle: a package that is part of at least one cycle is in a tangle",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
-        csvHeader = "Packages In Cycles"
+        columnName = "Packages In Cycles"
     ),
 
     JAR_PACKAGE_TANGLE_PERCENT(
         id = "jarPackageTanglePercent",
-        displayName = "Package Tangle %",
-        description = "Percentage of packages in a tangle (Packages In Cycles / Packages × 100). Target: <10%",
+        description = "Packages In Cycles as a percentage of Packages",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
-        csvHeader = "Package Tangle %"
+        columnName = "Package Tangle Percent"
     ),
 
     JAR_AVG_CA(
         id = "jarAvgCa",
-        displayName = "Avg Ca",
         description = "Average afferent coupling (incoming dependencies) across packages",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Avg Ca"
+        columnName = "Avg Ca"
     ),
 
     JAR_MAX_CA(
         id = "jarMaxCa",
-        displayName = "Max Ca",
         description = "Maximum afferent coupling in any package",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Max Ca"
+        columnName = "Max Ca"
     ),
 
     JAR_AVG_CE(
         id = "jarAvgCe",
-        displayName = "Avg Ce",
         description = "Average efferent coupling (outgoing dependencies) across packages",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Avg Ce"
+        columnName = "Avg Ce"
     ),
 
     JAR_MAX_CE(
         id = "jarMaxCe",
-        displayName = "Max Ce",
         description = "Maximum efferent coupling in any package",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Max Ce"
+        columnName = "Max Ce"
     ),
 
     JAR_AVG_INSTABILITY(
         id = "jarAvgInstability",
-        displayName = "Avg Instability",
-        description = "Average instability (Ce / (Ca + Ce)) across packages. Range: 0.0 (stable) to 1.0 (unstable)",
+        description = "Average instability, Ce / (Ca + Ce), over the packages. From 0 (stable) to 1 (unstable)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Avg Instability"
+        columnName = "Avg Instability"
     ),
 
     JAR_MIN_INSTABILITY(
         id = "jarMinInstability",
-        displayName = "Min Instability",
         description = "Minimum instability value (most stable package)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Min Instability"
+        columnName = "Min Instability"
     ),
 
     JAR_MAX_INSTABILITY(
         id = "jarMaxInstability",
-        displayName = "Max Instability",
         description = "Maximum instability value (most unstable package)",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Max Instability"
+        columnName = "Max Instability"
     ),
 
     JAR_AVG_WMC(
         id = "jarAvgWmc",
-        displayName = "Avg WMC",
-        description = "Avg WMC: Average Weighted Methods per Class (sum of cyclomatic complexity) across the JAR. " +
-            ">50 indicates high complexity",
+        description = "Average Weighted Methods per Class over the classes of the JAR",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.JAR,
-        csvHeader = "Avg WMC"
+        columnName = "Avg WMC"
     ),
 
     JAR_MAX_WMC(
         id = "jarMaxWmc",
-        displayName = "Max WMC",
-        description = "Max WMC: Maximum Weighted Methods per Class in the JAR. >50 indicates high complexity",
+        description = "Highest Weighted Methods per Class of any class of the JAR",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.JAR,
-        csvHeader = "Max WMC"
+        columnName = "Max WMC"
     ),
 
     JAR_AVG_METHOD_CC(
         id = "jarAvgMethodCc",
-        displayName = "Avg Method CC",
-        description = "Avg CC: Average cyclomatic complexity per method. >10 = high complexity",
+        description = "Average cyclomatic complexity per method",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.JAR,
-        csvHeader = "Avg Method CC"
+        columnName = "Avg Method CC"
     ),
 
     JAR_MAX_METHOD_CC(
         id = "jarMaxMethodCc",
-        displayName = "Max Method CC",
-        description = "Max Method CC: Highest cyclomatic complexity of any method in the JAR. " +
-            ">10 indicates high complexity",
+        description = "Highest cyclomatic complexity of any method of the JAR",
         category = MetricCategory.COMPLEXITY,
         level = MetricLevel.JAR,
-        csvHeader = "Max Method CC"
+        columnName = "Max Method CC"
     ),
 
     JAR_AVG_LCOM4(
         id = "jarAvgLcom4",
-        displayName = "Avg LCOM4",
-        description = "Avg LCOM4: Average Lack of Cohesion (connected components). 1=cohesive, >1=should split class",
+        description = "Average Lack of Cohesion of Methods (connected components) over the classes of the JAR",
         category = MetricCategory.COHESION,
         level = MetricLevel.JAR,
-        csvHeader = "Avg LCOM4"
+        columnName = "Avg LCOM4"
     ),
 
     JAR_MAX_LCOM4(
         id = "jarMaxLcom4",
-        displayName = "Max LCOM4",
         description = "Maximum LCOM4 of any class",
         category = MetricCategory.COHESION,
         level = MetricLevel.JAR,
-        csvHeader = "Max LCOM4"
+        columnName = "Max LCOM4"
     ),
 
     JAR_AVG_PACKAGE_COHESION(
         id = "jarAvgPackageCohesion",
-        displayName = "Avg Package Cohesion",
-        description = "Average package cohesion (H = (R+1)/N where R=internal deps, N=classes). Target: 1.5-4.0",
+        description = "Average relational cohesion, H = (R + 1) / N, over the packages",
         category = MetricCategory.COHESION,
         level = MetricLevel.JAR,
-        csvHeader = "Avg Package Cohesion"
+        columnName = "Avg Relational Cohesion"
     ),
 
     JAR_AVG_CBO(
         id = "jarAvgCbo",
-        displayName = "Avg CBO",
         description = "Average CBO (coupling between objects) of all classes",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Avg CBO"
+        columnName = "Avg CBO"
     ),
 
     JAR_MAX_CBO(
         id = "jarMaxCbo",
-        displayName = "Max CBO",
         description = "Maximum CBO of any class",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
-        csvHeader = "Max CBO"
+        columnName = "Max CBO"
     ),
 
     JAR_PUBLIC_CLASSES_PERCENT(
         id = "jarPublicClassesPercent",
-        displayName = "Public Classes %",
         description = "Percentage of classes with public visibility (API surface area)",
         category = MetricCategory.VISIBILITY,
         level = MetricLevel.JAR,
-        csvHeader = "Public Classes %"
+        columnName = "Public Classes Percent"
     ),
 
     JAR_AVG_DISTANCE(
         id = "jarAvgDistance",
-        displayName = "Avg Distance",
-        description = "Average distance from the main sequence across packages (D = |A + I - 1|)",
+        description = "Average distance from the main sequence, D = |A + I - 1|, over the packages",
         category = MetricCategory.DESIGN,
         level = MetricLevel.JAR,
-        csvHeader = "Avg Distance"
+        columnName = "Avg Distance"
     ),
 
     JAR_LAYER_QUALITY(
         id = "jarLayerQuality",
-        displayName = "Layer Quality",
-        description = "Quality of the layered package order (DSM partitioning): 0.0 to 1.0, higher = better layering",
+        description = "Quality of the layered package order (DSM partitioning), from 0 to 1, higher is better " +
+            "layering",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
-        csvHeader = "Layer Quality"
+        columnName = "Layer Quality"
     ),
 
     JAR_MODULARITY(
         id = "jarModularity",
-        displayName = "Modularity",
-        description = "Modularity of the package clusters (DSM clustering): 0.0 to 1.0, higher = better clustering",
+        description = "Modularity of the package clusters (DSM clustering), from 0 to 1, higher is better " +
+            "clustering",
         category = MetricCategory.STRUCTURE,
         level = MetricLevel.JAR,
-        csvHeader = "Modularity"
+        columnName = "Modularity"
     )
 }

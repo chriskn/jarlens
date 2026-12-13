@@ -2,7 +2,10 @@
 import { computed, ref } from 'vue';
 import Layout from '../components/Layout.vue';
 import { guard, loadFile } from '../data/loader';
-import { filterColumns, groupSettings, orderFiles, type LegendFile, type Rule } from '../legendModel';
+import { filterColumns, fileLabel, groupSettings, orderFiles, settingValue, type LegendFile, type Rule } from '../legendModel';
+import { SORT_HELP, type HelpBlock } from '../help';
+import { rule } from '../format';
+import { withSeverityNames } from '../levels';
 
 interface Legend {
   files: LegendFile[];
@@ -25,11 +28,23 @@ const text = ref('');
 const settings = groupSettings(legend?.rules ?? []);
 const columns = computed(() => filterColumns(files.find((f) => f.file === file.value)?.columns ?? [], text.value));
 
-const HELP = [
-  'The legend is the reference for the other pages. It has three tabs.',
-  'Thresholds lists the acceptable range of each metric and the severity of a value outside it. The steps are checked from top to bottom.',
-  'Settings lists every other setting of this run, in groups: what is suppressed, which classes are review candidates, the limits of the summary lists and the cycle components. They are the defaults, or those of --thresholds.',
-  'Columns lists every column of every table: the name the pages show, the name in the data files, and what it means. The first four files are the tables of the pages, the others are data files. A column header in a table shows the same text as a tooltip.'
+const HELP: HelpBlock[] = [
+  {
+    heading: 'What this page is',
+    text: 'The Legend is the reference for the other pages. It has three tabs.'
+  },
+  {
+    heading: 'Thresholds',
+    text: 'Thresholds lists the acceptable range of each metric and the severity of a value outside it. The steps are checked from the top down.'
+  },
+  {
+    heading: 'Settings',
+    text: 'Settings lists every other setting of this run, in groups: the tangles, what is suppressed, the hotspot rules and lists, and the distributions. They are the defaults or those of the thresholds file.'
+  },
+  {
+    heading: 'Columns',
+    text: 'Columns lists every column of every table: its name, its key in the data and what it means. The tables of the pages come first, the other tables follow as data files. A column header in a table shows the same text as a tooltip.'
+  }
 ];
 </script>
 
@@ -46,7 +61,7 @@ const HELP = [
         <thead><tr><th>Metric</th><th>Acceptable</th><th>Severity</th></tr></thead>
         <tbody>
           <tr v-for="t in legend.thresholds" :key="t.metric">
-            <td>{{ t.metric }}</td><td><code>{{ t.acceptable }}</code></td><td>{{ t.severity }}</td>
+            <td>{{ t.metric }}</td><td><code>{{ rule(t.acceptable) }}</code></td><td>{{ withSeverityNames(rule(t.severity)) }}</td>
           </tr>
         </tbody>
       </table>
@@ -56,7 +71,7 @@ const HELP = [
           <h3>{{ g.group }}</h3>
           <table>
             <tbody>
-              <tr v-for="item in g.items" :key="item.key"><td><code>{{ item.key }}</code></td><td><code>{{ item.value }}</code></td></tr>
+              <tr v-for="item in g.items" :key="item.key"><td><strong>{{ item.title }}</strong><div class="muted small">{{ item.meaning }}</div></td><td><code>{{ settingValue(item.value) }}</code></td><td class="muted small"><code>{{ item.key }}</code></td></tr>
             </tbody>
           </table>
         </section>
@@ -65,7 +80,7 @@ const HELP = [
       <template v-else>
         <div class="files">
           <button v-for="f in files" :key="f.file" type="button" class="type" :class="{ on: f.file === file }" @click="file = f.file">
-            {{ f.file }} <span class="count">{{ f.columns.length }}</span>
+            {{ fileLabel(f.file) }} <span class="count">{{ f.columns.length }}</span>
           </button>
         </div>
         <p><input v-model="text" type="search" placeholder="Filter the columns" aria-label="Filter the columns" /> <span class="muted small">{{ columns.length }} columns</span></p>
@@ -85,5 +100,5 @@ table { border-collapse: collapse; }
 td, th { border: 0; border-bottom: 1px solid var(--border); padding: var(--space-1) var(--space-2); text-align: left; vertical-align: top; }
 section + section { margin-top: var(--space-3); }
 .files { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-input[type='search'] { height: 28px; min-width: 260px; padding: 0 var(--space-2); font: inherit; font-size: var(--fs-2); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+input[type='search'] { min-width: 260px; }
 </style>

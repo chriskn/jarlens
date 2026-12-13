@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue';
 import { computed, reactive, ref } from 'vue';
 import type { Row } from '../data/loader';
 import { escapeHtml } from '../html';
@@ -244,8 +245,8 @@ function exportImage(kind: 'png' | 'svg') {
       <section>
         <h4>Export</h4>
         <div class="buttons">
-          <button type="button" title="Save the scatter plot as a bitmap image" @click="exportImage('png')">PNG</button>
-          <button type="button" title="Save the scatter plot as a vector image" @click="exportImage('svg')">SVG</button>
+          <button type="button" title="Save the scatter plot as a bitmap image" @click="exportImage('png')"><Icon name="download" />PNG</button>
+          <button type="button" title="Save the scatter plot as a vector image" @click="exportImage('svg')"><Icon name="download" />SVG</button>
         </div>
       </section>
       <section v-for="a in LAST_AXES" :key="a.id">
@@ -265,7 +266,6 @@ function exportImage(kind: 'png' | 'svg') {
         <b>{{ relativeName(markedPoint.name, root) }}</b>: {{ labelOf(choice.x) }} <b>{{ formatValue(markedPoint.x) }}</b>, {{ labelOf(choice.y) }} <b>{{ formatValue(markedPoint.y) }}</b>, {{ labelOf(choice.size) }} <b>{{ formatValue(markedPoint.size) }}</b><template v-if="hasColour">, {{ labelOf(choice.colour) }} <b>{{ formatValue(markedPoint.colour) }}</b></template>
         <button type="button" @click="marked = undefined">Unmark</button>
       </template>
-      <span v-else class="muted">Click a {{ singular }} to mark it. Filter the {{ singular }} table to see fewer points.</span>
     </p>
     <EChart ref="chart" :option="option" height="calc(100vh - 340px)" @point="onPoint" />
   </div>
@@ -277,7 +277,7 @@ function exportImage(kind: 'png' | 'svg') {
 .controls section { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 @media (max-width: 1000px) { .controls { grid-template-columns: repeat(2, 1fr); } }
 h4 { margin: 0; color: var(--text-muted); font-size: var(--fs-2); font-weight: 600; }
-select { width: 100%; font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
+select { width: 100%; }
 .buttons { display: flex; gap: var(--space-2); }
 .checks { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .check { display: inline-flex; gap: var(--space-1); align-items: center; }

@@ -2,6 +2,7 @@
 import { AgGridVue } from 'ag-grid-vue3';
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef, type GridApi, type GridReadyEvent, type IRowNode, type SelectionChangedEvent } from 'ag-grid-community';
 import { escapeHtml } from '../html';
+import Icon from './Icon.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -14,6 +15,8 @@ const theme = themeQuartz.withParams({
   headerBackgroundColor: 'var(--ag-header-bg)',
   oddRowBackgroundColor: 'var(--ag-odd-row)',
   rowHoverColor: 'var(--ag-hover)',
+  selectedRowBackgroundColor: 'var(--accent-bg)',
+  accentColor: 'var(--accent)',
   borderColor: 'var(--border)',
   headerFontSize: 12,
   headerFontWeight: 600,
@@ -315,7 +318,7 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
   <div ref="root" :class="['wrap', { fullscreen }]">
     <div class="toolbar">
       <details ref="columnsMenu" class="columns">
-        <summary>Columns</summary>
+        <summary><Icon name="columns" />Columns</summary>
         <div class="menu">
           <div class="menu-actions">
             <button type="button" @click="setAll(true)">All</button>
@@ -347,13 +350,12 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
           </section>
         </div>
       </details>
-      <button type="button" title="Show the default columns, order and widths. The sort stays" @click="resetColumns">Reset columns</button>
-      <button type="button" title="Clear the sorting" @click="resetSort">Reset sort</button>
-      <button type="button" title="Clear the filters of all columns" @click="resetFilters">Reset filter</button>
-      <span class="muted hint">Sort: click a header. Shift+click or Ctrl+click adds a column to the sort.</span>
+      <button type="button" class="btn-quiet" title="Show the default columns, order and widths. The sort stays" @click="resetColumns"><Icon name="reset" />Reset columns</button>
+      <button type="button" class="btn-quiet" title="Clear the sorting" @click="resetSort"><Icon name="reset" />Reset sort</button>
+      <button type="button" class="btn-quiet" title="Clear the filters of all columns" @click="resetFilters"><Icon name="reset" />Reset filter</button>
       <span class="spacer" />
       <span class="tools" @click="leaveFullscreen"><slot name="toolbar" /></span>
-      <button type="button" :title="fullscreen ? 'Close the fullscreen' : 'Open the table in fullscreen'" @click="toggleFullscreen">{{ fullscreen ? 'Close' : 'Fullscreen' }}</button>
+      <button type="button" class="btn-icon" :title="fullscreen ? 'Close the fullscreen' : 'Open the table in fullscreen'" :aria-label="fullscreen ? 'Close the fullscreen' : 'Open the table in fullscreen'" @click="toggleFullscreen"><Icon :name="fullscreen ? 'minimize' : 'maximize'" /></button>
     </div>
     <div v-show="topVisible" ref="topScroll" class="top-scroll" aria-hidden="true" @scroll="followTop"><div :style="{ width: topWidth + 'px' }" /></div>
     <AgGridVue
@@ -395,11 +397,11 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
       <span class="muted range">{{ pager.first }}-{{ pager.last }} of {{ pager.total }}</span>
       <span class="spacer" />
       <nav class="pages" aria-label="Pages of the table">
-        <button type="button" title="First page" :disabled="pager.page <= 1" @click="api?.paginationGoToFirstPage()">&laquo;</button>
-        <button type="button" title="Previous page" :disabled="pager.page <= 1" @click="api?.paginationGoToPreviousPage()">&lsaquo;</button>
+        <button type="button" class="btn-icon" title="First page" aria-label="First page" :disabled="pager.page <= 1" @click="api?.paginationGoToFirstPage()"><Icon name="first" /></button>
+        <button type="button" class="btn-icon" title="Previous page" aria-label="Previous page" :disabled="pager.page <= 1" @click="api?.paginationGoToPreviousPage()"><Icon name="prev" /></button>
         <span class="page-info">Page {{ pager.page }} of {{ pager.pages }}</span>
-        <button type="button" title="Next page" :disabled="pager.page >= pager.pages" @click="api?.paginationGoToNextPage()">&rsaquo;</button>
-        <button type="button" title="Last page" :disabled="pager.page >= pager.pages" @click="api?.paginationGoToLastPage()">&raquo;</button>
+        <button type="button" class="btn-icon" title="Next page" aria-label="Next page" :disabled="pager.page >= pager.pages" @click="api?.paginationGoToNextPage()"><Icon name="next" /></button>
+        <button type="button" class="btn-icon" title="Last page" aria-label="Last page" :disabled="pager.page >= pager.pages" @click="api?.paginationGoToLastPage()"><Icon name="last" /></button>
       </nav>
     </div>
   </div>
@@ -412,18 +414,17 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
 .wrap.fullscreen { overflow: hidden; position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; margin: 0; border: 0; border-radius: 0; }
 .top-scroll { overflow-x: auto; overflow-y: hidden; height: 14px; border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
 .top-scroll > div { height: 1px; }
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-subtle); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-bar); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
 .spacer { flex: 1; }
-.pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-subtle); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-bar); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
 .size { display: inline-flex; align-items: center; gap: var(--space-2); }
 .pages { display: flex; align-items: center; gap: var(--space-2); }
 .pages button:disabled { opacity: 0.4; cursor: default; }
-.hint { font-size: var(--fs-1); }
 .page-info { min-width: 12ch; text-align: center; font-variant-numeric: tabular-nums; }
 .range { font-variant-numeric: tabular-nums; }
 .columns { position: relative; }
-.columns summary { cursor: pointer; display: inline-flex; align-items: center; height: 28px; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 0 var(--space-3); background: var(--surface); list-style: none; }
-.columns summary:hover { background: var(--bg-subtle); }
+.columns summary { cursor: pointer; display: inline-flex; align-items: center; height: 28px; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 0 var(--space-3); background: var(--surface); list-style: none; transition: background-color 120ms, border-color 120ms, color 120ms; }
+.columns summary:hover { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
 .columns summary::-webkit-details-marker { display: none; }
 .menu { position: absolute; z-index: 20; top: 100%; left: 0; margin-top: var(--space-1); max-height: 420px; overflow: auto; min-width: 220px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-2); box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }
 .menu label { display: block; white-space: nowrap; cursor: pointer; padding: 1px 0; }
@@ -433,7 +434,7 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
 .indent { padding-left: var(--space-3); }
 .col-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .pin { height: 20px; padding: 0 var(--space-2); font-size: var(--fs-1); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text-muted); cursor: pointer; }
-.pin:hover { background: var(--bg-subtle); }
+.pin:hover { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
 .pin.on { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
 .menu-actions { display: flex; gap: var(--space-2); margin-bottom: var(--space-2); }
 </style>

@@ -43,6 +43,6 @@ export default defineComponent({
 
 <style scoped>
 .regex { padding: var(--space-2); }
-input { width: 100%; font-family: var(--mono); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
+input { width: 100%; font-family: var(--mono); }
 .bad { color: var(--level-critical); font-size: 0.85em; margin-top: var(--space-1); }
 </style>

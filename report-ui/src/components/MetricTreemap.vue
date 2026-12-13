@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import Icon from './Icon.vue';
 import { computed, ref } from 'vue';
+import { count, plural } from '../format';
 import type { Row } from '../data/loader';
 import { escapeHtml } from '../html';
 import { labelOf } from '../labels';
@@ -39,9 +41,9 @@ const data = computed(() => tiles(level.value, props.packages, props.classes, si
 const note = computed(() => {
   const limit = limitOf(key.value, props.thresholds);
   const what = `${labelOf(key.value)}${isClass.value ? '' : `: ${colour.value.packageAgg}`}`;
-  return limit === undefined ? `Colour: ${what}; no limit, so the scale follows the data.` : `Colour: ${what}; steps at half the limit, the limit (${limit}) and twice the limit.`;
+  return limit === undefined ? `Colour: ${what}. There is no limit, so the scale follows the data.` : `Colour: ${what}. Steps at half the limit, the limit (${limit}) and twice the limit.`;
 });
-const count = computed(() => `${data.value.tiles.length} ${isClass.value ? 'classes' : 'packages'}${data.value.skipped ? `, ${data.value.skipped} without area left out` : ''}`);
+const tileCount = computed(() => `${plural(data.value.tiles.length, isClass.value ? 'class' : 'package', isClass.value ? 'classes' : 'packages')}${data.value.skipped ? `, ${count(data.value.skipped)} without area left out` : ''}`);
 
 const option = computed(() => {
   const limit = limitOf(key.value, props.thresholds);
@@ -141,11 +143,11 @@ function exportImage(kind: 'png' | 'svg') {
       <section>
         <h4>Export</h4>
         <div class="buttons">
-          <button type="button" title="Save the treemap as a bitmap image" @click="exportImage('png')">PNG</button>
-          <button type="button" title="Save the treemap as a vector image" @click="exportImage('svg')">SVG</button>
+          <button type="button" title="Save the treemap as a bitmap image" @click="exportImage('png')"><Icon name="download" />PNG</button>
+          <button type="button" title="Save the treemap as a vector image" @click="exportImage('svg')"><Icon name="download" />SVG</button>
         </div>
       </section>
-      <span class="muted count">{{ count }}</span>
+      <span class="muted count">{{ tileCount }}</span>
     </div>
     <p class="muted note">{{ note }}</p>
     <p class="marked">
@@ -153,7 +155,6 @@ function exportImage(kind: 'png' | 'svg') {
         <b>{{ marked.name }}</b>: {{ size.label[level] }} <b>{{ marked.size }}</b>, {{ labelOf(key) }} <b>{{ marked.colour }}</b>
         <button type="button" @click="marked = undefined">Unmark</button>
       </template>
-      <span v-else class="muted">Click a {{ isClass ? 'class' : 'package' }} to mark it. Filter the {{ flat ? 'class' : 'package' }} table to see fewer tiles.</span>
     </p>
     <EChart ref="chart" :option="option" height="calc(100vh - 300px)" @point="onPoint" />
   </div>
@@ -164,7 +165,6 @@ function exportImage(kind: 'png' | 'svg') {
 .controls section { display: flex; flex-direction: column; gap: var(--space-1); }
 .controls section + section { padding-left: var(--space-4); border-left: 1px solid var(--border); }
 h4 { margin: 0; color: var(--text-muted); font-size: var(--fs-2); font-weight: 600; }
-select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
 .buttons { display: flex; gap: var(--space-2); }
 .count { margin-left: auto; }
 .note { margin: 0 0 var(--space-1); }

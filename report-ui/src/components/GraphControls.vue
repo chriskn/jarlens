@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Icon from './Icon.vue';
+import { vFill } from '../rangeFill';
 // The side panel of the graph: what to explore, what to mark, how many nodes one picture may hold. It only edits the
 // options object; the page turns them into sets (graphFilters.ts) and the picture applies them.
 import { ref } from 'vue';
@@ -65,7 +67,7 @@ function commitBudget(event: Event) {
   <aside class="controls" aria-label="Graph controls">
     <header>
       <h3>Controls</h3>
-      <button type="button" class="toggle" title="Hide the controls and the details" aria-label="Hide the controls and the details" aria-expanded="true" @click="emit('hide')">»</button>
+      <button type="button" class="toggle" title="Hide the controls and the details" aria-label="Hide the controls and the details" aria-expanded="true" @click="emit('hide')"><Icon name="sideClose" /></button>
     </header>
     <div class="body">
 
@@ -74,7 +76,7 @@ function commitBudget(event: Event) {
       <div ref="searchBox" class="searchbox" @focusin="searching = true" @focusout="leaveSearch">
         <div class="search">
           <input v-model="options.search" type="text" placeholder="regex for names" aria-label="Search" />
-          <button type="button" :disabled="options.search === ''" @click="options.search = ''">Clear</button>
+          <button type="button" class="btn-quiet" :disabled="options.search === ''" @click="options.search = ''">Clear</button>
         </div>
         <p v-if="searchError" class="bad">Not a valid regular expression</p>
         <div v-if="searching && options.search.trim() !== '' && !searchError" class="suggest">
@@ -112,8 +114,8 @@ function commitBudget(event: Event) {
 
     <section>
       <h4>Filter</h4>
-      <label>Show the top {{ top }} % by Ca + Ce
-        <input v-model.number="top" type="range" min="5" max="100" step="5" aria-label="Top percent by coupling" @change="commitTop" />
+      <label>Show the {{ top }}% most coupled (Ca + Ce)
+        <input v-model.number="top" v-fill type="range" min="5" max="100" step="5" aria-label="Top percent by coupling" @change="commitTop" />
       </label>
       <label class="inline"><input v-model="options.hideIsolated" type="checkbox" /> Hide isolated</label>
       <label class="inline"><input v-model="options.hideInternal" type="checkbox" /> Hide internal package dependencies</label>
@@ -139,13 +141,13 @@ function commitBudget(event: Event) {
         </select>
       </label>
       <label>Node spacing {{ Math.round(spacing * 100) }} %
-        <input v-model.number="spacing" type="range" min="0.5" max="6" step="0.1" aria-label="Node spacing" @change="spacingChanged" />
+        <input v-model.number="spacing" v-fill type="range" min="0.5" max="6" step="0.1" aria-label="Node spacing" @change="spacingChanged" />
       </label>
-      <button type="button" :disabled="laying || !allowed(layoutName)" @click="apply">{{ laying ? 'Laying out ...' : 'Apply layout' }}</button>
+      <button type="button" class="btn-primary" :disabled="laying || !allowed(layoutName)" @click="apply">{{ laying ? 'Laying out ...' : 'Apply layout' }}</button>
       <label>Node budget
         <input type="number" min="1" :value="budget" aria-label="Node budget" @change="commitBudget" />
       </label>
-      <p class="muted">Layouts that need more than the budget are off. Classes drawn first in a package. The rest is listed.</p>
+      <p class="muted">Above this number of nodes, Dagre, fCoSE and CoSE are off. A level draws its packages first, then its classes. What does not fit is listed below the graph.</p>
     </section>
     </div>
   </aside>
@@ -161,7 +163,6 @@ h4 { color: var(--text-muted); font-size: var(--fs-2); margin-bottom: var(--spac
 section { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 label { display: flex; flex-direction: column; gap: 2px; }
 label.inline { flex-direction: row; align-items: center; gap: var(--space-1); }
-input[type='text'], input[type='number'], select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
 .bad { color: var(--level-critical); font-size: 0.85em; margin: 0; }
 .muted { margin: 0; font-size: 0.85em; }
 .pair { display: flex; gap: var(--space-2); }

@@ -21,7 +21,7 @@ One writer per format, selected with `--format`. The table writers share the for
 
 The HTML writer produces the folder report: the data as scripts in `report/data/` and the pages, which are built from `report-ui/` and packed into the jar. The summary and the violations files carry their own `schemaVersion` in JSON.
 
-Writers compute nothing: the summary, the health scores, the violations and the cycle components come from the pipeline and are attached to the `AnalysisResult`.
+Writers compute nothing: the summary, the health scores, the violations and the tangles come from the pipeline and are attached to the `AnalysisResult`.
 
 ## Errors
 

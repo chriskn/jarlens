@@ -25,11 +25,11 @@ describe('metrics and presets', () => {
   it('starts counts on a log axis and ratios and averages on a linear one', () => {
     expect(defaultLog('maxWmc')).toBe(true);
     expect(defaultLog('instability')).toBe(false);
-    expect(defaultLog('cohesion')).toBe(false);
+    expect(defaultLog('relationalCohesion')).toBe(false);
   });
 
   it('does not treat package cohesion as a ratio of 0 to 1: its values go above 1', () => {
-    expect(METRICS.find((m) => m.key === 'cohesion')?.scale).toBe('value');
+    expect(METRICS.find((m) => m.key === 'relationalCohesion')?.scale).toBe('value');
   });
 });
 

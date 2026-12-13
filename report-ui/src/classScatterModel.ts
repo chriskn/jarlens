@@ -2,15 +2,15 @@ import type { Row } from './data/loader';
 import { limitOf } from './limits';
 import type { Metric, Preset, ScatterModel } from './scatterModel';
 
-export const CLASS_GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Findings'];
+export const CLASS_GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Violations'];
 
 /** The class metrics a scatter plot can show, grouped as the Columns menu of the class table groups them; the names come from `labels.ts`. */
 export const CLASS_METRICS: Metric[] = [
   { key: 'instructions', group: 'Size', scale: 'count' },
   { key: 'methodCount', group: 'Size', scale: 'count' },
   { key: 'publicMethods', group: 'Size', scale: 'count' },
-  { key: 'afferentCoupling', group: 'Coupling', scale: 'count' },
-  { key: 'efferentCoupling', group: 'Coupling', scale: 'count' },
+  { key: 'ca', group: 'Coupling', scale: 'count' },
+  { key: 'ce', group: 'Coupling', scale: 'count' },
   { key: 'cbo', group: 'Coupling', scale: 'count' },
   { key: 'rfc', group: 'Coupling', scale: 'count' },
   { key: 'instability', group: 'Coupling', scale: 'ratio' },
@@ -27,8 +27,8 @@ export const CLASS_METRICS: Metric[] = [
   { key: 'noc', group: 'Design', scale: 'count' },
   { key: 'accessorRatio', group: 'Design', scale: 'ratio' },
   { key: 'delegationRatio', group: 'Design', scale: 'ratio' },
-  { key: 'violations', group: 'Findings', scale: 'count' },
-  { key: 'cycles', group: 'Findings', scale: 'count' }
+  { key: 'violations', group: 'Violations', scale: 'count' },
+  { key: 'cycles', group: 'Violations', scale: 'count' }
 ];
 
 /**
@@ -38,7 +38,7 @@ export const CLASS_METRICS: Metric[] = [
 export const CLASS_PRESETS: Preset[] = [
   { id: 'tier', label: 'Look first: complexity × most complex method', x: 'wmc', y: 'maxMethodCc', size: 'methodCount', colour: 'violations' },
   { id: 'dominant', label: 'Dominant method or flat dispatch: most complex method × local variables', x: 'maxMethodCc', y: 'maxLocals', size: 'methodCount', colour: 'wmc' },
-  { id: 'risk', label: 'Risk: complexity × depended on by', x: 'wmc', y: 'afferentCoupling', size: 'methodCount', colour: 'violations' },
+  { id: 'risk', label: 'Risk: complexity × afferent coupling (Ca)', x: 'wmc', y: 'ca', size: 'methodCount', colour: 'violations' },
   { id: 'god', label: 'God class (Lanza and Marinescu): foreign data × complexity', x: 'atfd', y: 'wmc', size: 'methodCount', colour: 'tcc' }
 ];
 

@@ -13,12 +13,12 @@ internal object SyntheticMethodRows {
 
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Package" to "Package of the class",
-        "Class" to "Fully qualified name of the class. Anonymous classes, and with --merge-nested nested " +
-            "classes, are merged into it (see Declaring Class)",
+        "Class" to "Fully qualified name of the class. Anonymous classes, and nested classes when they " +
+            "are merged, are merged into it (see Declaring Class)",
         "Method" to "Method name, e.g. compareTo (bridge), \$values, access\$000, foo\$default",
         "Descriptor" to "JVM descriptor: parameter and return types, e.g. (Ljava/lang/Object;)I",
         "Kind" to "BRIDGE (ACC_BRIDGE: a generic or covariant override) or SYNTHETIC (ACC_SYNTHETIC: accessor, " +
-            "enum \$values, Kotlin default-argument stub). Lambda bodies are in methods.csv",
+            "enum \$values, Kotlin default-argument stub). Lambda bodies are in the method table",
         "Declaring Class" to "Class the method was compiled into: the class itself, or a merged anonymous or " +
             "nested class"
     )

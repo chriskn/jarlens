@@ -3,8 +3,8 @@ package com.github.chriskn.jarlens.export.table.row
 import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 
 private val COMPONENT_OF_EDGE: Pair<String, String> =
-    "Component" to "Id of the tangle both ends are in (cycle-components.csv). Empty if the ends are in " +
-        "different components or in none"
+    "Tangle" to "Id of the tangle both ends are in. Empty if the ends are in different tangles " +
+        "or in none"
 
 private val CYCLIC: Pair<String, String> =
     "Cyclic" to "true if both ends are in the same tangle: the dependency is part of a tangle"

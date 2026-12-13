@@ -6,6 +6,8 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { bundledPackages, renderNotice, type Lockfile } from './notice';
+import { shellBody, shellHead } from './shell';
+import type { Page } from '../src/links';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'dist', 'report');
@@ -16,8 +18,8 @@ const PAGES: Record<string, { title: string; data: string[] }> = {
   violations: { title: 'Violations', data: ['summary', 'legend', 'violations'] },
   hotspots: { title: 'Hotspots', data: ['summary', 'legend', 'classes', 'packages'] },
   metrics: { title: 'Metrics', data: ['legend', 'summary', 'shards', 'packages', 'classes', 'nodes', 'package-dependencies'] },
-  tangles: { title: 'Tangles', data: ['summary', 'legend', 'shards', 'cycle-components', 'cycle-members', 'cycle-back-edges', 'nodes', 'package-dependencies'] },
-  graph: { title: 'Graph', data: ['summary', 'shards', 'graph', 'cycle-members'] },
+  tangles: { title: 'Tangles', data: ['summary', 'legend', 'shards', 'tangles', 'tangle-members', 'tangle-back-edges', 'nodes', 'package-dependencies'] },
+  graph: { title: 'Graph', data: ['summary', 'shards', 'graph', 'tangle-members'] },
   legend: { title: 'Legend', data: ['summary', 'legend'] }
 };
 
@@ -31,9 +33,10 @@ function html(name: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${page.title} - JarLens</title>
   <link rel="stylesheet" href="assets/${name}.css">
+${shellHead()}
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">${shellBody(name as Page)}</div>
 ${scripts}
   <script src="assets/${name}.js"></script>
 </body>

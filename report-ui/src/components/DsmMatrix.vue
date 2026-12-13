@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { Row } from '../data/loader';
 import { blend, cellKind, cellsByPair, parseColor, strength, textOn, type CellKind } from '../dsmCells';
@@ -31,9 +32,9 @@ const siblings = computed(() => siblingDependencies(tree.value, deps.value));
 const componentOfId = computed(() => {
   const map = new Map<string, string>();
   for (const d of [...props.packageDependencies, ...props.classDependencies]) {
-    if (d.component) {
-      map.set(String(d.from), String(d.component));
-      map.set(String(d.to), String(d.component));
+    if (d.tangle) {
+      map.set(String(d.from), String(d.tangle));
+      map.set(String(d.to), String(d.tangle));
     }
   }
   return map;
@@ -402,7 +403,7 @@ const onLeave = () => { if (!drag) hover.value = undefined; };
 
 // --- the tooltip and the list behind a cell ---
 const KIND_TEXT: Record<CellKind, string> = {
-  diagonal: 'internal coupling', forward: 'forward, along the layers', backward: 'against the layering', tangle: 'inside a tangle'
+  diagonal: 'internal coupling', forward: 'along the layers', backward: 'against the layers', tangle: 'inside a tangle'
 };
 const tip = computed(() => {
   const h = hover.value;
@@ -436,9 +437,9 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
       <section v-if="!flat">
         <h4>Hierarchy</h4>
         <div class="row">
-          <button type="button" :disabled="expanded.size === pinned.size" @click="collapseAll">Collapse all</button>
-          <button type="button" @click="expandLevel">Expand one level</button>
-          <button type="button" @click="expandAll">Expand all</button>
+          <button type="button" :disabled="expanded.size === pinned.size" @click="collapseAll">Fold all</button>
+          <button type="button" @click="expandLevel">Unfold one level</button>
+          <button type="button" @click="expandAll">Unfold all</button>
         </div>
       </section>
       <section>
@@ -449,13 +450,13 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
         </select>
       </section>
       <section>
-        <h4>Colors</h4>
+        <h4>Colours</h4>
         <div class="row">
-          <select v-model="colorMode" aria-label="Colors">
+          <select v-model="colorMode" aria-label="Colours">
             <option value="type">By type</option>
             <option value="strength">By strength</option>
           </select>
-          <label class="inline"><input v-model="showCycles" type="checkbox"> Color tangles</label>
+          <label class="inline"><input v-model="showCycles" type="checkbox"> Colour tangles</label>
         </div>
       </section>
       <section>
@@ -464,7 +465,7 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
           <button type="button" title="Zoom out" :disabled="view.zoom <= limits.min" @click="zoomBy(1 / ZOOM_STEP)">−</button>
           <span class="percent">{{ percent }} %</span>
           <button type="button" title="Zoom in" :disabled="view.zoom >= limits.max" @click="zoomBy(ZOOM_STEP)">+</button>
-          <button type="button" title="Fit the matrix to the window" @click="resetView">Reset</button>
+          <button type="button" class="btn-quiet" title="Fit the matrix to the window" @click="resetView"><Icon name="reset" />Reset</button>
         </div>
       </section>
       <span class="muted count">{{ n }} rows, {{ cells.length }} cells</span>
@@ -472,7 +473,7 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
     <div class="body">
       <ul class="outline" aria-label="Hierarchy">
         <li v-for="item in outline" :key="item.id" :style="{ paddingLeft: item.depth * 14 + 'px' }">
-          <button v-if="item.expandable" type="button" class="toggle" :aria-expanded="item.open" :title="item.open ? 'Collapse' : 'Expand'" @click="toggle(item.id)">{{ item.open ? '−' : '+' }}</button>
+          <button v-if="item.expandable" type="button" class="toggle" :aria-expanded="item.open" :title="item.open ? 'Fold' : 'Unfold'" @click="toggle(item.id)">{{ item.open ? '−' : '+' }}</button>
           <span v-else class="toggle none" />
           <span :class="['name', item.level, { marked: mark === item.id }]" :title="item.id" @click="markNode(item.id)">{{ outlineName(tree, item.id) }}</span>
           <span v-if="item.level === 'package'" class="muted size">{{ item.size }}</span>
@@ -510,7 +511,7 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
     <section v-if="selected" class="behind card">
       <header>
         <h3>{{ displayName(rows[selected.row]) }} depends on {{ displayName(rows[selected.col]) }}</h3>
-        <button type="button" aria-label="Close the details" @click="selected = undefined">Close</button>
+        <button type="button" class="btn-icon" title="Close the details" aria-label="Close the details" @click="selected = undefined"><Icon name="close" /></button>
       </header>
       <table>
         <thead><tr><th>From</th><th>To</th><th>Type</th></tr></thead>
@@ -535,7 +536,6 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
 h4 { margin: 0; color: var(--text-muted); font-size: var(--fs-2); font-weight: 600; }
 .row { display: flex; align-items: center; gap: var(--space-2); }
 label.inline { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
 .percent { min-width: 4ch; text-align: center; }
 .count { margin-left: auto; }
 .body { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; grid-template-rows: minmax(0, 1fr); gap: var(--space-3); flex: 1; min-height: 420px; }

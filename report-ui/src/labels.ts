@@ -1,26 +1,35 @@
-/**
- * Plain words for the metric keys of the data files; the key itself stays in the tooltip of a column header. A key
- * without an entry is split at its capitals ("maxMethodCc" -> "Max method cc").
- */
-const LABELS: Record<string, string> = {
-  ca: 'Ca', afferentCoupling: 'Ca',
-  ce: 'Ce', efferentCoupling: 'Ce',
-  cbo: 'Coupling (CBO)', coupling: 'Coupling (Ca + Ce)',
-  wmc: 'Complexity (WMC)', avgWmc: 'Average complexity (WMC)', maxWmc: 'Highest class complexity (WMC)',
-  cc: 'Cyclomatic complexity', cyclomaticComplexity: 'Cyclomatic complexity', maxMethodCc: 'Most complex method (CC)',
-  lcom4: 'Lack of cohesion (LCOM4)', avgLcom4: 'Average lack of cohesion (LCOM4)',
-  instability: 'Instability', abstractness: 'Abstractness', distance: 'Distance from the main sequence',
-  instructions: 'Instructions', totalInstructions: 'Instructions', avgInstructions: 'Average instructions', maxInstructions: 'Most instructions',
-  methodCount: 'Methods', classes: 'Classes', cycles: 'Cycles', cohesion: 'Package cohesion',
-  dataClassShare: 'Share of data classes', inTangle: 'In a tangle',
-  tcc: 'Tight class cohesion (TCC)', atfd: 'Foreign data (ATFD)', rfc: 'Response for class (RFC)', dit: 'Inheritance depth (DIT)', noc: 'Subclasses (NOC)',
-  maxLocals: 'Most local variables', maxParams: 'Most parameters', publicMethods: 'Public methods', internalCoupling: 'Internal coupling',
-  accessorRatio: 'Accessor ratio', delegationRatio: 'Delegation ratio', avgMethodCc: 'Average method CC',
-  topMethod: 'Method', reasons: 'Reason', impact: 'Impact', topMethodCc: 'Method CC', topMethodLine: 'Method line'
+import { loadFile } from './data/loader';
+
+/** Words of the report that are no column of a data file, by key. */
+const WORDS: Record<string, string> = {
+  topMethod: 'Top Method', topMethodCc: 'Top Method CC', topMethodLine: 'Method line', reasons: 'Reason', impact: 'Impact', inTangle: 'In Tangle'
 };
 
+let names: Map<string, string> | undefined;
+
+/** The name of every column of the packages, classes and methods tables, from the legend (the first table wins). */
+function modelNames(): Map<string, string> {
+  if (!names) {
+    names = new Map();
+    try {
+      const legend = loadFile('legend') as unknown as { files: { file: string; columns: { key: string; label?: string }[] }[] };
+      for (const file of ['packages', 'classes', 'methods']) {
+        for (const c of legend.files.find((f) => f.file === file)?.columns ?? []) {
+          if (c.label && !names.has(c.key)) {
+            names.set(c.key, c.label);
+          }
+        }
+      }
+    } catch {
+      // no legend loaded: the keys are split into words
+    }
+  }
+  return names;
+}
+
+/** The name of a metric key: the column name of the model. A key the legend does not know is split at its capitals. */
 export function labelOf(key: string): string {
-  const known = LABELS[key];
+  const known = WORDS[key] ?? modelNames().get(key);
   if (known) {
     return known;
   }

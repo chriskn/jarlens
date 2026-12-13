@@ -45,9 +45,9 @@ internal object JsonDocuments {
             PackageDependencyRows.rows(result)
         },
         table("class-dependencies", "dependencies", ClassDependencyRows.HEADERS) { ClassDependencyRows.rows(result) },
-        Document("cycle-components") { writeObject(it, CycleComponentRows.json(result)) },
-        table("cycle-members", "members", CycleMemberRows.HEADERS) { CycleMemberRows.rows(result) },
-        table("cycle-back-edges", "backEdges", CycleBackEdgeRows.HEADERS) { CycleBackEdgeRows.rows(result) },
+        Document("tangles") { writeObject(it, CycleComponentRows.json(result)) },
+        table("tangle-members", "tangleMembers", CycleMemberRows.HEADERS) { CycleMemberRows.rows(result) },
+        table("tangle-back-edges", "tangleBackEdges", CycleBackEdgeRows.HEADERS) { CycleBackEdgeRows.rows(result) },
         table("external-dependencies", "dependencies", ExternalDependencyRows.HEADERS) {
             ExternalDependencyRows.rows(result)
         },

@@ -27,8 +27,9 @@ internal object LegendColumns {
     )
 
     /**
-     * One column: its `key`, its `label` (the display name of the metric in the model, else the header), the
-     * `description`, and for a metric with colour steps `colors`, the steps the values of the table are coloured by.
+     * One column: its `key`, its `label` (the column name of the metric in the model, else the header), for a short
+     * name its `shortLabel`, the `description`, and for a metric with colour steps `colors`, the steps the values of
+     * the table are coloured by.
      */
     fun json(
         result: AnalysisResult.Success,
@@ -37,13 +38,14 @@ internal object LegendColumns {
         description: String
     ): JsonObject {
         val metric = LEVELS[file]?.let { level ->
-            MetricMetadata.entries.firstOrNull { it.level == level && it.csvHeader == header }
+            MetricMetadata.entries.firstOrNull { it.level == level && it.columnName == header }
         }
         val fields = linkedMapOf<String, JsonElement>(
             "key" to JsonPrimitive(SummaryReport.camel(header)),
-            "label" to JsonPrimitive(metric?.displayName ?: severityLabel(header) ?: header),
+            "label" to JsonPrimitive(metric?.columnName ?: severityLabel(header) ?: header),
             "description" to JsonPrimitive(description)
         )
+        metric?.shortName?.let { fields["shortLabel"] = JsonPrimitive(it) }
         val steps = metric?.let { result.thresholds[it.id]?.colors?.steps }.orEmpty()
         if (steps.isNotEmpty()) {
             fields["colors"] = JsonArray(steps.map { step -> colorStep(step) })

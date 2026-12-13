@@ -16,7 +16,7 @@ class JsonTableTest : FunSpec({
             listOf(listOf("a.b", 3, true, 0.5), listOf("c", 0, false, Double.NaN))
         ) shouldBe """
             |{
-            |  "schemaVersion": 1,
+            |  "schemaVersion": 2,
             |  "things": [
             |    {"package":"a.b","maxCc":3,"isLambda":true,"ratio":0.5},
             |    {"package":"c","maxCc":0,"isLambda":false,"ratio":null}
@@ -27,7 +27,7 @@ class JsonTableTest : FunSpec({
     }
 
     test("no rows give an empty array") {
-        table(listOf("Package"), emptyList()) shouldBe "{\n  \"schemaVersion\": 1,\n  \"things\": []\n}\n"
+        table(listOf("Package"), emptyList()) shouldBe "{\n  \"schemaVersion\": 2,\n  \"things\": []\n}\n"
     }
 
     test("two columns with the same JSON name are refused") {

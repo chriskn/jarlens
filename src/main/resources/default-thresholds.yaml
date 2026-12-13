@@ -106,7 +106,7 @@ totalCouplingPkg:
 
 # ------------------------------------------------------------ tangles: severity of the violation
 # One circular dependency violation per tangle, not per path. The value is the number of members;
-# a tangle is always a violation, the severity says how serious (see cycle-components.csv).
+# a tangle is always a violation, the severity says how serious (see tangles.csv).
 packageComponentSize:                      # a package tangle that is not a package with its direct sub-packages
   acceptable: "<= 0"
   severity: [">= 3: CRITICAL", "else: HIGH"]

@@ -22,8 +22,8 @@ class ReportWritersTest : FunSpec({
         mapOf(
             CsvExporter() to listOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "package-dependencies.csv",
-                "class-dependencies.csv", "cycle-components.csv", "cycle-members.csv",
-                "cycle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
+                "class-dependencies.csv", "tangles.csv", "tangle-members.csv",
+                "tangle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
                 "summary.csv",
                 "metrics-legend.csv",
                 "package-cycles.txt",
@@ -32,8 +32,8 @@ class ReportWritersTest : FunSpec({
             XlsxReportWriter() to listOf("metrics.xlsx"),
             JsonReportWriter() to listOf(
                 "summary.json", "violations.json", "packages.json", "classes.json", "methods.json",
-                "package-dependencies.json", "class-dependencies.json", "cycle-components.json", "cycle-members.json",
-                "cycle-back-edges.json", "external-dependencies.json", "nodes.json",
+                "package-dependencies.json", "class-dependencies.json", "tangles.json", "tangle-members.json",
+                "tangle-back-edges.json", "external-dependencies.json", "nodes.json",
                 "synthetic-methods.json"
             )
         ).forEach { (writer, names) ->

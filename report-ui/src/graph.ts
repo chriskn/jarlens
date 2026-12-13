@@ -1,5 +1,6 @@
 import type { ElementDefinition } from 'cytoscape';
 import type { Row } from './data/loader';
+import { plural } from './format';
 import { graphBudget } from './graphBudget';
 import type { Item, Link } from './graphFilters';
 
@@ -12,7 +13,6 @@ const num = (value: unknown) => Number(value) || 0;
 /** The width of the box of a package: the one the analysis wrote for its label, or the minimum for a report without. */
 export const nodeWidth = (n: Row): number => num(n.nodeWidth) || NODE_WIDTH;
 const text = (value: unknown) => String(value ?? '');
-const plural = (n: number, one: string, many = `${one}es`) => `${n} ${n === 1 ? one : many}`;
 
 /** The packages directly below [id] (the empty id is the top of the tree), in the order of graph.js. */
 export const childrenOf = (nodes: Row[], id: string): Row[] => nodes.filter((n) => text(n.parent) === id);

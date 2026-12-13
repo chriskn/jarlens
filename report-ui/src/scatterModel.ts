@@ -7,7 +7,7 @@ export type Scale = 'count' | 'ratio' | 'value';
 /** [higherIsBetter]: a high value is the good end (TCC), so a colour scale runs the other way round. */
 export interface Metric { key: string; group: string; scale: Scale; higherIsBetter?: boolean }
 
-export const GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Findings'];
+export const GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Violations'];
 
 /** The package metrics a scatter plot can show, grouped as the Columns menu of the package table groups them; the names come from `labels.ts`. */
 export const METRICS: Metric[] = [
@@ -19,18 +19,18 @@ export const METRICS: Metric[] = [
   { key: 'ce', group: 'Coupling', scale: 'count' },
   { key: 'coupling', group: 'Coupling', scale: 'count' },
   { key: 'instability', group: 'Coupling', scale: 'ratio' },
-  { key: 'internal', group: 'Coupling', scale: 'count' },
+  { key: 'internalCoupling', group: 'Coupling', scale: 'count' },
   { key: 'avgWmc', group: 'Complexity', scale: 'value' },
   { key: 'maxWmc', group: 'Complexity', scale: 'count' },
   { key: 'maxMethodCc', group: 'Complexity', scale: 'count' },
   { key: 'avgLcom4', group: 'Cohesion', scale: 'value' },
   // the relational cohesion of a package is no ratio of 0 to 1: it goes above 1
-  { key: 'cohesion', group: 'Cohesion', scale: 'value' },
+  { key: 'relationalCohesion', group: 'Cohesion', scale: 'value' },
   { key: 'abstractness', group: 'Design', scale: 'ratio' },
   { key: 'distance', group: 'Design', scale: 'ratio' },
   { key: 'dataClassShare', group: 'Design', scale: 'ratio' },
-  { key: 'violations', group: 'Findings', scale: 'count' },
-  { key: 'cycles', group: 'Findings', scale: 'count' }
+  { key: 'violations', group: 'Violations', scale: 'count' },
+  { key: 'cycles', group: 'Violations', scale: 'count' }
 ];
 
 export const NONE = 'none';
@@ -41,7 +41,7 @@ export type Preset = Choice & { id: string; label: string };
 /** The questions that have an answer in a picture; picking one fills the four choices. */
 export const PRESETS: Preset[] = [
   { id: 'main', label: 'Main sequence: abstractness × instability', x: 'instability', y: 'abstractness', size: 'classes', colour: 'distance' },
-  { id: 'risk', label: 'Risk: complexity × depended on by', x: 'maxWmc', y: 'ca', size: 'classes', colour: 'violations' },
+  { id: 'risk', label: 'Risk: complexity × afferent coupling (Ca)', x: 'maxWmc', y: 'ca', size: 'classes', colour: 'violations' },
   { id: 'size', label: 'God classes: complexity × size', x: 'totalInstructions', y: 'maxWmc', size: 'classes', colour: 'maxWmc' }
 ];
 

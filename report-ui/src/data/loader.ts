@@ -1,6 +1,6 @@
-/** The schema version of each data file that this report reads (the writer numbers every file; summary is at 3, violations at 2). */
-const VERSIONS: Record<string, number> = { summary: 3, violations: 2 };
-export const versionOf = (name: string): number => VERSIONS[name] ?? 1;
+/** The schema version of each data file that this report reads (the writer numbers every file; summary is at 4, violations at 3, the others at 2). */
+const VERSIONS: Record<string, number> = { summary: 4, violations: 3 };
+export const versionOf = (name: string): number => VERSIONS[name] ?? 2;
 
 export type Row = Record<string, unknown>;
 
@@ -12,7 +12,7 @@ declare global {
 
 export class DataError extends Error {}
 
-/** The content of data/<name>.js: `window.JARLENS.<name> = { "schemaVersion": 1, "<array>": [...] }`. */
+/** The content of data/<name>.js: `window.JARLENS.<name> = { "schemaVersion": 2, "<array>": [...] }`. */
 export function loadFile(name: string, source: Window = window): { schemaVersion: number } & Record<string, unknown> {
   const file = source.JARLENS?.[name];
   if (!file) {

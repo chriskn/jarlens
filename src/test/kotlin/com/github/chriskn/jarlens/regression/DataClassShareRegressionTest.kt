@@ -45,7 +45,7 @@ class DataClassShareRegressionTest : FunSpec({
         val header = lines.first().split(',')
 
         header.takeLast(5) shouldBe
-            listOf("Data Class Share", "Violations", "Hotspot Count", "Hotspot Lists", "Component")
+            listOf("Data Class Share", "Violations", "Hotspot Count", "Hotspot Lists", "Tangle")
         val shareColumn = header.indexOf("Data Class Share")
         lines.single { it.startsWith("$P.model,") }.split(',')[shareColumn] shouldBe "0.667"
         lines.single { it.startsWith("$P.service,") }.split(',')[shareColumn] shouldBe "0.000"

@@ -17,8 +17,8 @@ internal object MethodRows {
     /** Column header to description, in output order. Descriptions feed metrics-legend.csv and Excel comments. */
     val COLUMNS: List<Pair<String, String>> = listOf(
         "Package" to "Package of the declaring class",
-        "Class" to "Fully qualified name of the class. Anonymous classes, and with --merge-nested nested " +
-            "classes, are merged into it (see Declaring Class)",
+        "Class" to "Fully qualified name of the class. Anonymous classes, and nested classes when they " +
+            "are merged, are merged into it (see Declaring Class)",
         "Method" to "Method name (lambda bodies keep their compiler-generated name)",
         "Descriptor" to "JVM descriptor: parameter and return types, e.g. (II)I. Distinguishes overloads",
         ValueDescriptor.METHOD_VISIBILITY.column(),
@@ -102,7 +102,7 @@ internal object MethodRows {
         violations.ofMethod(cls.name, method.name, method.descriptor, cls.declaringClassOf(method))
     )
 
-    private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description
+    private fun MetricMetadata.column(): Pair<String, String> = columnName to description
 
-    private fun ValueDescriptor.column(): Pair<String, String> = csvHeader to description
+    private fun ValueDescriptor.column(): Pair<String, String> = columnName to description
 }
