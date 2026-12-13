@@ -37,7 +37,7 @@ const toggle = (): string => {
 
 const logo = (): string => {
   const stops = LOGO_GRADIENT.stops.map(([offset, color]) => `<stop offset="${offset}" stop-color="${color}"/>`).join('');
-  return `<svg width="24" height="24" viewBox="${LOGO_VIEW_BOX}" aria-hidden="true" focusable="false"><defs><linearGradient id="boot-logo" gradientUnits="userSpaceOnUse" x1="${LOGO_GRADIENT.x1}" y1="${LOGO_GRADIENT.y1}" x2="${LOGO_GRADIENT.x2}" y2="${LOGO_GRADIENT.y2}">${stops}</linearGradient></defs><path fill="url(#boot-logo)" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`;
+  return `<svg width="36" height="36" viewBox="${LOGO_VIEW_BOX}" aria-hidden="true" focusable="false"><defs><linearGradient id="boot-logo" gradientUnits="userSpaceOnUse" x1="${LOGO_GRADIENT.x1}" y1="${LOGO_GRADIENT.y1}" x2="${LOGO_GRADIENT.x2}" y2="${LOGO_GRADIENT.y2}">${stops}</linearGradient></defs><path fill="url(#boot-logo)" d="${LOGO_PATH}"/></svg>`;
 };
 
 /** The style and the script of the head. */

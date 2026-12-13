@@ -41,7 +41,7 @@ const version = summary?.provenance?.jarlensVersion;
   <div :class="['shell', { min: minimized }]">
     <nav class="nav" aria-label="Report pages">
       <div class="top">
-        <strong v-if="!minimized" class="brand"><Logo :size="24" />JarLens</strong>
+        <strong v-if="!minimized" class="brand"><Logo :size="36" />JarLens</strong>
         <button type="button" class="toggle" :title="minimized ? 'Show the navigation' : 'Hide the navigation'" :aria-label="minimized ? 'Show the navigation' : 'Hide the navigation'" :aria-expanded="!minimized" @click="toggleNav">
           <Icon :name="minimized ? 'navOpen' : 'navClose'" />
         </button>
