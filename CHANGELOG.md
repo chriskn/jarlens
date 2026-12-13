@@ -25,7 +25,7 @@ Every output uses one name for one thing. Names, JSON keys, files, sheets, descr
 - **Descriptions:** the descriptions of the columns (`metrics-legend.csv`, the sheet `Legend`, the comments of the headers, the JSON legend) do not start with their own name, name no file or option and carry no fixed threshold. The report adds what the colours of a column mean from the thresholds of the run.
 - **Scoring:** the bands read `otherwise` and `not defined` (was `else` and `undefined`), and the notes say what a share leaves out.
 - **Settings:** every setting of the thresholds that is no metric limit has a title and a meaning in the legend data of the report.
-- **Report:** the report takes every name from the model, shows a short name where the column is narrow (`Total Inst`, `CC`, `Params`) and has the full name in the tooltip. The help of every page is a list of short blocks, numbers, percents and rules are written one way, severity shows as Critical, High, Medium and Low, and the Legend names its settings. A click on the navigation no longer flickers: every page paints its navigation before its script has loaded.
+- **Report:** the report takes every name from the model, shows a short name where the column is narrow (`Total Inst`, `CC`, `Params`) and has the full name in the tooltip. The help of every page is a list of short blocks, numbers, percents and rules are written one way, severity shows as Critical, High, Medium and Low, and the Legend names its settings. A click on the navigation no longer flickers: every page paints its navigation before its script has loaded. The navigation shows a simplified logo at 36 px.
 
 ## 0.17.0 – Folder report
 

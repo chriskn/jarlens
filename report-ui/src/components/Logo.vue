@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LOGO_GRADIENT, LOGO_PATH, LOGO_VIEW_BOX } from '../logoShape';
 
-withDefaults(defineProps<{ size?: number }>(), { size: 24 });
+withDefaults(defineProps<{ size?: number }>(), { size: 36 });
 
 // one logo per page, so one gradient id
 const GRADIENT_ID = 'jarlens-logo-gradient';
@@ -14,7 +14,7 @@ const GRADIENT_ID = 'jarlens-logo-gradient';
         <stop v-for="[offset, color] in LOGO_GRADIENT.stops" :key="offset" :offset="offset" :stop-color="color" />
       </linearGradient>
     </defs>
-    <path :fill="`url(#${GRADIENT_ID})`" fill-rule="evenodd" :d="LOGO_PATH" />
+    <path :fill="`url(#${GRADIENT_ID})`" :d="LOGO_PATH" />
   </svg>
 </template>
 
