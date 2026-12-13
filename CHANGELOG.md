@@ -4,6 +4,7 @@
 
 Every output uses one name for one thing. Names, JSON keys, files, sheets, descriptions and the report agree, and a JSON key is always the camel-case form of the column name. Values do not change.
 
+- **Breaking, default format:** the default of `--format` is `html` (was `csv,html`). A run without `--format` no longer writes the CSV files. Add `-f csv,html` for the old output.
 - **Breaking, output folders and format name:** `csv`, `json` and `html` each write into a folder of the same name inside the output directory (`csv/`, `json/`, `html/`). The report folder `report/` is `html/`, so open `html/index.html`. `--format excel` is `--format xlsx`, and `metrics.xlsx` is still written straight into the output directory. An existing `html/` is cleared before it is written. A script that reads `packages.csv` or `report/index.html` from the output directory has to take the folder.
 - **Breaking, renamed columns:** a renamed column renames its JSON key (`schemaVersion` of the tables is 2).
 

@@ -29,7 +29,9 @@ The runnable JAR is `build/libs/jarlens-<version>.jar`.
 java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 ```
 
-JarLens prints the number of packages, classes and cycles and the files it wrote. With the default format `csv,html` the directory `reports/` contains the folders `csv/` and `html/`. `csv/` holds:
+JarLens prints the number of packages, classes and cycles and the files it wrote. The default format is `html`: the directory `reports/` contains the folder `html/`, the interactive report, a folder of pages and data. Open `html/index.html` in a browser. It needs no network, see [Formats](reports/formats.md#html).
+
+With `-f csv` (or `-f csv,html`) the folder `csv/` holds:
 
 | Files | Content |
 |---|---|
@@ -39,8 +41,6 @@ JarLens prints the number of packages, classes and cycles and the files it wrote
 | `package-cycles.txt`, `class-cycles.txt` | the cycle paths |
 | `tangles.csv` and the graph files | tangles and the dependency graph as tables |
 | `metrics-legend.csv` | the description of every column |
-
-`html/` is the interactive report, a folder of pages and data. Open `html/index.html` in a browser. It needs no network, see [Formats](reports/formats.md#html).
 
 ## Where to go next
 

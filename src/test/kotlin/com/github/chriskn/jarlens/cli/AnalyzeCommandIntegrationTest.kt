@@ -39,13 +39,23 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             AnalyzeCommand().test("-f JSON --help").statusCode shouldBe 0
         }
 
-        test("without options the CSV files and the HTML report are written, with the cycles and the legend") {
+        test("without options only the HTML report is written") {
             val out = outputDir()
 
             val result = run("", out)
 
             result.statusCode shouldBe 0
-            files(out) shouldBe setOf("csv", "html")
+            files(out) shouldBe setOf("html")
+            out.deleteRecursively()
+        }
+
+        test("csv writes the CSV files, with the cycles and the legend") {
+            val out = outputDir()
+
+            val result = run("--format csv", out)
+
+            result.statusCode shouldBe 0
+            files(out) shouldBe setOf("csv")
             filesIn(out, "csv") shouldBe setOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
                 "package-dependencies.csv", "class-dependencies.csv", "tangles.csv", "tangle-members.csv",

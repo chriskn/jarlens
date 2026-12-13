@@ -5,7 +5,7 @@ description: "What the CSV, Excel, JSON and interactive HTML reports of JarLens 
 
 # Formats
 
-`--format` takes `csv`, `xlsx`, `json` and `html`, separated by commas (default `csv,html`). `csv`, `json` and `html` write into a folder of the same name inside the output directory. `xlsx` writes `metrics.xlsx` into the output directory itself.
+`--format` takes `csv`, `xlsx`, `json` and `html`, separated by commas (default `html`). `csv`, `json` and `html` write into a folder of the same name inside the output directory. `xlsx` writes `metrics.xlsx` into the output directory itself.
 
 ## CSV
 
