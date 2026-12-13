@@ -10,7 +10,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The data of the folder report: `report/data/<name>.js`, one script per JSON document, each setting
+ * The data of the folder report: `data/<name>.js`, one script per JSON document, each setting
  * `window.JARLENS["<name>"]` to the content of the JSON file of the same name (written by [JsonDocuments], so a
  * row has one mapping), plus `scoring.js` from [ScoringDocument] and `legend.js` from [LegendDocument]. The methods and
  * the class dependencies are written per
@@ -21,8 +21,10 @@ import java.io.IOException
 class ReportDataWriter internal constructor(private val maxShardChars: Int) : ReportWriter {
     constructor() : this(ShardWriter.MAX_CHARS)
 
+    override val folder = "html"
+
     override fun write(result: AnalysisResult.Success, outputDir: File): List<String> {
-        clearReportDir(File(outputDir, REPORT_DIR))
+        clearReportDir(outputDir)
         val dataDir = File(outputDir, DATA_DIR).also(ScriptFile::createDirectory)
         val documents = SeverityColumns.documents(result).filter { it.name !in NOT_WRITTEN && it.name !in SHARDED }
         val written = documents.map { document ->
@@ -35,12 +37,12 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
         return written + "$DATA_DIR/$scoring" + "$DATA_DIR/$GRAPH.js" + "$DATA_DIR/$legend" +
             "$DATA_DIR/${ShardWriter.MANIFEST}.js" +
             shards.map { (folder, count) -> "$DATA_DIR/$folder/ ($count files)" } +
-            "report/ (${ReportAssets.copyTo(File(outputDir, REPORT_DIR))} pages and assets)"
+            "index.html and ${ReportAssets.copyTo(outputDir)} pages and assets"
     }
 
     /** An earlier report must not leave pages or data scripts of another version or JAR next to the new ones. */
     private fun clearReportDir(reportDir: File) {
-        if (reportDir.isDirectory && !reportDir.deleteRecursively()) {
+        if (!reportDir.deleteRecursively()) {
             throw IOException("Cannot clear the report folder: ${reportDir.path}")
         }
     }
@@ -112,8 +114,7 @@ class ReportDataWriter internal constructor(private val maxShardChars: Int) : Re
     private fun encode(content: JsonObject): String = Json.encodeToString(JsonObject.serializer(), content)
 
     companion object {
-        const val DATA_DIR = "report/data"
-        private const val REPORT_DIR = "report"
+        const val DATA_DIR = "data"
         private const val LEGEND = "legend"
         private const val GRAPH = "graph"
         private const val SCORING = "scoring"

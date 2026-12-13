@@ -59,7 +59,7 @@ class FatJarSmokeTest : FunSpec({
         val jar = FixtureJar.build(JAVA_FIXTURE_PACKAGES, FRAMEWORK_SERVICES)
         val inProcess = File(work, "in-process")
         val packaged = File(work, "packaged")
-        val formats = "csv,excel,json,html"
+        val formats = "csv,xlsx,json,html"
         AnalyzeCommand().test(listOf("--input", jar.path, "--output-dir", inProcess.path, "--format", formats))
             .statusCode shouldBe 0
 

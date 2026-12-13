@@ -228,7 +228,7 @@ val reportUiBuild = tasks.register<com.github.gradle.node.npm.task.NpmTask>("rep
 }
 
 // The report of JarLens on its own classes: the data the frontend is developed and tested against (report-ui/sample/,
-// not committed). Open report-ui/sample/report/index.html, or run the Vitest tests of report-ui on it.
+// not committed). Open report-ui/sample/html/index.html, or run the Vitest tests of report-ui on it.
 tasks.register<JavaExec>("reportUiSample") {
     description = "Writes the folder report of the own classes to report-ui/sample"
     dependsOn(tasks.jar, tasks.named("processResources"))

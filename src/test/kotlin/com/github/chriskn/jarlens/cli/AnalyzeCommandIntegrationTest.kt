@@ -17,7 +17,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.Files
-import io.kotest.matchers.collections.shouldNotContain as shouldNotContainElement
 
 /** The command on a fixture JAR and the old JAR: what it writes and prints, and the errors of a run. */
 class AnalyzeCommandIntegrationTest : FunSpec({
@@ -32,9 +31,11 @@ class AnalyzeCommandIntegrationTest : FunSpec({
 
         fun files(out: File): Set<String> = out.listFiles().orEmpty().map { it.name }.toSet()
 
-        test("--format takes csv, excel and json, also several") {
+        fun filesIn(out: File, folder: String): Set<String> = files(File(out, folder))
+
+        test("--format takes csv, xlsx and json, also several") {
             AnalyzeCommand().test("--format csv --help").statusCode shouldBe 0
-            AnalyzeCommand().test("--format csv,excel,json --help").statusCode shouldBe 0
+            AnalyzeCommand().test("--format csv,xlsx,json --help").statusCode shouldBe 0
             AnalyzeCommand().test("-f JSON --help").statusCode shouldBe 0
         }
 
@@ -44,12 +45,13 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             val result = run("", out)
 
             result.statusCode shouldBe 0
-            files(out) shouldBe setOf(
+            files(out) shouldBe setOf("csv", "html")
+            filesIn(out, "csv") shouldBe setOf(
                 "packages.csv", "classes.csv", "methods.csv", "violations.csv", "summary.csv", "metrics-legend.csv",
                 "package-dependencies.csv", "class-dependencies.csv", "tangles.csv", "tangle-members.csv",
                 "tangle-back-edges.csv", "external-dependencies.csv", "nodes.csv", "synthetic-methods.csv",
                 "package-cycles.txt",
-                "class-cycles.txt", "report"
+                "class-cycles.txt"
             )
             out.deleteRecursively()
         }
@@ -68,18 +70,18 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             val text = captured.toString(Charsets.UTF_8)
             text shouldContain "Analysis complete!"
             text shouldContain "Reports generated in: ${out.absolutePath}"
-            text shouldContain "  summary.csv"
+            text shouldContain "  csv/summary.csv"
             text shouldNotContain "summary.json"
             out.deleteRecursively()
         }
 
-        test("excel, json and html are chosen with --format") {
+        test("xlsx, json and html are chosen with --format") {
             val out = outputDir()
 
-            val result = run("--format excel,html", out)
+            val result = run("--format xlsx,html", out)
 
             result.statusCode shouldBe 0
-            files(out) shouldBe setOf("metrics.xlsx", "report")
+            files(out) shouldBe setOf("metrics.xlsx", "html")
             out.deleteRecursively()
         }
 
@@ -97,21 +99,20 @@ class AnalyzeCommandIntegrationTest : FunSpec({
 
             run("--format json", out).statusCode shouldBe 0
 
-            files(out) shouldContain "summary.json"
-            files(out) shouldNotContainElement "packages.csv"
-            files(out) shouldNotContainElement "report"
+            files(out) shouldBe setOf("json")
+            filesIn(out, "json") shouldContain "summary.json"
             out.deleteRecursively()
         }
 
-        test("html writes the folder report with its pages and data, and report is no format") {
+        test("html writes the folder html with its pages and data, and report is no format") {
             val out = outputDir()
 
             run("--format html", out).statusCode shouldBe 0
 
-            File(out, "report/index.html").exists() shouldBe true
-            File(out, "report/data/summary.js").exists() shouldBe true
-            File(out, "report/data/legend.js").exists() shouldBe true
-            files(out) shouldBe setOf("report")
+            File(out, "html/index.html").exists() shouldBe true
+            File(out, "html/data/summary.js").exists() shouldBe true
+            File(out, "html/data/legend.js").exists() shouldBe true
+            files(out) shouldBe setOf("html")
             run("--format report", outputDir()).statusCode shouldNotBe 0
             out.deleteRecursively()
         }
@@ -131,7 +132,7 @@ class AnalyzeCommandIntegrationTest : FunSpec({
 
             run("--top 2 --format json", out).statusCode shouldBe 0
 
-            val summary = Json.parseToJsonElement(File(out, "summary.json").readText()).jsonObject
+            val summary = Json.parseToJsonElement(File(out, "json/summary.json").readText()).jsonObject
             summary.getValue("provenance").jsonObject.getValue("top").jsonPrimitive.int shouldBe 2
             summary.getValue("topMethods").jsonArray.size shouldBe 2
             listOf("cycleHubs", "zoneOfPain", "mostDependent").forEach { key ->
@@ -181,7 +182,7 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             )
 
             withClue(result.stderr + result.output) { result.statusCode shouldBe 0 }
-            val classes = File(output, "classes.csv").readText()
+            val classes = File(output, "csv/classes.csv").readText()
             classes shouldContain "annotation:Marker"
             classes shouldContain "services"
             output.deleteRecursively()
@@ -215,9 +216,9 @@ class AnalyzeCommandIntegrationTest : FunSpec({
             }
         }
 
-        test("a file named report in the output directory is a failed write, not a stack trace") {
+        test("a file named html in the output directory is a failed write, not a stack trace") {
             val out = Files.createTempDirectory("blocked-report").toFile().apply { deleteOnExit() }
-            File(out, "report").writeText("in the way")
+            File(out, "html").writeText("in the way")
             val jarPath = JarFixture.JAR_PATH.replace('\\', '/')
             val outPath = out.absolutePath.replace(File.separatorChar, '/')
 

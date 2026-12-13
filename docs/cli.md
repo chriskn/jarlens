@@ -13,7 +13,7 @@ java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 |---|---|
 | `-i`, `--input` | JAR file to analyze |
 | `-o`, `--output-dir` | directory for the reports (default: the current directory) |
-| `-f`, `--format` | report formats, separated by commas: `csv`, `excel`, `json`, `html` (default `csv,html`) |
+| `-f`, `--format` | report formats, separated by commas: `csv`, `xlsx`, `json`, `html` (default `csv,html`) |
 | `--top` | entries in each top list of the summary, 1 to 100 (default 10) |
 | `--merge-nested` | merge named nested classes into their parent, see [below](#merge-nested-classes) |
 | `-ep`, `--exclude-package` | package prefix to exclude. Can be given several times |
@@ -23,14 +23,14 @@ java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 | `-v`, `--version` | show the version and exit |
 | `-h`, `--help` | show the options and exit |
 
-All files go to one directory. The files each format writes are listed under [Reports](reports/index.md).
+`csv`, `json` and `html` each write into a folder of that name inside the output directory (`reports/csv/`, `reports/json/`, `reports/html/`). `xlsx` writes `metrics.xlsx` straight into the output directory. The files each format writes are listed under [Reports](reports/index.md).
 
 ```bash
 # Only the Excel workbook
-java -jar jarlens-<version>.jar -i myapp.jar -o reports/ -f excel
+java -jar jarlens-<version>.jar -i myapp.jar -o reports/ -f xlsx
 
 # Everything, with longer top lists
-java -jar jarlens-<version>.jar -i myapp.jar -o reports/ -f csv,excel,json,html --top 25
+java -jar jarlens-<version>.jar -i myapp.jar -o reports/ -f csv,xlsx,json,html --top 25
 ```
 
 ## Exclude code

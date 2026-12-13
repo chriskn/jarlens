@@ -39,7 +39,7 @@ class AnalyzeCommandTest : FunSpec({
             val result = AnalyzeCommand().test("--help")
 
             result.output shouldContain "--format"
-            result.output shouldContain "excel"
+            result.output shouldContain "xlsx"
             result.output shouldContain "html"
             result.output shouldNotContain "--html"
             result.output shouldContain "--top"

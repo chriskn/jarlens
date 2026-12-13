@@ -1,6 +1,6 @@
 // Smoke test of the report on file://: every page opens in a real browser, draws something, shows no error box, writes
 // no console error or warning and asks for nothing outside its own folder (26-03 step 3).
-// Usage: npm run smoke -- <report folder>   (default: sample/report, written by the Gradle task reportUiSample)
+// Usage: npm run smoke -- <report folder>   (default: sample/html, written by the Gradle task reportUiSample)
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { bundledPackages, missingFromNotice, type Lockfile } from './notice';
 import { folderUrl, pageProblems, type PageObservation } from './smokeRules';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const folder = resolve(process.argv[2] ?? join(ROOT, 'sample', 'report'));
+const folder = resolve(process.argv[2] ?? join(ROOT, 'sample', 'html'));
 const base = folderUrl(folder);
 
 // Besides each page, the links other pages build: a filtered table, a column list of the legend.

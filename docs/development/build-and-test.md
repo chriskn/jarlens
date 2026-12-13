@@ -40,4 +40,4 @@ Run `./gradlew check` (the full suite, the coverage gates, the smoke test and de
 
 ## Changes that must not alter the output
 
-For a refactoring, build the old and the new JAR (`./gradlew clean shadowJar`, an up-to-date task does not rebuild after `git stash`), run both on the same inputs with `csv,excel,json,html`, with and without `--merge-nested`, and compare every output file byte for byte (an `.xlsx` per XML part), the standard output and error, and the exit code. There must be no difference.
+For a refactoring, build the old and the new JAR (`./gradlew clean shadowJar`, an up-to-date task does not rebuild after `git stash`), run both on the same inputs with `csv,xlsx,json,html`, with and without `--merge-nested`, and compare every output file byte for byte (an `.xlsx` per XML part), the standard output and error, and the exit code. There must be no difference.

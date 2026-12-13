@@ -137,7 +137,7 @@ class MetricInventoryTest : FunSpec({
         )
         ReportDataWriter().write(result, reportDir)
         val legend = Json.parseToJsonElement(
-            File(reportDir, "report/data/legend.js").readText().substringAfter("] = ").removeSuffix(";\n")
+            File(reportDir, "data/legend.js").readText().substringAfter("] = ").removeSuffix(";\n")
         ).jsonObject.getValue("files").jsonArray.map { it.jsonObject }
 
         LEVELS.keys.forEach { file ->

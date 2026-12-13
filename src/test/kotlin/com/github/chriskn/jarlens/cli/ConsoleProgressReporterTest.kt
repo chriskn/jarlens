@@ -57,7 +57,7 @@ class ConsoleProgressReporterTest : FunSpec({
         test("reportExportStart names every format") {
             val reporter = ConsoleProgressReporter()
 
-            listOf("csv" to "CSV reports", "excel" to "Excel workbook", "html" to "HTML report", "xml" to "XML report")
+            listOf("csv" to "CSV reports", "xlsx" to "Excel workbook", "html" to "HTML report", "xml" to "XML report")
                 .forEach { (format, label) ->
                     captureOutput { reporter.reportExportStart(format) } shouldContain "Generating $label..."
                 }

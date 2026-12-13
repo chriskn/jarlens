@@ -57,7 +57,7 @@ class CrossFormatConsistencyTest : FunSpec({
     val dir = Files.createTempDirectory("cross-format").toFile().apply { deleteOnExit() }
     CsvExporter().exportWithExcel(result, dir.path)
     JsonReportWriter().write(result, dir)
-    ReportDataWriter().write(result, dir)
+    ReportDataWriter().write(result, File(dir, "html"))
 
     val classRows = csvReader().readAllWithHeader(File(dir, "classes.csv"))
     val packageRows = csvReader().readAllWithHeader(File(dir, "packages.csv"))
@@ -237,7 +237,7 @@ class CrossFormatConsistencyTest : FunSpec({
 
     context("the report data scripts show the CSV values") {
         fun script(key: String): JsonObject {
-            val text = File(dir, "report/data/$key.js").readText()
+            val text = File(dir, "html/data/$key.js").readText()
             return Json.parseToJsonElement(text.substringAfter("] = ").removeSuffix(";\n")).jsonObject
         }
 

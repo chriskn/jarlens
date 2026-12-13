@@ -26,16 +26,16 @@ Download `jarlens-<version>.jar` from the [releases](https://github.com/chriskn/
 java -jar jarlens-<version>.jar -i myapp.jar -o reports/
 ```
 
-The default formats are `csv` and `html`. `excel` and `json` are available with `-f csv,excel,json,html`. Exclusions, nested class merging, framework annotations and thresholds are options of the same command, see the [CLI reference](docs/cli.md).
+The default formats are `csv` and `html`. `xlsx` and `json` are available with `-f csv,xlsx,json,html`. `csv`, `json` and `html` write into a folder of the same name, `xlsx` writes `metrics.xlsx` into the output directory. Exclusions, nested class merging, framework annotations and thresholds are options of the same command, see the [CLI reference](docs/cli.md).
 
 ## Reports
 
 | Format | Files |
 |---|---|
 | CSV | `packages.csv`, `classes.csv`, `methods.csv`, `violations.csv`, `summary.csv`, dependency and tangle tables, `package-cycles.txt`, `class-cycles.txt`, `metrics-legend.csv` |
-| Excel | `metrics.xlsx` with one sheet per report |
+| XLSX | `metrics.xlsx` with one sheet per report |
 | JSON | the same reports as CSV, one file each |
-| HTML | the folder `report/`, an interactive report with a dependency graph, a dependency structure matrix, a treemap, a scatter plot, metric tables and violations |
+| HTML | the folder `html/`, an interactive report with a dependency graph, a dependency structure matrix, a treemap, a scatter plot, metric tables and violations |
 
 ## Documentation
 

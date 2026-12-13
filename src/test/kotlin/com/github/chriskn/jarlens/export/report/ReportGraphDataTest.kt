@@ -37,7 +37,7 @@ class ReportGraphDataTest : FunSpec({
     )
     val dir = Files.createTempDirectory("report-graph").toFile().apply { deleteOnExit() }
     ReportDataWriter().write(result, dir)
-    val data = File(dir, "report/data")
+    val data = File(dir, "data")
 
     fun payload(key: String): JsonObject =
         Json.parseToJsonElement(File(data, "$key.js").readText().substringAfter("] = ").removeSuffix(";\n"))
@@ -92,7 +92,7 @@ class ReportGraphDataTest : FunSpec({
         )
         val out = Files.createTempDirectory("report-pairs").toFile().apply { deleteOnExit() }
         ReportDataWriter().write(own, out)
-        val script = File(out, "report/data/graph.js").readText().substringAfter("] = ").removeSuffix(";\n")
+        val script = File(out, "data/graph.js").readText().substringAfter("] = ").removeSuffix(";\n")
         val table = rows(Json.parseToJsonElement(script).jsonObject, "pairs")
         val pairs = table.associate { (it.text("from") to it.text("to")) to it.number("classes") }
 
@@ -176,7 +176,7 @@ class ReportGraphDataTest : FunSpec({
     }
 
     test("the layout columns are only in the graph data of the report") {
-        val others = File(dir, "report").walkTopDown().filter { it.isFile && it.extension == "js" }
+        val others = dir.walkTopDown().filter { it.isFile && it.extension == "js" }
             .filter { !it.path.replace('\\', '/').contains("/data/graph") }
         others.forEach { it.readText().contains("classWidth") shouldBe false }
     }

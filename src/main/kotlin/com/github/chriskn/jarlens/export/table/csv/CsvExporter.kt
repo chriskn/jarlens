@@ -27,6 +27,8 @@ import java.io.IOException
  * Ratios are written with three decimals; an undefined value (NaN) is an empty field.
  */
 class CsvExporter : ReportWriter {
+    override val folder = "csv"
+
     companion object {
         private const val SEPARATOR_LENGTH = 60
         const val LEGEND_FILE = "metrics-legend.csv"

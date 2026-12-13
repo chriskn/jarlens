@@ -45,7 +45,7 @@ class ConsoleProgressReporter : ProgressReporter {
         println()
         val label = when (format.lowercase()) {
             "csv" -> "CSV reports"
-            "excel" -> "Excel workbook"
+            "xlsx" -> "Excel workbook"
             "json" -> "JSON reports"
             "html" -> "HTML report"
             else -> "${format.uppercase()} report"
