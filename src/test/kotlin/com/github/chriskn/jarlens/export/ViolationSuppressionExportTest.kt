@@ -63,8 +63,8 @@ class ViolationSuppressionExportTest : FunSpec({
         XlsxReportWriter().write(result, it)
     }
 
-    test("the two columns come last, after Cycle") {
-        ViolationRows.HEADERS.takeLast(3) shouldBe listOf("Cycle", "Suppressed", "Framework Instantiated")
+    test("the two columns come last, after Tangle Hubs") {
+        ViolationRows.HEADERS.takeLast(3) shouldBe listOf("Tangle Hubs", "Suppressed", "Framework Instantiated")
     }
 
     test("violations.csv has the reason or an empty cell, and the framework reasons joined with semicolons") {
@@ -87,7 +87,7 @@ class ViolationSuppressionExportTest : FunSpec({
             listOf(JsonNull, JsonPrimitive("kind:DataClass"), JsonPrimitive("rule:entity-accessors"))
         objects.map { o -> o["frameworkInstantiated"]!!.jsonArray.map { it.jsonPrimitive.content } } shouldBe
             listOf(listOf("annotation:Entity", "bean"), emptyList(), listOf("annotation:Entity"))
-        objects.first().keys.toList().takeLast(3) shouldBe listOf("cycle", "suppressed", "frameworkInstantiated")
+        objects.first().keys.toList().takeLast(3) shouldBe listOf("tangleHubs", "suppressed", "frameworkInstantiated")
     }
 
     test("the Violations sheet has the same two columns") {

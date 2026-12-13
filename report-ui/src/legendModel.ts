@@ -1,16 +1,18 @@
-export interface Rule { id: string; text: string }
-export interface LegendColumn { key: string; label?: string; description: string }
+import { rule } from './format';
+
+export interface Rule { id: string; text: string; title?: string; meaning?: string }
+export interface LegendColumn { key: string; label?: string; shortLabel?: string; description: string }
 export interface LegendFile { file: string; columns: LegendColumn[] }
-export interface SettingGroup { group: string; items: { key: string; value: string }[] }
+export interface SettingGroup { group: string; items: { key: string; value: string; title: string; meaning: string }[] }
 
 const GROUP_LABEL: Record<string, string> = {
-  cycles: 'Dependency cycles', suppression: 'Suppression', reviewCandidates: 'Review candidates', summaryLists: 'Summary lists', distributions: 'Distributions'
+  cycles: 'Tangles', suppression: 'Suppression', reviewCandidates: 'Hotspot rules', summaryLists: 'Hotspot lists', distributions: 'Distributions'
 };
-const GROUP_ORDER = ['Dependency cycles', 'Suppression', 'Review candidates', 'Summary lists', 'Distributions'];
+const GROUP_ORDER = ['Tangles', 'Suppression', 'Hotspot rules', 'Hotspot lists', 'Distributions'];
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** The group of a setting: the first part of its key, a key without a dot is a setting of the cycle components. */
+/** The group of a setting: the first part of its key, a key without a dot is a setting of the tangles. */
 function groupOf(id: string): { group: string; key: string } {
   const dot = id.indexOf('.');
   if (dot < 0) {
@@ -26,7 +28,7 @@ export function groupSettings(rules: readonly Rule[]): SettingGroup[] {
   for (const rule of rules) {
     const { group, key } = groupOf(rule.id);
     const entry = groups.get(group) ?? { group, items: [] };
-    entry.items.push({ key, value: rule.text });
+    entry.items.push({ key, value: rule.text, title: rule.title ?? key, meaning: rule.meaning ?? '' });
     groups.set(group, entry);
   }
   const rank = (name: string) => (GROUP_ORDER.includes(name) ? GROUP_ORDER.indexOf(name) : GROUP_ORDER.length);
@@ -34,6 +36,15 @@ export function groupSettings(rules: readonly Rule[]): SettingGroup[] {
 }
 
 const TABLE_FILES = ['packages', 'classes', 'methods', 'violations'];
+
+/** The name of a data file as the pages say it: the four tables by their page, the others in words (`tangle-members` is Tangle members). */
+export function fileLabel(file: string): string {
+  const words = file.replace(/-/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A value of a setting as people read it: the signs of a rule, a list with commas. */
+export const settingValue = (value: string): string => rule(value).replace(/;/g, ', ');
 
 /** The four tables of the pages first, then the other data files in their order. */
 export function orderFiles(files: readonly LegendFile[]): LegendFile[] {

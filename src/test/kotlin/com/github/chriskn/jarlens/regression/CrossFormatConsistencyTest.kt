@@ -87,8 +87,8 @@ class CrossFormatConsistencyTest : FunSpec({
                 val csvCbo = row.getValue("CBO").toInt()
                 val csvRfc = row.getValue("RFC").toInt()
                 val csvTcc = row.getValue("TCC")
-                val csvCa = row.getValue("Afferent Coupling").toInt()
-                val csvCe = row.getValue("Efferent Coupling").toInt()
+                val csvCa = row.getValue("Ca").toInt()
+                val csvCe = row.getValue("Ce").toInt()
                 val csvInstability = row.getValue("Instability")
                 val csvDit = row.getValue("DIT").toInt()
                 val csvNoc = row.getValue("NOC").toInt()
@@ -103,8 +103,8 @@ class CrossFormatConsistencyTest : FunSpec({
                     textOf(xlsxRow, classesSheet, "CBO").toInt() shouldBe csvCbo
                     textOf(xlsxRow, classesSheet, "RFC").toInt() shouldBe csvRfc
                     textOf(xlsxRow, classesSheet, "TCC") shouldBe csvTcc
-                    textOf(xlsxRow, classesSheet, "Afferent Coupling").toInt() shouldBe csvCa
-                    textOf(xlsxRow, classesSheet, "Efferent Coupling").toInt() shouldBe csvCe
+                    textOf(xlsxRow, classesSheet, "Ca").toInt() shouldBe csvCa
+                    textOf(xlsxRow, classesSheet, "Ce").toInt() shouldBe csvCe
                     textOf(xlsxRow, classesSheet, "Instability") shouldBe csvInstability
                     textOf(xlsxRow, classesSheet, "DIT").toInt() shouldBe csvDit
                     textOf(xlsxRow, classesSheet, "NOC").toInt() shouldBe csvNoc
@@ -120,8 +120,8 @@ class CrossFormatConsistencyTest : FunSpec({
                     jsonClass.getValue("cbo").jsonPrimitive.int shouldBe csvCbo
                     jsonClass.getValue("rfc").jsonPrimitive.int shouldBe csvRfc
                     jsonDoubleOrNa(jsonClass, "tcc") shouldBe csvTcc
-                    jsonClass.getValue("afferentCoupling").jsonPrimitive.int shouldBe csvCa
-                    jsonClass.getValue("efferentCoupling").jsonPrimitive.int shouldBe csvCe
+                    jsonClass.getValue("ca").jsonPrimitive.int shouldBe csvCa
+                    jsonClass.getValue("ce").jsonPrimitive.int shouldBe csvCe
                     jsonDoubleOrNa(jsonClass, "instability") shouldBe csvInstability
                     jsonClass.getValue("dit").jsonPrimitive.int shouldBe csvDit
                     jsonClass.getValue("noc").jsonPrimitive.int shouldBe csvNoc
@@ -150,7 +150,7 @@ class CrossFormatConsistencyTest : FunSpec({
                 val csvInstability = row.getValue("Instability")
                 val csvAbstractness = row.getValue("Abstractness")
                 val csvDistance = row.getValue("Distance")
-                val csvCohesion = row.getValue("Cohesion")
+                val csvCohesion = row.getValue("Relational Cohesion")
 
                 val xlsxRow = packagesSheetByName.getValue(name)
                 withClue("Packages sheet") {
@@ -160,7 +160,7 @@ class CrossFormatConsistencyTest : FunSpec({
                     textOf(xlsxRow, packagesSheet, "Instability") shouldBe csvInstability
                     textOf(xlsxRow, packagesSheet, "Abstractness") shouldBe csvAbstractness
                     textOf(xlsxRow, packagesSheet, "Distance") shouldBe csvDistance
-                    textOf(xlsxRow, packagesSheet, "Cohesion") shouldBe csvCohesion
+                    textOf(xlsxRow, packagesSheet, "Relational Cohesion") shouldBe csvCohesion
                 }
 
                 val jsonPackage = jsonPackagesByName.getValue(name).jsonObject
@@ -171,7 +171,7 @@ class CrossFormatConsistencyTest : FunSpec({
                     jsonDoubleOrNa(jsonPackage, "instability") shouldBe csvInstability
                     jsonDoubleOrNa(jsonPackage, "abstractness") shouldBe csvAbstractness
                     jsonDoubleOrNa(jsonPackage, "distance") shouldBe csvDistance
-                    jsonDoubleOrNa(jsonPackage, "cohesion") shouldBe csvCohesion
+                    jsonDoubleOrNa(jsonPackage, "relationalCohesion") shouldBe csvCohesion
                 }
             }
         }
@@ -275,7 +275,7 @@ class CrossFormatConsistencyTest : FunSpec({
                     "CBO" to false,
                     "Cycles" to false,
                     "Method Count" to false,
-                    "Afferent Coupling" to false,
+                    "Ca" to false,
                     "Violations" to false,
                     "Kind" to false,
                     "Instability" to true
@@ -319,8 +319,8 @@ class CrossFormatConsistencyTest : FunSpec({
             classRows.forEach { row ->
                 withClue(row.getValue("Class")) {
                     val shown = shardClasses.getValue(row.getValue("Class"))
-                    shown.getValue("ca").jsonPrimitive.content shouldBe row.getValue("Afferent Coupling")
-                    shown.getValue("ce").jsonPrimitive.content shouldBe row.getValue("Efferent Coupling")
+                    shown.getValue("ca").jsonPrimitive.content shouldBe row.getValue("Ca")
+                    shown.getValue("ce").jsonPrimitive.content shouldBe row.getValue("Ce")
                     shown.getValue("violations").jsonPrimitive.content shouldBe row.getValue("Violations")
                 }
             }

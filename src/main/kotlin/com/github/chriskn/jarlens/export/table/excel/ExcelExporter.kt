@@ -17,6 +17,7 @@ import com.github.chriskn.jarlens.export.table.row.SyntheticMethodRows
 import com.github.chriskn.jarlens.export.table.row.ViolationRows
 import com.github.chriskn.jarlens.model.findings.HealthScores
 import com.github.chriskn.jarlens.model.jar.JarSummary
+import com.github.chriskn.jarlens.model.metrics.MetricLevel
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import com.github.chriskn.jarlens.model.metrics.ValueDescriptor
 import org.apache.poi.ss.usermodel.BorderStyle
@@ -146,20 +147,6 @@ class ExcelExporter {
         cell.cellComment = comment
     }
 
-    /** The comment of a Summary sheet column: the legend text of its JAR metric (some still say "in package"). */
-    private fun summaryDescription(header: String): String? = when (header) {
-        "Classes" -> MetricMetadata.JAR_CLASSES.description
-        "Total Instructions" -> MetricMetadata.JAR_TOTAL_INSTRUCTIONS.description
-        "Avg WMC" -> MetricMetadata.JAR_AVG_WMC.description
-        "Max WMC" -> MetricMetadata.JAR_MAX_WMC.description
-        "Max Method CC" -> MetricMetadata.JAR_MAX_METHOD_CC.description
-        "Avg LCOM4" -> MetricMetadata.JAR_AVG_LCOM4.description
-        "Max LCOM4" -> MetricMetadata.JAR_MAX_LCOM4.description
-        "Avg CBO" -> MetricMetadata.JAR_AVG_CBO.description
-        "Max CBO" -> MetricMetadata.JAR_MAX_CBO.description
-        else -> null
-    }
-
     /** The comment of a threshold column of the Health sheet: the threshold the violations were counted with. */
     private fun healthThresholdDescription(header: String, health: HealthScores): String? = when (header) {
         "Threshold WMC" -> "WMC threshold used for violations (used in this analysis: ${health.thresholdWMC})"
@@ -253,11 +240,7 @@ class ExcelExporter {
             "Interfaces" -> "Number of interfaces"
             "Enums" -> "Number of enum types"
             "Methods" -> "Total number of methods across all classes"
-            "Avg Instructions Per Class" -> "Average bytecode instructions per class"
-            "Max Instructions Per Class" -> "Maximum bytecode instructions in any single class"
-            "Cycles" -> "Number of circular dependency cycles detected"
             "Packages In Cycles" -> "Number of packages in a tangle: a package that is part of at least one cycle is in a tangle"
-            "Package Tangle %" -> "Percentage of packages in a tangle (Packages In Cycles / Packages × 100). Target: <10%"
             "Avg Ca" -> "Average afferent coupling (incoming dependencies) across packages"
             "Max Ca" -> "Maximum afferent coupling in any package"
             "Avg Ce" -> "Average efferent coupling (outgoing dependencies) across packages"
@@ -265,27 +248,25 @@ class ExcelExporter {
             "Avg Instability" -> "Average instability (Ce / (Ca + Ce)) across packages. Range: 0.0 (stable) to 1.0 (unstable)"
             "Min Instability" -> "Minimum instability value (most stable package)"
             "Max Instability" -> "Maximum instability value (most unstable package)"
-            "Avg Package Cohesion" -> "Average package cohesion (H = (R+1)/N where R=internal deps, N=classes). Target: 1.5-4.0"
-            "Public Classes %" -> "Percentage of classes with public visibility (API surface area)"
 
             // Health sheet metrics
-            "Overall Health" -> "Composite architecture health score (0-100). 90-100=Excellent, 70-89=Good, 50-69=Acceptable, <50=Poor. Average of the coupling, complexity, cohesion and design quality scores"
-            "Coupling Health" -> "Coupling health score (0-100). Evaluates: average instability, CBO, and the share of classes in class tangles (not counting an outer class with its nested classes). Higher = less coupled"
-            "Complexity Health" -> "Complexity health score (0-100). Evaluates: WMC, cyclomatic complexity. Higher = less complex"
-            "Cohesion Health" -> "Cohesion health score (0-100). Evaluates: LCOM4, package cohesion H. Higher = more cohesive"
-            "Design Quality Health" -> "Design quality score (0-100). Evaluates: the share of packages in tangles (not counting a package with its direct sub-packages) and the average distance from the main sequence. Higher = better design"
-            "Total Violations" -> "Sum of the counted violations (Structural + Coupling + Complexity + Cohesion), after the filter: a violation that is expected for the kind of class (suppressed) is not counted. Violations.csv has all of them"
-            "Structural Violations" -> "Count of tangle violations: one per tangle of packages or classes, however many cycle paths it holds (an outer class with only its nested classes has none)"
-            "Coupling Violations" -> "Count of coupling violations: unstable packages + highly coupled packages"
-            "Complexity Violations" -> "Count of complexity violations: god classes + complex methods"
-            "Cohesion Violations" -> "Count of cohesion violations: low cohesion classes"
-            "Cycle Paths" -> "Number of cycle paths listed in package-cycles.txt, for information (the coupling score no longer uses it). The structural violations count the components, not the paths"
-            "Unstable Packages" -> "Number of packages with Instability > threshold (too unstable), after the filter: leaf packages are not counted"
-            "Highly Coupled Packages" -> "Number of packages with average CBO > threshold"
-            "God Classes" -> "Number of classes with WMC > threshold (too many responsibilities), after the filter: suppressed ones are not counted"
-            "High Complexity Classes" -> "Number of classes with WMC > threshold (high complexity)"
-            "Low Cohesion Classes" -> "Number of classes with LCOM4 > threshold (should be split), after the filter: suppressed ones are not counted"
-            "Complex Methods" -> "Number of methods with cyclomatic complexity > threshold (hard to test), after the filter: suppressed ones are not counted"
+            "Overall Health" -> "Composite architecture health score, from 0 to 100: the average of the coupling, complexity, cohesion and design quality scores. The grade bands are in the thresholds"
+            "Coupling Health" -> "Coupling health score, from 0 to 100. Evaluates the average instability, the CBO and the share of classes in class tangles (not counting a class with only its nested classes). Higher is less coupled"
+            "Complexity Health" -> "Complexity health score, from 0 to 100. Evaluates the WMC and the cyclomatic complexity. Higher is less complex"
+            "Cohesion Health" -> "Cohesion health score, from 0 to 100. Evaluates the LCOM4 and the relational cohesion of the packages. Higher is more cohesive"
+            "Design Quality Health" -> "Design quality score, from 0 to 100. Evaluates the share of packages in tangles (not counting a package with only its direct sub-packages) and the average distance from the main sequence. Higher is better"
+            "Total Violations" -> "Sum of the counted violations (structural, coupling, complexity and cohesion) after the filter: a violation that is expected for the kind of class (suppressed) is not counted. The violation table has all of them"
+            "Structural Violations" -> "Number of tangle violations: one per tangle of packages or classes, however many cycles it holds (a class with only its nested classes has none)"
+            "Coupling Violations" -> "Number of coupling violations: unstable packages and highly coupled packages"
+            "Complexity Violations" -> "Number of complexity violations: God classes and complex methods"
+            "Cohesion Violations" -> "Number of cohesion violations: low cohesion classes"
+            "Package Cycles" -> "Number of package dependency cycles, for information. The structural violations count tangles, not cycles"
+            "Unstable Packages" -> "Number of packages with an instability above the limit (too unstable), after the filter: leaf packages are not counted"
+            "Highly Coupled Packages" -> "Number of packages with an average CBO above the limit"
+            "God Classes" -> "Number of classes with a WMC above the limit (too many responsibilities), after the filter: suppressed ones are not counted"
+            "High Complexity Classes" -> "Number of classes with a WMC above the limit (high complexity)"
+            "Low Cohesion Classes" -> "Number of classes with an LCOM4 above the limit (should be split), after the filter: suppressed ones are not counted"
+            "Complex Methods" -> "Number of methods with a cyclomatic complexity above the limit (hard to test), after the filter: suppressed ones are not counted"
 
             else -> null
         }
@@ -301,18 +282,8 @@ class ExcelExporter {
         val sheet = workbook.createSheet("Summary")
         val xssfHeaderStyle = headerStyle as org.apache.poi.xssf.usermodel.XSSFCellStyle
 
-        // Headers
-        val headers = listOf(
-            "JAR", "Analysis Date",
-            "Packages", "Classes", "Abstract Classes", "Interfaces", "Enums",
-            "Methods", "Public Methods", "Protected Methods", "Package-Private Methods", "Private Methods",
-            "Total Instructions", "Avg Instructions Per Class", "Max Instructions Per Class",
-            "Cycles", "Packages In Cycles", "Package Tangle %",
-            "Avg Ca", "Max Ca", "Avg Ce", "Max Ce", "Avg Instability", "Min Instability", "Max Instability",
-            "Avg WMC", "Max WMC", "Avg Method CC", "Max Method CC",
-            "Avg LCOM4", "Max LCOM4", "Avg Package Cohesion",
-            "Avg CBO", "Max CBO", "Public Classes %"
-        )
+        // Headers: the JAR metrics of the model in their order, after the JAR and the date
+        val headers = listOf("JAR", "Analysis Date") + SUMMARY_METRICS.map { it.columnName }
 
         val headerRow = sheet.createRow(0)
         headers.forEachIndexed { i, header ->
@@ -320,7 +291,8 @@ class ExcelExporter {
                 setCellValue(header)
                 cellStyle = xssfHeaderStyle
                 // Add description as cell comment
-                (summaryDescription(header) ?: getMetricDescription(header))?.let { desc ->
+                val metric = SUMMARY_METRICS.firstOrNull { it.columnName == header }
+                (metric?.description ?: getMetricDescription(header))?.let { desc ->
                     addCellComment(this, desc)
                 }
             }
@@ -392,7 +364,7 @@ class ExcelExporter {
             "Design Quality Health",
             "Total Violations", "Structural Violations", "Coupling Violations",
             "Complexity Violations", "Cohesion Violations",
-            "Cycle Paths", "Unstable Packages", "Highly Coupled Packages", "God Classes",
+            "Package Cycles", "Unstable Packages", "Highly Coupled Packages", "God Classes",
             "High Complexity Classes", "Low Cohesion Classes", "Complex Methods",
             "Threshold WMC", "Threshold CC", "Threshold I", "Threshold CBO",
             "Threshold LCOM4", "Threshold H Min", "Threshold H Max"
@@ -660,6 +632,10 @@ class ExcelExporter {
     }
 
     private companion object {
+        /** The JAR metrics of the Summary sheet, in column order. */
+        val SUMMARY_METRICS: List<MetricMetadata> = MetricMetadata.entries.filter { it.level == MetricLevel.JAR }
+            .let { it.subList(0, it.indexOf(MetricMetadata.JAR_PUBLIC_CLASSES_PERCENT) + 1) }
+
         const val CHAR_WIDTH = 256 // Excel column width unit: 1/256 of a character
         const val MAX_COLUMN_CHARS = 60
         const val FILTER_BUTTON_CHARS = 3

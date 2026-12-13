@@ -45,7 +45,7 @@ data class CycleComponents(val packages: List<CycleComponent>, val classes: List
     /** The id of the component the class belongs to, empty if it is in none. */
     fun classComponent(name: String): String = classIds[name].orEmpty()
 
-    /** Packages first, then classes: the rows of cycle-components.csv. */
+    /** Packages first, then classes: the rows of tangles.csv. */
     fun all(): List<CycleComponent> = packages + classes
 
     companion object {

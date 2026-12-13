@@ -27,7 +27,7 @@ internal object LegendDocument {
     private const val IDENTITY = "Identity"
     private const val PROPERTIES = "Properties"
     private const val STRUCTURE = "Structure"
-    private const val COMPONENT = "Component"
+    private const val TANGLE = "Tangle"
 
     // The page adds this column to its own group of findings
     private const val FINDINGS = "Violations"
@@ -72,12 +72,12 @@ internal object LegendDocument {
 
     /** The groups of a metric table: identity, the categories in the order of the registry, then the rest. */
     private fun groupsOf(headers: List<String>, level: MetricLevel): JsonElement {
-        val categoryOf = MetricMetadata.entries.filter { it.level == level }.associate { it.csvHeader to it.category }
+        val categoryOf = MetricMetadata.entries.filter { it.level == level }.associate { it.columnName to it.category }
         val groups = linkedMapOf<String, MutableList<String>>()
         headers.filter { it != FINDINGS && !it.startsWith("$FINDINGS ") }.forEach { header ->
             val name = when {
                 header in IDENTITY_COLUMNS -> IDENTITY
-                header == COMPONENT -> STRUCTURE
+                header == TANGLE -> STRUCTURE
                 else -> categoryOf[header]?.let(::label) ?: PROPERTIES
             }
             groups.getOrPut(name) { mutableListOf() }.add(SummaryReport.camel(header))
@@ -99,13 +99,13 @@ internal object LegendDocument {
 
     private fun label(category: MetricCategory) = category.name.lowercase().replaceFirstChar { it.uppercase() }
 
-    /** `{ metric, acceptable, severity }`: the severity steps read like `> 200: CRITICAL; > 100: HIGH`. */
+    /** `{ metric, acceptable, severity }`: the severity steps read like `> 200: CRITICAL, > 100: HIGH`. */
     private fun limits(result: AnalysisResult.Success): List<JsonElement> {
-        val names = MetricMetadata.entries.associate { it.id to it.csvHeader }
+        val names = MetricMetadata.entries.associate { it.id to it.columnName }
         return result.report.provenance.thresholds.mapNotNull { entry ->
             names[entry.id]?.let { name ->
                 val severity = result.thresholds[entry.id]?.severity?.steps.orEmpty()
-                    .joinToString("; ") { "${ScoringDocument.text(it.condition)}: ${it.outcome}" }
+                    .joinToString(", ") { "${ScoringDocument.text(it.condition)}: ${it.outcome}" }
                 JsonObject(
                     linkedMapOf(
                         "metric" to JsonPrimitive(name),
@@ -117,11 +117,19 @@ internal object LegendDocument {
         }
     }
 
-    /** `{ id, text }` for every setting of the thresholds that is no metric limit. */
+    /** `{ id, text, title, meaning }` for every setting of the thresholds that is no metric limit. */
     private fun rules(result: AnalysisResult.Success): List<JsonElement> {
         val metrics = MetricMetadata.entries.map { it.id }.toSet()
         return result.report.provenance.thresholds.filter { it.id !in metrics }.map { entry ->
-            JsonObject(linkedMapOf("id" to JsonPrimitive(entry.id), "text" to JsonPrimitive(entry.acceptable)))
+            val texts = SettingTexts.of(entry.id)
+            JsonObject(
+                linkedMapOf(
+                    "id" to JsonPrimitive(entry.id),
+                    "text" to JsonPrimitive(entry.acceptable),
+                    "title" to JsonPrimitive(texts?.title ?: entry.id),
+                    "meaning" to JsonPrimitive(texts?.meaning.orEmpty())
+                )
+            )
         }
     }
 }

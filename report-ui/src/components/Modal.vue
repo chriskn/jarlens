@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import Icon from './Icon.vue';
+import HelpBlocks from './HelpBlocks.vue';
+import type { HelpBlock } from '../help';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 // [help] is an explanation behind a button next to Close.
 // [full] fills the whole window instead of a dialog with a margin.
-defineProps<{ title: string; help?: string[]; helpLabel?: string; full?: boolean }>();
+defineProps<{ title: string; help?: HelpBlock[]; helpLabel?: string; full?: boolean }>();
 const helpOpen = ref(false);
 const emit = defineEmits<{ close: [] }>();
 
@@ -21,12 +24,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         <h2>{{ title }}</h2>
         <div class="actions">
           <slot name="tools" />
-          <button v-if="help" type="button" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen">{{ helpOpen ? 'Hide the explanation' : (helpLabel ?? 'How to read this') }}</button>
-          <button type="button" aria-label="Close" @click="emit('close')">Close</button>
+          <button v-if="help" type="button" class="btn-help" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen"><Icon name="help" />{{ helpOpen ? 'Hide the explanation' : (helpLabel ?? 'How to read this') }}</button>
+          <button type="button" class="btn-icon" title="Close" aria-label="Close" @click="emit('close')"><Icon name="close" /></button>
         </div>
       </header>
       <section v-if="help && helpOpen" class="help" :aria-label="helpLabel ?? 'How to read this'">
-        <p v-for="(paragraph, i) in help" :key="i">{{ paragraph }}</p>
+        <HelpBlocks :blocks="help" />
       </section>
       <div class="body"><slot /></div>
     </div>
@@ -41,8 +44,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
 h2 { margin: 0; }
 .actions { display: flex; gap: var(--space-2); align-items: center; }
-.help { background: var(--accent-bg); border-bottom: 1px solid var(--border-strong); padding: var(--space-2) var(--space-3); }
-.help p { margin: 0 0 var(--space-1); max-width: 100ch; }
-.help p:last-child { margin-bottom: 0; }
+.help { background: var(--accent-bg); border-left: 3px solid var(--accent); border-bottom: 1px solid var(--border-strong); padding: var(--space-2) var(--space-3); }
+.help :deep(p) { margin: 0 0 var(--space-1); max-width: 100ch; }
+.help :deep(h2) { font-size: var(--fs-3); margin: var(--space-2) 0 var(--space-1); }
+.help :deep(h2:first-child) { margin-top: 0; }
+.help :deep(p:last-child) { margin-bottom: 0; }
 .body { padding: var(--space-3); overflow: auto; flex: 1; }
 </style>

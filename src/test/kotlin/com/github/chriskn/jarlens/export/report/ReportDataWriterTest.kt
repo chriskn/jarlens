@@ -58,8 +58,8 @@ class ReportDataWriterTest : FunSpec({
 
     test("writes one script per JSON document, the legend and the manifest, and the shards of the two big tables") {
         written shouldBe listOf(
-            "summary", "violations", "packages", "classes", "package-dependencies", "cycle-components",
-            "cycle-members", "cycle-back-edges", "nodes", "scoring", "graph", "legend", "shards"
+            "summary", "violations", "packages", "classes", "package-dependencies", "tangles",
+            "tangle-members", "tangle-back-edges", "nodes", "scoring", "graph", "legend", "shards"
         ).map { "report/data/$it.js" } + listOf(
             "report/data/methods/ (1 files)",
             "report/data/class-dependencies/ (0 files)",
@@ -131,13 +131,13 @@ class ReportDataWriterTest : FunSpec({
 
     test("the legend lists the columns of the written tables under their JSON keys") {
         val legend = payload("legend").jsonObject
-        legend["schemaVersion"]!!.jsonPrimitive.content shouldBe "1"
+        legend["schemaVersion"]!!.jsonPrimitive.content shouldBe "2"
         val columns = legend["files"]!!.jsonArray.associate { f ->
             f.jsonObject["file"]!!.jsonPrimitive.content to f.jsonObject["columns"]!!.jsonArray.map { it.jsonObject }
         }
         columns.keys shouldBe setOf(
             "packages", "classes", "methods", "violations", "package-dependencies", "class-dependencies",
-            "cycle-components", "cycle-members", "cycle-back-edges", "nodes"
+            "tangles", "tangle-members", "tangle-back-edges", "nodes"
         )
         val packageKeys = payload("packages").jsonObject["packages"]!!.jsonArray.first().jsonObject.keys.toList()
         columns.getValue("packages").map { it["key"]!!.jsonPrimitive.content } shouldBe packageKeys

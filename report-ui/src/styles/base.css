@@ -1,5 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* native checkboxes, radios and sliders take the accent, in the size of the browser (a larger box breaks labels) */
+:root { accent-color: var(--accent); }
 body { background: var(--bg); color: var(--text); font: var(--fs-2)/1.5 var(--font); }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -10,6 +12,12 @@ h2 { font-size: var(--fs-3); font-weight: 600; line-height: 1.3; margin: var(--s
 h3 { font-size: var(--fs-2); font-weight: 600; margin: 0 0 var(--space-2); }
 p { margin: 0 0 var(--space-2); }
 .content > h2:first-child { margin-top: 0; }
+/* a heading in a header bar (cards, dialogs) needs no underline, the bar is the frame */
+header > h2 { border-bottom: 0; padding-bottom: 0; }
+/* a section heading that links to its page: an arrow in the accent */
+h2 > a { color: var(--text); }
+h2 > a::after { content: ' \2192'; color: var(--accent); }
+h2 > a:hover { color: var(--accent); text-decoration: none; }
 code, .mono { font-family: var(--mono); font-size: 0.93em; }
 .muted { color: var(--text-muted); }
 .small { font-size: var(--fs-1); }
@@ -40,7 +48,7 @@ code, .mono { font-family: var(--mono); font-size: 0.93em; }
 .lt-critical a, .lt-high a, .lt-medium a { color: inherit; }
 .lvf-critical { background: var(--level-critical); }
 .lvf-high { background: var(--level-high); }
-.lvf-medium { background: var(--level-medium); }
+.lvf-medium { background: var(--level-medium-fill); }
 .lvf-low { background: var(--level-low); }
 .lvf-good { background: var(--level-good); }
 .lvf-ok { background: var(--level-ok); }
@@ -48,13 +56,49 @@ code, .mono { font-family: var(--mono); font-size: 0.93em; }
 .chip.shape-high::before, .sev.shape-high::before { content: '◆ '; }
 .chip.shape-medium::before, .sev.shape-medium::before { content: '■ '; }
 .chip.shape-low::before, .sev.shape-low::before { content: '● '; }
+/* severity in a table: the badge of the summary (shape, text and tint) */
+.sev { display: inline-block; padding: 0 var(--space-2); line-height: 22px; border-radius: 11px; font-size: var(--fs-1); font-weight: 600; letter-spacing: 0.02em; }
+.sev.lt-critical { background: var(--level-critical-bg); }
+.sev.lt-high { background: var(--level-high-bg); }
+.sev.lt-medium { background: var(--level-medium-bg); }
+.sev.lt-low { background: var(--level-low-bg); }
 
-/* controls share one height, so a toolbar lines up */
-button, select { font: inherit; font-size: var(--fs-2); height: 28px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
-button { padding: 0 var(--space-3); cursor: pointer; }
-select { padding: 0 var(--space-2); }
-button:hover { background: var(--bg-subtle); }
+/* controls share one height, frame, hover and focus, so a toolbar lines up. The states use :where(), so the own
+   style of a component (a class) always wins over them */
+button, select, input[type="text"], input[type="number"], input[type="search"] { font: inherit; font-size: var(--fs-2); height: 28px; color: var(--text); background-color: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+button { padding: 0 var(--space-3); cursor: pointer; transition: background-color 120ms, border-color 120ms, color 120ms; }
+button:where(:hover:not(:disabled)) { background-color: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+button:where(:active:not(:disabled)) { background-color: var(--accent-bg-strong); }
 button:disabled { cursor: default; }
+/* selects look like the buttons, with one chevron */
+select { appearance: none; padding: 0 26px 0 var(--space-2); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23444b57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; cursor: pointer; }
+input[type="text"], input[type="number"], input[type="search"] { padding: 0 var(--space-2); }
+input::placeholder { color: var(--placeholder); }
+:where(select, input[type="text"], input[type="number"], input[type="search"]):hover { border-color: var(--accent-border); }
+:where(select, input[type="text"], input[type="number"], input[type="search"]):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg-strong); }
+
+/* button roles (style guide): a tool is filled, the one action of a panel is primary, a reset is quiet, help is in the
+   accent, a button with only an icon is square */
+.btn-tool, .btn-primary { background-color: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.btn-tool:hover:not(:disabled), .btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-text); }
+a.btn-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 28px; padding: 0 var(--space-3); border: 1px solid var(--accent); border-radius: var(--radius); text-decoration: none; }
+.btn-quiet { background-color: transparent; border-color: transparent; color: var(--text-muted); padding: 0 var(--space-2); }
+.btn-quiet:hover:not(:disabled) { background-color: var(--bg-head); border-color: transparent; color: var(--text); }
+.btn-help { color: var(--accent); border-color: var(--accent-border); }
+.btn-icon { width: 28px; padding: 0; flex: none; }
+/* an icon stands before the text of a button, or alone in a square one */
+.icon { flex: none; }
+button:has(> .icon), summary:has(> .icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* slider: a 4 px track, the part up to the value in the accent (--fill, set from the value), a 14 px thumb with a
+   white ring. Firefox fills the track by itself */
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 18px; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / var(--fill, 0%) 100% no-repeat, var(--border-strong); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
+input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-bg-strong); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--border-strong); }
+input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
 
 /* the grid */
 .ag-cell.mono { font-family: var(--mono); font-size: 0.93em; }
@@ -62,6 +106,8 @@ button:disabled { cursor: default; }
 .ag-cell a:hover { text-decoration: underline; }
 .ag-header-cell .ag-header-cell-filter-button { opacity: 0; }
 .ag-header-cell:hover .ag-header-cell-filter-button, .ag-header-cell-filtered .ag-header-cell-filter-button { opacity: 1; }
+/* the sorted column in the accent */
+:is(.ag-header-cell-sorted-asc, .ag-header-cell-sorted-desc, .ag-header-cell-sorted-abs) .ag-header-cell-text, .ag-sort-indicator-icon { color: var(--accent); }
 /* AG Grid keeps 150px for an auto-height table; a table of two rows should be two rows high */
 .ag-grid-scrolling-rows.ag-layout-auto-height { min-height: 56px; }
 .no-rows { color: var(--text-muted); }
@@ -70,14 +116,15 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 @media print { .nav, .toolbar, .pager { display: none !important; } .shell { display: block; } }
 
-/* tabs of a page: the open one joins the content below */
+/* tabs of a page: the open one is underlined in the accent */
 .tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border-strong); margin-bottom: var(--space-3); }
-.tab { height: auto; display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; background: transparent; text-align: left; min-width: 120px; }
-.tab:hover { background: var(--bg-subtle); }
-.tab.on { background: var(--surface); border-color: var(--border-strong); margin-bottom: -1px; }
-.tab .name { font-weight: 600; margin-right: var(--space-2); }
+.tab { height: auto; display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 0; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -1px; background-color: transparent; text-align: left; min-width: 120px; }
+.tab.on { border-bottom-color: var(--accent); }
+.tab .name { font-weight: 600; margin-right: var(--space-2); color: var(--text-muted); }
+.tab:hover .name, .tab.on .name { color: var(--text); }
 .tab .count, .type .count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
-/* a chip button that narrows a table or list */
+/* a chip button that narrows a table or list: the chosen one is filled */
 .type { height: 26px; padding: 0 var(--space-3); border-radius: 13px; }
-.type.on { background: var(--accent-bg); border-color: var(--accent); }
+.type.on { background-color: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.type.on .count { color: rgb(255 255 255 / 0.85); }

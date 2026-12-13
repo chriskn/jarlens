@@ -8,7 +8,7 @@ data class Violation(
     val type: ViolationType,
     val severity: Severity,
     val category: ViolationCategory,
-    val title: String, // e.g., "God class detected: UserService"
+    val title: String, // e.g., "God class: UserService"
     val description: String, // Explanation
     val location: Location,
     val metric: MetricViolation,

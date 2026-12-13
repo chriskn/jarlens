@@ -16,16 +16,16 @@ One report with the judgment and the numbers behind it, in every format: `summar
 | Judgment Inputs | the counts behind the scores: package cycles, packages in tangles, tangle percent, the number and size of the tangles, unstable and highly coupled packages. And `God Classes`, `High Coupling Classes`, `Complex Methods` and `Low Cohesion Classes`, each as `raw` and `afterFilter` (two rows in the CSV, the second ending in `After Filter`) |
 | Violations, Violations by Type, Violations by Severity | counts. Every type and severity is present, also with 0 |
 | Classes by Kind, Classes | classes per kind, framework-instantiated classes, generated methods |
-| Top Methods | the worst `--top` entries by cyclomatic complexity (as objects with the fields to join with the entity files), without the suppressed ones |
+| Most complex methods | the worst `--top` entries by cyclomatic complexity (as objects with the fields to join with the entity files), without the suppressed ones |
 | Suppressed In Top Lists | how many suppressed methods the list passed over to fill its entries |
-| Dominant Method, Broad Classes | the first `--top` classes of each list that deserve a human look, in two lists: classes with a dominant method, ranked by impact, and broad classes, ranked by WMC (see [Dominant method and broad classes](#dominant-method-and-broad-classes)) |
+| Dominant method, Broad classes | the first `--top` classes of each list that deserve a human look, in two lists: classes with a dominant method, ranked by impact, and broad classes, ranked by WMC (see [Dominant method and broad classes](#dominant-method-and-broad-classes)) |
 | Review Candidate Counts | the classes of each of the two lists before the cut, and the classes the flat switch filter dropped |
 | Distributions | percentiles with intervals and the share above the limit of WMC, CBO, Ce and the method complexity (see [Distributions](#distributions)) |
 | List Definitions | the order and the filter of every top list, with the values of the thresholds of the run |
-| Cycle Hubs | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
-| Zone of Pain | stable, concrete packages by distance weighted by Ca. Leaves out packages with fewer than 5 classes (`summaryLists.zoneOfPainMinClasses`), data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
-| Complex And Widely Used | the classes of the logic kinds by impact, WMC x (1 + Ca), times `summaryLists.complexAndWidelyUsedTangleFactor` (2) for a class in a class tangle, from `summaryLists.complexAndWidelyUsedMinWmc` (0) on, with Kind, WMC, Ca and In Tangle |
-| Most Dependent | the packages with the most outgoing dependencies (Ce), 3 classes or more (`summaryLists.mostDependentMinClasses`), with their cycle count beside it |
+| Packages in most cycles | the packages in the most package cycles (only packages in cycles), with Ca, Ce and classes |
+| Zone of pain | stable, concrete packages by distance weighted by Ca. Leaves out packages with fewer than 5 classes (`summaryLists.zoneOfPainMinClasses`), data packages (Data Class Share 0.5 or more), undefined instability and packages nobody uses |
+| Complex and widely used | the classes of the logic kinds by impact, WMC x (1 + Ca), times `summaryLists.complexAndWidelyUsedTangleFactor` (2) for a class in a class tangle, from `summaryLists.complexAndWidelyUsedMinWmc` (0) on, with Kind, WMC, Ca and In Tangle |
+| Packages with most dependencies | the packages with the most outgoing dependencies (Ce), 3 classes or more (`summaryLists.mostDependentMinClasses`), with their cycle count beside it |
 
 ## Hotspots
 
@@ -33,24 +33,24 @@ A hotspot is a package, a class or a method that a list puts at the top for one 
 
 | Level | Question | List (JSON key) | Order |
 |---|---|---|---|
-| Class | Which classes are complex and used by many others? | Complex And Widely Used (`complexAndWidelyUsed`) | impact = WMC x (1 + Ca) |
-| Class | Which classes have one tangled method? | Dominant Method (`dominantMethod`) | impact = complexity of the top method x (1 + Ca) |
-| Class | Which classes do too much? | Broad Classes (`broadClasses`) | WMC |
-| Package | Which packages are part of the most cycles? | Cycle Hubs (`cycleHubs`) | cycles |
-| Package | Which packages are stable, concrete and used by many others? | Zone of Pain (`zoneOfPain`) | distance x Ca |
-| Package | Which packages depend on the most others? | Most Dependent (`mostDependent`) | Ce |
-| Method | Which methods are the most complex? | Top Methods (`topMethods`) | cyclomatic complexity |
+| Class | Which classes are complex and used by many others? | Complex and widely used (`complexAndWidelyUsed`) | impact = WMC x (1 + Ca) |
+| Class | Which classes have one tangled method? | Dominant method (`dominantMethod`) | impact = complexity of the top method x (1 + Ca) |
+| Class | Which classes do too much? | Broad classes (`broadClasses`) | WMC |
+| Package | Which packages are part of the most cycles? | Packages in most cycles (`cycleHubs`) | cycles |
+| Package | Which packages are stable, concrete and used by many others? | Zone of pain (`zoneOfPain`) | distance x Ca |
+| Package | Which packages depend on the most others? | Packages with most dependencies (`mostDependent`) | Ce |
+| Method | Which methods are the most complex? | Most complex methods (`topMethods`) | cyclomatic complexity |
 
 The Summary shows the key figures and one bar for the whole JAR, split by hotspot list. The page Hotspots has the overview with the matrices and the whole lists, from the package down to the method. A click on a subsystem, a row of the matrix or a row of a list marks a place and narrows the lists below it: a marked package or subsystem limits the classes and methods to its places, a marked class shows its own methods. `List Definitions` gives the order and the filter of every list.
 
 ## Dominant method and broad classes
 
-`summary.dominantMethod` and `summary.broadClasses` (the sections `Dominant Method` and `Broad Classes` of `summary.csv` and of the sheet `Overview`, the lists of the same name on the page Hotspots of the report) list up to `--top` classes each that deserve a human look. They replace the verdict "God class" in the summary: classes with one tangled method, or with many unrelated ones, are only worth reading first.
+`summary.dominantMethod` and `summary.broadClasses` (the sections `Dominant method` and `Broad classes` of `summary.csv` and of the sheet `Overview`, the lists of the same name on the page Hotspots of the report) list up to `--top` classes each that deserve a human look. They replace the verdict "God class" in the summary: classes with one tangled method, or with many unrelated ones, are only worth reading first.
 
 | List | Rule (defaults) | Order |
 |---|---|---|
-| Dominant Method | the most complex method has a cyclomatic complexity of 20 or more, and its top method passes the flat switch filter: complexity 15 or more with 16 or more local variable slots. The flat switch filter drops the flat switches: a method of CC 197 with 3 locals (`ExcelExporter.getMetricDescription`) is a table, not a tangle | `Impact`: the complexity of the top method times (1 + Ca), so heavily used classes come first |
-| Broad Classes | WMC of 100 or more in 40 or more methods | `WMC` |
+| Dominant method | the most complex method has a cyclomatic complexity of 20 or more, and its top method passes the flat switch filter: complexity 15 or more with 16 or more local variable slots. The flat switch filter drops the flat switches: a method of CC 197 with 3 locals (`ExcelExporter.getMetricDescription`) is a table, not a tangle | `Impact`: the complexity of the top method times (1 + Ca), so heavily used classes come first |
+| Broad classes | WMC of 100 or more in 40 or more methods | `WMC` |
 
 A class that meets both rules is in both lists. A class of a kind whose God class violation is expected (data class, record, enum, annotation, synthetic, companion) is skipped. A class that is big but not coupled (suppressed by `rule:wmc-cbo`) stays: that is what the lists are for. Each list is cut to `--top` rows (10 by default). Ties by class name. The section `Review Candidate Counts` (`reviewCandidateCounts`) says how many classes each list had before the cut (`dominantMethod`, `broad`) and how many the flat switch filter dropped (a method of the complexity of a dominant method, but neither passing the filter nor a broad class), so the lists stay explainable.
 

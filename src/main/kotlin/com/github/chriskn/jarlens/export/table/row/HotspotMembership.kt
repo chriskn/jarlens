@@ -4,12 +4,12 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 
 /** Header and description of the two hotspot columns that packages and classes carry. */
 internal val HOTSPOT_COUNT_COLUMN: Pair<String, String> = "Hotspot Count" to
-    "In how many of the hotspot lists of the summary this place is, as the summary lists them (the first --top of " +
-    "each). A class can be in Complex And Widely Used, Dominant Method and Broad Classes, a package in Cycle Hubs, " +
-    "Zone Of Pain and Most Dependent."
+    "In how many of the hotspot lists of the summary this place is, as the summary lists them. A class can be in " +
+    "Complex and widely used, Dominant method and Broad classes, a package in Packages in most cycles, Zone of pain " +
+    "and Packages with most dependencies."
 
 internal val HOTSPOT_LISTS_COLUMN: Pair<String, String> = "Hotspot Lists" to
-    "The hotspot lists of the summary that hold this place, by their JSON key (complexAndWidelyUsed, " +
+    "The hotspot lists of the summary that hold this place, by their identifier (complexAndWidelyUsed, " +
     "dominantMethod, broadClasses, cycleHubs, zoneOfPain, mostDependent), separated by semicolons."
 
 /**

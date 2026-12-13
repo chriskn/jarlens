@@ -13,6 +13,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -77,10 +78,15 @@ class LegendDocumentTest : FunSpec({
                 "columns"
             ).jsonArray.map { it.jsonObject }.first { it.getValue("key").jsonPrimitive.content == key }
 
-    test("a metric column is labelled with the display name of the model, the others with their header") {
-        legend.column("classes", "afferentCoupling").getValue("label").jsonPrimitive.content shouldBe "Ca"
-        legend.column("classes", "efferentCoupling").getValue("label").jsonPrimitive.content shouldBe "Ce"
+    test("a metric column is labelled with its column name, a short name is a second label") {
+        legend.column("classes", "ca").getValue("label").jsonPrimitive.content shouldBe "Ca"
+        legend.column("classes", "ce").getValue("label").jsonPrimitive.content shouldBe "Ce"
         legend.column("classes", "class").getValue("label").jsonPrimitive.content shouldBe "Class"
+        legend.column("packages", "totalInstructions").getValue("label").jsonPrimitive.content shouldBe
+            "Total Instructions"
+        legend.column("packages", "totalInstructions").getValue("shortLabel").jsonPrimitive.content shouldBe
+            "Total Inst"
+        legend.column("packages", "ca").containsKey("shortLabel") shouldBe false
     }
 
     test("a metric with colour steps carries them, in the order the thresholds check them") {
@@ -118,5 +124,19 @@ class LegendDocumentTest : FunSpec({
         rules.map { it.getValue("id").jsonPrimitive.content } shouldContain "suppression.dataPackage.share"
         rules.first { it.getValue("id").jsonPrimitive.content == "suppression.dataPackage.share" }
             .getValue("text").jsonPrimitive.content shouldBe ">= 0.5"
+    }
+
+    test("every rule has a title and a meaning that name no file, option or key") {
+        val forbidden = Regex("""\.csv|\.txt|--[a-z]|;""")
+        legend.getValue("rules").jsonArray.map { it.jsonObject }.forEach { rule ->
+            val id = rule.getValue("id").jsonPrimitive.content
+            val title = rule.getValue("title").jsonPrimitive.content
+            val meaning = rule.getValue("meaning").jsonPrimitive.content
+
+            title shouldNotBe id
+            meaning.isNotBlank() shouldBe true
+            forbidden.containsMatchIn(title) shouldBe false
+            forbidden.containsMatchIn(meaning) shouldBe false
+        }
     }
 })

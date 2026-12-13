@@ -30,7 +30,7 @@ describe('limits', () => {
 describe('labels', () => {
   it('uses plain words for known metrics and splits the capitals of the rest', () => {
     expect(labelOf('ca')).toBe('Ca');
-    expect(labelOf('afferentCoupling')).toBe('Ca');
+    expect(labelOf('relationalCohesion')).toBe('Relational cohesion');
     expect(labelOf('someNewMetric')).toBe('Some new metric');
   });
 });

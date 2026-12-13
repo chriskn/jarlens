@@ -1,3 +1,4 @@
+import { count, percent } from './format';
 const LEVELS = ['ok', 'low', 'medium', 'high', 'critical'] as const;
 
 /**
@@ -20,8 +21,8 @@ interface Distribution {
 export function percentileRows(entries: { name: string; d: Distribution }[]) {
   const text = (v: number | null | undefined, suffix = '') => (v === null || v === undefined ? '-' : `${v}${suffix}`);
   return entries.map(({ name, d }) => ({
-    name, n: d.n, lowN: d.lowN, p50: text(d.p50?.value), p75: text(d.p75?.value), p90: text(d.p90?.value), max: text(d.max),
-    limit: text(d.limit), shareAbove: text(d.shareAbove, ' %')
+    name, n: count(d.n), lowN: d.lowN, p50: text(d.p50?.value), p75: text(d.p75?.value), p90: text(d.p90?.value), max: text(d.max),
+    limit: text(d.limit), shareAbove: d.shareAbove === null || d.shareAbove === undefined ? '-' : percent(d.shareAbove)
   }));
 }
 

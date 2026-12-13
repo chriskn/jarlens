@@ -7,7 +7,7 @@ description: "How JarLens finds package and class dependency cycles, groups them
 
 ## Cycle and tangle
 
-Two words, two things. A **cycle** is one closed path of dependencies, such as `a -> b -> c -> a`: the lines of `package-cycles.txt` and `class-cycles.txt`, and what the column `Cycles` counts (the paths a package or class is on). A **tangle** is a group of packages or classes that can reach each other through dependencies (a strongly connected component of two or more members): the rows of the cycle component files, the column `Component`, `Package Tangle %` and the page Tangles. A tangle holds many cycles. Every cycle lies in exactly one tangle. A package is in a tangle exactly when it is on a cycle, so `Packages In Cycles` and the packages of `Package Tangle %` are the same set. The files and sheets that hold the tangles are still called cycle components.
+Two words, two things. A **cycle** is one closed path of dependencies, such as `a -> b -> c -> a`: the lines of `package-cycles.txt` and `class-cycles.txt`, and what the column `Cycles` counts (the paths a package or class is on). A **tangle** is a group of packages or classes that can reach each other through dependencies (a strongly connected component of two or more members): the rows of the tangle files, the column `Tangle`, `Package Tangle Percent` and the page Tangles. A tangle holds many cycles. Every cycle lies in exactly one tangle. A package is in a tangle exactly when it is on a cycle, so `Packages In Cycles` and the packages of `Package Tangle %` are the same set. The files and sheets that hold the tangles are still called cycle components.
 
 Cycles are found on the dependency edges described in [How JarLens reads bytecode](../bytecode.md#dependency-types).
 

@@ -34,7 +34,7 @@ internal object ViolationRows {
         "Threshold" to "The limit of the metric that the value breaks",
         "Unit" to "Unit of the value, if it has one",
         "Title" to "One-line summary of the finding",
-        "Cycle" to "For a circular dependency, the hubs of its tangle (cycle-components): the up to 5 " +
+        "Tangle Hubs" to "For a circular dependency, the hubs of its tangle: the up to 5 " +
             "packages or classes in most cycles, joined with semicolons. Empty for other violations",
         "Suppressed" to "Why the violation is expected for the kind of class: kind:<Kind>, rule:wmc-cbo, " +
             "rule:entity-accessors, generated-method or leaf-package. Empty for a finding. A suppressed violation " +
@@ -95,7 +95,7 @@ internal object ViolationRows {
                             "threshold" to MetricText.json(v.metric.threshold),
                             "unit" to text(v.metric.unit),
                             "title" to JsonPrimitive(v.title),
-                            "cycle" to cycle(v.cycle),
+                            "tangleHubs" to cycle(v.cycle),
                             "suppressed" to text(v.suppressed),
                             "frameworkInstantiated" to JsonArray(v.frameworkInstantiated.map { JsonPrimitive(it) })
                         )

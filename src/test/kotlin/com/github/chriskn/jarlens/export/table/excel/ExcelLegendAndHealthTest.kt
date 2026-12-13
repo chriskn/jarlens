@@ -47,11 +47,11 @@ class ExcelLegendAndHealthTest : FunSpec({
 
         test("the path count is labeled as paths, not as cycles") {
             ("Cycles Count" in health.header()) shouldBe false
-            ("Cycle Paths" in health.header()) shouldBe true
+            ("Package Cycles" in health.header()) shouldBe true
         }
 
         test("the column holds the path count, next to the structural violations that count the components") {
-            val column = health.header().indexOf("Cycle Paths")
+            val column = health.header().indexOf("Package Cycles")
             val structural = health.header().indexOf("Structural Violations")
 
             health.getRow(1).getCell(column).shown() shouldBe result.health.cyclesCount.toString()
@@ -62,8 +62,8 @@ class ExcelLegendAndHealthTest : FunSpec({
             fun comment(header: String) =
                 health.getRow(0).getCell(health.header().indexOf(header)).cellComment.string.string
 
-            comment("Cycle Paths") shouldContain "paths"
-            comment("Cycle Paths") shouldContain "components"
+            comment("Package Cycles") shouldContain "cycles"
+            comment("Package Cycles") shouldContain "tangles"
             comment("Structural Violations") shouldContain "tangle"
             comment("Coupling Health") shouldContain "class tangles"
             comment("Design Quality Health") shouldContain "packages in tangles"
@@ -97,7 +97,7 @@ class ExcelLegendAndHealthTest : FunSpec({
             rows.map { it[0] }.toSet().all { it in sheets } shouldBe true
             rows.map { it[0] }.toSet() shouldBe setOf(
                 "Packages", "Classes", "Methods", "Violations", "Package Dependencies", "Class Dependencies",
-                "Cycle Components", "Cycle Members", "Cycle Back Edges", "External Dependencies", "Nodes",
+                "Tangles", "Tangle Members", "Tangle Back Edges", "External Dependencies", "Nodes",
                 "Synthetic Methods",
                 "Overview"
             )

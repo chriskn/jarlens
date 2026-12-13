@@ -4,8 +4,8 @@ import RegexFilter from './components/RegexFilter.vue';
 import { labelOf } from './labels';
 import { link, type LinkParams, type Page } from './links';
 import { loadFile, type Row } from './data/loader';
-import { compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, stepColor, widthOf, type ColorStep } from './cells';
-import { severityLevel } from './levels';
+import { colourLimits, compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, stepColor, widthOf, type ColorStep } from './cells';
+import { severityLevel, severityName } from './levels';
 
 export interface ColumnOptions {
   /** Columns that show a link: key -> the page and the parameter the value fills. */
@@ -30,7 +30,7 @@ export interface ColumnOptions {
 export const NAME_COLUMNS = new Set(['package', 'class', 'method', 'name', 'declaringClass', 'member', 'from', 'to', 'topMethod', 'descriptor']);
 
 /** What the legend says about a column: the name and description of the model and the colour steps of its values. */
-interface LegendColumn { key: string; label?: string; description: string; colors?: ColorStep[] }
+interface LegendColumn { key: string; label?: string; shortLabel?: string; description: string; colors?: ColorStep[] }
 
 function legendOf(file: string | undefined): Map<string, LegendColumn> {
   const map = new Map<string, LegendColumn>();
@@ -94,7 +94,7 @@ function severityRenderer(params: ICellRendererParams) {
   const badge = document.createElement('span');
   const level = severityLevel(String(params.value));
   badge.className = `sev lt-${level} shape-${level}`;
-  badge.textContent = String(params.value);
+  badge.textContent = severityName(String(params.value));
   return badge;
 }
 
@@ -106,11 +106,12 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
     .map((key) => {
       const sample = rows.find((r) => !isEmpty(r[key]))?.[key];
       const entry = legend.get(options.legendKeys?.[key] ?? key);
-      // a header written as one word (ParentChildOnly) is split at its capitals
-      const label = options.labels?.[key] ?? (entry?.label ? entry.label.replace(/([a-z])([A-Z])/g, '$1 $2') : labelOf(key));
-      const def: ColDef = { field: key, headerName: label, colId: key, hide: options.hide?.includes(key) === true };
+      const label = options.labels?.[key] ?? entry?.label ?? labelOf(key);
+      // a narrow column shows the short name of the model, the tooltip has the full name
+      const def: ColDef = { field: key, headerName: options.labels?.[key] ?? entry?.shortLabel ?? label, colId: key, hide: options.hide?.includes(key) === true };
       const description = options.describe?.[key] ?? entry?.description;
-      def.headerTooltip = description ? `${label}: ${description}` : label;
+      const limits = colourLimits(entry?.colors);
+      def.headerTooltip = [description ? `${label}: ${description}` : label, limits ? `Colour: ${limits}. The Legend lists the limits.` : ''].filter(Boolean).join(' ');
       def.comparator = (a, b, _nodeA, _nodeB, descending) => compareCells(a, b, descending);
       const named = NAME_COLUMNS.has(key);
       if (typeof sample === 'number') {

@@ -23,7 +23,7 @@ One calculator per category (`analysis.metrics`) computes each metric once. The 
 
 ## Cycle components
 
-`model.structure.CycleComponents` holds the tangles: strongly connected components of two or more packages or classes, with `Paths`, `ParentChildOnly`, the top hubs and the top back edges (see [Graph and cycle files](../reports/graph.md#cycle-components)). They feed the `Component` columns, the violations and the coupling and design scores. The DSM results `DsmLayers` and `DsmClusters` sit next to them.
+`model.structure.CycleComponents` holds the tangles: strongly connected components of two or more packages or classes, with `Cycles`, `Parent Child Only`, the top hubs and the top back edges (see [Graph and tangle files](../reports/graph.md#tangles)). They feed the `Tangle` columns, the violations and the coupling and design scores. The DSM results `DsmLayers` and `DsmClusters` sit next to them.
 
 ## Findings and summary
 

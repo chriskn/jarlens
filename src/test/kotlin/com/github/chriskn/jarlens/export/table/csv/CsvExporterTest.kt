@@ -42,7 +42,7 @@ class CsvExporterTest : FunSpec({
 
             val content = File(exportResult.packagesPath).readText(Charsets.UTF_8)
             content shouldContain "Package,Classes,Public Classes,Protected Classes," +
-                "Package-Private Classes,Private Classes,Internal,Cohesion,Avg WMC,Max WMC," +
+                "Package-Private Classes,Private Classes,Internal Coupling,Relational Cohesion,Avg WMC,Max WMC," +
                 "Avg LCOM4,Max Method CC,Total Instructions,Avg Instructions,Max Instructions," +
                 "Ca,Ce,Coupling,Instability,Abstractness,Distance,Cycles"
         }
@@ -53,7 +53,7 @@ class CsvExporterTest : FunSpec({
             val exportResult = exporter.export(result, basePath)
 
             val content = File(exportResult.classesPath).readText(Charsets.UTF_8)
-            content shouldContain "Class,Package,Instability,Afferent Coupling,Efferent Coupling," +
+            content shouldContain "Class,Package,Instability,Ca,Ce," +
                 "Method Count,Public Methods,Protected Methods,Package-Private Methods,Private Methods," +
                 "WMC,Avg Method CC,Max Method CC,LCOM4," +
                 "Avg Params,Max Params,Instructions,Max Stack,Max Locals,RFC,CBO,TCC," +
@@ -533,17 +533,18 @@ class CsvExporterTest : FunSpec({
             }
         }
 
-        test("metrics-legend.csv points the Cycles columns to the cycle files") {
+        test("metrics-legend.csv describes the Cycles columns without a file name or a hover hint") {
             val outputDir = File(tempDir, "out")
             exporter.export(singleClassResult, outputDir.absolutePath)
             val cycles = csvReader().readAll(File(outputDir, "metrics-legend.csv"))
-                .filter { it[1] == "Cycles" }
+                .filter { it[1] == "Cycles" && it[0] != "tangles.csv" }
                 .associate { it[0] to it[2] }
 
             cycles.keys shouldBe setOf("packages.csv", "classes.csv")
-            cycles.getValue("packages.csv") shouldContain "package-cycles.txt"
-            cycles.getValue("classes.csv") shouldContain "class-cycles.txt"
-            cycles.values.forEach { it shouldNotContain "Hover" }
+            cycles.values.forEach {
+                it shouldNotContain "Hover"
+                it shouldNotContain ".txt"
+            }
         }
     }
 

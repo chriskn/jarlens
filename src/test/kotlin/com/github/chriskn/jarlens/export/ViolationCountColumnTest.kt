@@ -97,12 +97,12 @@ class ViolationCountColumnTest : FunSpec({
         .jsonObject[key]!!.jsonArray.map { it.jsonObject }
 
     test("packages: Violations sits before the hotspot columns and Component") {
-        PackageRows.HEADERS.takeLast(4) shouldBe listOf("Violations", "Hotspot Count", "Hotspot Lists", "Component")
+        PackageRows.HEADERS.takeLast(4) shouldBe listOf("Violations", "Hotspot Count", "Hotspot Lists", "Tangle")
     }
 
     test("classes: Violations sits before the hotspot columns and Component, Source File stays last") {
         ClassRows.HEADERS.takeLast(5) shouldBe
-            listOf("Violations", "Hotspot Count", "Hotspot Lists", "Component", "Source File")
+            listOf("Violations", "Hotspot Count", "Hotspot Lists", "Tangle", "Source File")
     }
 
     test("methods: Violations is the last column") {

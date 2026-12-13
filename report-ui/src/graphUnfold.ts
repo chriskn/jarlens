@@ -15,9 +15,9 @@ export const CLASS_HEIGHT = 56; // every class the same height, so the rows stay
 export const BOX_PADDING = 36;
 const GAP = 40;
 
-// the button of a package that unfolds or folds: a small square at its top right corner
+// the button of a package that unfolds or folds: a small square at its top right corner, in the accent of tokens.css
 const icon = (path: string) => `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect x='.5' y='.5' width='15' height='15' rx='3' fill='white' stroke='#2557d6'/><path d='${path}' stroke='#2557d6' stroke-width='2'/></svg>`
+  `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect x='.5' y='.5' width='15' height='15' rx='3' fill='white' stroke='#1a66cc'/><path d='${path}' stroke='#1a66cc' stroke-width='2'/></svg>`
 )}`;
 const PLUS = icon('M4 8h8M8 4v8');
 const MINUS = icon('M4 8h8');

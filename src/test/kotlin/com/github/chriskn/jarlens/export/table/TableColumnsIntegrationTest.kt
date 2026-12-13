@@ -37,9 +37,9 @@ private fun withoutText(columns: List<Pair<String, String>>): List<String> =
  */
 private fun otherTextThanRegistry(level: MetricLevel, columns: List<Pair<String, String>>): List<String> =
     columns.filter { (name, text) ->
-        val registry = MetricMetadata.entries.filter { it.level == level && it.csvHeader == name }
+        val registry = MetricMetadata.entries.filter { it.level == level && it.columnName == name }
             .map { it.description } +
-            ValueDescriptor.entries.filter { it.level == level && it.csvHeader == name }.map { it.description }
+            ValueDescriptor.entries.filter { it.level == level && it.columnName == name }.map { it.description }
         registry.isNotEmpty() && text !in registry
     }.map { it.first }
 
@@ -48,12 +48,6 @@ private val ENTITY_LEVELS = mapOf(
     "classes.csv" to MetricLevel.CLASS,
     "methods.csv" to MetricLevel.METHOD
 )
-
-/**
- * The one column that has its own text: the registry text of Cycles is the tooltip of the HTML report ("Hover over the
- * number"), the legend of the files says where the cycles are listed.
- */
-private val OWN_TEXT = setOf("Cycles")
 
 class TableColumnsIntegrationTest : FunSpec({
 
@@ -84,9 +78,9 @@ class TableColumnsIntegrationTest : FunSpec({
 
         test("a column with its own text beside the registry is found, one with the registry text is not") {
             val metric = MetricMetadata.METHOD_COUNT
-            otherTextThanRegistry(metric.level, listOf(metric.csvHeader to "Count of methods")) shouldContainExactly
-                listOf(metric.csvHeader)
-            otherTextThanRegistry(metric.level, listOf(metric.csvHeader to metric.description)).shouldBeEmpty()
+            otherTextThanRegistry(metric.level, listOf(metric.columnName to "Count of methods")) shouldContainExactly
+                listOf(metric.columnName)
+            otherTextThanRegistry(metric.level, listOf(metric.columnName to metric.description)).shouldBeEmpty()
         }
     }
 
@@ -103,16 +97,8 @@ class TableColumnsIntegrationTest : FunSpec({
         ENTITY_LEVELS.forEach { (file, level) ->
             test(file) {
                 val columns = ReportLegend.ENTRIES.single { it.file == file }.columns
-                otherTextThanRegistry(level, columns).toSet() - OWN_TEXT shouldBe emptySet()
+                otherTextThanRegistry(level, columns).toSet() shouldBe emptySet()
             }
-        }
-
-        test("the own texts are not stale: each is a column that differs from the registry") {
-            val differing = ENTITY_LEVELS.flatMap { (file, level) ->
-                otherTextThanRegistry(level, ReportLegend.ENTRIES.single { it.file == file }.columns)
-            }.toSet()
-
-            differing shouldBe OWN_TEXT
         }
     }
 

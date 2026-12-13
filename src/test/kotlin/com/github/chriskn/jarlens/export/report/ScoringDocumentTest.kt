@@ -60,16 +60,16 @@ class ScoringDocumentTest : FunSpec({
 
         inputs.getValue("jarAvgCbo").array("bands").map {
             it.getValue("rule").jsonPrimitive.content to it.getValue("points").jsonPrimitive.int
-        } shouldContainExactly listOf("< 5" to 30, "< 10" to 25, "< 15" to 15, "else" to 5)
+        } shouldContainExactly listOf("< 5" to 30, "< 10" to 25, "< 15" to 15, "otherwise" to 5)
         inputs.getValue("jarAvgInstability").array("bands").first().getValue("rule").jsonPrimitive.content shouldBe
-            "undefined"
+            "not defined"
     }
 
     test("the grade bands and the grades come from the classification rules") {
         document.array("gradeBands").map {
             it.getValue("rule").jsonPrimitive.content to it.getValue("label").jsonPrimitive.content
         } shouldContainExactly listOf(
-            ">= 90" to "Excellent", ">= 70" to "Good", ">= 50" to "Acceptable", "else" to "Poor"
+            ">= 90" to "Excellent", ">= 70" to "Good", ">= 50" to "Acceptable", "otherwise" to "Poor"
         )
         val overall = document.getValue("overall").jsonObject
         overall.getValue("grade").jsonPrimitive.content shouldBe

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { SORT_HELP, type HelpBlock } from '../help';
+import { plural } from '../format';
+import Icon from '../components/Icon.vue';
 import { computed, nextTick, ref } from 'vue';
 import DataGrid from '../components/DataGrid.vue';
 import DsmMatrix from '../components/DsmMatrix.vue';
@@ -11,16 +14,16 @@ import { columnsFor } from '../grid';
 import { link, parseParams } from '../links';
 
 const loaded = guard(() => ({
-  components: loadRows('cycle-components', 'components'),
-  members: loadRows('cycle-members', 'members'),
-  backEdges: loadRows('cycle-back-edges', 'backEdges'),
+  components: loadRows('tangles', 'tangles'),
+  members: loadRows('tangle-members', 'tangleMembers'),
+  backEdges: loadRows('tangle-back-edges', 'tangleBackEdges'),
   nodes: loadRows('nodes', 'nodes'),
   packageDependencies: loadRows('package-dependencies', 'dependencies'),
   manifest: loadManifest(),
   keys: {
-    components: columnKeys('cycle-components'),
-    members: columnKeys('cycle-members'),
-    backEdges: columnKeys('cycle-back-edges'),
+    components: columnKeys('tangles'),
+    members: columnKeys('tangle-members'),
+    backEdges: columnKeys('tangle-back-edges'),
     classDependencies: columnKeys('class-dependencies')
   }
 }));
@@ -80,8 +83,8 @@ async function openDsm() {
 }
 
 const component = computed(() => data?.components.find((c) => c.id === selected.value));
-const members = computed(() => data?.members.filter((r) => r.component === selected.value) ?? []);
-const backEdges = computed(() => data?.backEdges.filter((r) => r.component === selected.value) ?? []);
+const members = computed(() => data?.members.filter((r) => r.tangle === selected.value) ?? []);
+const backEdges = computed(() => data?.backEdges.filter((r) => r.tangle === selected.value) ?? []);
 
 // A back edge between packages stands for class dependencies: those are what a developer has to cut.
 const packageOf = computed(() => new Map((data?.nodes ?? []).filter((n) => n.level === 'class').map((n) => [String(n.name), String(n.package)])));
@@ -98,23 +101,33 @@ const breakout = computed<Row[]>(() => {
   );
 });
 
-const componentColumns = data ? columnsFor(data.keys.components, data.components, { file: 'cycle-components', hide: ['hubs', 'backEdges', 'members'] }) : [];
+const componentColumns = data ? columnsFor(data.keys.components, data.components, { file: 'tangles', hide: ['hubs', 'backEdges', 'members'] }) : [];
 // the biggest tangles first, and among equal ones those with the most dependencies to cut
 for (const column of componentColumns) {
   if (column.colId === 'size') Object.assign(column, { sort: 'desc', sortIndex: 0 });
   if (column.colId === 'backEdgeTotal') Object.assign(column, { sort: 'desc', sortIndex: 1 });
 }
 
-const HELP = [
-  'A tangle is a set of packages or classes that depend on each other in a circle, so none can be understood, tested or changed alone. The table lists them, the biggest first, and among equal ones those with the most dependencies that close the circle.',
-  'Select a tangle to see its members and its dependencies to cut first. These are the dependencies that run against the direction of the others (from a more stable to a less stable member). Cutting or reversing them makes the tangle acyclic.',
-  'Select one of these dependencies to see what is behind it: for a package tangle the class dependencies between the two packages, which are the ones to cut or move. The matrix button opens the Dependency Structure Matrix of the tangle.'
+const HELP: HelpBlock[] = [
+  {
+    heading: 'What a tangle is',
+    text: 'A tangle is a set of packages or classes that depend on each other in a cycle, so none can be understood, tested or changed alone. The table lists them, the biggest first, and among equal ones those with the most dependencies to cut.'
+  },
+  {
+    heading: 'Dependencies to cut first',
+    text: 'Select a tangle to see its members and its dependencies to cut first. These run against the direction of the others, from a more stable to a less stable member. Cutting or reversing them makes the tangle acyclic.'
+  },
+  {
+    heading: 'Behind a dependency',
+    text: 'Select one of these dependencies to see what is behind it: for a package tangle the class dependencies between the two packages, which are the ones to cut or move. The button Open DSM of this tangle opens its Dependency Structure Matrix.'
+  },
+  SORT_HELP
 ];
-const memberColumns = data ? columnsFor(data.keys.members, data.members, { file: 'cycle-members' }) : [];
-const edgeColumns = data ? columnsFor(data.keys.backEdges, data.backEdges, { file: 'cycle-back-edges' }) : [];
+const memberColumns = data ? columnsFor(data.keys.members, data.members, { file: 'tangle-members' }) : [];
+const edgeColumns = data ? columnsFor(data.keys.backEdges, data.backEdges, { file: 'tangle-back-edges' }) : [];
 const breakoutColumns = data ? columnsFor(data.keys.classDependencies, [], {
   file: 'class-dependencies',
-  links: { from: { page: 'metrics', param: 'class' }, to: { page: 'metrics', param: 'class' } }, hide: ['component', 'cyclic']
+  links: { from: { page: 'metrics', param: 'class' }, to: { page: 'metrics', param: 'class' } }, hide: ['tangle', 'cyclic']
 }) : [];
 
 const dsmFilter = computed(() => {
@@ -126,17 +139,13 @@ const dsmFilter = computed(() => {
 <template>
   <Layout page="tangles" wide title="Tangles" :error="loaded.error" :help="HELP">
     <template v-if="data">
-      <p class="muted">
-        A tangle is a set of packages or classes that depend on each other in a cycle. Select one to see its members and the dependencies to cut first
-        (those against the instability direction come first). Cutting them makes the tangle acyclic.
-      </p>
       <DataGrid :rows="data.components" :columns="componentColumns" height="200px" empty="No tangles found" selectable @select="select" />
 
       <template v-if="selected && component">
-        <h2>{{ selected }}: {{ component.size }} {{ component.level }}s</h2>
+        <h2>{{ selected }}: {{ plural(Number(component.size), String(component.level), component.level === 'class' ? 'classes' : 'packages') }}</h2>
         <p>
-          <button type="button" :disabled="opening" @click="openDsm">{{ opening ? 'Opening DSM ...' : 'Open DSM of this tangle' }}</button>
-          <a class="gap" :href="link('graph', { cycle: selected })">Show this tangle in the graph</a>
+          <button type="button" class="btn-tool" :disabled="opening" @click="openDsm"><Icon name="dsm" />{{ opening ? 'Opening DSM ...' : 'Open DSM of this tangle' }}</button>
+          <a class="btn-tool gap" :href="link('graph', { cycle: selected })"><Icon name="graph" />Show this tangle in the graph</a>
         </p>
         <div class="two">
           <div>

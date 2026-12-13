@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue';
 // One picture of the dependency graph: the boxes of a level or the classes of a package. The page decides what is drawn;
 // this component draws it, marks the selection and the search hits, and reports clicks.
 import cytoscape from 'cytoscape';
@@ -207,8 +208,8 @@ watch(() => props.centre?.id, () => {
     <div class="info">
       <slot />
       <span class="actions">
-        <button type="button" title="Fit the picture to the window" @click="fit">Fit</button>
-        <button type="button" :title="fullscreen ? 'Close the fullscreen' : 'Open in fullscreen'" @click="emit('fullscreen')">{{ fullscreen ? 'Close' : 'Fullscreen' }}</button>
+        <button type="button" class="btn-icon" title="Fit the picture to the window" aria-label="Fit the picture to the window" @click="fit"><Icon name="fit" /></button>
+        <button type="button" class="btn-icon" :title="fullscreen ? 'Close the fullscreen' : 'Open in fullscreen'" :aria-label="fullscreen ? 'Close the fullscreen' : 'Open in fullscreen'" @click="emit('fullscreen')"><Icon :name="fullscreen ? 'minimize' : 'maximize'" /></button>
       </span>
     </div>
     <div ref="container" class="canvas" role="img" aria-label="Dependency graph" />
@@ -216,7 +217,7 @@ watch(() => props.centre?.id, () => {
       <span class="counts muted">{{ counts }}</span>
       <span title="A dependency between two members of the same tangle"><i class="line cycle" />Dependency in a tangle</span>
       <span title="A package that is unfolded: its packages and classes are inside it. The minus at its corner folds it"><i class="mark unfolded" />Unfolded package</span>
-      <span title="The five most coupled nodes (Ca + Ce) that are shown"><i class="mark top5" />Top 5 coupled</span>
+      <span title="The five most coupled nodes (Ca + Ce) that are shown"><i class="mark top5" />5 most coupled</span>
       <span title="Inheritance (extends/implements): is-a"><i class="line inheritance" />Inheritance</span>
       <span title="Dependency (method calls, parameters, instantiation): uses-a"><i class="line dependency" />Dependency</span>
       <span title="Composition (field type declarations): has-a"><i class="line composition" />Composition</span>

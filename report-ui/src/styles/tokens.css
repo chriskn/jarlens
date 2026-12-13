@@ -9,16 +9,37 @@
   --bg: #eef0f4;
   --surface: #ffffff;
   --bg-subtle: #f5f6f8;
-  --bg-head: #e9ecf1;
+  /* heads of tables, panels and dialogs: one step darker, so the frame of a table reads at once */
+  --bg-head: #e3e8f0;
+  /* the tool bar and the pager of a table */
+  --bg-bar: #f3f5f9;
   --border: #dfe3ea;
   --border-strong: #c3cad5;
   --text: #14171c;
   --text-muted: #444b57;
+  --placeholder: #7a828f;
 
-  /* accent: selection, focus, links; no data colour looks like it */
-  --accent: #2557d6;
+  /* accent: the blue of the logo (5.5:1 on white and for white text). It means "clickable": buttons, links,
+     selection, focus. No data colour looks like it */
+  --accent: #1a66cc;
+  --accent-hover: #1555ab;
   --accent-text: #ffffff;
-  --accent-bg: #eaf0fd;
+  --accent-bg: #e8f1fd;
+  --accent-bg-strong: #d6e6fb;
+  --accent-border: #b5d0f5;
+
+  /* the navigation: a dark slate frame. Slate is the frame, blue is what can be clicked */
+  --nav-bg: #2c3747;
+  --nav-text: #d5dce6;
+  --nav-text-strong: #ffffff;
+  --nav-muted: #9aa6b6;
+  --nav-hover: #364255;
+  --nav-current: #3e4b60;
+  --nav-current-line: #6aa6f8;
+  --nav-line: #3f4a5c;
+  --nav-border: #4a5669;
+  /* the head of the navigation and the head of a page have this height */
+  --head-h: 61px;
 
   /* data: bars and the like; a muted slate, so the accent stays the only blue */
   --data: #6b8296;
@@ -26,8 +47,11 @@
 
   /* one scale for severity, grade and table values: red, orange, yellow, neutral (low or nothing found), greens */
   --level-critical: #b3261e;
-  --level-high: #c8420f;
+  /* 4.5:1 on its chip */
+  --level-high: #b83a0c;
   --level-medium: #8a6400;
+  /* bars and fills of Medium: a clean amber (3.4:1 on white), the text keeps --level-medium */
+  --level-medium-fill: #b58100;
   --level-low: #3b4350;
   --level-good: #3f7d2a;
   --level-ok: #1f7a45;
@@ -47,7 +71,7 @@
   --ag-bg: var(--surface);
   --ag-header-bg: var(--bg-head);
   --ag-odd-row: #f8f9fb;
-  --ag-hover: #eaf0fb;
+  --ag-hover: #edf4fd;
 
   /* 8 px grid */
   --space-1: 4px;

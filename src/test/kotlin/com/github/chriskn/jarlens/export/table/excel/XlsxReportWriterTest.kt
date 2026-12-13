@@ -51,17 +51,17 @@ class XlsxReportWriterTest : FunSpec({
             val comments = healthComments()
 
             comments.getValue("Overall Health") shouldContain
-                "Average of the coupling, complexity, cohesion and design quality scores"
-            comments.getValue("Design Quality Health") shouldBe "Design quality score (0-100). Evaluates: the share " +
-                "of packages in tangles (not counting a package with its direct sub-packages) and the " +
-                "average distance from the main sequence. Higher = better design"
-            comments.getValue("Structural Violations") shouldBe "Count of tangle violations: one per tangle " +
-                "of packages or classes, however many cycle paths it holds (an outer class with only its nested " +
-                "classes has none)"
+                "the average of the coupling, complexity, cohesion and design quality scores"
+            comments.getValue("Design Quality Health") shouldBe "Design quality score, from 0 to 100. " +
+                "Evaluates the share of packages in tangles (not counting a package with only its direct " +
+                "sub-packages) and the average distance from the main sequence. Higher is better"
+            comments.getValue("Structural Violations") shouldBe "Number of tangle violations: one per tangle " +
+                "of packages or classes, however many cycles it holds (a class with only its nested classes " +
+                "has none)"
             comments.getValue("Coupling Violations") shouldBe
-                "Count of coupling violations: unstable packages + highly coupled packages"
+                "Number of coupling violations: unstable packages and highly coupled packages"
             comments.getValue("Complexity Violations") shouldBe
-                "Count of complexity violations: god classes + complex methods"
+                "Number of complexity violations: God classes and complex methods"
         }
 
         test("do not describe scores the workbook does not have") {

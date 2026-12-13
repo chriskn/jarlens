@@ -29,7 +29,7 @@ const hidden = computed(() => props.rows.length - shown.value.length);
           <button v-if="markable" type="button" class="pick mono" :aria-pressed="marked === row.name" @click="emit('pick', row.name)">{{ relativeName(row.name, root) }}</button>
           <a v-else :href="nameHref?.(row.name)">{{ relativeName(row.name, root) }}</a>
         </td>
-        <td v-for="(c, i) in columns" :key="c.key" class="mark" :title="row.marks[i] ? `In ${c.title}` : undefined">
+        <td v-for="(c, i) in columns" :key="c.key" class="mark" :title="row.marks[i] ? `In ${c.full}` : undefined">
           <span v-if="row.marks[i]" class="dot" :style="{ background: c.color }" />
           <span v-else class="muted">·</span>
         </td>

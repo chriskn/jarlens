@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+Every output uses one name for one thing. Names, JSON keys, files, sheets, descriptions and the report agree, and a JSON key is always the camel-case form of the column name. Values do not change.
+
+- **Breaking, renamed columns:** a renamed column renames its JSON key (`schemaVersion` of the tables is 2).
+
+  | File (CSV, sheet, JSON) | Old column (key) | New column (key) |
+  |---|---|---|
+  | `packages` | `Internal` (`internal`) | `Internal Coupling` (`internalCoupling`) |
+  | `packages` | `Cohesion` (`cohesion`) | `Relational Cohesion` (`relationalCohesion`) |
+  | `packages`, `classes` | `Component` (`component`) | `Tangle` (`tangle`) |
+  | `classes` | `Afferent Coupling`, `Efferent Coupling` (`afferentCoupling`, `efferentCoupling`) | `Ca`, `Ce` (`ca`, `ce`) |
+  | `package-dependencies`, `class-dependencies`, `tangle-members`, `tangle-back-edges` | `Component` (`component`) | `Tangle` (`tangle`) |
+  | `tangles` | `Paths` (`paths`) | `Cycles` (`cycles`) |
+  | `tangles` | `ParentChildOnly`, `BackEdges`, `BackEdgeTotal` | `Parent Child Only`, `Back Edges`, `Back Edge Total` (the keys are the same) |
+  | `violations` | `Cycle` (`cycle`) | `Tangle Hubs` (`tangleHubs`) |
+
+- **Breaking, files and sheets:** `cycle-components`, `cycle-members` and `cycle-back-edges` are `tangles`, `tangle-members` and `tangle-back-edges` (CSV and JSON). The sheets are `Tangles`, `Tangle Members` and `Tangle Back Edges`. In JSON the array `components` is `tangles`, `members` is `tangleMembers` and `backEdges` is `tangleBackEdges`. `package-cycles.txt` and `class-cycles.txt` keep their names.
+- **Breaking, violations:** `Metric` says `Tangle Size` (was `Component Size`) and `Avg CBO` (was `Average CBO`). `Title` is `<type>: <element>` with the type names of the report: `God class: X` (was `God class detected: X`), `Complex method: X` (was `High complexity method: X`), `Highly coupled class: X` (was `High coupling class: X`) and `Circular dependency: 3 packages` (was `Circular dependency between 3 packages`). `schemaVersion` of `violations.json` is 3.
+- **Breaking, summary:** `schemaVersion` of `summary.json` is 4. The Judgment Inputs say tangle: `Package Components`, `Class Components`, `Largest Component`, `Largest Class Component`, `Parent Child Only`, `Nested Only Class Components` and `Package Component Percent` are `Package Tangles`, `Class Tangles`, `Largest Package Tangle`, `Largest Class Tangle`, `Package Parent Child Only Tangles`, `Nested Only Class Tangles` and `Package Tangle Percent Without Parent Child` (keys in camel case, for example `packageTangles`). `reviewCandidateCounts.broad` is `broadClasses`. In `summary.csv` and the sheet `Overview` the lists have their report titles: `Most complex methods`, `Dominant method`, `Broad classes`, `Packages in most cycles`, `Zone of pain`, `Complex and widely used` and `Packages with most dependencies`. The JSON keys of the lists are unchanged.
+- **Breaking, Excel:** the sheet `Summary` has the names of the model: `Avg Instructions`, `Max Instructions`, `Package Cycles`, `Package Tangle Percent`, `Public Classes Percent` and `Avg Relational Cohesion` (were `Avg Instructions Per Class`, `Max Instructions Per Class`, `Cycles`, `Package Tangle %`, `Public Classes %` and `Avg Package Cohesion`). The sheet `Health` has `Package Cycles` (was `Cycle Paths`).
+- **Schema versions:** the table files and the report data are at 2, `summary.json` at 4 and `violations.json` at 3.
+- **Descriptions:** the descriptions of the columns (`metrics-legend.csv`, the sheet `Legend`, the comments of the headers, the JSON legend) do not start with their own name, name no file or option and carry no fixed threshold. The report adds what the colours of a column mean from the thresholds of the run.
+- **Scoring:** the bands read `otherwise` and `not defined` (was `else` and `undefined`), and the notes say what a share leaves out.
+- **Settings:** every setting of the thresholds that is no metric limit has a title and a meaning in the legend data of the report.
+- **Report:** the report takes every name from the model, shows a short name where the column is narrow (`Total Inst`, `CC`, `Params`) and has the full name in the tooltip. The help of every page is a list of short blocks, numbers, percents and rules are written one way, severity shows as Critical, High, Medium and Low, and the Legend names its settings. A click on the navigation no longer flickers: every page paints its navigation before its script has loaded.
+
 ## 0.17.0 – Folder report
 
 - **Breaking, HTML report:** `--format html` writes the folder `report/` and no longer the single file `report.html`. Open `report/index.html`. The report works offline and has the pages Summary, Scoring, Metrics, Graph, Tangles, Hotspots, Violations and Legend. An existing `report/` is cleared before it is written. A script or an archive that expects `report.html` has to take the folder.

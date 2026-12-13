@@ -29,11 +29,19 @@ internal data class RankedItem(val subject: String, val entries: List<SummaryEnt
 
 /** A part of the summary; the same parts, in the same order, are written to CSV, Excel and JSON. */
 internal sealed interface SummarySection {
+    /** The name in the CSV and Excel table. */
     val title: String
+
+    /** The name in JSON. It stays the identifier of a list when its [title] is a reading name. */
+    val key: String
 }
 
 /** Named values without a rank: provenance, size, health, counts. */
-internal data class ScalarSection(override val title: String, val entries: List<SummaryEntry>) : SummarySection
+internal data class ScalarSection(
+    override val title: String,
+    val entries: List<SummaryEntry>,
+    override val key: String = SummaryReport.camel(title)
+) : SummarySection
 
 /**
  * A ranked list (top methods, worst packages); [subjectName] says what the subject is. The subject is
@@ -44,7 +52,8 @@ internal data class RankedSection(
     override val title: String,
     val subjectName: String,
     val items: List<RankedItem>,
-    val subjectInJson: Boolean = true
+    val subjectInJson: Boolean = true,
+    override val key: String = SummaryReport.camel(title)
 ) : SummarySection
 
 /**
@@ -55,7 +64,8 @@ internal data class DistributionSection(
     override val title: String,
     val population: List<SummaryEntry>,
     val settings: List<SummaryEntry>,
-    val groups: List<Pair<String, List<Pair<String, List<SummaryEntry>>>>>
+    val groups: List<Pair<String, List<Pair<String, List<SummaryEntry>>>>>,
+    override val key: String = SummaryReport.camel(title)
 ) : SummarySection
 
 /**
@@ -65,13 +75,13 @@ internal data class DistributionSection(
  */
 @Suppress("TooManyFunctions") // one small function per section of the summary
 internal object SummaryReport {
-    const val SCHEMA_VERSION = 1
+    const val SCHEMA_VERSION = 2
 
     /** The summary changed its meaning in 0.10.0: the filtered counts are objects of raw and afterFilter. */
-    const val SUMMARY_SCHEMA_VERSION = 3
+    const val SUMMARY_SCHEMA_VERSION = 4
 
     /** The violations changed their meaning in 0.10.0: one circular dependency violation per cycle component. */
-    const val VIOLATIONS_SCHEMA_VERSION = 2
+    const val VIOLATIONS_SCHEMA_VERSION = 3
 
     /** The columns of the long table: scalars have no rank and subject, ranked entries have both. */
     val HEADERS = listOf("Section", "Rank", "Subject", "Metric", "Value")
@@ -86,6 +96,23 @@ internal object SummaryReport {
 
     private val PERCENTILE_NAME = Regex("p[0-9]+")
 
+    /** The reading name of each top list, by its identifier (the JSON key). The report uses the same names. */
+    private val LIST_TITLES = mapOf(
+        "Top Methods" to "Most complex methods",
+        "Dominant Method" to "Dominant method",
+        "Broad Classes" to "Broad classes",
+        "Cycle Hubs" to "Packages in most cycles",
+        "Zone of Pain" to "Zone of pain",
+        "Complex And Widely Used" to "Complex and widely used",
+        "Most Dependent" to "Packages with most dependencies"
+    )
+
+    private fun listTitle(list: String): String = LIST_TITLES.getValue(list)
+
+    /** A top list under its reading name, with the identifier of [list] as its JSON key. */
+    private fun ranked(list: String, subject: String, items: List<RankedItem>, subjectInJson: Boolean = true) =
+        RankedSection(listTitle(list), subject, items, subjectInJson, camel(list))
+
     /** What the rows of the section Distributions mean: the subject names the population or the metric. */
     val DISTRIBUTION_COLUMNS: List<Pair<String, String>> = listOf(
         "Subject: population" to "Which classes and methods the distributions are taken over, and how many",
@@ -93,10 +120,11 @@ internal object SummaryReport {
             "interval, from the thresholds file), Min N (a population below this is flagged Low N)",
         "Subject: class.wmc, class.cbo, class.ce" to "WMC, CBO and Ce over the logic classes",
         "Subject: method.cc" to "Cyclomatic complexity over the methods of the population (Method Rule). No p50",
-        "N" to "Number of entities the statistics are over; 0 gives empty statistics, never an error",
+        "N" to "Number of entities the statistics are over. 0 gives empty statistics, never an error",
         "Low N" to "true if N is below Min N: the numbers are weak. The limits are heuristic",
         "p50, p75, p90" to "Percentile of the metric, linear interpolation (type 7). Empty for N 0",
-        "p50 Lo, p50 Hi" to "95 % (or Confidence) interval of the percentile from order statistics, no model",
+        "p50 Lo, p50 Hi" to "Interval of the percentile (95%, or the Confidence of the settings) from order " +
+            "statistics, no model",
         "p50 Lo Open, p50 Hi Open" to "true if the sample cannot bound the percentile on that side: the end is the " +
             "sample minimum or maximum. Expected for p90 on small JARs",
         "Max" to "Largest value",
@@ -142,7 +170,7 @@ internal object SummaryReport {
             listDefinitions(result),
             ScalarSection(
                 "Suppressed In Top Lists",
-                listOf(SummaryEntry("Top Methods", report.skipped.topMethods))
+                listOf(SummaryEntry(listTitle("Top Methods"), report.skipped.topMethods, key = "topMethods"))
             ),
             cycleHubs(result),
             zoneOfPain(result),
@@ -214,13 +242,13 @@ internal object SummaryReport {
                 SummaryEntry("Packages In Cycles", result.summary.packagesInCycles),
                 SummaryEntry("Package Tangle Percent", result.summary.packageTanglePercent),
                 SummaryEntry("Class Tangle Percent", result.health.classTanglePercent),
-                SummaryEntry("Package Component Percent", result.health.packageComponentPercent),
-                SummaryEntry("Package Components", components.packages.size),
-                SummaryEntry("Class Components", components.classes.size),
-                SummaryEntry("Largest Component", components.packages.maxOfOrNull { it.size } ?: 0),
-                SummaryEntry("Parent Child Only", components.packages.count { it.parentChildOnly }),
-                SummaryEntry("Largest Class Component", components.classes.maxOfOrNull { it.size } ?: 0),
-                SummaryEntry("Nested Only Class Components", components.classes.count { it.parentChildOnly }),
+                SummaryEntry("Package Tangle Percent Without Parent Child", result.health.packageComponentPercent),
+                SummaryEntry("Package Tangles", components.packages.size),
+                SummaryEntry("Class Tangles", components.classes.size),
+                SummaryEntry("Largest Package Tangle", components.packages.maxOfOrNull { it.size } ?: 0),
+                SummaryEntry("Package Parent Child Only Tangles", components.packages.count { it.parentChildOnly }),
+                SummaryEntry("Largest Class Tangle", components.classes.maxOfOrNull { it.size } ?: 0),
+                SummaryEntry("Nested Only Class Tangles", components.classes.count { it.parentChildOnly }),
                 SummaryEntry("Unstable Packages", filtered(result, ViolationType.UNSTABLE_PACKAGE)),
                 SummaryEntry("Highly Coupled Packages", result.health.highlyCoupledPackages),
                 SummaryEntry("God Classes", filtered(result, ViolationType.GOD_CLASS)),
@@ -231,7 +259,7 @@ internal object SummaryReport {
         )
     }
 
-    private fun topMethods(result: AnalysisResult.Success) = RankedSection(
+    private fun topMethods(result: AnalysisResult.Success) = ranked(
         "Top Methods",
         "Method",
         result.report.topMethods.map {
@@ -257,7 +285,7 @@ internal object SummaryReport {
         "Review Candidate Counts",
         listOf(
             SummaryEntry("Dominant Method", result.report.reviewCandidateCounts.dominantMethod),
-            SummaryEntry("Broad", result.report.reviewCandidateCounts.broad),
+            SummaryEntry("Broad Classes", result.report.reviewCandidateCounts.broad),
             SummaryEntry("Dropped As Flat Switch", result.report.reviewCandidateCounts.droppedAsFlatSwitch)
         )
     )
@@ -316,8 +344,9 @@ internal object SummaryReport {
         "List Definitions",
         result.report.listDefinitions.map {
             SummaryEntry(
-                it.list,
-                SummaryObject(listOf("order" to it.order, "filter" to it.filter), "${it.order}; ${it.filter}")
+                listTitle(it.list),
+                key = camel(it.list),
+                value = SummaryObject(listOf("order" to it.order, "filter" to it.filter), "${it.order}; ${it.filter}")
             )
         }
     )
@@ -329,7 +358,7 @@ internal object SummaryReport {
     /** Classes that deserve a human look, no verdict: the broad classes, by WMC. */
     private fun broadClasses(result: AnalysisResult.Success) = candidates("Broad Classes", result.report.broadClasses)
 
-    private fun candidates(title: String, classes: List<ReviewCandidate>) = RankedSection(
+    private fun candidates(title: String, classes: List<ReviewCandidate>) = ranked(
         title,
         "Class",
         classes.map {
@@ -367,7 +396,7 @@ internal object SummaryReport {
         ).joinToString(", ", "${method.name}${method.descriptor} (", ")")
     )
 
-    private fun cycleHubs(result: AnalysisResult.Success) = RankedSection(
+    private fun cycleHubs(result: AnalysisResult.Success) = ranked(
         "Cycle Hubs",
         "Package",
         result.report.cycleHubs.map {
@@ -383,7 +412,7 @@ internal object SummaryReport {
         }
     )
 
-    private fun zoneOfPain(result: AnalysisResult.Success) = RankedSection(
+    private fun zoneOfPain(result: AnalysisResult.Success) = ranked(
         "Zone of Pain",
         "Package",
         result.report.zoneOfPain.map {
@@ -400,7 +429,7 @@ internal object SummaryReport {
         }
     )
 
-    private fun complexAndWidelyUsed(result: AnalysisResult.Success) = RankedSection(
+    private fun complexAndWidelyUsed(result: AnalysisResult.Success) = ranked(
         "Complex And Widely Used",
         "Class",
         result.report.complexAndWidelyUsed.map {
@@ -417,7 +446,7 @@ internal object SummaryReport {
         }
     )
 
-    private fun mostDependent(result: AnalysisResult.Success) = RankedSection(
+    private fun mostDependent(result: AnalysisResult.Success) = ranked(
         "Most Dependent",
         "Package",
         result.report.mostDependent.map {
@@ -493,7 +522,7 @@ internal object SummaryReport {
     fun json(result: AnalysisResult.Success): JsonObject = JsonObject(
         linkedMapOf<String, JsonElement>("schemaVersion" to JsonPrimitive(SUMMARY_SCHEMA_VERSION)).apply {
             sections(result).forEach { section ->
-                put(camel(section.title), jsonOf(section))
+                put(section.key, jsonOf(section))
             }
         }
     )

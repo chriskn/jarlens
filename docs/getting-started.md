@@ -37,7 +37,7 @@ JarLens prints the number of packages, classes and cycles and the files it wrote
 | `violations.csv` | findings against the [thresholds](thresholds.md) |
 | `summary.csv` | judgment, health scores and top lists |
 | `package-cycles.txt`, `class-cycles.txt` | the cycle paths |
-| `cycle-components.csv` and the graph files | tangles and the dependency graph as tables |
+| `tangles.csv` and the graph files | tangles and the dependency graph as tables |
 | `metrics-legend.csv` | the description of every column |
 | `report/` | the interactive report, a folder of pages and data |
 

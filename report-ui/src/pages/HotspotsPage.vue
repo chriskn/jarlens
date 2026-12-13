@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import HelpBlocks from '../components/HelpBlocks.vue';
+import { rule } from '../format';
+import { SORT_HELP } from '../help';
 import type { ColDef } from 'ag-grid-community';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import DataGrid, { type ColumnGroup } from '../components/DataGrid.vue';
@@ -43,11 +46,11 @@ const loaded = guard(() => ({
 const summary = loaded.value?.summary;
 
 // The explanation uses the limits of this run, not fixed numbers.
-const t = (id: string) => summary?.thresholds[id] ?? '?';
+const t = (id: string) => rule(summary?.thresholds[id] ?? '?');
 const top = summary?.provenance.top ?? '?';
 
 // The counts before a list is cut: the classes that qualify, and those the flat switch filter dropped.
-const COUNT_KEYS: Partial<Record<HotspotKey, string[]>> = { dominantMethod: ['dominantMethod', 'droppedAsFlatSwitch'], broadClasses: ['broad'] };
+const COUNT_KEYS: Partial<Record<HotspotKey, string[]>> = { dominantMethod: ['dominantMethod', 'droppedAsFlatSwitch'], broadClasses: ['broadClasses'] };
 const countsOf = (key: HotspotKey): [string, number][] => (COUNT_KEYS[key] ?? []).map((name) => [name, summary?.reviewCandidateCounts[name] ?? 0]);
 
 const findings = (place: Row | undefined) =>
@@ -67,14 +70,12 @@ function candidateGridRows(key: HotspotKey): Row[] {
 interface ListGrid { rows: Row[]; columns: ColDef[]; groups?: ColumnGroup[]; pageSize: number }
 
 // The names are no links here: a click on a row marks the place. The mark bar links to Metrics.
-const COMMON = { legendKeys: { ca: 'afferentCoupling', ce: 'efferentCoupling' } } as const;
 
 /** The complex classes: the columns of the old page, in the order of the rows. */
 function candidateGrid(key: HotspotKey): ListGrid {
   const rows = candidateGridRows(key);
   const keys = ['rank', 'package', 'class', 'topMethod', ...FINDING_KEYS, 'impact', 'reasons', 'kind', 'topMethodCc', 'topMethodLine', 'wmc', 'ca', 'cbo', 'lcom4', 'frameworkInstantiated'];
   const columns = columnsFor(keys, rows, {
-    ...COMMON,
     file: 'classes',
     labels: { topMethod: 'Most complex method' },
     describe: {
@@ -88,7 +89,7 @@ function candidateGrid(key: HotspotKey): ListGrid {
     hide: ['package', 'kind', 'topMethodCc', 'topMethodLine', 'wmc', 'ca', 'cbo', 'lcom4', 'frameworkInstantiated', 'violationsMedium', 'violationsLow', 'reasons'],
     counts: Object.fromEntries(FINDING_KEYS.map((k) => [k, (r: Row) => link('violations', { class: String(r.class) })]))
   });
-  return { rows, columns, groups: [['Findings', FINDING_KEYS]], pageSize: 10 };
+  return { rows, columns, groups: [['Violations', FINDING_KEYS]], pageSize: 10 };
 }
 
 /** A ranked list as a table of the same kind as the tables of Metrics: the rank, the columns of the list and the findings of the place. */
@@ -101,14 +102,13 @@ function rankedGrid(h: HotspotList): ListGrid {
   const [name, ...rest] = h.columns.map((c) => c.key);
   const keys = ['rank', name, ...(place ? ['violations'] : []), ...rest, ...(place ? SEVERITY_KEYS : [])];
   const columns = columnsFor(keys, rows, {
-    ...COMMON,
     file: h.level === 'Classes' ? 'classes' : h.level === 'Packages' ? 'packages' : undefined,
     labels: Object.fromEntries(h.columns.map((c) => [c.key, c.label])),
     describe: { rank: 'Place in the list', impact: 'The order of the list' },
     hide: place ? ['violationsMedium', 'violationsLow'] : [],
     counts: place ? Object.fromEntries(FINDING_KEYS.map((k) => [k, (r: Row) => link('violations', h.level === 'Classes' ? { class: String(r.class) } : { pkg: String(r.package) })])) : undefined
   });
-  return { rows, columns, groups: place ? [['Findings', FINDING_KEYS]] : undefined, pageSize: 10 };
+  return { rows, columns, groups: place ? [['Violations', FINDING_KEYS]] : undefined, pageSize: 10 };
 }
 
 const grids: Record<HotspotKey, ListGrid> = Object.fromEntries(
@@ -212,23 +212,28 @@ const { figures } = overview;
       <h2>What this page shows</h2>
       <p>Hotspots are the packages, classes and methods to read first. Each list answers one question and ranks within this JAR: the top of a list is the most extreme place for that question, not a place that is broken. A hotspot is a pointer, not a verdict.</p>
       <h2>Mark a place</h2>
-      <p>The page reads from the package down to the method. A click on a bar, on a row of the matrix or on a row of a table marks that place. Marking a package or a subsystem narrows the lists of classes and methods below to its places. Marking a class shows its package in the package lists and the class in the class lists. The lists above a mark stay whole and show the marked row as selected. A list that holds the marked place opens in the overview and the others close. Ctrl+click on the marked row removes the mark and folds all lists. A click on the title line folds or unfolds a list.</p>
+      <p>The page reads from the package down to the method. A click on a bar, on a row of the matrix or on a row of a table marks that place. Marking a package or a subsystem narrows the lists of classes and methods below to its places, and marking a class shows its package in the package lists and the class in the class lists.</p>
+      <h2>Subsystems</h2>
+      <p>A subsystem is a group of packages that share their name up to a depth below the root package, chosen so that the JAR falls into at least five parts. The bars count the hotspots of all lists per subsystem.</p>
+      <h2>Folding the lists</h2>
+      <p>The lists above a mark stay whole and show the marked row as selected. A list that holds the marked place unfolds in the overview and the others fold. Ctrl+click on the marked row removes the mark and folds all lists, and a click on the title line folds or unfolds one list.</p>
       <h2>Difference to Violations</h2>
-      <p>A violation is one value over its limit and has a severity. A hotspot list ranks by a value or a combination of values and has no limit. Many hotspots also have violations. The Findings columns show how many.</p>
+      <p>A violation is one value over its limit and has a severity. A hotspot list ranks by a value or a combination of values and has no limit. Many hotspots also have violations. The Violations column shows how many.</p>
       <h2>Impact</h2>
-      <p>Impact is complexity times (1 + Ca), the number of classes that use the class: the more classes use a complex class, the further a change reaches. Complex and widely used takes the complexity (WMC) of the class, Dominant method the complexity of its most complex method.</p>
+      <p>Impact = WMC × (1 + Ca), where Ca is the number of classes that use the class. The more classes use a complex class, the further a change reaches. Complex and widely used takes the WMC of the class, Dominant method the complexity of its most complex method.</p>
       <h2>The three lists of classes</h2>
       <ul>
         <li><strong>Complex and widely used:</strong> the class is complex and many classes use it. It looks at the class from outside.</li>
         <li><strong>Dominant method:</strong> one method does most of the work. Its cyclomatic complexity is {{ t('reviewCandidates.maxMethodCc') }} and it passes the flat switch filter. Ordered by impact.</li>
-        <li><strong>Broad classes:</strong> the class does too much. Its weighted methods per class (WMC) are {{ t('reviewCandidates.wmc') }} and it has {{ t('reviewCandidates.methodCount') }} methods. Ordered by WMC.</li>
+        <li><strong>Broad classes:</strong> the class does too much. Its WMC is {{ t('reviewCandidates.wmc') }} and it has {{ t('reviewCandidates.methodCount') }} methods. Ordered by WMC.</li>
       </ul>
       <p>A class can be in several lists. The matrices of the overview show it as one dot per list, and the columns Hotspot Count and Hotspot Lists of the class table name them. Classes whose God class violation is suppressed are skipped in Dominant method and Broad classes.</p>
       <h2>Flat switch filter</h2>
-      <p>The most complex method of a class in Dominant method has a cyclomatic complexity of {{ t('reviewCandidates.topMethodCc') }} or more and {{ t('reviewCandidates.topMethodMaxLocals') }} or more local variable slots.</p>
-      <p>A long, flat switch has a high complexity but few local variables. It fails the filter and its class is left out. The counts show these as <strong>dropped as a flat switch</strong>.</p>
+      <p>The most complex method of a class in Dominant method has a cyclomatic complexity {{ t('reviewCandidates.topMethodCc') }} and {{ t('reviewCandidates.topMethodMaxLocals') }} local variable slots.</p>
+      <p>A long, flat switch has a high complexity but few local variables. It fails the filter and its class is left out, and the counts show these classes as <strong>dropped as a flat switch</strong>.</p>
       <h2>Length of the lists</h2>
-      <p>Every list shows what the analysis kept: the first {{ top }} entries (--top, default 10). How this list is made under each list gives its order and filter.</p>
+      <p>Every list shows the first {{ top }} entries of what the analysis kept. The number is set when the report is made. How this list is made under each list gives its order and filter.</p>
+      <HelpBlocks :blocks="[SORT_HELP]" />
     </template>
     <template v-if="summary">
       <section class="panel overview">

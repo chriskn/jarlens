@@ -8,7 +8,7 @@ export const CLASS_LISTS: HotspotKey[] = ['complexAndWidelyUsed', 'dominantMetho
 export const PACKAGE_LISTS: HotspotKey[] = ['cycleHubs', 'zoneOfPain', 'mostDependent'];
 
 // short column titles for the matrices: one or two short words that fit a narrow column
-const SHORT_TITLE: Partial<Record<HotspotKey, string>> = { cycleHubs: 'In cycles', mostDependent: 'Most Ce', complexAndWidelyUsed: 'Widely used', dominantMethod: 'Dominant', broadClasses: 'Broad' };
+const SHORT_TITLE: Partial<Record<HotspotKey, string>> = { cycleHubs: 'Most cycles', mostDependent: 'Most dependencies', complexAndWidelyUsed: 'Widely used', dominantMethod: 'Dominant method', broadClasses: 'Broad' };
 export const matrixColumns = (keys: HotspotKey[]) => keys.map((key) => {
   const title = HOTSPOTS.find((h) => h.key === key)!.title;
   return { key, title: SHORT_TITLE[key] ?? title, full: title, color: HOTSPOT_COLORS[key] };

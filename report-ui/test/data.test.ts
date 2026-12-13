@@ -33,7 +33,7 @@ function loadAll(): Window {
 
 const TABLES: Record<string, string> = {
   violations: 'violations', packages: 'packages', classes: 'classes',
-  'cycle-components': 'components', 'cycle-members': 'members', 'cycle-back-edges': 'backEdges',
+  tangles: 'tangles', 'tangle-members': 'tangleMembers', 'tangle-back-edges': 'tangleBackEdges',
   'package-dependencies': 'dependencies', nodes: 'nodes'
 };
 
@@ -110,20 +110,20 @@ describe('loader', () => {
   });
 
   it('reports another schema version, per file', () => {
-    const win = { JARLENS: { violations: { schemaVersion: 3, violations: [] }, packages: { schemaVersion: 2, packages: [] } } } as unknown as Window;
-    expect(guard(() => loadFile('violations', win)).error).toContain('schema version 3, this report reads version 2');
-    expect(guard(() => loadFile('packages', win)).error).toContain('schema version 2, this report reads version 1');
+    const win = { JARLENS: { violations: { schemaVersion: 4, violations: [] }, packages: { schemaVersion: 3, packages: [] } } } as unknown as Window;
+    expect(guard(() => loadFile('violations', win)).error).toContain('schema version 4, this report reads version 3');
+    expect(guard(() => loadFile('packages', win)).error).toContain('schema version 3, this report reads version 2');
   });
 
-  it('reads the version the writer gives each file: 3 for summary, 2 for violations, 1 for the others', () => {
-    const win = { JARLENS: { violations: { schemaVersion: 2 }, summary: { schemaVersion: 3 }, legend: { schemaVersion: 1 } } } as unknown as Window;
+  it('reads the version the writer gives each file: 4 for summary, 3 for violations, 2 for the others', () => {
+    const win = { JARLENS: { violations: { schemaVersion: 3 }, summary: { schemaVersion: 4 }, legend: { schemaVersion: 2 } } } as unknown as Window;
     for (const name of ['violations', 'summary', 'legend']) {
       expect(guard(() => loadFile(name, win)).error).toBeUndefined();
     }
   });
 
   it('reports a missing list', () => {
-    const win = { JARLENS: { violations: { schemaVersion: 2 } } } as unknown as Window;
+    const win = { JARLENS: { violations: { schemaVersion: 3 } } } as unknown as Window;
     expect(guard(() => loadRows('violations', 'violations', win)).error).toContain('"violations"');
   });
 
@@ -138,7 +138,7 @@ describe('column groups of the legend', () => {
   for (const name of ['violations', 'packages', 'classes', 'methods'] as const) {
     it(`${name}: every column is in exactly one group`, () => {
       const grouped = legend.groups[name].flatMap(([, keys]) => keys);
-      // the violations columns are in no group: the page puts them into the group Findings
+      // the violations columns are in no group: the page puts them into the group Violations
       const keys = columnKeys(name, load('legend')).filter((k) => !k.startsWith('violations'));
       expect([...grouped].sort()).toEqual([...keys].sort());
     });
@@ -167,7 +167,7 @@ describe('the class lists of the summary', () => {
   }
 
   it('come with their counts before the cut', () => {
-    expect(Object.keys(summary.reviewCandidateCounts)).toEqual(['dominantMethod', 'broad', 'droppedAsFlatSwitch']);
+    expect(Object.keys(summary.reviewCandidateCounts)).toEqual(['dominantMethod', 'broadClasses', 'droppedAsFlatSwitch']);
   });
 });
 
@@ -248,7 +248,7 @@ describe('summary of the index', () => {
 });
 
 describe('shards', () => {
-  const manifest = { schemaVersion: 1, methods: [{ package: 'a', rows: 2, keys: ['methods/0', 'methods/0-1'] }], classDependencies: [], graph: [] };
+  const manifest = { schemaVersion: 2, methods: [{ package: 'a', rows: 2, keys: ['methods/0', 'methods/0-1'] }], classDependencies: [], graph: [] };
 
   it('finds the entry of a package', () => {
     const win = { JARLENS: { shards: manifest } } as unknown as Window;
@@ -280,8 +280,8 @@ describe('shards', () => {
   it('loads the rows of the shards of a package, once', async () => {
     const win = { JARLENS: {} as Record<string, unknown> };
     const { doc, added } = fakeDocument(win, {
-      'methods/0': { schemaVersion: 1, methods: [{ method: 'a' }] },
-      'methods/0-1': { schemaVersion: 1, methods: [{ method: 'b' }] }
+      'methods/0': { schemaVersion: 2, methods: [{ method: 'a' }] },
+      'methods/0-1': { schemaVersion: 2, methods: [{ method: 'b' }] }
     });
     const source = win as unknown as Window;
 
@@ -292,7 +292,7 @@ describe('shards', () => {
 
   it('names a shard that did not load, and a shard without its list', async () => {
     const win = { JARLENS: {} as Record<string, unknown> };
-    const { doc } = fakeDocument(win, { 'methods/1': { schemaVersion: 1 } });
+    const { doc } = fakeDocument(win, { 'methods/1': { schemaVersion: 2 } });
     const source = win as unknown as Window;
 
     await expect(loadShardRows(['methods/9'], 'methods', source, doc)).rejects.toThrow('data/methods/9.js was not found');

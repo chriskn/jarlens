@@ -38,7 +38,7 @@ describe('strength', () => {
 describe('internalOf', () => {
   it('reads the internal coupling of packages and classes by their names', () => {
     const map = internalOf(
-      [{ package: 'a.b', internal: 7 }, { package: 'a.c' }],
+      [{ package: 'a.b', internalCoupling: 7 }, { package: 'a.c' }],
       [{ class: 'a.b.X', internalCoupling: 3 }]
     );
     expect(map.get('a.b')).toBe(7);

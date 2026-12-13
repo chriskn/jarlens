@@ -108,7 +108,7 @@ class ReviewCandidateExportTest : FunSpec({
     }
 
     test("summary.csv has the class as the subject and one row per field, the reasons joined") {
-        val csv = csvReader().readAll(File(dir, "summary.csv")).drop(1).filter { it[0] == "Dominant Method" }
+        val csv = csvReader().readAll(File(dir, "summary.csv")).drop(1).filter { it[0] == "Dominant method" }
         val first = csv.filter { it[1] == "1" }.associate { it[3] to it[4] }
 
         csv.map { it[2] }.distinct() shouldBe candidates.map { it.className }
@@ -124,16 +124,16 @@ class ReviewCandidateExportTest : FunSpec({
             val sheet = workbook.getSheet("Overview")
             val sections = (1..sheet.lastRowNum).map { sheet.getRow(it).getCell(0).stringCellValue }
 
-            sections.count { it == "Dominant Method" } shouldBe candidates.size * 10
+            sections.count { it == "Dominant method" } shouldBe candidates.size * 10
         }
     }
 
     test("the counts before the cut, and the classes the flat switch filter dropped, are in the summary") {
         val counts = Json.parseToJsonElement(summaryText).jsonObject["reviewCandidateCounts"]!!.jsonObject
 
-        counts.keys.toList() shouldBe listOf("dominantMethod", "broad", "droppedAsFlatSwitch")
+        counts.keys.toList() shouldBe listOf("dominantMethod", "broadClasses", "droppedAsFlatSwitch")
         counts["dominantMethod"]!!.jsonPrimitive.int shouldBe 2
-        counts["broad"]!!.jsonPrimitive.int shouldBe 1
+        counts["broadClasses"]!!.jsonPrimitive.int shouldBe 1
         counts["droppedAsFlatSwitch"]!!.jsonPrimitive.int shouldBe 0
         val csvCounts = csvReader().readAll(File(dir, "summary.csv")).filter { it[0] == "Review Candidate Counts" }
             .associate { it[3] to it[4] }
@@ -154,7 +154,7 @@ class ReviewCandidateExportTest : FunSpec({
 
     test("the new section never says God class or Brain class") {
         val section = (rows + broadRows).toString()
-        val csv = csvReader().readAll(File(dir, "summary.csv")).filter { it[0] == "Dominant Method" }.toString()
+        val csv = csvReader().readAll(File(dir, "summary.csv")).filter { it[0] == "Dominant method" }.toString()
 
         section shouldNotContainIgnoringCase "god class"
         section shouldNotContainIgnoringCase "brain class"

@@ -46,9 +46,7 @@ internal object ClassRows {
         MetricMetadata.DELEGATION_RATIO.column(),
         MetricMetadata.ATFD_CLASS.column(),
         MetricMetadata.ATFD_CLASSES.column(),
-        MetricMetadata.CLASS_CYCLE_COUNT.csvHeader to
-            "Number of class-level dependency cycles this class participates in " +
-            "(listed in class-cycles.txt). Zero is ideal.",
+        MetricMetadata.CLASS_CYCLE_COUNT.column(),
         ValueDescriptor.FRAMEWORK_INSTANTIATED.column(),
         ValueDescriptor.CLASS_KIND.column(),
         MetricMetadata.GENERATED_METHOD_COUNT.column(),
@@ -127,6 +125,6 @@ internal object ClassRows {
     }
 }
 
-private fun MetricMetadata.column(): Pair<String, String> = csvHeader to description
+private fun MetricMetadata.column(): Pair<String, String> = columnName to description
 
-private fun ValueDescriptor.column(): Pair<String, String> = csvHeader to description
+private fun ValueDescriptor.column(): Pair<String, String> = columnName to description

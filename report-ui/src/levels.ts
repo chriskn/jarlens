@@ -9,6 +9,12 @@ const SEVERITY: Record<string, Level> = { CRITICAL: 'critical', HIGH: 'high', ME
 /** Severity names in the order of their weight, the most severe first. */
 export const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
 
+/** A severity as it reads in a table, a chip or a chart: Critical, High, Medium, Low. The data keeps the upper case. */
+export const severityName = (severity: string): string => severity.charAt(0).toUpperCase() + severity.slice(1).toLowerCase();
+
+/** A text with severities in it (a rule of the thresholds) with the names in the form of [severityName]. */
+export const withSeverityNames = (text: string): string => text.replace(/\b(CRITICAL|HIGH|MEDIUM|LOW)\b/g, severityName);
+
 export const severityLevel = (severity: string): Level => SEVERITY[severity.toUpperCase()] ?? 'low';
 
 /**

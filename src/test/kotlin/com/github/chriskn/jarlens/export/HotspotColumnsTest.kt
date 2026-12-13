@@ -79,9 +79,9 @@ class HotspotColumnsTest : FunSpec({
         csvReader().readAll(File(dir, file)).let { it.first() to it.drop(1) }
 
     test("both columns sit behind Violations, before Component") {
-        PackageRows.HEADERS.takeLast(4) shouldBe listOf("Violations", "Hotspot Count", "Hotspot Lists", "Component")
+        PackageRows.HEADERS.takeLast(4) shouldBe listOf("Violations", "Hotspot Count", "Hotspot Lists", "Tangle")
         ClassRows.HEADERS.takeLast(5) shouldBe
-            listOf("Violations", "Hotspot Count", "Hotspot Lists", "Component", "Source File")
+            listOf("Violations", "Hotspot Count", "Hotspot Lists", "Tangle", "Source File")
     }
 
     test("classes.csv counts the lists of the summary that hold the class, and names them") {

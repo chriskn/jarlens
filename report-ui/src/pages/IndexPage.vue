@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { HelpBlock } from '../help';
+import { count, plural } from '../format';
+import { labelOf } from '../labels';
 import { TYPE_LABEL } from '../violationsModel';
 import BarList, { type BarItem } from '../components/BarList.vue';
 import DistributionHistograms from '../components/DistributionHistograms.vue';
@@ -7,7 +10,7 @@ import Layout from '../components/Layout.vue';
 import HotspotBars from '../components/HotspotBars.vue';
 import HotspotFigures from '../components/HotspotFigures.vue';
 import { guard, loadFile } from '../data/loader';
-import { gradeLevel } from '../levels';
+import { gradeLevel, severityName } from '../levels';
 import { percentileRows, tangleLevel } from '../summary';
 import { link } from '../links';
 import { overviewOf, wholeJar } from '../hotspotOverview';
@@ -58,7 +61,7 @@ const css = (name: string) => getComputedStyle(document.documentElement).getProp
 // the kinds of classes as shares of one whole; muted tones, the label carries the meaning
 const KIND_TONES = ['#6b8296', '#8da3b5', '#a9bac8', '#4f6578', '#c5d1db', '#3f5163', '#dfe6ec', '#2d3b49'];
 const kindChart = {
-  tooltip: { trigger: 'item', formatter: '{b}: {c} ({d} %)' },
+  tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
   legend: { orient: 'vertical', right: 0, top: 'middle', textStyle: { color: css('--text') }, formatter: (name: string) => `${name}  ${s?.classesByKind[name] ?? ''}` },
   series: [{
     type: 'pie', radius: ['48%', '78%'], center: ['34%', '50%'], avoidLabelOverlap: true, label: { show: false },
@@ -70,21 +73,21 @@ const SEVERITY_COLOR: Record<string, string> = {
   CRITICAL: css('--level-critical'), HIGH: css('--level-high'), MEDIUM: css('--level-medium'), LOW: css('--level-low')
 };
 const severityChart = {
-  tooltip: { trigger: 'item', formatter: '{b}: {c} ({d} %)' },
+  tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
   series: [{
     type: 'pie', radius: ['48%', '78%'], center: ['50%', '50%'], label: { show: false },
     itemStyle: { borderColor: css('--surface'), borderWidth: 2 },
-    data: Object.entries(s?.violationsBySeverity ?? {}).map(([name, value]) => ({ name, value, itemStyle: { color: SEVERITY_COLOR[name] } }))
+    data: Object.entries(s?.violationsBySeverity ?? {}).map(([name, value]) => ({ name: severityName(name), key: name, value, itemStyle: { color: SEVERITY_COLOR[name] } }))
   }]
 };
 const openSeverity = (name: string) => { if (name in SEVERITY_LEVEL) window.location.href = link('violations', { severity: name }); };
 const TILES = s ? [
-  { value: s.size.packages, label: 'packages', href: link('metrics') + '#packages' },
-  { value: s.size.classes, label: 'classes', href: link('metrics') + '#classes' },
-  { value: s.size.methods, label: 'methods', href: link('metrics') + '#methods' },
-  { value: s.size.instructions, label: 'instructions' },
-  { value: s.classes.generatedMethods, label: 'generated methods', note: 'created by the compiler, not written (lambdas, accessors, bridges)' },
-  { value: s.classes.frameworkInstantiated, label: 'classes created by a framework', note: 'services, SPI factories, beans or classes with a DI, JAX-RS, JPA or serialisation annotation. Not unused' }
+  { value: s.size.packages, label: 'Packages', href: link('metrics') + '#packages' },
+  { value: s.size.classes, label: 'Classes', href: link('metrics') + '#classes' },
+  { value: s.size.methods, label: 'Methods', href: link('metrics') + '#methods' },
+  { value: s.size.instructions, label: 'Instructions' },
+  { value: s.classes.generatedMethods, label: 'Generated methods', note: 'Written by the compiler: bridge and other synthetic methods, data class and record members (componentN, copy, equals, hashCode, toString), enum values and valueOf. Lambda bodies are code of the class and not counted.' },
+  { value: s.classes.frameworkInstantiated, label: 'Classes created by a framework', note: 'Services, SPI factories, beans and classes with a DI, JAX-RS, JPA or serialisation annotation. A framework uses them, so Ca = 0 does not mean unused.' }
 ] : [];
 // two columns: what was analysed, and what was left out and which rules applied
 const META_LEFT: [string, string][] = s ? [
@@ -96,10 +99,10 @@ const META_LEFT: [string, string][] = s ? [
 ] : [];
 const META_RIGHT: [string, string][] = s ? [
   ['Excluded packages', s.provenance.excludedPackages.join(', ') || 'none'],
-  ['Excluded classes', s.provenance.excludedClassPatterns.join(', ') || 'none'],
+  ['Excluded class patterns', s.provenance.excludedClassPatterns.join(', ') || 'none'],
   ['Thresholds', s.provenance.thresholdsFile ? `from the file ${s.provenance.thresholdsFile}` : `defaults of JarLens ${s.provenance.jarlensVersion}`],
-  ['Classes excluded', String(s.provenance.excludedClasses)],
-  ['Classes skipped', String(s.provenance.skippedClasses)]
+  ['Classes excluded by the patterns', count(s.provenance.excludedClasses)],
+  ['Classes not readable', count(s.provenance.skippedClasses)]
 ] : [];
 // a tangle bar takes the colour of the band its share falls in for the health points of the run (scoring.js)
 const tangleBar = (label: string, percent: number, inputId: string): BarItem[] => [{
@@ -108,29 +111,45 @@ const tangleBar = (label: string, percent: number, inputId: string): BarItem[] =
   level: tangleLevel(data?.scoring.components.flatMap((c) => c.inputs).find((input) => input.id === inputId))
 }];
 // the tangles of packages and of classes, added up for the header
-const tangleTotal = s ? Number(s.judgmentInputs.packageComponents) + Number(s.judgmentInputs.classComponents) : 0;
-const packageTangles = s ? tangleBar('Packages in tangles', s.judgmentInputs.packageComponentPercent as number, 'jarPackageComponentPercent') : [];
+const tangleTotal = s ? Number(s.judgmentInputs.packageTangles) + Number(s.judgmentInputs.classTangles) : 0;
+const packageTangles = s ? tangleBar('Packages in tangles', s.judgmentInputs.packageTanglePercentWithoutParentChild as number, 'jarPackageComponentPercent') : [];
 const classTangles = s ? tangleBar('Classes in tangles', s.judgmentInputs.classTanglePercent as number, 'jarClassTanglePercent') : [];
 // the same three figures for packages and for classes, side by side
 const TANGLE_ROWS: [string, string, string, string][] = s ? [
-  ['Tangles', String(s.judgmentInputs.packageComponents), 'Tangles', String(s.judgmentInputs.classComponents)],
-  ['Largest tangle', `${s.judgmentInputs.largestComponent} packages`, 'Largest tangle', `${s.judgmentInputs.largestClassComponent} classes`],
-  ['Tangles that are a package with its sub-packages', String(s.judgmentInputs.parentChildOnly), 'Tangles of an outer class with its nested classes', String(s.judgmentInputs.nestedOnlyClassComponents)]
+  ['Tangles', count(Number(s.judgmentInputs.packageTangles)), 'Tangles', count(Number(s.judgmentInputs.classTangles))],
+  ['Largest tangle', plural(Number(s.judgmentInputs.largestPackageTangle), 'package', 'packages'), 'Largest tangle', plural(Number(s.judgmentInputs.largestClassTangle), 'class')],
+  ['Tangles of a package with only its sub-packages', count(Number(s.judgmentInputs.packageParentChildOnlyTangles)), 'Tangles of a class with only its nested classes', count(Number(s.judgmentInputs.nestedOnlyClassTangles))]
 ] : [];
 
 // the 2x2 grid: the coupling metrics in the first row, complexity in the second
 const dist = s ? [
-  { name: 'class ce', d: s.distributions.class.ce },
-  { name: 'class cbo', d: s.distributions.class.cbo },
-  { name: 'class wmc', d: s.distributions.class.wmc },
-  { name: 'method cc', d: s.distributions.method.cc }
+  { name: `Classes: ${labelOf('ce')}`, noun: 'classes', d: s.distributions.class.ce },
+  { name: `Classes: ${labelOf('cbo')}`, noun: 'classes', d: s.distributions.class.cbo },
+  { name: `Classes: ${labelOf('wmc')}`, noun: 'classes', d: s.distributions.class.wmc },
+  { name: `Methods: ${labelOf('cyclomaticComplexity')}`, noun: 'methods', d: s.distributions.method.cc }
 ] : [];
 
-const HELP = [
-  'The summary reads from the top down: what was analysed, the four health scores and how they add up (Scoring explains each point), the size of the JAR, what was found, how the values of this JAR are spread, and the hotspots to read first.',
-  'The distributions show how the values of this JAR are spread, to judge a single value against the rest.',
-  'The tiles and numbers link to the page that has the detail: the size tiles to the tables of Metrics, the violations to the Violations table, the health scores to Scoring.',
-  'Hotspots are the places most worth a look: each list answers one question and ranks within this JAR, and it is a pointer, not a verdict. The definition under each list says how it is ordered and filtered, with the limits of this run. The Hotspots page has the whole lists.'
+const HELP: HelpBlock[] = [
+  {
+    heading: 'What the page shows',
+    text: 'The summary reads from the top down: what was analysed, the health scores, the size, the tangles, the hotspots, the violations and the distributions of the key metrics. The tiles and numbers link to the page with the detail.'
+  },
+  {
+    heading: 'Health',
+    text: 'The four health scores each run from 0 to 100, and the overall score is their average. Scoring explains each point.'
+  },
+  {
+    heading: 'Tangles',
+    text: 'A tangle is a group of packages or classes that depend on each other in a cycle. The bars show the share of the code that sits in a tangle.'
+  },
+  {
+    heading: 'Hotspots',
+    text: 'Hotspots are the places most worth a look. Each list answers one question and ranks within this JAR, and it is a pointer, not a verdict. The definition under each list says how it is ordered and filtered, and the Hotspots page has the whole lists.'
+  },
+  {
+    heading: 'Distributions',
+    text: 'The distributions show how the values of this JAR are spread, so that a single value can be judged against the rest.'
+  }
 ];
 const { figures, subsystems } = overviewOf(s as unknown as Record<string, unknown> | undefined, rootPackage());
 const jarBar = wholeJar(subsystems);
@@ -170,7 +189,7 @@ const jarBar = wholeJar(subsystems);
         <div class="stats">
           <component :is="t.href ? 'a' : 'div'" v-for="t in TILES" :key="t.label" :href="t.href" :class="['panel', 'stat', { linked: t.href }]" :title="t.note">
             <h3>{{ t.label }}</h3>
-            <div class="kpi">{{ t.value.toLocaleString('en') }}</div>
+            <div class="kpi">{{ count(t.value) }}</div>
           </component>
         </div>
         <section class="panel"><h3>Classes by kind</h3><EChart :option="kindChart" height="260px" /></section>
@@ -179,11 +198,11 @@ const jarBar = wholeJar(subsystems);
       <!-- Tangles -->
       <h2><a :href="link('tangles')">Tangles: {{ tangleTotal }}</a></h2>
       <section class="panel">
-        <p class="muted small">Share of the code that sits in a tangle: a group of packages or classes that depend on each other in a circle. A package that only holds its own sub-packages, or a class that only holds its own nested classes, is not counted as a tangle.</p>
+        <p class="muted small">Share of the code that sits in a tangle. A tangle of a package with only its sub-packages, or of a class with only its nested classes, is not counted.</p>
         <div class="tangles">
           <h4>Packages</h4><h4>Classes</h4>
-          <BarList :items="packageTangles" :max="100" unit=" %" />
-          <BarList :items="classTangles" :max="100" unit=" %" />
+          <BarList :items="packageTangles" :max="100" unit="%" />
+          <BarList :items="classTangles" :max="100" unit="%" />
           <template v-for="[pl, pv, cl, cv] in TANGLE_ROWS" :key="pl">
             <div class="fig"><span>{{ pl }}</span><span>{{ pv }}</span></div>
             <div class="fig"><span>{{ cl }}</span><span>{{ cv }}</span></div>
@@ -213,7 +232,7 @@ const jarBar = wholeJar(subsystems);
             <EChart class="pie" :option="severityChart" height="220px" @pick="openSeverity" />
             <ul class="severity-legend">
               <li v-for="(count, name) in s.violationsBySeverity" :key="name">
-                <a :href="link('violations', { severity: String(name) })"><span class="swatch" :style="{ background: SEVERITY_COLOR[name] }" />{{ name }}  {{ count }}</a>
+                <a :href="link('violations', { severity: String(name) })"><span class="swatch" :style="{ background: SEVERITY_COLOR[name] }" />{{ severityName(String(name)) }}  {{ count }}</a>
               </li>
             </ul>
           </div>
@@ -226,7 +245,7 @@ const jarBar = wholeJar(subsystems);
         <p class="muted small">Percentiles over the logic classes and methods</p>
         <DistributionHistograms :items="dist" :bins="s.distributions.bins" />
         <details class="numbers-table">
-          <summary class="muted">The numbers</summary>
+          <summary class="muted">Table of the percentiles</summary>
         <table class="plain">
           <thead><tr><th>Metric</th><th class="num">n</th><th class="num">p50</th><th class="num">p75</th><th class="num">p90</th><th class="num">Max</th><th class="num">Limit</th><th class="num">Above limit</th></tr></thead>
           <tbody>

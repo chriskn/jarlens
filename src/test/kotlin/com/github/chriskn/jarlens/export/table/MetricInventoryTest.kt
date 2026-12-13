@@ -34,8 +34,8 @@ import kotlin.io.path.deleteRecursively
 
 // Identity and owner columns: not metrics and not descriptors of a property or classification.
 private val IDENTITY = mapOf(
-    "packages.csv" to setOf("Package", "Violations", "Hotspot Count", "Hotspot Lists", "Component"),
-    "classes.csv" to setOf("Class", "Package", "Violations", "Hotspot Count", "Hotspot Lists", "Component"),
+    "packages.csv" to setOf("Package", "Violations", "Hotspot Count", "Hotspot Lists", "Tangle"),
+    "classes.csv" to setOf("Class", "Package", "Violations", "Hotspot Count", "Hotspot Lists", "Tangle"),
     "methods.csv" to setOf("Package", "Class", "Method", "Descriptor", "Violations")
 )
 
@@ -44,12 +44,12 @@ private val SUMMARY_IDENTITY = listOf("JAR", "Analysis Date")
 private val SUMMARY_METRICS = listOf(
     "Packages", "Classes", "Abstract Classes", "Interfaces", "Enums",
     "Methods", "Public Methods", "Protected Methods", "Package-Private Methods", "Private Methods",
-    "Total Instructions", "Avg Instructions Per Class", "Max Instructions Per Class",
-    "Cycles", "Packages In Cycles", "Package Tangle %",
+    "Total Instructions", "Avg Instructions", "Max Instructions",
+    "Package Cycles", "Packages In Cycles", "Package Tangle Percent",
     "Avg Ca", "Max Ca", "Avg Ce", "Max Ce", "Avg Instability", "Min Instability", "Max Instability",
     "Avg WMC", "Max WMC", "Avg Method CC", "Max Method CC",
-    "Avg LCOM4", "Max LCOM4", "Avg Package Cohesion",
-    "Avg CBO", "Max CBO", "Public Classes %"
+    "Avg LCOM4", "Max LCOM4", "Avg Relational Cohesion",
+    "Avg CBO", "Max CBO", "Public Classes Percent"
 )
 
 // The Health sheet: identity, then the health scores, violation counts and threshold values.
@@ -57,7 +57,7 @@ private val HEALTH_IDENTITY = listOf("JAR", "Analysis Date")
 private val HEALTH_VALUES = listOf(
     "Overall Health", "Coupling Health", "Complexity Health", "Cohesion Health", "Design Quality Health",
     "Total Violations", "Structural Violations", "Coupling Violations", "Complexity Violations", "Cohesion Violations",
-    "Cycle Paths", "Unstable Packages", "Highly Coupled Packages", "God Classes",
+    "Package Cycles", "Unstable Packages", "Highly Coupled Packages", "God Classes",
     "High Complexity Classes", "Low Cohesion Classes", "Complex Methods",
     "Threshold WMC", "Threshold CC", "Threshold I", "Threshold CBO", "Threshold LCOM4",
     "Threshold H Min", "Threshold H Max"
@@ -100,10 +100,10 @@ class MetricInventoryTest : FunSpec({
             wb.getSheet(sheet).getRow(0).map { it.stringCellValue }
         }
 
-    fun metrics(level: MetricLevel) = MetricMetadata.entries.filter { it.level == level }.map { it.csvHeader }.toSet()
+    fun metrics(level: MetricLevel) = MetricMetadata.entries.filter { it.level == level }.map { it.columnName }.toSet()
 
     fun descriptors(level: MetricLevel) =
-        ValueDescriptor.entries.filter { it.level == level }.map { it.csvHeader }.toSet()
+        ValueDescriptor.entries.filter { it.level == level }.map { it.columnName }.toSet()
 
     fun unclassified(file: String, header: List<String>): List<String> {
         val level = LEVELS.getValue(file)

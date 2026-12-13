@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { SORT_HELP, type HelpBlock } from '../help';
+import { plural } from '../format';
+import Icon from '../components/Icon.vue';
 import type { ColDef } from 'ag-grid-community';
 import { computed, nextTick, ref, watch } from 'vue';
 import DataGrid, { type ColumnGroup } from '../components/DataGrid.vue';
@@ -42,7 +45,7 @@ const violationCounts = (place: (row: Row) => LinkParams): Record<string, (row: 
 // The columns each table starts with, in this order; every other column is in the Columns menu.
 const FINDINGS = ['violations', 'violationsCritical', 'violationsHigh'];
 const DEFAULTS = {
-  packages: ['package', 'totalInstructions', 'classes', 'publicClasses', 'dataClassShare', ...FINDINGS, 'avgWmc', 'maxWmc', 'internal', 'ca', 'ce', 'coupling', 'cohesion', 'abstractness', 'distance', 'cycles'],
+  packages: ['package', 'totalInstructions', 'classes', 'publicClasses', 'dataClassShare', ...FINDINGS, 'avgWmc', 'maxWmc', 'internalCoupling', 'ca', 'ce', 'coupling', 'cohesion', 'abstractness', 'distance', 'cycles'],
   classes: ['class', 'visibility', 'kind', 'frameworkInstantiated', ...FINDINGS, 'methodCount', 'avgParams', 'maxParams', 'avgMethodCc', 'maxMethodCc', 'internalCoupling', 'afferentCoupling', 'efferentCoupling', 'cbo', 'atfd', 'atfdClasses', 'cycles'],
   methods: ['method', 'class', 'visibility', 'kind', 'parameters', 'instructions', ...FINDINGS, 'cyclomaticComplexity', 'maxStack', 'maxLocals', 'fanIn', 'fanOut', 'instability', 'atfd', 'isGenerated']
 };
@@ -125,7 +128,7 @@ const classColumns = (() => {
 const FINDING_KEYS = ['violations', ...Object.keys(SEVERITY_KEYS), 'hotspotCount', 'hotspotLists'];
 const withFindings = (groups: readonly ColumnGroup[]): ColumnGroup[] => [
   ...groups.map(([name, keys]): ColumnGroup => [name, keys.filter((key) => !FINDING_KEYS.includes(key))]).filter(([, keys]) => keys.length > 0),
-  ['Findings', FINDING_KEYS]
+  ['Violations', FINDING_KEYS]
 ];
 
 function pickPackage(row: object | null) {
@@ -227,7 +230,7 @@ async function open(which: Tool) {
   opening.value = false;
 }
 const internal = computed(() => internalOf(data?.packages ?? [], data?.classes ?? []));
-const TOOL_HELP: Partial<Record<Tool, { label: string; text: string[] }>> = {
+const TOOL_HELP: Partial<Record<Tool, { label: string; text: HelpBlock[] }>> = {
   dsm: { label: 'How to read the DSM', text: DSM_HELP },
   treemap: { label: 'How to read the treemap', text: TREEMAP_HELP },
   scatter: { label: 'How to read the scatter plot', text: SCATTER_HELP },
@@ -239,13 +242,26 @@ const TITLES: Record<Tool, string> = {
   dsm: 'Dependency Structure Matrix', treemap: 'Treemap', scatter: 'Scatter plot',
   classDsm: 'Dependency Structure Matrix of classes', classTreemap: 'Treemap of classes', classScatter: 'Scatter plot of classes'
 };
-const toolCount = computed(() => (isClassTool(tool.value) ? `${shownClasses.value.length} classes` : `${visiblePackages.value.length} packages`));
+const toolCount = computed(() => (isClassTool(tool.value) ? plural(shownClasses.value.length, 'class') : plural(visiblePackages.value.length, 'package', 'packages')));
 
-const HELP = [
-  'Three tables, from the coarse to the fine: packages, the classes of a package, the methods of a class. Click a row of a table to narrow the table below it: a package shows its classes and its methods, a class shows only its methods.',
-  'Every table starts with the columns that matter most. The Columns menu has all others, grouped by what they measure. Point at a column header for what the metric means. Violations is a number that links to the violations of that place, also split by severity.',
-  'A coloured cell is a value beyond a limit of the thresholds: yellow is worth a look, orange is clearly too much. The limits are in the Legend.',
-  'The buttons over the package table open the Dependency Structure Matrix, a treemap and a scatter plot of the packages the table shows now, so a filter in the table narrows them.'
+const HELP: HelpBlock[] = [
+  {
+    heading: 'What this page shows',
+    text: 'Three tables, from the coarse to the fine: packages, the classes of a package, the methods of a class. Click a row of a table to narrow the table below it: a package shows its classes and its methods, a class shows only its methods.'
+  },
+  {
+    heading: 'Columns',
+    text: 'Every table starts with the columns that matter most. The Columns menu has all others, grouped by what they measure, and a column header shows what the metric means. A number in Violations links to the violations of that place.'
+  },
+  {
+    heading: 'Colours',
+    text: 'The colour of a value is its severity, Medium or High. The Legend lists the limits.'
+  },
+  {
+    heading: 'Tools',
+    text: 'The buttons over the package table open the Dependency Structure Matrix, a treemap and a scatter plot of the packages the table shows, so a filter in the table narrows them. The class table has the same tools for its first rows.'
+  },
+  SORT_HELP
 ];
 </script>
 
@@ -255,18 +271,18 @@ const HELP = [
       <h2 id="packages">Packages ({{ data.packages.length }})</h2>
       <DataGrid ref="packageGrid" :page-size="10" :rows="data.packages" :columns="packageColumns" :groups="withFindings(data.groups.packages)" height="240px" empty="No packages" selectable @select="pickPackage">
         <template #toolbar>
-          <button type="button" title="Dependency Structure Matrix of the visible packages" :disabled="opening" @click="open('dsm')">{{ opening ? 'Opening DSM ...' : 'DSM' }}</button>
-          <button type="button" title="Treemap of the visible packages and their classes" @click="open('treemap')">Treemap</button>
-          <button type="button" title="Scatter plot of the visible packages" @click="open('scatter')">Scatter</button>
+          <button type="button" class="btn-tool" title="DSM of the packages the table shows" :disabled="opening" @click="open('dsm')"><Icon name="dsm" />{{ opening ? 'Opening DSM ...' : 'DSM' }}</button>
+          <button type="button" class="btn-tool" title="Treemap of the packages the table shows and their classes" @click="open('treemap')"><Icon name="treemap" />Treemap</button>
+          <button type="button" class="btn-tool" title="Scatter plot of the packages the table shows" @click="open('scatter')"><Icon name="scatter" />Scatter</button>
         </template>
       </DataGrid>
 
       <h2 id="classes">Classes <span class="muted">{{ selectedPackage ? `in ${selectedPackage}` : '' }} ({{ classCount }})</span></h2>
       <DataGrid ref="classGrid" :page-size="10" @filter-reset="resetClassFilter" :rows="data.classes" :columns="classColumns" @ready="applyPackage" :groups="withFindings(data.groups.classes)" height="300px" empty="No classes" selectable @select="pickClass">
         <template #toolbar>
-          <button type="button" title="Dependency Structure Matrix of the first classes of the table (at most 100)" :disabled="opening" @click="open('classDsm')">{{ opening ? 'Opening DSM ...' : 'DSM' }}</button>
-          <button type="button" title="Treemap of the first classes of the table" @click="open('classTreemap')">Treemap</button>
-          <button type="button" title="Scatter plot of the first classes of the table" @click="open('classScatter')">Scatter</button>
+          <button type="button" class="btn-tool" title="DSM of the first 100 classes the table shows" :disabled="opening" @click="open('classDsm')"><Icon name="dsm" />{{ opening ? 'Opening DSM ...' : 'DSM' }}</button>
+          <button type="button" class="btn-tool" title="Treemap of the first classes the table shows" @click="open('classTreemap')"><Icon name="treemap" />Treemap</button>
+          <button type="button" class="btn-tool" title="Scatter plot of the first classes the table shows" @click="open('classScatter')"><Icon name="scatter" />Scatter</button>
         </template>
       </DataGrid>
 

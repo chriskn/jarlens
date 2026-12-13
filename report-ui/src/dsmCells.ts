@@ -59,7 +59,7 @@ export function textOn(background: Rgb, light: string, dark: string): string {
 /** The diagonal: the internal coupling of a package (`internal`) or of a class (`internalCoupling`), by name. */
 export function internalOf(packages: Row[], classes: Row[]): Map<string, number> {
   const map = new Map<string, number>();
-  for (const p of packages) if (typeof p.internal === 'number') map.set(String(p.package), p.internal);
+  for (const p of packages) if (typeof p.internalCoupling === 'number') map.set(String(p.package), p.internalCoupling);
   for (const c of classes) if (typeof c.internalCoupling === 'number') map.set(String(c.class), c.internalCoupling);
   return map;
 }

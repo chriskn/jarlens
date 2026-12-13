@@ -17,9 +17,9 @@ JarLens writes one directory of reports. The formats are described on [Formats](
 | class dependencies | `class-dependencies.csv` | sheet `Class Dependencies` | `class-dependencies.json` |
 | summary | `summary.csv` | sheets `Overview`, `Summary`, `Health` | `summary.json` |
 | cycles | `package-cycles.txt`, `class-cycles.txt` | sheets `Package Cycles`, `Class Cycles` | counts in the summary |
-| cycle components | `cycle-components.csv` | sheet `Cycle Components` | `cycle-components.json` |
-| cycle members | `cycle-members.csv` | sheet `Cycle Members` | `cycle-members.json` |
-| cycle back edges | `cycle-back-edges.csv` | sheet `Cycle Back Edges` | `cycle-back-edges.json` |
+| tangles | `tangles.csv` | sheet `Tangles` | `tangles.json` |
+| tangle members | `tangle-members.csv` | sheet `Tangle Members` | `tangle-members.json` |
+| tangle back edges | `tangle-back-edges.csv` | sheet `Tangle Back Edges` | `tangle-back-edges.json` |
 | external dependencies | `external-dependencies.csv` | sheet `External Dependencies` | `external-dependencies.json` |
 | nodes | `nodes.csv` | sheet `Nodes` | `nodes.json` |
 | synthetic methods | `synthetic-methods.csv` | sheet `Synthetic Methods` | `synthetic-methods.json` |

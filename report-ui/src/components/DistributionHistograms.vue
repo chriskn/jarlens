@@ -3,9 +3,11 @@
 // every JAR (0, 1, 2, 3-4, 5-9, ...), so two reports can be put side by side.
 import type { Bin, Percentile } from '../summary';
 import { binLabel, binRange, limitPosition, withCounts } from '../summary';
+import { count, percent } from '../format';
 
 interface Item {
   name: string;
+  noun: string;
   d: { n: number; lowN: boolean; p50?: Percentile | null; p75?: Percentile | null; p90?: Percentile | null; max: number | null; limit: number | null; shareAbove: number | null; histogram?: number[] };
 }
 
@@ -18,15 +20,15 @@ const above = (bin: Bin, limit: number | null) => limit !== null && bin.from > l
 <template>
   <div class="histograms">
     <div class="key muted small">
-      <span><i class="swatch" />entities in the bin</span><span><i class="swatch over" />bins above the limit</span><span><i class="limit" />limit</span>
+      <span><i class="swatch" />Classes or methods per range</span><span><i class="swatch over" />Ranges above the limit</span><span><i class="limit" />limit</span>
     </div>
     <div class="grid">
       <section v-for="item in items" :key="item.name" class="panel">
         <h3>{{ item.name }} <span v-if="item.d.lowN" class="chip lv-low" title="Too few entries for a reliable percentile">low n</span></h3>
         <p class="numbers small">
-          <b>{{ item.d.n }}</b> entries ·
-          <template v-if="item.d.p50">p50 <b>{{ item.d.p50.value }}</b> · </template>p75 <b>{{ text(item.d.p75?.value) }}</b> · p90 <b>{{ text(item.d.p90?.value) }}</b> · max <b>{{ text(item.d.max) }}</b>
-          <template v-if="item.d.limit !== null"> · limit <b>{{ item.d.limit }}</b>, above it <b>{{ text(item.d.shareAbove) }} %</b></template>
+          <b>{{ count(item.d.n) }}</b> {{ item.noun }} ·
+          <template v-if="item.d.p50">median <b>{{ item.d.p50.value }}</b> · </template>75th percentile <b>{{ text(item.d.p75?.value) }}</b> · 90th <b>{{ text(item.d.p90?.value) }}</b> · max <b>{{ text(item.d.max) }}</b>
+          <template v-if="item.d.limit !== null"> · limit <b>{{ item.d.limit }}</b>, <b>{{ item.d.shareAbove === null ? '–' : percent(item.d.shareAbove) }}</b> above</template>
         </p>
         <div v-if="item.d.histogram?.length" class="plot" role="img" :aria-label="`${item.name}: ${withCounts(bins, item.d.histogram).map((b) => binRange(b) + ' ' + b.count).join(', ')}`">
           <div class="bins">
@@ -40,7 +42,7 @@ const above = (bin: Bin, limit: number | null) => limit !== null && bin.from > l
             <span v-if="item.d.limit !== null && limitPosition(withCounts(bins, item.d.histogram), item.d.limit) !== undefined" class="limit" :style="{ left: limitPosition(withCounts(bins, item.d.histogram), item.d.limit) + '%' }" :title="`limit ${item.d.limit}`" />
           </div>
         </div>
-        <p v-else class="muted small">No entries.</p>
+        <p v-else class="muted small">No classes or methods.</p>
       </section>
     </div>
   </div>

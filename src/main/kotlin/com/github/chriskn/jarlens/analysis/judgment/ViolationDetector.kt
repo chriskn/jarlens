@@ -120,7 +120,7 @@ class ViolationDetector(
         type = ViolationType.HIGH_COUPLING_CLASS,
         severity = severityOf("couplingBetweenObjects", cbo.toDouble()),
         category = ViolationCategory.COUPLING,
-        title = "High coupling class: ${clazz.name}",
+        title = "Highly coupled class: ${clazz.name}",
         description = "Class has CBO of $cbo, exceeding threshold of ${limitText("couplingBetweenObjects")}",
         location = Location(
             `package` = findPackageName(result, clazz),
@@ -145,7 +145,7 @@ class ViolationDetector(
         description = "Package has average CBO of ${String.format(java.util.Locale.US, "%.1f", avgCbo)}, " +
             "exceeding threshold of ${limitText("avgCboPkg")}",
         location = Location(`package` = packageName),
-        metric = MetricViolation(name = "Average CBO", value = avgCbo, threshold = limitOf("avgCboPkg")),
+        metric = MetricViolation(name = "Avg CBO", value = avgCbo, threshold = limitOf("avgCboPkg")),
         impact = "Package-level coupling makes the package hard to reuse and maintain",
         suggestion = "Refactor to reduce inter-class dependencies within the package"
     )
@@ -175,7 +175,7 @@ class ViolationDetector(
                             result.valuesOf(clazz).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble()
                         ),
                         category = ViolationCategory.COMPLEXITY,
-                        title = "God class detected: ${clazz.name}",
+                        title = "God class: ${clazz.name}",
                         description = "Class has WMC of ${result.valuesOf(
                             clazz
                         ).int(
@@ -207,7 +207,7 @@ class ViolationDetector(
                         type = ViolationType.HIGH_COMPLEXITY_METHOD,
                         severity = severityOf("cyclomaticComplexity", method.cyclomaticComplexity.toDouble()),
                         category = ViolationCategory.COMPLEXITY,
-                        title = "High complexity method: ${method.name}",
+                        title = "Complex method: ${method.name}",
                         description = "Method has cyclomatic complexity of ${method.cyclomaticComplexity}, exceeding threshold of ${limitText(
                             "cyclomaticComplexity"
                         )}",
@@ -334,18 +334,18 @@ class ViolationDetector(
             type = ViolationType.CIRCULAR_DEPENDENCY,
             severity = severityOf(thresholdId, component.size.toDouble()),
             category = ViolationCategory.STRUCTURAL,
-            title = "Circular dependency between ${component.size} $unit",
+            title = "Circular dependency: ${component.size} $unit",
             description = "${component.size} $unit form a tangle of ${component.paths} cycles. " +
                 "The hubs are ${hubs.joinToString(", ")}",
             location = Location(`package` = hubs.firstOrNull()?.let { if (packages) it else packageOf(it) }.orEmpty()),
             metric = MetricViolation(
-                name = "Component Size",
+                name = "Tangle Size",
                 value = component.size.toDouble(),
                 threshold = limitOf(thresholdId),
                 unit = unit
             ),
             impact = "Makes the $unit hard to test independently, prevents modularization, increases coupling",
-            suggestion = "Cut the back edges of the component in cycle-components first. Introduce a shared " +
+            suggestion = "Cut the back edges of the tangle first. Introduce a shared " +
                 "interface package or use dependency inversion",
             cycle = hubs
         )
