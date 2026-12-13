@@ -72,7 +72,7 @@ export function packageNode(n: Row): ElementDefinition {
     group: 'nodes',
     data: {
       id: text(n.id),
-      label: `${text(n.label)}\n\n${plural(classes, 'class')}\n${plural(num(n.children), 'subpackage', 'subpackages')}`,
+      label: `${text(n.label)}\n\n${plural(classes, 'class', 'classes')}\n${plural(num(n.children), 'subpackage', 'subpackages')}`,
       width: nodeWidth(n),
       name: text(n.label),
       score: num(n.ca) + num(n.ce),

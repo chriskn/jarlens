@@ -11,9 +11,9 @@ import com.github.chriskn.jarlens.model.findings.ViolationCatalog
 import com.github.chriskn.jarlens.model.findings.ViolationCategory
 import com.github.chriskn.jarlens.model.findings.ViolationSummary
 import com.github.chriskn.jarlens.model.findings.ViolationType
-import com.github.chriskn.jarlens.model.structure.CycleComponent
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangle
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.model.summary.RunOptions
 import com.github.chriskn.jarlens.model.thresholds.Condition
 import com.github.chriskn.jarlens.model.thresholds.Threshold
@@ -257,7 +257,7 @@ class ReportSummaryCalculatorTest : FunSpec({
             it.filter.shouldNotBeBlank()
         }
         definitions.getValue("Top Methods").order shouldBe
-            "cyclomatic complexity desc, then instructions desc, then class, method, descriptor"
+            "Cyclomatic Complexity desc, then Instructions desc, then class, method, descriptor"
         definitions.getValue("Top Methods").filter shouldBe
             "methods with a suppressed complexity violation (generated methods) are skipped. The first 4"
         definitions.getValue("Most Dependent").filter shouldBe "at least 3 classes and Ce above 0. The first 4"
@@ -267,12 +267,12 @@ class ReportSummaryCalculatorTest : FunSpec({
         val definitions = summary().listDefinitions.associateBy { it.list }
 
         definitions.getValue("Dominant Method").filter shouldBe
-            "a dominant method (max method CC >= 20 with a top method of CC >= 15 and >= 16 local slots). " +
+            "a dominant method (Max Method CC >= 20, Top Method CC >= 15 and Max Locals >= 16). " +
             "Classes of the kinds DataClass, Record, Enum, Annotation, Synthetic, Companion are skipped. The first 2"
         definitions.getValue("Dominant Method").order shouldBe
-            "impact desc (impact = complexity of the top method x (1 + Ca)), then class"
+            "Impact desc (Impact = Top Method CC x (1 + Ca)), then class"
         definitions.getValue("Broad Classes").filter shouldBe
-            "a broad class (WMC >= 100 with >= 40 methods). Classes of the kinds DataClass, Record, Enum, " +
+            "a broad class (WMC >= 100 with Method Count >= 40). Classes of the kinds DataClass, Record, Enum, " +
             "Annotation, Synthetic, Companion are skipped. The first 2"
         definitions.getValue("Broad Classes").order shouldBe "WMC desc, then class"
     }
@@ -284,7 +284,7 @@ class ReportSummaryCalculatorTest : FunSpec({
         val filter = ReportSummaryCalculator.calculate(result.copy(thresholds = custom), RunInfo(), options, 0)
             .listDefinitions.first { it.list == "Dominant Method" }.filter
 
-        filter.contains("max method CC >= 30") shouldBe true
+        filter.contains("Max Method CC >= 30") shouldBe true
         filter.endsWith("The first 10") shouldBe true
     }
 
@@ -384,10 +384,10 @@ class ReportSummaryCalculatorTest : FunSpec({
                     )
                 ),
                 classCycles = listOf(listOf("p.Outer", "p.Outer\$Inner", "p.Outer")),
-                cycleComponents = CycleComponents(
+                cycleComponents = Tangles(
                     emptyList(),
                     listOf(
-                        CycleComponent(
+                        Tangle(
                             "CLSSCC_001",
                             CycleLevel.CLASS,
                             listOf("p.Outer", "p.Outer\$Inner"),
@@ -437,7 +437,7 @@ class ReportSummaryCalculatorTest : FunSpec({
                 .listDefinitions.first { it.list == "Complex And Widely Used" }
 
             definition.order shouldBe
-                "impact desc, then class (impact = WMC x (1 + Ca), times 3 for a class in a class tangle)"
+                "Impact desc, then class (Impact = WMC x (1 + Ca), times 3 for a class in a class tangle)"
             definition.filter shouldBe
                 "classes of the kinds FileFacade, Object, Abstract, Class with WMC of at least 6. The first 10"
         }
@@ -452,7 +452,7 @@ class ReportSummaryCalculatorTest : FunSpec({
                 ).listDefinitions.first { it.list == "Complex And Widely Used" }
 
             definition.order shouldBe
-                "impact desc, then class (impact = WMC x (1 + Ca), times 2 for a class in a class tangle)"
+                "Impact desc, then class (Impact = WMC x (1 + Ca), times 2 for a class in a class tangle)"
             definition.filter shouldBe "classes of the kinds FileFacade, Object, Abstract, Class. The first 10"
         }
     }

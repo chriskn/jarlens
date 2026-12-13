@@ -56,7 +56,7 @@ export function textOn(background: Rgb, light: string, dark: string): string {
   return contrast(l, background) >= contrast(d, background) ? light : dark;
 }
 
-/** The diagonal: the internal coupling of a package (`internal`) or of a class (`internalCoupling`), by name. */
+/** The diagonal: the Internal Coupling (`internalCoupling`) of a package or of a class, by name. */
 export function internalOf(packages: Row[], classes: Row[]): Map<string, number> {
   const map = new Map<string, number>();
   for (const p of packages) if (typeof p.internalCoupling === 'number') map.set(String(p.package), p.internalCoupling);

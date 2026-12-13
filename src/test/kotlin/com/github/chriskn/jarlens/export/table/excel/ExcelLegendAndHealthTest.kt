@@ -3,9 +3,9 @@ package com.github.chriskn.jarlens.export.table.excel
 import com.github.chriskn.jarlens.export.exportWithExcel
 import com.github.chriskn.jarlens.export.table.ReportLegend
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
-import com.github.chriskn.jarlens.model.structure.CycleComponent
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangle
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aPackage
 import com.github.chriskn.jarlens.testdata.anAnalysisResult
@@ -22,7 +22,7 @@ import java.nio.file.Files
 /** The Excel workbook: a Health sheet that says what it counts, and a Legend sheet like metrics-legend.csv. */
 class ExcelLegendAndHealthTest : FunSpec({
 
-    val tangle = CycleComponent(
+    val tangle = Tangle(
         "PKGSCC_001",
         CycleLevel.PACKAGE,
         listOf("a", "b", "c"),
@@ -34,7 +34,7 @@ class ExcelLegendAndHealthTest : FunSpec({
     val result = anAnalysisResult(
         packages = listOf("a", "b", "c").map { aPackage(it, listOf(aClass("$it.C"))) },
         cycles = listOf(listOf("a", "b", "a"), listOf("b", "c", "b"), listOf("a", "c", "a")),
-        cycleComponents = CycleComponents(listOf(tangle), emptyList())
+        cycleComponents = Tangles(listOf(tangle), emptyList())
     )
     val dir = Files.createTempDirectory("excel-legend").toFile().apply { deleteOnExit() }
         .also { CsvExporter().exportWithExcel(result, it.path) }

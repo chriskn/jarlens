@@ -7,15 +7,15 @@ import com.github.chriskn.jarlens.export.table.ReportLegend
 import com.github.chriskn.jarlens.export.table.SummaryReport
 import com.github.chriskn.jarlens.export.table.row.ClassDependencyRows
 import com.github.chriskn.jarlens.export.table.row.ClassRows
-import com.github.chriskn.jarlens.export.table.row.CycleBackEdgeRows
-import com.github.chriskn.jarlens.export.table.row.CycleComponentRows
-import com.github.chriskn.jarlens.export.table.row.CycleMemberRows
 import com.github.chriskn.jarlens.export.table.row.ExternalDependencyRows
 import com.github.chriskn.jarlens.export.table.row.MethodRows
 import com.github.chriskn.jarlens.export.table.row.NodeRows
 import com.github.chriskn.jarlens.export.table.row.PackageDependencyRows
 import com.github.chriskn.jarlens.export.table.row.PackageRows
 import com.github.chriskn.jarlens.export.table.row.SyntheticMethodRows
+import com.github.chriskn.jarlens.export.table.row.TangleBackEdgeRows
+import com.github.chriskn.jarlens.export.table.row.TangleMemberRows
+import com.github.chriskn.jarlens.export.table.row.TangleRows
 import com.github.chriskn.jarlens.export.table.row.ViolationRows
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import java.io.File
@@ -94,9 +94,9 @@ class CsvExporter : ReportWriter {
             Table("violations.csv", ViolationRows.COLUMNS, ViolationRows.rows(result)),
             Table("package-dependencies.csv", PackageDependencyRows.COLUMNS, PackageDependencyRows.rows(result)),
             Table("class-dependencies.csv", ClassDependencyRows.COLUMNS, ClassDependencyRows.rows(result)),
-            Table("tangles.csv", CycleComponentRows.COLUMNS, CycleComponentRows.rows(result)),
-            Table("tangle-members.csv", CycleMemberRows.COLUMNS, CycleMemberRows.rows(result)),
-            Table("tangle-back-edges.csv", CycleBackEdgeRows.COLUMNS, CycleBackEdgeRows.rows(result)),
+            Table("tangles.csv", TangleRows.COLUMNS, TangleRows.rows(result)),
+            Table("tangle-members.csv", TangleMemberRows.COLUMNS, TangleMemberRows.rows(result)),
+            Table("tangle-back-edges.csv", TangleBackEdgeRows.COLUMNS, TangleBackEdgeRows.rows(result)),
             Table("external-dependencies.csv", ExternalDependencyRows.COLUMNS, ExternalDependencyRows.rows(result)),
             Table("nodes.csv", NodeRows.COLUMNS, NodeRows.rows(result)),
             Table("synthetic-methods.csv", SyntheticMethodRows.COLUMNS, SyntheticMethodRows.rows(result)),

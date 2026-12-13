@@ -2,15 +2,15 @@ package com.github.chriskn.jarlens.export.table
 
 import com.github.chriskn.jarlens.export.table.row.ClassDependencyRows
 import com.github.chriskn.jarlens.export.table.row.ClassRows
-import com.github.chriskn.jarlens.export.table.row.CycleBackEdgeRows
-import com.github.chriskn.jarlens.export.table.row.CycleComponentRows
-import com.github.chriskn.jarlens.export.table.row.CycleMemberRows
 import com.github.chriskn.jarlens.export.table.row.ExternalDependencyRows
 import com.github.chriskn.jarlens.export.table.row.MethodRows
 import com.github.chriskn.jarlens.export.table.row.NodeRows
 import com.github.chriskn.jarlens.export.table.row.PackageDependencyRows
 import com.github.chriskn.jarlens.export.table.row.PackageRows
 import com.github.chriskn.jarlens.export.table.row.SyntheticMethodRows
+import com.github.chriskn.jarlens.export.table.row.TangleBackEdgeRows
+import com.github.chriskn.jarlens.export.table.row.TangleMemberRows
+import com.github.chriskn.jarlens.export.table.row.TangleRows
 import com.github.chriskn.jarlens.export.table.row.ViolationRows
 
 /**
@@ -28,9 +28,9 @@ internal object ReportLegend {
         Entry("violations.csv", "Violations", ViolationRows.COLUMNS),
         Entry("package-dependencies.csv", "Package Dependencies", PackageDependencyRows.COLUMNS),
         Entry("class-dependencies.csv", "Class Dependencies", ClassDependencyRows.COLUMNS),
-        Entry("tangles.csv", CycleComponentRows.SHEET, CycleComponentRows.COLUMNS),
-        Entry("tangle-members.csv", CycleMemberRows.SHEET, CycleMemberRows.COLUMNS),
-        Entry("tangle-back-edges.csv", CycleBackEdgeRows.SHEET, CycleBackEdgeRows.COLUMNS),
+        Entry("tangles.csv", TangleRows.SHEET, TangleRows.COLUMNS),
+        Entry("tangle-members.csv", TangleMemberRows.SHEET, TangleMemberRows.COLUMNS),
+        Entry("tangle-back-edges.csv", TangleBackEdgeRows.SHEET, TangleBackEdgeRows.COLUMNS),
         Entry("external-dependencies.csv", ExternalDependencyRows.SHEET, ExternalDependencyRows.COLUMNS),
         Entry("nodes.csv", NodeRows.SHEET, NodeRows.COLUMNS),
         Entry("synthetic-methods.csv", SyntheticMethodRows.SHEET, SyntheticMethodRows.COLUMNS),

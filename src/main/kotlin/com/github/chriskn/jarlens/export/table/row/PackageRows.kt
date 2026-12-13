@@ -37,7 +37,7 @@ internal object PackageRows {
         VIOLATIONS_COLUMN,
         HOTSPOT_COUNT_COLUMN,
         HOTSPOT_LISTS_COLUMN,
-        COMPONENT_COLUMN
+        TANGLE_COLUMN
     )
 
     val HEADERS: List<String> = COLUMNS.map { it.first }

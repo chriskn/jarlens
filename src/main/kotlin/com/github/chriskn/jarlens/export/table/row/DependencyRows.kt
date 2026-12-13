@@ -2,7 +2,7 @@ package com.github.chriskn.jarlens.export.table.row
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 
-private val COMPONENT_OF_EDGE: Pair<String, String> =
+private val TANGLE_OF_EDGE: Pair<String, String> =
     "Tangle" to "Id of the tangle both ends are in. Empty if the ends are in different tangles " +
         "or in none"
 
@@ -22,7 +22,7 @@ internal object PackageDependencyRows {
         "From" to "Package that depends on the other",
         "To" to "Package it depends on",
         "Classes" to "Number of class dependencies from the first package to the second",
-        COMPONENT_OF_EDGE,
+        TANGLE_OF_EDGE,
         CYCLIC
     )
 
@@ -46,7 +46,7 @@ internal object ClassDependencyRows {
         "To" to "Class it depends on",
         "Type" to "Strongest dependency from the first class to the second: INHERITANCE, COMPOSITION, ANNOTATION or " +
             "DEPENDENCY",
-        COMPONENT_OF_EDGE,
+        TANGLE_OF_EDGE,
         CYCLIC,
         "Weight" to "Members of the first class (class header, each field, each method incl. lambda bodies) that " +
             "name the second class. A member counts once however often it names it"

@@ -29,6 +29,11 @@ class MetricMetadataTest : FunSpec({
         ValueDescriptor.entries.filter { it.description.isBlank() }.shouldBeEmpty()
     }
 
+    test("the legend texts follow the text rules: no Undefined, no 0.0-1.0, no final full stop") {
+        val texts = MetricMetadata.entries.map { it.description } + ValueDescriptor.entries.map { it.description }
+        texts.filter { it.contains("Undefined") || it.contains("0.0-1.0") || it.endsWith(".") }.shouldBeEmpty()
+    }
+
     test("the registry holds metrics on all four levels and in all categories but HEALTH") {
         MetricMetadata.entries.map { it.level }.toSet() shouldBe MetricLevel.entries.toSet()
         MetricMetadata.entries.map { it.category }.toSet() shouldBe

@@ -7,7 +7,7 @@ export type Scale = 'count' | 'ratio' | 'value';
 /** [higherIsBetter]: a high value is the good end (TCC), so a colour scale runs the other way round. */
 export interface Metric { key: string; group: string; scale: Scale; higherIsBetter?: boolean }
 
-export const GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Violations'];
+export const GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Structure', 'Violations'];
 
 /** The package metrics a scatter plot can show, grouped as the Columns menu of the package table groups them; the names come from `labels.ts`. */
 export const METRICS: Metric[] = [
@@ -30,7 +30,7 @@ export const METRICS: Metric[] = [
   { key: 'distance', group: 'Design', scale: 'ratio' },
   { key: 'dataClassShare', group: 'Design', scale: 'ratio' },
   { key: 'violations', group: 'Violations', scale: 'count' },
-  { key: 'cycles', group: 'Violations', scale: 'count' }
+  { key: 'cycles', group: 'Structure', scale: 'count' }
 ];
 
 export const NONE = 'none';
@@ -40,9 +40,9 @@ export type Preset = Choice & { id: string; label: string };
 
 /** The questions that have an answer in a picture; picking one fills the four choices. */
 export const PRESETS: Preset[] = [
-  { id: 'main', label: 'Main sequence: abstractness × instability', x: 'instability', y: 'abstractness', size: 'classes', colour: 'distance' },
-  { id: 'risk', label: 'Risk: complexity × afferent coupling (Ca)', x: 'maxWmc', y: 'ca', size: 'classes', colour: 'violations' },
-  { id: 'size', label: 'God classes: complexity × size', x: 'totalInstructions', y: 'maxWmc', size: 'classes', colour: 'maxWmc' }
+  { id: 'main', label: 'Main sequence: Instability × Abstractness', x: 'instability', y: 'abstractness', size: 'classes', colour: 'distance' },
+  { id: 'risk', label: 'Risk: Max WMC × Ca', x: 'maxWmc', y: 'ca', size: 'classes', colour: 'violations' },
+  { id: 'size', label: 'God classes: Total Instructions × Max WMC', x: 'totalInstructions', y: 'maxWmc', size: 'classes', colour: 'maxWmc' }
 ];
 
 export const scaleOf = (key: string, metrics: Metric[] = METRICS): Scale | undefined => metrics.find((m) => m.key === key)?.scale;

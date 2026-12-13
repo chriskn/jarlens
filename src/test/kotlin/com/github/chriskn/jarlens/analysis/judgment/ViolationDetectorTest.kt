@@ -1,7 +1,7 @@
 package com.github.chriskn.jarlens.analysis.judgment
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
-import com.github.chriskn.jarlens.analysis.components.CycleComponentCalculator
+import com.github.chriskn.jarlens.analysis.components.TangleCalculator
 import com.github.chriskn.jarlens.model.code.ClassKind
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.code.Package
@@ -9,8 +9,8 @@ import com.github.chriskn.jarlens.model.code.Visibility
 import com.github.chriskn.jarlens.model.findings.Severity
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.jar.JarSummary
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.testdata.PackageLevelMetrics
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aDependency
@@ -29,15 +29,15 @@ import io.kotest.matchers.shouldBe
 import java.time.LocalDateTime
 
 /** The package tangles the cycle paths imply: the dependencies along each path, as the pipeline would find them. */
-private fun tanglesOf(cycles: List<List<String>>) = CycleComponents(
-    CycleComponentCalculator.components(
+private fun tanglesOf(cycles: List<List<String>>) = Tangles(
+    TangleCalculator.components(
         CycleLevel.PACKAGE,
         cycles.flatMap { cycle ->
-            (cycle + cycle.first()).zipWithNext { from, to -> CycleComponentCalculator.Edge(from, to, 1) }
+            (cycle + cycle.first()).zipWithNext { from, to -> TangleCalculator.Edge(from, to, 1) }
         },
         cycles,
-        { CycleComponentCalculator.Stats(0, 0, Double.NaN) },
-        CycleComponentCalculator::parentChildPackages
+        { TangleCalculator.Stats(0, 0, Double.NaN) },
+        TangleCalculator::parentChildPackages
     ),
     emptyList()
 )

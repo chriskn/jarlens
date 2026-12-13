@@ -5,14 +5,15 @@ export interface LinkParams {
   class?: string;
   /** A method name; with a class it narrows the violations to that method. */
   method?: string;
-  cycle?: string;
+  /** The id of a tangle. */
+  tangle?: string;
   focus?: string;
   /** Violation type, such as GOD_CLASS. */
   type?: string;
   severity?: string;
 }
 
-const KEYS = ['pkg', 'class', 'method', 'cycle', 'focus', 'type', 'severity'] as const;
+const KEYS = ['pkg', 'class', 'method', 'tangle', 'focus', 'type', 'severity'] as const;
 
 /** The one place that builds a link to a page: `violations.html?pkg=a.b&class=a.b.C`. */
 export function link(page: Page, params: LinkParams = {}): string {
@@ -35,6 +36,11 @@ export function parseParams(search: string): LinkParams {
     if (value) {
       params[key] = value;
     }
+  }
+  // an old link says cycle where the id of a tangle is meant
+  const old = query.get('cycle');
+  if (old && !params.tangle) {
+    params.tangle = old;
   }
   return params;
 }

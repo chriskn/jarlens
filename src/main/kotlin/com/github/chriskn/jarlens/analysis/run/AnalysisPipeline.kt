@@ -1,6 +1,6 @@
 package com.github.chriskn.jarlens.analysis.run
 
-import com.github.chriskn.jarlens.analysis.components.CycleComponentStage
+import com.github.chriskn.jarlens.analysis.components.TangleStage
 import com.github.chriskn.jarlens.analysis.graph.GraphStages
 import com.github.chriskn.jarlens.analysis.metrics.MetricsStage
 import com.github.chriskn.jarlens.analysis.structure.StructureStages
@@ -48,7 +48,7 @@ class AnalysisPipeline(
                     ),
                     StructureStages.structure(),
                     MetricsStage.stage(),
-                    CycleComponentStage.stage()
+                    TangleStage.stage()
                 ),
             input
         )

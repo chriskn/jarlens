@@ -55,7 +55,7 @@ internal object ClassRows {
         VIOLATIONS_COLUMN,
         HOTSPOT_COUNT_COLUMN,
         HOTSPOT_LISTS_COLUMN,
-        COMPONENT_COLUMN,
+        TANGLE_COLUMN,
         ValueDescriptor.SOURCE_FILE.column()
     )
 

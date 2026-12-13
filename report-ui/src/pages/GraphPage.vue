@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SORT_HELP, type HelpBlock } from '../help';
+import { GRAPH_HELP } from '../graphHelp';
 import Icon from '../components/Icon.vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import DataGrid from '../components/DataGrid.vue';
@@ -39,7 +39,7 @@ const start = data ? startId(data.nodes) : '';
 const viewId = ref(start);
 const selected = ref<string>();
 const options = reactive<GraphOptions>({
-  search: '', searchScope: 'all', searchMode: 'dim', topPercent: 100, focusDepth: 0, hideIsolated: false, highlightCycles: true, highlightTop5: false, hideInternal: false
+  search: '', searchScope: 'all', searchMode: 'dim', topPercent: 100, focusDepth: 0, hideIsolated: false, highlightTangles: true, highlightTop5: false, hideInternal: false
 });
 const budget = ref(graphBudget());
 const compiled = computed(() => compileQuery(options.search, options.searchScope));
@@ -312,7 +312,7 @@ function drawClass(row: object | null) {
 function followLink() {
   if (!data) return;
   const params = parseParams(window.location.search);
-  const target = params.focus ?? params.class ?? params.pkg ?? (params.cycle ? text(data.members.find((m) => m.tangle === params.cycle)?.member) : '');
+  const target = params.focus ?? params.class ?? params.pkg ?? (params.tangle ? text(data.members.find((m) => m.tangle === params.tangle)?.member) : '');
   if (!target) void showLevel(start);
   else if (nodeById(target)) void showLevel(text(nodeById(target)?.parent), target);
   else void showLevel(packageOfClass(target), target);
@@ -355,53 +355,10 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', fullscreenChanged);
 });
 
-const HELP: HelpBlock[] = [
-  {
-    heading: 'What it shows',
-    text: 'The graph shows the dependencies of the code one level at a time. A node is a package or a class, and a level shows the packages and the own classes of one package side by side. The arrows are dependencies: inheritance, composition, dependency and annotation.'
-  },
-  {
-    heading: 'Arrows',
-    text: 'The number on an arrow between packages is how many class dependencies run from one package to the other, counting everything below them. A violet arrow is part of a tangle, and a violet frame means the package has a tangle inside.'
-  },
-  {
-    heading: 'Unfold and zoom',
-    text: 'A package with a plus in its corner unfolds in place: its packages and classes appear inside it, and the packages around it move aside. The minus folds it again, and Unfold all and Fold all do it for every package. To see one package alone, double-click it to zoom in (or select it and use Zoom in), and the path at the top goes back out.'
-  },
-  {
-    heading: 'Dependencies of unfolded packages',
-    text: 'A dependency between two classes that are both shown connects the two classes. Otherwise it ends at the package, drawn from the classes of an unfolded package, and what they do not account for stays on the package.'
-  },
-  {
-    heading: 'Node budget',
-    text: `The node budget (${DEFAULTS.budget} by default, a field in the controls) is how many nodes, packages and classes together, one picture shows. A package that would go over it does not unfold and says so, and Unfold all unfolds what fits and says how many did not.`
-  },
-  {
-    heading: 'Classes over the budget',
-    text: 'A level draws its packages first and then as many of its own classes as the budget leaves, most important first (tangles, then violations, then coupling). The others are listed below the picture, and Draw more adds them. Nothing is dropped silently.'
-  },
-  {
-    heading: 'Search',
-    text: 'Search takes a regular expression, or capitals for a camel-case name (HRW finds HtmlReportWriter), in packages, classes or both. It fades or hides what does not match, or with Focus the matches it keeps the matches and what lies within the focus depth of them clear. While the cursor is in the field it lists every match in the JAR, even in a package that is not drawn, and a click on one shows it.'
-  },
-  {
-    heading: 'Filters',
-    text: 'The slider keeps the most coupled nodes (Ca + Ce). Focus depth keeps a selected node and the nodes within one to three dependencies of it clear. Hide isolated drops nodes without a dependency, Hide internal package dependencies hides the arrows between siblings, and Highlight tangles and Highlight the 5 most coupled can be switched on and off.'
-  },
-  {
-    heading: 'Layout',
-    text: 'Nodes stand where the analysis put them. Apply layout draws them again in the browser with Dagre, fCoSE, CoSE, Breadthfirst, Circle or Grid. The first three cost much time on big pictures and are off above the node budget.'
-  },
-  {
-    heading: 'Links from other pages',
-    text: 'A link to a package, a class or a tangle on another page opens this page at that place.'
-  },
-  SORT_HELP
-];
 </script>
 
 <template>
-  <Layout page="graph" wide title="Graph" :error="loaded.error" :help="HELP">
+  <Layout page="graph" wide title="Graph" :error="loaded.error" :help="GRAPH_HELP">
     <template v-if="data">
       <p v-if="note" class="muted note">{{ note }}</p>
       <p v-if="unfoldMessage" class="muted note" role="status">{{ unfoldMessage }}</p>
@@ -409,7 +366,7 @@ const HELP: HelpBlock[] = [
       <p v-if="loading" class="muted">Loading the classes of {{ viewId }} ...</p>
 
       <div ref="split" :class="['split', { closed: !sideOpen }]">
-        <GraphView v-if="ready" :elements="elements" :layout="layout" :view="view" :highlight-cycles="options.highlightCycles" :highlight-top5="options.highlightTop5" :selected="selected" :hide-internal="options.hideInternal" :fullscreen="fullscreen" :budget="budget" :relayout="relayout" :centre="centre" @select="selected = $event" @zoom-in="zoomIn" @toggle="toggleUnfold" @laying="laying = $event" @fullscreen="toggleFullscreen">
+        <GraphView v-if="ready" :elements="elements" :layout="layout" :view="view" :highlight-tangles="options.highlightTangles" :highlight-top5="options.highlightTop5" :selected="selected" :hide-internal="options.hideInternal" :fullscreen="fullscreen" :budget="budget" :relayout="relayout" :centre="centre" @select="selected = $event" @zoom-in="zoomIn" @toggle="toggleUnfold" @laying="laying = $event" @fullscreen="toggleFullscreen">
           <nav class="crumbs" aria-label="Path in the package tree">
             <a v-if="start === ''" href="#" @click.prevent="showLevel('')">all packages</a>
             <template v-for="(node, i) in path" :key="text(node.id)"><template v-if="start === '' || i > 0"> › </template><a href="#" @click.prevent="showLevel(text(node.id))">{{ rel(node.id) || text(node.id) }}</a></template>

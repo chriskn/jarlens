@@ -68,10 +68,10 @@ Five numbers decide what a list holds. A part you name replaces the default part
 ```yaml
 summaryLists:
   zoneOfPainMinClasses: 5       # Zone of Pain leaves out packages of fewer classes
-  mostDependentMinClasses: 3    # Most Dependent leaves out packages of fewer classes
+  mostDependentMinClasses: 3    # Packages with most dependencies leaves out packages of fewer classes
   topCriticalCount: 10          # entries of topCritical in the violation catalog
-  complexAndWidelyUsedMinWmc: 0         # Complex And Widely Used leaves out classes of a lower WMC (0: no minimum)
-  complexAndWidelyUsedTangleFactor: 2   # Complex And Widely Used: impact times this for a class in a class tangle (1: off)
+  complexAndWidelyUsedMinWmc: 0         # Complex and widely used leaves out classes of a lower WMC (0: no minimum)
+  complexAndWidelyUsedTangleFactor: 2   # Complex and widely used: impact times this for a class in a class tangle (1: off)
 ```
 
 A file without the section uses the defaults shown here.

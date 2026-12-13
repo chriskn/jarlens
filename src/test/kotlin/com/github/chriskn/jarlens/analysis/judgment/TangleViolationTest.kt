@@ -5,17 +5,17 @@ import com.github.chriskn.jarlens.model.findings.Severity
 import com.github.chriskn.jarlens.model.findings.Violation
 import com.github.chriskn.jarlens.model.findings.ViolationCategory
 import com.github.chriskn.jarlens.model.findings.ViolationType
-import com.github.chriskn.jarlens.model.structure.CycleComponent
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.CycleHub
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangle
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 
 /** One circular dependency violation per cycle component, not per path; its severity follows level, size and kind. */
-class CycleComponentViolationTest : FunSpec({
+class TangleViolationTest : FunSpec({
 
     fun component(
         id: String,
@@ -23,7 +23,7 @@ class CycleComponentViolationTest : FunSpec({
         members: List<String>,
         parentChildOnly: Boolean = false,
         paths: Int = 7
-    ) = CycleComponent(
+    ) = Tangle(
         id,
         level,
         members.sorted(),
@@ -34,11 +34,11 @@ class CycleComponentViolationTest : FunSpec({
     )
 
     fun violations(
-        vararg components: CycleComponent,
+        vararg components: Tangle,
         detector: ViolationDetector = ViolationDetector()
     ): List<Violation> {
         val result = anAnalysisResult(
-            cycleComponents = CycleComponents(
+            cycleComponents = Tangles(
                 components.filter { it.level == CycleLevel.PACKAGE },
                 components.filter { it.level == CycleLevel.CLASS }
             )
@@ -78,7 +78,7 @@ class CycleComponentViolationTest : FunSpec({
 
             found.metric.value shouldBe 3.0
             found.metric.name shouldBe "Tangle Size"
-            found.cycle shouldBe listOf("a.x", "a.y")
+            found.tangleHubs shouldBe listOf("a.x", "a.y")
             found.location.`package` shouldBe "a.x"
             found.location.`class` shouldBe null
         }
@@ -140,9 +140,9 @@ class CycleComponentViolationTest : FunSpec({
     test("the severities are thresholds: a file can change them") {
         val file = ThresholdLoader.parse(
             """
-            packageComponentSize:
+            packageTangleSize:
               severity: [">= 10: CRITICAL", "else: LOW"]
-            classComponentAcrossPackages:
+            classTangleAcrossPackages:
               severity: ["else: CRITICAL"]
             """.trimIndent(),
             "t.yaml"

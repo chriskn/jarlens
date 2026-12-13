@@ -10,12 +10,12 @@ import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.export.table.excel.XlsxReportWriter
 import com.github.chriskn.jarlens.export.table.row.ClassDependencyRows
 import com.github.chriskn.jarlens.export.table.row.ClassRows
-import com.github.chriskn.jarlens.export.table.row.CycleBackEdgeRows
-import com.github.chriskn.jarlens.export.table.row.CycleComponentRows
-import com.github.chriskn.jarlens.export.table.row.CycleMemberRows
 import com.github.chriskn.jarlens.export.table.row.MethodRows
 import com.github.chriskn.jarlens.export.table.row.PackageDependencyRows
 import com.github.chriskn.jarlens.export.table.row.PackageRows
+import com.github.chriskn.jarlens.export.table.row.TangleBackEdgeRows
+import com.github.chriskn.jarlens.export.table.row.TangleMemberRows
+import com.github.chriskn.jarlens.export.table.row.TangleRows
 import com.github.chriskn.jarlens.export.table.row.ViolationRows
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
@@ -299,7 +299,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
         inputs["classTanglePercent"]!!.jsonPrimitive.double shouldBe
             (result.health.classTanglePercent plusOrMinus 0.0005)
         inputs["packageTanglePercentWithoutParentChild"]!!.jsonPrimitive.double shouldBe
-            (result.health.packageComponentPercent plusOrMinus 0.0005)
+            (result.health.packageTanglePercentWithoutParentChild plusOrMinus 0.0005)
 
         val csvInputs = csv(dir, "summary.csv").filter { it[0] == "Judgment Inputs" }.associate { it[3] to it[4] }
         csvInputs["Package Tangles"] shouldBe expected.getValue("packageTangles").toString()
@@ -318,7 +318,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
             "unstablePackages" to
                 Triple(ViolationType.UNSTABLE_PACKAGE, "Unstable Packages", result.health.unstablePackages),
             "godClasses" to Triple(ViolationType.GOD_CLASS, "God Classes", result.health.godClasses),
-            "highCouplingClasses" to Triple(ViolationType.HIGH_COUPLING_CLASS, "High Coupling Classes", null),
+            "highlyCoupledClasses" to Triple(ViolationType.HIGH_COUPLING_CLASS, "Highly Coupled Classes", null),
             "lowCohesionClasses" to
                 Triple(ViolationType.LOW_COHESION_CLASS, "Low Cohesion Classes", result.health.lowCohesionClasses),
             "complexMethods" to
@@ -369,13 +369,13 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
         val rows = csv(dir, "tangles.csv")
         val components = result.cycleComponents.all()
 
-        rows.first() shouldBe CycleComponentRows.HEADERS
+        rows.first() shouldBe TangleRows.HEADERS
         rows.drop(1) shouldHaveSize components.size
         rows.drop(1).zip(components).forEach { (row, component) ->
             row[0] shouldBe component.id
             row[1] shouldBe component.level.label
             row[2].toInt() shouldBe component.size
-            row[3].toInt() shouldBe component.paths
+            row[3].toInt() shouldBe component.cycles
             row[4] shouldBe component.parentChildOnly.toString()
             row[5] shouldBe
                 component.hubs.joinToString(";") { "${it.name} [cycles ${it.inCycles}, ca ${it.ca}, ce ${it.ce}]" }
@@ -505,10 +505,10 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
         violationsJson["violations"]!!.jsonArray.first().jsonObject.keys.toList() shouldBe
             ViolationRows.HEADERS.map { SummaryReport.camel(it) }
         entities("tangles")["tangles"]!!.jsonArray.first().jsonObject.keys.toList() shouldBe
-            CycleComponentRows.HEADERS.map { SummaryReport.camel(it) }
+            TangleRows.HEADERS.map { SummaryReport.camel(it) }
         listOf(
-            "tangle-members" to CycleMemberRows.HEADERS,
-            "tangle-back-edges" to CycleBackEdgeRows.HEADERS,
+            "tangle-members" to TangleMemberRows.HEADERS,
+            "tangle-back-edges" to TangleBackEdgeRows.HEADERS,
             "package-dependencies" to PackageDependencyRows.HEADERS,
             "class-dependencies" to ClassDependencyRows.HEADERS
         ).forEach { (file, headers) ->
@@ -590,7 +590,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     ) {
         val legend = csv(dir, CsvExporter.LEGEND_FILE).drop(1)
 
-        legend.filter { it[0] == "tangles.csv" }.map { it[1] } shouldBe CycleComponentRows.HEADERS
+        legend.filter { it[0] == "tangles.csv" }.map { it[1] } shouldBe TangleRows.HEADERS
         legend.filter { it[0] == "tangle-members.csv" }.map { it[1] } shouldBe listOf("Tangle", "Member")
         legend.filter { it[0] == "tangle-back-edges.csv" }.map { it[1] } shouldBe
             listOf("Tangle", "From", "To", "Count")

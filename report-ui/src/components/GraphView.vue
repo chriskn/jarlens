@@ -18,7 +18,7 @@ const MAX_FIT_ZOOM = 1.2;
 const BUTTON = 26;
 
 const props = defineProps<{
-  elements: ElementDefinition[]; layout: Record<string, unknown>; view: ViewSets; highlightCycles: boolean; highlightTop5: boolean; hideInternal: boolean; budget: number; fullscreen?: boolean; selected?: string; relayout?: { id: number; options: Record<string, unknown> }; centre?: { id: number; target: string }
+  elements: ElementDefinition[]; layout: Record<string, unknown>; view: ViewSets; highlightTangles: boolean; highlightTop5: boolean; hideInternal: boolean; budget: number; fullscreen?: boolean; selected?: string; relayout?: { id: number; options: Record<string, unknown> }; centre?: { id: number; target: string }
 }>();
 const emit = defineEmits<{ select: [id: string | undefined]; zoomIn: [id: string]; toggle: [id: string]; laying: [busy: boolean]; fullscreen: [] }>();
 
@@ -91,7 +91,7 @@ function applyView() {
   const { hidden, dim, far, top5 } = props.view;
   graph.batch(() => {
     graph.elements().removeClass(VIEW_CLASSES.join(' '));
-    if (props.highlightCycles) graph.elements().addClass('hl');
+    if (props.highlightTangles) graph.elements().addClass('hl');
     if (props.highlightTop5) graph.elements().addClass('hl5');
     graph.nodes().forEach((n) => {
       const id = n.id();
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
   cy?.destroy();
 });
 watch(() => props.elements, draw);
-watch(() => [props.view, props.highlightCycles, props.highlightTop5, props.hideInternal], () => later(applyView));
+watch(() => [props.view, props.highlightTangles, props.highlightTop5, props.hideInternal], () => later(applyView));
 watch(() => props.selected, applySelection);
 watch(() => props.relayout?.id, () => void relayout());
 // a node that was asked for (a search hit) is brought to the middle; selecting one by click does not move the picture

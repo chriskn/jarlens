@@ -1,9 +1,9 @@
 package com.github.chriskn.jarlens.export.table.excel
 
-import com.github.chriskn.jarlens.export.table.row.CycleComponentRows
-import com.github.chriskn.jarlens.model.structure.CycleComponent
-import com.github.chriskn.jarlens.model.structure.CycleComponents
+import com.github.chriskn.jarlens.export.table.row.TangleRows
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangle
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.testdata.anAnalysisResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -14,22 +14,22 @@ import java.io.File
 import java.nio.file.Files
 
 /** A tangle of thousands of classes does not fit into one Excel cell (32,767 characters); the CSV keeps all of it. */
-class CycleComponentExcelTest : FunSpec({
+class TangleExcelTest : FunSpec({
 
     val members = (1..2000).map { "com.example.generated.package%04d.SomeLongClassName%04d".format(it, it) }
-    val component = CycleComponent(
+    val component = Tangle(
         id = "CLSSCC_001",
         level = CycleLevel.CLASS,
         members = members,
-        paths = 7,
+        cycles = 7,
         parentChildOnly = false,
         hubs = emptyList(),
         backEdges = emptyList()
     )
-    val result = anAnalysisResult(cycleComponents = CycleComponents(emptyList(), listOf(component)))
+    val result = anAnalysisResult(cycleComponents = Tangles(emptyList(), listOf(component)))
 
     test("the CSV row keeps every member") {
-        CycleComponentRows.rows(result).single().last() shouldBe members.joinToString(";")
+        TangleRows.rows(result).single().last() shouldBe members.joinToString(";")
     }
 
     test("the Excel cell of the members is cut below the cell limit, at a member, with a marker") {
@@ -37,8 +37,8 @@ class CycleComponentExcelTest : FunSpec({
         XlsxReportWriter().write(result, dir)
 
         XSSFWorkbook(File(dir, "metrics.xlsx").inputStream()).use { workbook ->
-            val row = workbook.getSheet(CycleComponentRows.SHEET).getRow(1)
-            val cell = row.getCell(CycleComponentRows.HEADERS.size - 1)
+            val row = workbook.getSheet(TangleRows.SHEET).getRow(1)
+            val cell = row.getCell(TangleRows.HEADERS.size - 1)
             val text = cell.stringCellValue
 
             (text.length <= ExcelText.MAX_CELL_LENGTH) shouldBe true

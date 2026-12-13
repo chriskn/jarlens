@@ -42,7 +42,7 @@ class ExcelCommentsTest : FunSpec({
         val summary = comments(workbook().getSheet("Summary"))
 
         summary.getValue("Max LCOM4") shouldBe "Maximum LCOM4 of any class"
-        summary.getValue("Avg CBO") shouldBe "Average CBO (coupling between objects) of all classes"
+        summary.getValue("Avg CBO") shouldBe "Average CBO (Coupling Between Objects) of all classes"
         summary.getValue("Max CBO") shouldBe "Maximum CBO of any class"
     }
 
@@ -64,6 +64,6 @@ class ExcelCommentsTest : FunSpec({
     }
 
     test("the Packages sheet keeps its package wording") {
-        comments(workbook().getSheet("Packages")).getValue("Classes") shouldBe "Total number of classes in package"
+        comments(workbook().getSheet("Packages")).getValue("Classes") shouldBe "Number of classes of the package"
     }
 })

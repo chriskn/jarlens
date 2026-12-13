@@ -66,7 +66,7 @@ internal object ViolationRows {
             MetricText.number(v.metric.threshold),
             v.metric.unit.orEmpty(),
             v.title,
-            v.cycle.joinToString(";"),
+            v.tangleHubs.joinToString(";"),
             v.suppressed.orEmpty(),
             v.frameworkInstantiated.joinToString(";")
         )
@@ -95,7 +95,7 @@ internal object ViolationRows {
                             "threshold" to MetricText.json(v.metric.threshold),
                             "unit" to text(v.metric.unit),
                             "title" to JsonPrimitive(v.title),
-                            "tangleHubs" to cycle(v.cycle),
+                            "tangleHubs" to cycle(v.tangleHubs),
                             "suppressed" to text(v.suppressed),
                             "frameworkInstantiated" to JsonArray(v.frameworkInstantiated.map { JsonPrimitive(it) })
                         )

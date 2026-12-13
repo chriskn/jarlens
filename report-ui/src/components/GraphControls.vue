@@ -24,7 +24,7 @@ export interface GraphOptions {
   topPercent: number;
   focusDepth: number;
   hideIsolated: boolean;
-  highlightCycles: boolean;
+  highlightTangles: boolean;
   highlightTop5: boolean;
   hideInternal: boolean;
 }
@@ -127,7 +127,7 @@ function commitBudget(event: Event) {
 
     <section>
       <h4>Highlight</h4>
-      <label class="inline"><input v-model="options.highlightCycles" type="checkbox" /> Highlight tangles</label>
+      <label class="inline"><input v-model="options.highlightTangles" type="checkbox" /> Highlight tangles</label>
       <label class="inline"><input v-model="options.highlightTop5" type="checkbox" /> Highlight the 5 most coupled</label>
     </section>
 

@@ -12,8 +12,8 @@ import com.github.chriskn.jarlens.model.findings.ViolationCategory
 import com.github.chriskn.jarlens.model.findings.ViolationSummary
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
-import com.github.chriskn.jarlens.model.structure.CycleComponent
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangle
 import com.github.chriskn.jarlens.model.thresholds.ThresholdConfig
 
 /**
@@ -86,7 +86,7 @@ class ViolationDetector(
                         }, exceeding threshold of ${limitText("instabilityPkg")}",
                         location = Location(`package` = packageName),
                         metric = MetricViolation(
-                            name = "Instability",
+                            name = MetricMetadata.INSTABILITY_PKG.columnName,
                             value = instability,
                             threshold = limitOf("instabilityPkg")
                         ),
@@ -128,7 +128,7 @@ class ViolationDetector(
             classKind = clazz.kind.label
         ),
         metric = MetricViolation(
-            name = "CBO",
+            name = MetricMetadata.COUPLING_BETWEEN_OBJECTS.columnName,
             value = cbo.toDouble(),
             threshold = limitOf("couplingBetweenObjects")
         ),
@@ -145,7 +145,11 @@ class ViolationDetector(
         description = "Package has average CBO of ${String.format(java.util.Locale.US, "%.1f", avgCbo)}, " +
             "exceeding threshold of ${limitText("avgCboPkg")}",
         location = Location(`package` = packageName),
-        metric = MetricViolation(name = "Avg CBO", value = avgCbo, threshold = limitOf("avgCboPkg")),
+        metric = MetricViolation(
+            name = MetricMetadata.AVG_CBO_PKG.columnName,
+            value = avgCbo,
+            threshold = limitOf("avgCboPkg")
+        ),
         impact = "Package-level coupling makes the package hard to reuse and maintain",
         suggestion = "Refactor to reduce inter-class dependencies within the package"
     )
@@ -187,7 +191,7 @@ class ViolationDetector(
                             classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(
-                            name = "WMC",
+                            name = MetricMetadata.WEIGHTED_METHODS_PER_CLASS.columnName,
                             value = result.valuesOf(clazz).int(MetricMetadata.WEIGHTED_METHODS_PER_CLASS).toDouble(),
                             threshold = limitOf("weightedMethodsPerClass")
                         ),
@@ -220,7 +224,7 @@ class ViolationDetector(
                             classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(
-                            name = "Cyclomatic Complexity",
+                            name = MetricMetadata.CYCLOMATIC_COMPLEXITY.columnName,
                             value = method.cyclomaticComplexity.toDouble(),
                             threshold = limitOf("cyclomaticComplexity")
                         ),
@@ -260,7 +264,7 @@ class ViolationDetector(
                             classKind = clazz.kind.label
                         ),
                         metric = MetricViolation(
-                            name = "LCOM4",
+                            name = MetricMetadata.LCOM4.columnName,
                             value = result.valuesOf(clazz).int(MetricMetadata.LCOM4).toDouble(),
                             threshold = limitOf("lcom4")
                         ),
@@ -319,14 +323,14 @@ class ViolationDetector(
      * hubs; the threshold that gives its severity depends on the level, on the kind of tangle (a package with its
      * direct sub-packages is the cheapest to fix) and, for classes, on whether the classes share a package.
      */
-    private fun componentViolation(component: CycleComponent): Violation {
+    private fun componentViolation(component: Tangle): Violation {
         val packages = component.level == CycleLevel.PACKAGE
         val unit = if (packages) "packages" else "classes"
         val thresholdId = when {
-            packages && component.parentChildOnly -> "packageParentChildComponent"
-            packages -> "packageComponentSize"
-            component.members.map(::packageOf).distinct().size == 1 -> "classComponentWithinPackage"
-            else -> "classComponentAcrossPackages"
+            packages && component.parentChildOnly -> "packageParentChildTangle"
+            packages -> "packageTangleSize"
+            component.members.map(::packageOf).distinct().size == 1 -> "classTangleWithinPackage"
+            else -> "classTangleAcrossPackages"
         }
         val hubs = component.hubs.map { it.name }
         return Violation(
@@ -335,7 +339,7 @@ class ViolationDetector(
             severity = severityOf(thresholdId, component.size.toDouble()),
             category = ViolationCategory.STRUCTURAL,
             title = "Circular dependency: ${component.size} $unit",
-            description = "${component.size} $unit form a tangle of ${component.paths} cycles. " +
+            description = "${component.size} $unit form a tangle of ${component.cycles} cycles. " +
                 "The hubs are ${hubs.joinToString(", ")}",
             location = Location(`package` = hubs.firstOrNull()?.let { if (packages) it else packageOf(it) }.orEmpty()),
             metric = MetricViolation(
@@ -347,7 +351,7 @@ class ViolationDetector(
             impact = "Makes the $unit hard to test independently, prevents modularization, increases coupling",
             suggestion = "Cut the back edges of the tangle first. Introduce a shared " +
                 "interface package or use dependency inversion",
-            cycle = hubs
+            tangleHubs = hubs
         )
     }
 

@@ -271,26 +271,26 @@ object ReportSummaryCalculator {
         return listOf(
             ListDefinition(
                 "Top Methods",
-                "cyclomatic complexity desc, then instructions desc, then class, method, descriptor",
+                "Cyclomatic Complexity desc, then Instructions desc, then class, method, descriptor",
                 "methods with a suppressed complexity violation (generated methods) are skipped. The first $top"
             ),
             ListDefinition(
                 "Dominant Method",
-                "impact desc (impact = complexity of the top method x (1 + Ca)), then class",
+                "Impact desc (Impact = Top Method CC x (1 + Ca)), then class",
                 dominantFilter(result, top)
             ),
             ListDefinition("Broad Classes", "WMC desc, then class", broadFilter(result, top)),
-            ListDefinition("Cycle Hubs", "cycles desc, then package", "packages in at least one cycle, the first $top"),
+            ListDefinition("Cycle Hubs", "Cycles desc, then package", "packages in at least one cycle, the first $top"),
             ListDefinition(
                 "Zone of Pain",
-                "distance x Ca desc, then distance desc, then package",
-                "at least $zoneOfPainMin classes, a defined instability, no data package " +
+                "Distance x Ca desc, then Distance desc, then package",
+                "at least $zoneOfPainMin classes, a defined Instability, no data package " +
                     "(Data Class Share ${dataShare ?: "not set"}), " +
-                    "distance above 0 and Ca above 0. The first $top"
+                    "Distance above 0 and Ca above 0. The first $top"
             ),
             ListDefinition(
                 "Complex And Widely Used",
-                "impact desc, then class (impact = WMC x (1 + Ca), " +
+                "Impact desc, then class (Impact = WMC x (1 + Ca), " +
                     "times ${risk.tangleFactor} for a class in a class tangle)",
                 "classes of the kinds $riskKinds$riskMin. The first $top"
             ),
@@ -310,15 +310,16 @@ object ReportSummaryCalculator {
     /** The rule of the dominant methods as a sentence, with the values of the thresholds. */
     private fun dominantFilter(result: AnalysisResult.Success, top: Int): String {
         val rules = result.thresholds.reviewCandidates
-        return "a dominant method (max method CC ${conditionText(rules.maxMethodCc)} with a top method of CC " +
-            "${conditionText(rules.topMethodCc)} and ${conditionText(rules.topMethodMaxLocals)} local slots). " +
+        return "a dominant method (Max Method CC ${conditionText(rules.maxMethodCc)}, Top Method CC " +
+            "${conditionText(rules.topMethodCc)} and Max Locals ${conditionText(rules.topMethodMaxLocals)}). " +
             "Classes of the kinds ${skippedKinds(result)} are skipped. The first $top"
     }
 
     /** The rule of the broad classes as a sentence, with the values of the thresholds. */
     private fun broadFilter(result: AnalysisResult.Success, top: Int): String {
         val rules = result.thresholds.reviewCandidates
-        return "a broad class (WMC ${conditionText(rules.wmc)} with ${conditionText(rules.methodCount)} methods). " +
+        return "a broad class (WMC ${conditionText(rules.wmc)} with " +
+            "Method Count ${conditionText(rules.methodCount)}). " +
             "Classes of the kinds ${skippedKinds(result)} are skipped. The first $top"
     }
 

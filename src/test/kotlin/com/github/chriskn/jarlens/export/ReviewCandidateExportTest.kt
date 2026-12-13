@@ -137,7 +137,7 @@ class ReviewCandidateExportTest : FunSpec({
         counts["droppedAsFlatSwitch"]!!.jsonPrimitive.int shouldBe 0
         val csvCounts = csvReader().readAll(File(dir, "summary.csv")).filter { it[0] == "Review Candidate Counts" }
             .associate { it[3] to it[4] }
-        csvCounts["Dominant Method"] shouldBe "2"
+        csvCounts["Dominant method"] shouldBe "2"
         csvCounts["Dropped As Flat Switch"] shouldBe "0"
     }
 

@@ -8,11 +8,11 @@ export const SCATTER_HELP: HelpBlock[] = [
   },
   {
     heading: 'Log scale',
-    text: 'Counts are skewed: a few packages have most of the instructions or dependencies. They start on a log scale, where each step is ten times the one before, so the small packages do not sit in a corner. Ratios from 0 to 1 and averages are linear, and either axis can be switched with Log scale. A package with a value of 0 cannot be drawn on a log axis, and the line above the chart says how many are left out.'
+    text: 'Counts are skewed: a few packages have most of the instructions or dependencies. They start on a log scale, where each step is ten times the one before, so the small packages do not sit in a corner, while ratios from 0 to 1 and averages are linear and either axis can be switched with Log scale. A package with a value of 0 cannot be drawn on a log axis, and the line above the chart says how many are left out.'
   },
   {
     heading: 'Limits and zones',
-    text: 'Dashed lines are the limits of the thresholds, and the shaded area is beyond both. For Instability against Abstractness the diagonal is the main sequence, and the two corners are the Zone of pain (stable and concrete) and the Zone of uselessness (unstable and abstract). The colour steps are fixed by the limit of the Colour metric, so a dark point means the same in every project.'
+    text: 'Dashed lines are the limits of the thresholds, and the shaded area is beyond both. For Instability against Abstractness the diagonal is the main sequence, and the two corners are the Zone of Pain (stable and concrete) and the Zone of Uselessness (unstable and abstract). The colour steps are fixed by the limit of the Colour metric, so a dark point means the same in every project.'
   },
   {
     heading: 'Trend line',

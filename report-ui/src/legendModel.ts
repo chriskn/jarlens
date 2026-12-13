@@ -6,9 +6,9 @@ export interface LegendFile { file: string; columns: LegendColumn[] }
 export interface SettingGroup { group: string; items: { key: string; value: string; title: string; meaning: string }[] }
 
 const GROUP_LABEL: Record<string, string> = {
-  cycles: 'Tangles', suppression: 'Suppression', reviewCandidates: 'Hotspot rules', summaryLists: 'Hotspot lists', distributions: 'Distributions'
+  tangles: 'Tangles', suppression: 'Suppression', reviewCandidates: 'Dominant method and broad classes', summaryLists: 'Summary lists', distributions: 'Distributions'
 };
-const GROUP_ORDER = ['Tangles', 'Suppression', 'Hotspot rules', 'Hotspot lists', 'Distributions'];
+const GROUP_ORDER = ['Tangles', 'Suppression', 'Dominant method and broad classes', 'Summary lists', 'Distributions'];
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -16,7 +16,7 @@ const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 function groupOf(id: string): { group: string; key: string } {
   const dot = id.indexOf('.');
   if (dot < 0) {
-    return { group: GROUP_LABEL.cycles, key: id };
+    return { group: GROUP_LABEL.tangles, key: id };
   }
   const prefix = id.slice(0, dot);
   return { group: GROUP_LABEL[prefix] ?? capitalised(prefix), key: id.slice(dot + 1) };
@@ -37,7 +37,7 @@ export function groupSettings(rules: readonly Rule[]): SettingGroup[] {
 
 const TABLE_FILES = ['packages', 'classes', 'methods', 'violations'];
 
-/** The name of a data file as the pages say it: the four tables by their page, the others in words (`tangle-members` is Tangle members). */
+/** The name of a data file in words (`tangle-members` is Tangle members). */
 export function fileLabel(file: string): string {
   const words = file.replace(/-/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);

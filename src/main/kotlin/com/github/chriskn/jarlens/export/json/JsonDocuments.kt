@@ -4,15 +4,15 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.export.table.SummaryReport
 import com.github.chriskn.jarlens.export.table.row.ClassDependencyRows
 import com.github.chriskn.jarlens.export.table.row.ClassRows
-import com.github.chriskn.jarlens.export.table.row.CycleBackEdgeRows
-import com.github.chriskn.jarlens.export.table.row.CycleComponentRows
-import com.github.chriskn.jarlens.export.table.row.CycleMemberRows
 import com.github.chriskn.jarlens.export.table.row.ExternalDependencyRows
 import com.github.chriskn.jarlens.export.table.row.MethodRows
 import com.github.chriskn.jarlens.export.table.row.NodeRows
 import com.github.chriskn.jarlens.export.table.row.PackageDependencyRows
 import com.github.chriskn.jarlens.export.table.row.PackageRows
 import com.github.chriskn.jarlens.export.table.row.SyntheticMethodRows
+import com.github.chriskn.jarlens.export.table.row.TangleBackEdgeRows
+import com.github.chriskn.jarlens.export.table.row.TangleMemberRows
+import com.github.chriskn.jarlens.export.table.row.TangleRows
 import com.github.chriskn.jarlens.export.table.row.ViolationRows
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -45,9 +45,9 @@ internal object JsonDocuments {
             PackageDependencyRows.rows(result)
         },
         table("class-dependencies", "dependencies", ClassDependencyRows.HEADERS) { ClassDependencyRows.rows(result) },
-        Document("tangles") { writeObject(it, CycleComponentRows.json(result)) },
-        table("tangle-members", "tangleMembers", CycleMemberRows.HEADERS) { CycleMemberRows.rows(result) },
-        table("tangle-back-edges", "tangleBackEdges", CycleBackEdgeRows.HEADERS) { CycleBackEdgeRows.rows(result) },
+        Document("tangles") { writeObject(it, TangleRows.json(result)) },
+        table("tangle-members", "tangleMembers", TangleMemberRows.HEADERS) { TangleMemberRows.rows(result) },
+        table("tangle-back-edges", "tangleBackEdges", TangleBackEdgeRows.HEADERS) { TangleBackEdgeRows.rows(result) },
         table("external-dependencies", "dependencies", ExternalDependencyRows.HEADERS) {
             ExternalDependencyRows.rows(result)
         },

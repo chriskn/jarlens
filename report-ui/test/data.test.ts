@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { REVIEW_CANDIDATE_KEYS } from '../src/data/columns';
 import { candidateRows, HOTSPOTS } from '../src/hotspots';
+import { DEFAULT_COLUMNS } from '../src/metricsColumns';
 import { columnKeys, DataError, guard, loadFile, loadManifest, loadRows, loadShardRows, shardOf } from '../src/data/loader';
 
 // The data of the tests is the report of JarLens on its own classes, written by `./gradlew reportUiSample`.
@@ -47,6 +48,13 @@ describe('sample data', () => {
       for (const row of rows) {
         expect(Object.keys(row)).toEqual(keys);
       }
+    });
+  }
+
+  for (const level of ['packages', 'classes', 'methods'] as const) {
+    it(`${level}: every start column of the Metrics page is a column of the legend`, () => {
+      const keys = new Set(columnKeys(level, all));
+      expect(DEFAULT_COLUMNS[level].filter((k) => !keys.has(k))).toEqual([]);
     });
   }
 
@@ -235,6 +243,17 @@ describe('summary of the index', () => {
       expect(rows.length, list.key).toBeGreaterThan(0);
       for (const column of list.columns) {
         expect(rows[0], `${list.key}.${column.key}`).toHaveProperty(column.key);
+      }
+    }
+  });
+
+  // the key name is the method name of the list Most complex methods, shown as Method, no column of the model
+  it('names the columns of every hotspot list as the model does, wherever the legend knows the key', () => {
+    const legend = loadFile('legend', loadAll()) as unknown as { files: { columns: { key: string; label?: string }[] }[] };
+    const names = new Map(legend.files.flatMap((f) => f.columns).filter((c) => c.label).map((c) => [c.key, c.label]));
+    for (const list of HOTSPOTS) {
+      for (const column of list.columns.filter((c) => c.key !== 'name' && names.has(c.key))) {
+        expect(column.label, `${list.key}.${column.key}`).toBe(names.get(column.key));
       }
     }
   });

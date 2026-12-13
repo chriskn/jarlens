@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { relativeName, stepColor } from '../src/cells';
+import { relativeName } from '../src/cells';
+import { stepColor } from '../src/colourSteps';
 import { labelOf } from '../src/labels';
 import { limitOf, limitSteps } from '../src/limits';
 

@@ -4,7 +4,8 @@ import RegexFilter from './components/RegexFilter.vue';
 import { labelOf } from './labels';
 import { link, type LinkParams, type Page } from './links';
 import { loadFile, type Row } from './data/loader';
-import { colourLimits, compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, stepColor, widthOf, type ColorStep } from './cells';
+import { compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, widthOf } from './cells';
+import { colourLimits, stepColor, type ColorStep } from './colourSteps';
 import { severityLevel, severityName } from './levels';
 
 export interface ColumnOptions {

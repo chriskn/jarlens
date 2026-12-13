@@ -60,7 +60,7 @@ object HealthScoreCalculator {
         fun score(component: String) = inputs.getValue(component).sumOf { it.points }
         fun value(id: String) = inputs.values.flatten().first { it.id == id }.value
         val classTanglePercent = value("jarClassTanglePercent")
-        val packageComponentPercent = value("jarPackageComponentPercent")
+        val packageTanglePercentWithoutParentChild = value("jarPackageTanglePercentWithoutParentChild")
         val couplingHealth = score(HealthScores.COUPLING)
         val complexityHealth = score(HealthScores.COMPLEXITY)
         val cohesionHealth = score(HealthScores.COHESION)
@@ -120,7 +120,7 @@ object HealthScoreCalculator {
             thresholdHMin = thresholds.colorLimit("relationalCohesion", 0),
             thresholdHMax = thresholds.colorLimit("relationalCohesion", 1),
             classTanglePercent = classTanglePercent,
-            packageComponentPercent = packageComponentPercent,
+            packageTanglePercentWithoutParentChild = packageTanglePercentWithoutParentChild,
             inputs = inputs
         )
     }
@@ -148,10 +148,10 @@ object HealthScoreCalculator {
         ),
         HealthScores.COHESION to listOf(
             input(result, "jarAvgLcom4", summary.avgLCOM4),
-            input(result, "jarAvgPackageCohesion", summary.avgPackageCohesion)
+            input(result, "jarAvgRelationalCohesion", summary.avgPackageCohesion)
         ),
         HealthScores.DESIGN to listOf(
-            input(result, "jarPackageComponentPercent", packageComponentPercent(result)),
+            input(result, "jarPackageTanglePercentWithoutParentChild", packageTanglePercentWithoutParentChild(result)),
             input(result, "jarAvgDistance", averageDistance(result))
         )
     )
@@ -164,7 +164,7 @@ object HealthScoreCalculator {
     }
 
     /** The share (percent) of the packages in a package component that is not a package with its sub-packages. */
-    private fun packageComponentPercent(result: AnalysisResult.Success): Double {
+    private fun packageTanglePercentWithoutParentChild(result: AnalysisResult.Success): Double {
         val packages = result.packages.size
         val tangled = result.cycleComponents.packages.filterNot { it.parentChildOnly }.sumOf { it.size }
         return if (packages == 0) 0.0 else 100.0 * tangled / packages

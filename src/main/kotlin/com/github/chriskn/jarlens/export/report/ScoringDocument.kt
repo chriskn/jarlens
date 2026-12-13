@@ -46,8 +46,8 @@ internal object ScoringDocument {
         "jarAvgMethodCc" to "Average cyclomatic complexity of the methods",
         "jarMaxWmc" to "Largest WMC of a class",
         "jarAvgLcom4" to "Average LCOM4 of the classes",
-        "jarAvgPackageCohesion" to "Average relational cohesion of the packages",
-        "jarPackageComponentPercent" to "Share of the packages that are in a package tangle (%)",
+        "jarAvgRelationalCohesion" to "Average relational cohesion of the packages",
+        "jarPackageTanglePercentWithoutParentChild" to "Share of the packages that are in a package tangle (%)",
         "jarAvgDistance" to "Average distance of the packages from the main sequence"
     )
 
@@ -55,7 +55,7 @@ internal object ScoringDocument {
     private val INPUT_NOTES = mapOf(
         "jarClassTanglePercent" to
             "Tangles of a class with only its nested classes are not counted",
-        "jarPackageComponentPercent" to
+        "jarPackageTanglePercentWithoutParentChild" to
             "Tangles of a package with only its sub-packages are not counted"
     )
 
@@ -154,7 +154,7 @@ internal object ScoringDocument {
     private fun band(condition: Condition, label: String) =
         JsonObject(linkedMapOf("rule" to JsonPrimitive(text(condition)), "label" to JsonPrimitive(label)))
 
-    /** The rule text of a condition as the thresholds file writes it, `otherwise` for the last step. */
+    /** The rule text of a condition with `otherwise` for the last step, where the thresholds file writes `else`. */
     fun text(condition: Condition): String =
         if (condition is Condition.Else) "otherwise" else condition.describe()
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import HelpBlocks from '../components/HelpBlocks.vue';
-import { rule } from '../format';
+import { definition, rule } from '../format';
+import { hotspotsHelp } from '../hotspotsHelp';
 import { SORT_HELP } from '../help';
 import type { ColDef } from 'ag-grid-community';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -209,31 +210,7 @@ const { figures } = overview;
 <template>
   <Layout page="hotspots" title="Hotspots" :error="loaded.error" wide>
     <template v-if="summary" #help>
-      <h2>What this page shows</h2>
-      <p>Hotspots are the packages, classes and methods to read first. Each list answers one question and ranks within this JAR: the top of a list is the most extreme place for that question, not a place that is broken. A hotspot is a pointer, not a verdict.</p>
-      <h2>Mark a place</h2>
-      <p>The page reads from the package down to the method. A click on a bar, on a row of the matrix or on a row of a table marks that place. Marking a package or a subsystem narrows the lists of classes and methods below to its places, and marking a class shows its package in the package lists and the class in the class lists.</p>
-      <h2>Subsystems</h2>
-      <p>A subsystem is a group of packages that share their name up to a depth below the root package, chosen so that the JAR falls into at least five parts. The bars count the hotspots of all lists per subsystem.</p>
-      <h2>Folding the lists</h2>
-      <p>The lists above a mark stay whole and show the marked row as selected. A list that holds the marked place unfolds in the overview and the others fold. Ctrl+click on the marked row removes the mark and folds all lists, and a click on the title line folds or unfolds one list.</p>
-      <h2>Difference to Violations</h2>
-      <p>A violation is one value over its limit and has a severity. A hotspot list ranks by a value or a combination of values and has no limit. Many hotspots also have violations. The Violations column shows how many.</p>
-      <h2>Impact</h2>
-      <p>Impact = WMC × (1 + Ca), where Ca is the number of classes that use the class. The more classes use a complex class, the further a change reaches. Complex and widely used takes the WMC of the class, Dominant method the complexity of its most complex method.</p>
-      <h2>The three lists of classes</h2>
-      <ul>
-        <li><strong>Complex and widely used:</strong> the class is complex and many classes use it. It looks at the class from outside.</li>
-        <li><strong>Dominant method:</strong> one method does most of the work. Its cyclomatic complexity is {{ t('reviewCandidates.maxMethodCc') }} and it passes the flat switch filter. Ordered by impact.</li>
-        <li><strong>Broad classes:</strong> the class does too much. Its WMC is {{ t('reviewCandidates.wmc') }} and it has {{ t('reviewCandidates.methodCount') }} methods. Ordered by WMC.</li>
-      </ul>
-      <p>A class can be in several lists. The matrices of the overview show it as one dot per list, and the columns Hotspot Count and Hotspot Lists of the class table name them. Classes whose God class violation is suppressed are skipped in Dominant method and Broad classes.</p>
-      <h2>Flat switch filter</h2>
-      <p>The most complex method of a class in Dominant method has a cyclomatic complexity {{ t('reviewCandidates.topMethodCc') }} and {{ t('reviewCandidates.topMethodMaxLocals') }} local variable slots.</p>
-      <p>A long, flat switch has a high complexity but few local variables. It fails the filter and its class is left out, and the counts show these classes as <strong>dropped as a flat switch</strong>.</p>
-      <h2>Length of the lists</h2>
-      <p>Every list shows the first {{ top }} entries of what the analysis kept. The number is set when the report is made. How this list is made under each list gives its order and filter.</p>
-      <HelpBlocks :blocks="[SORT_HELP]" />
+      <HelpBlocks :blocks="[...hotspotsHelp(t, top), SORT_HELP]" />
     </template>
     <template v-if="summary">
       <section class="panel overview">
@@ -274,7 +251,7 @@ const { figures } = overview;
                 height="470px" :empty="emptyText(h)" selectable @select="(row) => onPick(h, row)" />
               <details v-if="summary.listDefinitions[h.key]" class="definition">
                 <summary class="muted">How this list is made</summary>
-                <p class="muted"><strong>Order:</strong> {{ summary.listDefinitions[h.key].order }}<br /><strong>Filter:</strong> {{ summary.listDefinitions[h.key].filter }}</p>
+                <p class="muted"><strong>Order:</strong> {{ definition(summary.listDefinitions[h.key].order) }}<br /><strong>Filter:</strong> {{ definition(summary.listDefinitions[h.key].filter) }}</p>
               </details>
             </div>
           </section>

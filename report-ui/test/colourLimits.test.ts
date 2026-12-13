@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colourLimits } from '../src/cells';
+import { colourLimits } from '../src/colourSteps';
 
 describe('colourLimits', () => {
   it('names the limits of the colours from the steps of the legend, the lower one first', () => {

@@ -1,7 +1,7 @@
 package com.github.chriskn.jarlens.architecture
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
-import com.github.chriskn.jarlens.analysis.components.CycleComponentCalculator
+import com.github.chriskn.jarlens.analysis.components.TangleCalculator
 import com.github.chriskn.jarlens.analysis.structure.TarjanScc
 import com.github.chriskn.jarlens.pipeline.Step
 import com.tngtech.archunit.base.DescribedPredicate.not
@@ -77,7 +77,7 @@ private fun compiled(vararg qualifiedNames: String): String =
 /**
  * Rule 2b: the packages of JarLens at every level and the dependencies between them. A group of two or more packages
  * that depend on each other in a cycle must be a parent with its direct children (the definition of the reports,
- * `CycleComponentCalculator.parentChildPackages`); any other cycle fails and names its packages.
+ * `TangleCalculator.parentChildPackages`); any other cycle fails and names its packages.
  */
 private class PackageCyclesAreParentAndChildren : ArchCondition<JavaClass>(
     "have only parent and child package cycles"
@@ -106,9 +106,9 @@ private class PackageCyclesAreParentAndChildren : ArchCondition<JavaClass>(
         TarjanScc(graph).components().filter { it.size >= 2 }.forEach { component ->
             val members = component.sorted()
             val arcs = members.flatMap { from ->
-                graph.getValue(from).filter { it in component }.map { CycleComponentCalculator.Edge(from, it, 1) }
+                graph.getValue(from).filter { it in component }.map { TangleCalculator.Edge(from, it, 1) }
             }
-            if (!CycleComponentCalculator.parentChildPackages(members, arcs)) {
+            if (!TangleCalculator.parentChildPackages(members, arcs)) {
                 events.add(
                     SimpleConditionEvent.violated(
                         members,
