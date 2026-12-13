@@ -157,8 +157,8 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     }
 
     test("a cycle violation is one per component and carries its hubs, in CSV and in JSON") {
-        val components = result.cycleComponents.packages +
-            result.cycleComponents.classes.filterNot { it.parentChildOnly }
+        val components = result.tangles.packages +
+            result.tangles.classes.filterNot { it.parentChildOnly }
         components.isNotEmpty() shouldBe true
         val rows = csv(dir, "violations.csv")
         val cycleColumn = rows.first().indexOf("Tangle Hubs")
@@ -284,7 +284,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     }
 
     test("the judgment inputs count the cycle components, the largest package and class tangle, and the cheap ones") {
-        val components = result.cycleComponents
+        val components = result.tangles
         val expected = mapOf(
             "packageTangles" to components.packages.size,
             "classTangles" to components.classes.size,
@@ -361,13 +361,13 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     }
 
     test("the fixture has a package tangle, or the component checks prove nothing") {
-        result.cycleComponents.packages.isNotEmpty() shouldBe true
-        result.cycleComponents.classes.isNotEmpty() shouldBe true
+        result.tangles.packages.isNotEmpty() shouldBe true
+        result.tangles.classes.isNotEmpty() shouldBe true
     }
 
     test("tangles.csv has one row per component, packages first, under the documented columns") {
         val rows = csv(dir, "tangles.csv")
-        val components = result.cycleComponents.all()
+        val components = result.tangles.all()
 
         rows.first() shouldBe TangleRows.HEADERS
         rows.drop(1) shouldHaveSize components.size
@@ -386,7 +386,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     }
 
     test("tangle-members.csv has one row per member of every component, and the same rows are in JSON and Excel") {
-        val components = result.cycleComponents.all()
+        val components = result.tangles.all()
         (components.isNotEmpty()) shouldBe true
         val rows = csv(dir, "tangle-members.csv")
 
@@ -402,7 +402,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     }
 
     test("tangle-back-edges.csv has one row per back edge of every component, with the class edges as Count") {
-        val components = result.cycleComponents.all()
+        val components = result.tangles.all()
         val rows = csv(dir, "tangle-back-edges.csv")
 
         rows.first() shouldBe listOf("Tangle", "From", "To", "Count")
@@ -519,7 +519,7 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
 
     test("tangles.json has the arrays of the CSV strings, and the Excel sheet the same rows") {
         val json = entities("tangles")
-        val components = result.cycleComponents.all()
+        val components = result.tangles.all()
 
         json.keys.toList() shouldBe listOf("schemaVersion", "tangles")
         val objects = json["tangles"]!!.jsonArray.map { it.jsonObject }
@@ -547,19 +547,19 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
     test("packages and classes name their component in an appended column, empty outside a tangle") {
         val packageRows = csv(dir, "packages.csv")
         packageRows.first().last() shouldBe "Tangle"
-        packageRows.drop(1).forEach { it.last() shouldBe result.cycleComponents.packageComponent(it[0]) }
+        packageRows.drop(1).forEach { it.last() shouldBe result.tangles.packageTangle(it[0]) }
         packageRows.drop(1).any { it.last().isNotEmpty() } shouldBe true
         packageRows.drop(1).any { it.last().isEmpty() } shouldBe true
 
         val classRows = csv(dir, "classes.csv")
         classRows.first()[classRows.first().size - 2] shouldBe "Tangle"
         classRows.first().last() shouldBe "Source File"
-        classRows.drop(1).forEach { it[it.size - 2] shouldBe result.cycleComponents.classComponent(it[0]) }
+        classRows.drop(1).forEach { it[it.size - 2] shouldBe result.tangles.classTangle(it[0]) }
 
         val packageJson = entities("packages")["packages"]!!.jsonArray.map { it.jsonObject }
         packageJson.forEach {
             it["tangle"]!!.jsonPrimitive.content shouldBe
-                result.cycleComponents.packageComponent(it["package"]!!.jsonPrimitive.content)
+                result.tangles.packageTangle(it["package"]!!.jsonPrimitive.content)
         }
     }
 
@@ -568,16 +568,16 @@ class SummaryAndViolationsExportIntegrationTest : FunSpec({
         val cyclic = packageRows.filter { it[4] == "true" }
         cyclic.isNotEmpty() shouldBe true
         packageRows.forEach { row ->
-            val from = result.cycleComponents.packageComponent(row[0])
-            val same = from.isNotEmpty() && from == result.cycleComponents.packageComponent(row[1])
+            val from = result.tangles.packageTangle(row[0])
+            val same = from.isNotEmpty() && from == result.tangles.packageTangle(row[1])
             row[3] shouldBe (if (same) from else "")
             row[4] shouldBe same.toString()
         }
 
         val classRows = csv(dir, "class-dependencies.csv").drop(1)
         classRows.forEach { row ->
-            val from = result.cycleComponents.classComponent(row[0])
-            val same = from.isNotEmpty() && from == result.cycleComponents.classComponent(row[1])
+            val from = result.tangles.classTangle(row[0])
+            val same = from.isNotEmpty() && from == result.tangles.classTangle(row[1])
             row[3] shouldBe (if (same) from else "")
             row[4] shouldBe same.toString()
         }

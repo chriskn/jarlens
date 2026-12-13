@@ -33,7 +33,7 @@ internal object TangleRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     /** One row per component, in [COLUMNS] order. */
-    fun rows(result: Success): List<List<Any>> = result.cycleComponents.all().map { component ->
+    fun rows(result: Success): List<List<Any>> = result.tangles.all().map { component ->
         listOf(
             component.id,
             component.level.label,
@@ -51,7 +51,7 @@ internal object TangleRows {
     fun json(result: Success): JsonObject = JsonObject(
         mapOf(
             "schemaVersion" to JsonPrimitive(SummaryReport.SCHEMA_VERSION),
-            "tangles" to JsonArray(result.cycleComponents.all().map(::component))
+            "tangles" to JsonArray(result.tangles.all().map(::component))
         )
     )
 
@@ -107,7 +107,7 @@ internal object TangleMemberRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     fun rows(result: Success): List<List<Any>> =
-        result.cycleComponents.all().flatMap { component -> component.members.map { listOf(component.id, it) } }
+        result.tangles.all().flatMap { component -> component.members.map { listOf(component.id, it) } }
 }
 
 /**
@@ -128,7 +128,7 @@ internal object TangleBackEdgeRows {
     val HEADERS: List<String> = COLUMNS.map { it.first }
 
     fun rows(result: Success): List<List<Any>> =
-        result.cycleComponents.all().flatMap { component ->
+        result.tangles.all().flatMap { component ->
             component.backEdges.map { listOf(component.id, it.from, it.to, it.classEdges) }
         }
 }

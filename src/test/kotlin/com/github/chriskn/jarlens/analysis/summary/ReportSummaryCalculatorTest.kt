@@ -384,7 +384,7 @@ class ReportSummaryCalculatorTest : FunSpec({
                     )
                 ),
                 classCycles = listOf(listOf("p.Outer", "p.Outer\$Inner", "p.Outer")),
-                cycleComponents = Tangles(
+                tangles = Tangles(
                     emptyList(),
                     listOf(
                         Tangle(

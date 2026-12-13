@@ -40,10 +40,10 @@ data class Tangles(val packages: List<Tangle>, val classes: List<Tangle>) {
     private val classIds: Map<String, String> = idsOf(classes)
 
     /** The id of the component the package belongs to, empty if it is in none. */
-    fun packageComponent(name: String): String = packageIds[name].orEmpty()
+    fun packageTangle(name: String): String = packageIds[name].orEmpty()
 
     /** The id of the component the class belongs to, empty if it is in none. */
-    fun classComponent(name: String): String = classIds[name].orEmpty()
+    fun classTangle(name: String): String = classIds[name].orEmpty()
 
     /** Packages first, then classes: the rows of tangles.csv. */
     fun all(): List<Tangle> = packages + classes

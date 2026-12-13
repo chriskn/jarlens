@@ -70,7 +70,7 @@ class ViolationDetectorTest : FunSpec({
             packages = packages,
             cycles = cycles,
             classCycles = emptyList(),
-            cycleComponents = tanglesOf(cycles),
+            tangles = tanglesOf(cycles),
             packageDependencies = emptyList(),
             packageMetrics = packageMetrics
         )

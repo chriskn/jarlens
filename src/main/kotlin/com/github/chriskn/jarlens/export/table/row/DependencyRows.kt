@@ -31,7 +31,7 @@ internal object PackageDependencyRows {
     /** The edges of the package graph, in the order the code graph holds them. */
     fun rows(result: Success): List<List<Any>> =
         result.graph.packageDependencies().map {
-            val component = sharedComponent(it.from, it.to, result.cycleComponents::packageComponent)
+            val component = sharedComponent(it.from, it.to, result.tangles::packageTangle)
             listOf(it.from, it.to, it.classCount, component, component.isNotEmpty())
         }
 }
@@ -59,7 +59,7 @@ internal object ClassDependencyRows {
         result.graph.classes().flatMap { cls ->
             val weights = result.graph.weightsOf(cls)
             result.graph.dependenciesOf(cls).map { (target, type) ->
-                val component = sharedComponent(cls.name, target.name, result.cycleComponents::classComponent)
+                val component = sharedComponent(cls.name, target.name, result.tangles::classTangle)
                 listOf(cls.name, target.name, type.name, component, component.isNotEmpty(), weights.getValue(target))
             }
         }

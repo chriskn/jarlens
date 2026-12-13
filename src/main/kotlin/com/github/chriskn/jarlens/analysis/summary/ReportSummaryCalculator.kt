@@ -227,7 +227,7 @@ object ReportSummaryCalculator {
     private fun complexAndWidelyUsed(result: AnalysisResult.Success, top: Int): List<ComplexAndWidelyUsedClass> {
         val kinds = DistributionCalculator.logicKinds(result)
         val rules = riskRules(result)
-        val tangled = result.cycleComponents.classes.filterNot { it.parentChildOnly }.flatMapTo(
+        val tangled = result.tangles.classes.filterNot { it.parentChildOnly }.flatMapTo(
             HashSet()
         ) { it.members }
         return result.packages.flatMap { it.classes }

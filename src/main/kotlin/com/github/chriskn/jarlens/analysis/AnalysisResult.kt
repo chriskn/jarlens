@@ -35,7 +35,7 @@ sealed class AnalysisResult {
         val health: HealthScores, // The health scores and violation counts the thresholds give
         val report: ReportSummary, // Provenance, violation and class counts, the worst methods, classes, packages
         val warnings: List<String> = emptyList(),
-        val cycleComponents: Tangles = Tangles.NONE, // The tangles of the packages and the classes
+        val tangles: Tangles = Tangles.NONE, // The tangles of the packages and the classes
         // The dependencies on classes outside the JAR; the graph does not hold them
         val externalDependencies: List<ExternalDependency> = emptyList()
     ) : AnalysisResult() {

@@ -34,7 +34,7 @@ src/main/kotlin/com/github/chriskn/jarlens/
 │   ├── graph/                # Model stage: DomainModel, ClassAnalyzer, CodeGraphs, ExternalDependencies
 │   ├── structure/            # cycles, TarjanScc; dsm/ for DSM layers and clusters
 │   ├── metrics/              # MetricsStage and the calculators
-│   ├── components/           # CycleComponentCalculator
+│   ├── components/           # TangleCalculator
 │   ├── judgment/             # Judgment, ViolationDetector, ViolationSuppression, HealthScoreCalculator
 │   ├── summary/              # summary, review candidate and distribution calculators
 │   └── thresholds/           # ThresholdLoader

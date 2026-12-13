@@ -77,7 +77,7 @@ class JarAnalyzer(
         health = HealthScoreCalculator.pending(summary),
         report = ReportSummary.PENDING,
         warnings = results[ParseClassesStep.PARSED_JAR].warnings,
-        cycleComponents = results[TangleStage.CYCLE_COMPONENTS],
+        tangles = results[TangleStage.TANGLES],
         externalDependencies = results[GraphStages.EXTERNAL_DEPENDENCIES]
     )
 }

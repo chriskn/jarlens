@@ -62,8 +62,8 @@ class ViolationDetector(
         val violations = mutableListOf<Violation>()
 
         // Cycle components: one violation per tangle, not per path; an outer class with only its nested classes has none
-        result.cycleComponents.packages.forEach { violations.add(componentViolation(it)) }
-        result.cycleComponents.classes.filterNot { it.parentChildOnly }.forEach {
+        result.tangles.packages.forEach { violations.add(componentViolation(it)) }
+        result.tangles.classes.filterNot { it.parentChildOnly }.forEach {
             violations.add(
                 componentViolation(it)
             )
