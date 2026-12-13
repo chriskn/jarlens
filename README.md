@@ -1,4 +1,5 @@
-# JarLens
+
+ # <img src="docs/assets/logo.svg" alt="" height="48" align="absmiddle"> JarLens
 
 JarLens is a static analyzer for compiled Java and Kotlin code. It reads the bytecode of a JAR and reports coupling, dependency cycles, cyclomatic complexity and cohesion of its packages, classes and methods, as CSV, Excel, JSON and an interactive HTML report.
 
