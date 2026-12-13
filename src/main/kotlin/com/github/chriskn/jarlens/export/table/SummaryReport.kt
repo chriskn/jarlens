@@ -234,7 +234,7 @@ internal object SummaryReport {
     )
 
     private fun inputsSection(result: AnalysisResult.Success): ScalarSection {
-        val components = result.cycleComponents
+        val components = result.tangles
         return ScalarSection(
             "Judgment Inputs",
             listOf(

@@ -187,8 +187,8 @@ class ReportGraphDataTest : FunSpec({
         cyclic.map { it.text("from") to it.text("to") } shouldContainExactlyInAnyOrder
             result.graph.packageDependencies()
                 .filter {
-                    val c = result.cycleComponents.packageComponent(it.from)
-                    c.isNotEmpty() && c == result.cycleComponents.packageComponent(it.to)
+                    val c = result.tangles.packageTangle(it.from)
+                    c.isNotEmpty() && c == result.tangles.packageTangle(it.to)
                 }
                 .filter { it.from.substringBeforeLast('.', "") == it.to.substringBeforeLast('.', "") }
                 .map { it.from to it.to }

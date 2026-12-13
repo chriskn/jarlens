@@ -82,7 +82,7 @@ fun anAnalysisResult(
         MetricsStage.jarValues(packages, classValues, methodValues, packageValues, cycles, dsmLayers, dsmClusters),
     thresholds: ThresholdConfig = ThresholdLoader.defaults(),
     violations: ViolationCatalog? = null,
-    cycleComponents: Tangles =
+    tangles: Tangles =
         TangleCalculator.calculate(graph, cycles, classCycles, packageValues, classValues)
 ): AnalysisResult.Success {
     val noViolations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList())
@@ -90,7 +90,7 @@ fun anAnalysisResult(
     val result = AnalysisResult.Success(
         packages, cycles, classCycles, graph, dsmLayers, dsmClusters,
         packageCycleCounts, classCycleCounts, methodValues, classValues, packageValues, jarValues, thresholds,
-        noViolations, summary, HealthScoreCalculator.pending(summary), ReportSummary.PENDING, warnings, cycleComponents
+        noViolations, summary, HealthScoreCalculator.pending(summary), ReportSummary.PENDING, warnings, tangles
     )
     val detected = result.copy(violations = violations ?: ViolationDetector(thresholds).detectAll(result))
     val judged = detected.copy(health = HealthScoreCalculator.calculate(summary, detected))

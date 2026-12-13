@@ -117,7 +117,7 @@ internal object ClassRows {
                     violations.ofClass(cls.name),
                     hotspots.ofClass(cls.name).size,
                     hotspots.ofClass(cls.name).joinToString(";"),
-                    result.cycleComponents.classComponent(cls.name),
+                    result.tangles.classTangle(cls.name),
                     cls.sourceFile
                 )
             }

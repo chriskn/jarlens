@@ -159,14 +159,14 @@ object HealthScoreCalculator {
     /** The share (percent) of the classes in a class tangle that is not an outer class with its nested classes. */
     private fun classTanglePercent(result: AnalysisResult.Success): Double {
         val classes = result.packages.sumOf { it.classes.size }
-        val tangled = result.cycleComponents.classes.filterNot { it.parentChildOnly }.sumOf { it.size }
+        val tangled = result.tangles.classes.filterNot { it.parentChildOnly }.sumOf { it.size }
         return if (classes == 0) 0.0 else 100.0 * tangled / classes
     }
 
     /** The share (percent) of the packages in a package component that is not a package with its sub-packages. */
     private fun packageTanglePercentWithoutParentChild(result: AnalysisResult.Success): Double {
         val packages = result.packages.size
-        val tangled = result.cycleComponents.packages.filterNot { it.parentChildOnly }.sumOf { it.size }
+        val tangled = result.tangles.packages.filterNot { it.parentChildOnly }.sumOf { it.size }
         return if (packages == 0) 0.0 else 100.0 * tangled / packages
     }
 

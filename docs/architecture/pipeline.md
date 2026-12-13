@@ -16,7 +16,7 @@ All stages run sequentially. A step lives in the package of its stage.
 | Model | `analysis.graph` | BuildDomainModel, Inheritance, CallGraph, BuildCodeGraph, ExternalDependencies | packages and classes, DIT and NOC, method calls, the code graph, the classes outside the JAR that the JAR depends on |
 | Structure | `analysis.structure` | PackageCycles, ClassCycles, PackageCycleCounts, ClassCycleCounts, DsmLayers, DsmClusters | cycles and the DSM orderings |
 | Metrics | `analysis.metrics` | MethodValues, ClassValues, PackageValues, JarValues | the value of every registry metric, per level |
-| Components | `analysis.components` | CycleComponents | the tangles of packages and classes: strongly connected components with hubs and back edges |
+| Components | `analysis.components` | Tangles | the tangles of packages and classes: strongly connected components with hubs and back edges |
 
 Components runs after Metrics because hubs need Ca and Ce, and the order of back edges needs the instability.
 

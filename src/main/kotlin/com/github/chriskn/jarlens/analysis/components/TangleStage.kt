@@ -13,14 +13,14 @@ import com.github.chriskn.jarlens.pipeline.Stage
  * (hubs need Ca and Ce, the back-edge order the instability), so it runs after the Metrics stage.
  */
 object TangleStage {
-    val CYCLE_COMPONENTS = ResultKey<Tangles>("cycleComponents")
+    val TANGLES = ResultKey<Tangles>("tangles")
 
     fun stage(): Stage = Stage(
         "Components",
         listOf(
             AnalysisStep(
                 name = "Tangles",
-                produces = CYCLE_COMPONENTS,
+                produces = TANGLES,
                 needs = setOf(
                     GraphStages.CODE_GRAPH,
                     StructureStages.PACKAGE_CYCLES,

@@ -222,18 +222,18 @@ class JarAnalyzerTest : FunSpec({
                 Package("com.c", listOf(aClass("com.c.ClassC", emptyList(), emptySet(), setOf(dep3))))
             )
 
-            val components = structureOf(packages).cycleComponents
+            val components = structureOf(packages).tangles
 
             components.packages.map { it.id } shouldBe listOf("PKGSCC_001")
             components.packages.single().members shouldBe listOf("com.a", "com.b")
             components.packages.single().cycles shouldBe 1
             components.packages.single().parentChildOnly shouldBe false
-            components.packageComponent("com.a") shouldBe "PKGSCC_001"
-            components.packageComponent("com.c") shouldBe ""
+            components.packageTangle("com.a") shouldBe "PKGSCC_001"
+            components.packageTangle("com.c") shouldBe ""
             components.classes.single().id shouldBe "CLSSCC_001"
             components.classes.single().members shouldBe listOf("com.a.ClassA", "com.b.ClassB")
-            components.classComponent("com.b.ClassB") shouldBe "CLSSCC_001"
-            components.classComponent("com.c.ClassC") shouldBe ""
+            components.classTangle("com.b.ClassB") shouldBe "CLSSCC_001"
+            components.classTangle("com.c.ClassC") shouldBe ""
             components.all().map { it.id } shouldBe listOf("PKGSCC_001", "CLSSCC_001")
             val hub = components.packages.single().hubs.first()
             hub.name shouldBe "com.a"
@@ -244,7 +244,7 @@ class JarAnalyzerTest : FunSpec({
 
         test("a result without a calculated tangle has no components") {
             com.github.chriskn.jarlens.model.structure.Tangles.NONE.all().shouldBeEmpty()
-            com.github.chriskn.jarlens.model.structure.Tangles.NONE.packageComponent("x") shouldBe ""
+            com.github.chriskn.jarlens.model.structure.Tangles.NONE.packageTangle("x") shouldBe ""
         }
     }
 

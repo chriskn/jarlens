@@ -286,7 +286,7 @@ class DefaultThresholdsTest : FunSpec({
                 Tangle("CLSSCC_001", CycleLevel.CLASS, names.take(tangled), 1, false, emptyList(), emptyList())
             return anAnalysisResult(
                 packages = listOf(aPackage("p", names.map { aClass(it) })),
-                cycleComponents = Tangles(emptyList(), listOf(tangle).filter { tangled > 0 })
+                tangles = Tangles(emptyList(), listOf(tangle).filter { tangled > 0 })
             )
         }
 
@@ -347,7 +347,7 @@ class DefaultThresholdsTest : FunSpec({
                     Tangle("PKGSCC_001", CycleLevel.PACKAGE, members, 1, false, emptyList(), emptyList())
                 return anAnalysisResult(
                     packages = names.map { aPackage(it) },
-                    cycleComponents = Tangles(listOf(tangle).filter { share > 0 }, emptyList())
+                    tangles = Tangles(listOf(tangle).filter { share > 0 }, emptyList())
                 )
             }
             val full = HealthScoreCalculator.calculate(summary(), tangledResult(0.0)).designQualityHealth

@@ -38,7 +38,7 @@ class TangleViolationTest : FunSpec({
         detector: ViolationDetector = ViolationDetector()
     ): List<Violation> {
         val result = anAnalysisResult(
-            cycleComponents = Tangles(
+            tangles = Tangles(
                 components.filter { it.level == CycleLevel.PACKAGE },
                 components.filter { it.level == CycleLevel.CLASS }
             )

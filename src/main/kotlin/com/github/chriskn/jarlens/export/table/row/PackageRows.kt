@@ -78,7 +78,7 @@ internal object PackageRows {
                 violations.ofPackage(pkg.name),
                 hotspots.ofPackage(pkg.name).size,
                 hotspots.ofPackage(pkg.name).joinToString(";"),
-                result.cycleComponents.packageComponent(pkg.name)
+                result.tangles.packageTangle(pkg.name)
             )
         }
     }

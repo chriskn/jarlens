@@ -11,12 +11,12 @@ internal object PackagePairs {
     val HEADERS = listOf("From", "To", "Classes", "Cyclic")
 
     fun of(result: Success): List<List<Any>> = result.graph.packageDependencies().map { dep ->
-        val component = result.cycleComponents.packageComponent(dep.from)
+        val component = result.tangles.packageTangle(dep.from)
         listOf(
             GraphRows.id(dep.from),
             GraphRows.id(dep.to),
             dep.classCount,
-            component.isNotEmpty() && component == result.cycleComponents.packageComponent(dep.to)
+            component.isNotEmpty() && component == result.tangles.packageTangle(dep.to)
         )
     }
 }

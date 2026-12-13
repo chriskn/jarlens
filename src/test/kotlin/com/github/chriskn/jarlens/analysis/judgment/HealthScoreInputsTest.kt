@@ -41,7 +41,7 @@ class HealthScoreInputsTest : FunSpec({
             )
             return anAnalysisResult(
                 packages = listOf(aPackage("com.example", names.map { aClass(it) })),
-                cycleComponents = Tangles(emptyList(), components)
+                tangles = Tangles(emptyList(), components)
             )
         }
 
@@ -140,7 +140,7 @@ class HealthScoreInputsTest : FunSpec({
             val godClass = aClass("com.example.GodClass", methods, emptySet(), coupledTo(16, "com.example.GodClass"))
             val result = anAnalysisResult(
                 packages = listOf(aPackage("com.example", listOf(godClass))),
-                cycleComponents = Tangles(
+                tangles = Tangles(
                     listOf(packageTangle("PKGSCC_001", "a", "b"), packageTangle("PKGSCC_002", "b", "c")),
                     emptyList()
                 )
@@ -172,7 +172,7 @@ class HealthScoreInputsTest : FunSpec({
             )
             return anAnalysisResult(
                 packages = names.map { aPackage(it) },
-                cycleComponents = Tangles(components, emptyList())
+                tangles = Tangles(components, emptyList())
             )
         }
 

@@ -34,7 +34,7 @@ class ExcelLegendAndHealthTest : FunSpec({
     val result = anAnalysisResult(
         packages = listOf("a", "b", "c").map { aPackage(it, listOf(aClass("$it.C"))) },
         cycles = listOf(listOf("a", "b", "a"), listOf("b", "c", "b"), listOf("a", "c", "a")),
-        cycleComponents = Tangles(listOf(tangle), emptyList())
+        tangles = Tangles(listOf(tangle), emptyList())
     )
     val dir = Files.createTempDirectory("excel-legend").toFile().apply { deleteOnExit() }
         .also { CsvExporter().exportWithExcel(result, it.path) }

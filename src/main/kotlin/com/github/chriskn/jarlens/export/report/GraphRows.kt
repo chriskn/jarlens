@@ -143,9 +143,9 @@ internal class GraphRows private constructor(
                 if (at < 0) return@forEach
                 val sum = sums.getOrPut(from[at] to to[at]) { Sum() }
                 sum.classes += dep.classCount
-                val component = result.cycleComponents.packageComponent(dep.from)
+                val component = result.tangles.packageTangle(dep.from)
                 sum.cyclic = sum.cyclic ||
-                    (component.isNotEmpty() && component == result.cycleComponents.packageComponent(dep.to))
+                    (component.isNotEmpty() && component == result.tangles.packageTangle(dep.to))
             }
             return sums.map { (ends, sum) -> listOf(id(ends.first), id(ends.second), sum.classes, sum.cyclic) }
         }
@@ -194,12 +194,12 @@ internal class GraphRows private constructor(
         /** Sorts every class dependency into the internal edges of a package or the out and in rows of two. */
         private fun collect(result: Success, index: Map<String, Int>, collected: Map<Int, Collected>) {
             val packageOf = result.packages.flatMap { pkg -> pkg.classes.map { it.name to pkg.name } }.toMap()
-            val components = result.cycleComponents
+            val components = result.tangles
             result.packages.flatMap { pkg -> pkg.classes.map { pkg.name to it.name } }.forEach { (pkg, cls) ->
-                val component = components.classComponent(cls)
+                val component = components.classTangle(cls)
                 result.graph.dependenciesOf(cls).forEach { (target, type) ->
                     val targetPackage = packageOf[target] ?: return@forEach
-                    val cyclic = component.isNotEmpty() && component == components.classComponent(target)
+                    val cyclic = component.isNotEmpty() && component == components.classTangle(target)
                     val here = collected.getValue(index.getValue(pkg))
                     if (targetPackage == pkg) {
                         here.internal.add(listOf(cls, target, type.name, cyclic))
@@ -227,7 +227,7 @@ internal class GraphRows private constructor(
                 values.int(MetricMetadata.EFFERENT_COUPLING_CLASS),
                 values[MetricMetadata.INSTABILITY_CLASS],
                 violations.ofClass(cls.name),
-                result.cycleComponents.classComponent(cls.name).isNotEmpty(),
+                result.tangles.classTangle(cls.name).isNotEmpty(),
                 place.x.roundToInt(),
                 place.y.roundToInt(),
                 isolated,
@@ -276,7 +276,7 @@ internal class GraphRows private constructor(
                 val own = listOf(
                     pkg.classes.size,
                     violations.ofPackage(pkg.name),
-                    if (result.cycleComponents.packageComponent(pkg.name).isEmpty()) 0 else 1
+                    if (result.tangles.packageTangle(pkg.name).isEmpty()) 0 else 1
                 )
                 chain(pkg.name).forEach { name -> own.forEachIndexed { i, v -> below.getValue(name)[i] += v } }
             }

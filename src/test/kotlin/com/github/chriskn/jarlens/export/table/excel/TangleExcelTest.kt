@@ -26,7 +26,7 @@ class TangleExcelTest : FunSpec({
         hubs = emptyList(),
         backEdges = emptyList()
     )
-    val result = anAnalysisResult(cycleComponents = Tangles(emptyList(), listOf(component)))
+    val result = anAnalysisResult(tangles = Tangles(emptyList(), listOf(component)))
 
     test("the CSV row keeps every member") {
         TangleRows.rows(result).single().last() shouldBe members.joinToString(";")

@@ -41,6 +41,6 @@ fun structureOf(packages: List<Package>): AnalysisResult.Success {
         classValues = results[MetricsStage.CLASS_VALUES],
         packageValues = results[MetricsStage.PACKAGE_VALUES],
         jarValues = results[MetricsStage.JAR_VALUES],
-        cycleComponents = results[TangleStage.CYCLE_COMPONENTS]
+        tangles = results[TangleStage.TANGLES]
     )
 }
