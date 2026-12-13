@@ -5,17 +5,17 @@ import com.github.chriskn.jarlens.analysis.structure.cycleMembershipCounts
 import com.github.chriskn.jarlens.model.graph.CodeGraph
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import com.github.chriskn.jarlens.model.metrics.MetricValues
-import com.github.chriskn.jarlens.model.structure.CycleBackEdge
-import com.github.chriskn.jarlens.model.structure.CycleComponent
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.CycleHub
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangle
+import com.github.chriskn.jarlens.model.structure.TangleBackEdge
+import com.github.chriskn.jarlens.model.structure.Tangles
 
 /**
  * The Components step: the tangles of the package graph and of the class graph, from the cycles and the metric values
  * of the earlier stages. A tangle is a strongly connected component of two or more nodes.
  */
-internal object CycleComponentCalculator {
+internal object TangleCalculator {
     // Limits of one tangle's listing: the 5 members that lie on most cycle paths (the hubs) and the first 10 back-edges
     // (the dependencies to cut first); `backEdgeTotal` still holds the number of all back-edges, `members` all nodes
     private const val MAX_HUBS = 5
@@ -34,12 +34,12 @@ internal object CycleComponentCalculator {
         classCycles: List<List<String>>,
         packageValues: Map<String, MetricValues>,
         classValues: Map<String, MetricValues>
-    ): CycleComponents {
+    ): Tangles {
         val packageEdges = graph.packageDependencies().map { Edge(it.from, it.to, it.classCount) }
         val classEdges = graph.classes().flatMap { cls ->
             graph.dependenciesOf(cls).keys.map { Edge(cls.name, it.name, 1) }
         }
-        return CycleComponents(
+        return Tangles(
             packages = components(
                 level = CycleLevel.PACKAGE,
                 edges = packageEdges,
@@ -68,7 +68,7 @@ internal object CycleComponentCalculator {
         cycles: List<List<String>>,
         stats: (String) -> Stats,
         parentChildOnly: (List<String>, List<Edge>) -> Boolean
-    ): List<CycleComponent> {
+    ): List<Tangle> {
         val arcs = edges.filter { it.from != it.to }.distinctBy { it.from to it.to }
         val adjacency = sortedMapOf<String, MutableSet<String>>()
         arcs.forEach { arc ->
@@ -81,19 +81,20 @@ internal object CycleComponentCalculator {
             .sortedWith(compareBy<List<String>> { -it.size }.thenBy { it.first() })
 
         val tangleOf = tangles.withIndex().flatMap { (index, members) -> members.map { it to index } }.toMap()
-        val pathsPerTangle = IntArray(tangles.size)
-        cycles.filter { it.toSet().size > 1 }.forEach { cycle -> tangleOf[cycle.first()]?.let { pathsPerTangle[it]++ } }
+        val cyclesPerTangle = IntArray(tangles.size)
+        cycles.filter { it.toSet().size > 1 }
+            .forEach { cycle -> tangleOf[cycle.first()]?.let { cyclesPerTangle[it]++ } }
         val inCycles = cycleMembershipCounts(cycles)
 
         return tangles.mapIndexed { index, members ->
             val inside = members.toSet()
             val arcsInside = arcs.filter { it.from in inside && it.to in inside }
             val backEdges = backEdges(members, arcsInside, stats)
-            CycleComponent(
+            Tangle(
                 id = "%s_%03d".format(level.idPrefix, index + 1),
                 level = level,
                 members = members,
-                paths = pathsPerTangle[index],
+                cycles = cyclesPerTangle[index],
                 parentChildOnly = parentChildOnly(members, arcsInside),
                 hubs = hubs(members, inCycles, stats),
                 backEdges = backEdges.take(MAX_BACK_EDGES),
@@ -113,7 +114,7 @@ internal object CycleComponentCalculator {
      * those holding the fewest class dependencies. All of them, in that order; the caller lists the first
      * [MAX_BACK_EDGES].
      */
-    private fun backEdges(members: List<String>, arcs: List<Edge>, stats: (String) -> Stats): List<CycleBackEdge> {
+    private fun backEdges(members: List<String>, arcs: List<Edge>, stats: (String) -> Stats): List<TangleBackEdge> {
         val instability = members.associateWith { stats(it).instability }
         val position = FeedbackOrder(
             members,
@@ -132,7 +133,7 @@ internal object CycleComponentCalculator {
                     .thenBy { it.from }
                     .thenBy { it.to }
             )
-            .map { CycleBackEdge(it.from, it.to, it.references) }
+            .map { TangleBackEdge(it.from, it.to, it.references) }
     }
 
     private fun packageStats(values: MetricValues) = Stats(
@@ -173,7 +174,7 @@ internal object CycleComponentCalculator {
  */
 private class FeedbackOrder(
     private val members: List<String>,
-    arcs: List<CycleComponentCalculator.Edge>,
+    arcs: List<TangleCalculator.Edge>,
     private val instability: Map<String, Double>
 ) {
     private val successors = Array(members.size) { mutableListOf<Int>() }

@@ -226,7 +226,7 @@ class JarAnalyzerTest : FunSpec({
 
             components.packages.map { it.id } shouldBe listOf("PKGSCC_001")
             components.packages.single().members shouldBe listOf("com.a", "com.b")
-            components.packages.single().paths shouldBe 1
+            components.packages.single().cycles shouldBe 1
             components.packages.single().parentChildOnly shouldBe false
             components.packageComponent("com.a") shouldBe "PKGSCC_001"
             components.packageComponent("com.c") shouldBe ""
@@ -243,8 +243,8 @@ class JarAnalyzerTest : FunSpec({
         }
 
         test("a result without a calculated tangle has no components") {
-            com.github.chriskn.jarlens.model.structure.CycleComponents.NONE.all().shouldBeEmpty()
-            com.github.chriskn.jarlens.model.structure.CycleComponents.NONE.packageComponent("x") shouldBe ""
+            com.github.chriskn.jarlens.model.structure.Tangles.NONE.all().shouldBeEmpty()
+            com.github.chriskn.jarlens.model.structure.Tangles.NONE.packageComponent("x") shouldBe ""
         }
     }
 

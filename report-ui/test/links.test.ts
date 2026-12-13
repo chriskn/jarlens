@@ -9,9 +9,14 @@ describe('link helper', () => {
   });
 
   it('round-trips every parameter, also with special characters', () => {
-    const params: LinkParams = { pkg: 'com.acme', class: 'com.acme.Outer$Inner', cycle: 'PKGSCC_001', focus: 'a b&c=d' };
+    const params: LinkParams = { pkg: 'com.acme', class: 'com.acme.Outer$Inner', tangle: 'PKGSCC_001', focus: 'a b&c=d' };
     const url = link('graph', params);
     expect(parseParams(url.slice(url.indexOf('?')))).toEqual(params);
+  });
+
+  it('reads the old parameter cycle as the id of a tangle', () => {
+    expect(parseParams('?cycle=PKGSCC_001')).toEqual({ tangle: 'PKGSCC_001' });
+    expect(parseParams('?cycle=a&tangle=b')).toEqual({ tangle: 'b' });
   });
 
   it('leaves out empty parameters', () => {

@@ -2,7 +2,7 @@ package com.github.chriskn.jarlens.analysis.run
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.analysis.RunInfo
-import com.github.chriskn.jarlens.analysis.components.CycleComponentStage
+import com.github.chriskn.jarlens.analysis.components.TangleStage
 import com.github.chriskn.jarlens.analysis.graph.GraphStages
 import com.github.chriskn.jarlens.analysis.judgment.HealthScoreCalculator
 import com.github.chriskn.jarlens.analysis.judgment.Judgment
@@ -77,7 +77,7 @@ class JarAnalyzer(
         health = HealthScoreCalculator.pending(summary),
         report = ReportSummary.PENDING,
         warnings = results[ParseClassesStep.PARSED_JAR].warnings,
-        cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS],
+        cycleComponents = results[TangleStage.CYCLE_COMPONENTS],
         externalDependencies = results[GraphStages.EXTERNAL_DEPENDENCIES]
     )
 }

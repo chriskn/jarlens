@@ -2,7 +2,7 @@ package com.github.chriskn.jarlens.export.table.row
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult.Success
 import com.github.chriskn.jarlens.export.table.SummaryReport
-import com.github.chriskn.jarlens.model.structure.CycleComponent
+import com.github.chriskn.jarlens.model.structure.Tangle
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * per tangle (strongly connected component of two or more packages or classes), packages first. In the CSV and Excel
  * rows the hubs, back edges and members are short strings joined with `;`; the JSON file has arrays of objects.
  */
-internal object CycleComponentRows {
+internal object TangleRows {
     const val SHEET = "Tangles"
 
     val COLUMNS: List<Pair<String, String>> = listOf(
@@ -25,7 +25,7 @@ internal object CycleComponentRows {
             "an outer class with only its nested classes: the cheapest kind to fix",
         "Hubs" to "The up to 5 members in most cycles, each as name [cycles n, ca n, ce n], joined with semicolons",
         "Back Edges" to "The up to 10 dependencies to cut first (greedy feedback arc set, those against the " +
-            "instability direction first), each as from -> to (class dependencies), joined with ;",
+            "instability direction first), each as from -> to (class dependencies), joined with semicolons",
         "Back Edge Total" to "Number of all back edges of the tangle, of which Back Edges lists the first 10",
         "Members" to "Every package or class of the tangle, joined with semicolons"
     )
@@ -38,7 +38,7 @@ internal object CycleComponentRows {
             component.id,
             component.level.label,
             component.size,
-            component.paths,
+            component.cycles,
             component.parentChildOnly,
             component.hubs.joinToString(";") { "${it.name} [cycles ${it.inCycles}, ca ${it.ca}, ce ${it.ce}]" },
             component.backEdges.joinToString(";") { "${it.from} -> ${it.to} (${it.classEdges})" },
@@ -55,12 +55,12 @@ internal object CycleComponentRows {
         )
     )
 
-    private fun component(component: CycleComponent): JsonObject = JsonObject(
+    private fun component(component: Tangle): JsonObject = JsonObject(
         linkedMapOf(
             "id" to JsonPrimitive(component.id),
             "level" to JsonPrimitive(component.level.label),
             "size" to JsonPrimitive(component.size),
-            "cycles" to JsonPrimitive(component.paths),
+            "cycles" to JsonPrimitive(component.cycles),
             "parentChildOnly" to JsonPrimitive(component.parentChildOnly),
             "hubs" to JsonArray(
                 component.hubs.map {
@@ -92,11 +92,11 @@ internal object CycleComponentRows {
 }
 
 /**
- * The members of the cycle components for tangle-members.csv, the Excel sheet `Tangle Members` and tangle-members.json:
+ * The members of the tangles for tangle-members.csv, the Excel sheet `Tangle Members` and tangle-members.json:
  * one row per package or class of every tangle, in the order of tangles.csv. The same data as the packed
  * `Members` cell, one value per row.
  */
-internal object CycleMemberRows {
+internal object TangleMemberRows {
     const val SHEET = "Tangle Members"
 
     val COLUMNS: List<Pair<String, String>> = listOf(
@@ -111,11 +111,11 @@ internal object CycleMemberRows {
 }
 
 /**
- * The back edges of the cycle components for tangle-back-edges.csv, the Excel sheet `Tangle Back Edges` and
+ * The back edges of the tangles for tangle-back-edges.csv, the Excel sheet `Tangle Back Edges` and
  * tangle-back-edges.json: one row per dependency to cut first (up to 10 per tangle), in the order of the packed
- * `BackEdges` cell of tangles.csv.
+ * `Back Edges` cell of tangles.csv.
  */
-internal object CycleBackEdgeRows {
+internal object TangleBackEdgeRows {
     const val SHEET = "Tangle Back Edges"
 
     val COLUMNS: List<Pair<String, String>> = listOf(
@@ -134,5 +134,5 @@ internal object CycleBackEdgeRows {
 }
 
 /** The appended column of packages.csv and classes.csv (and their sheets and JSON files). */
-internal val COMPONENT_COLUMN: Pair<String, String> =
+internal val TANGLE_COLUMN: Pair<String, String> =
     "Tangle" to "Id of the tangle the package or class is in. Empty if it is in none"

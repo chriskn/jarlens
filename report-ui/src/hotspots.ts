@@ -46,7 +46,7 @@ export const HOTSPOTS: HotspotList[] = [
     columns: [packageCol, col('cycles', 'Cycles', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('ce', 'Ce', { numeric: true })]
   },
   {
-    key: 'zoneOfPain', level: 'Packages', title: 'Zone of pain',
+    key: 'zoneOfPain', level: 'Packages', title: 'Zone of Pain',
     question: 'Which packages are stable, concrete and used by many others?',
     columns: [packageCol, col('distance', 'Distance', { numeric: true }), col('ca', 'Ca', { numeric: true }), col('instability', 'Instability', { numeric: true }), col('abstractness', 'Abstractness', { numeric: true })]
   },

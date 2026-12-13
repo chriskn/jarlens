@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fileLabel, filterColumns, groupSettings, orderFiles, settingValue } from '../src/legendModel';
 
 const rules = [
-  { id: 'packageComponentSize', text: '<= 0' },
+  { id: 'packageTangleSize', text: '<= 0' },
   { id: 'suppression.godClass.maxCbo', text: '<= -1', title: 'God class: coupling that is acceptable', meaning: 'A God class with a CBO up to this value is suppressed.' },
   { id: 'reviewCandidates.wmc', text: '>= 100' },
   { id: 'suppression.dataPackage.share', text: '>= 0.5' },
@@ -13,7 +13,7 @@ const rules = [
 
 describe('the settings of a run', () => {
   it('come in groups by the first part of the key, in a fixed order', () => {
-    expect(groupSettings(rules).map((g) => g.group)).toEqual(['Tangles', 'Suppression', 'Hotspot rules', 'Hotspot lists', 'Distributions', 'Odd']);
+    expect(groupSettings(rules).map((g) => g.group)).toEqual(['Tangles', 'Suppression', 'Dominant method and broad classes', 'Summary lists', 'Distributions', 'Odd']);
   });
 
   it('keep the order of the keys inside a group and drop the group from the name', () => {

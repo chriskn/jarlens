@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { count, percent, plural, rule } from '../src/format';
+import { count, definition, percent, plural, rule } from '../src/format';
 
 describe('format', () => {
   it('writes counts with a thousands separator', () => {
@@ -14,8 +14,8 @@ describe('format', () => {
   });
 
   it('writes the plural of a noun, also of a word that ends in s', () => {
-    expect(plural(1, 'class')).toBe('1 class');
-    expect(plural(18, 'class')).toBe('18 classes');
+    expect(plural(1, 'class', 'classes')).toBe('1 class');
+    expect(plural(18, 'class', 'classes')).toBe('18 classes');
     expect(plural(1, 'subpackage', 'subpackages')).toBe('1 subpackage');
     expect(plural(4712, 'package', 'packages')).toBe('4,712 packages');
   });
@@ -25,5 +25,10 @@ describe('format', () => {
     expect(rule('<= 10')).toBe('≤ 10');
     expect(rule('else')).toBe('otherwise');
     expect(rule('between 1.5 and 4')).toBe('between 1.5 and 4');
+  });
+
+  it('writes the signs of a definition, with the times sign for a product', () => {
+    expect(definition('Impact desc (Impact = WMC x (1 + Ca)), Ca >= 3')).toBe('Impact desc (Impact = WMC × (1 + Ca)), Ca ≥ 3');
+    expect(definition('max desc')).toBe('max desc');
   });
 });

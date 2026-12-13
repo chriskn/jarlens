@@ -1,7 +1,7 @@
 package com.github.chriskn.jarlens.testdata
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
-import com.github.chriskn.jarlens.analysis.components.CycleComponentStage
+import com.github.chriskn.jarlens.analysis.components.TangleStage
 import com.github.chriskn.jarlens.analysis.graph.GraphStages
 import com.github.chriskn.jarlens.analysis.metrics.MetricsStage
 import com.github.chriskn.jarlens.analysis.structure.StructureStages
@@ -24,7 +24,7 @@ fun structureOf(packages: List<Package>): AnalysisResult.Success {
         .with(GraphStages.CODE_GRAPH, graph)
         .with(MetricsStage.THRESHOLDS, ThresholdLoader.defaults())
         .build()
-    val stages = listOf(StructureStages.structure(), MetricsStage.stage(), CycleComponentStage.stage())
+    val stages = listOf(StructureStages.structure(), MetricsStage.stage(), TangleStage.stage())
     val run = PipelineRunner().run(Pipeline(stages, input))
     val results = run.shouldBeInstanceOf<PipelineRun.Completed>().results
     return anAnalysisResult(
@@ -41,6 +41,6 @@ fun structureOf(packages: List<Package>): AnalysisResult.Success {
         classValues = results[MetricsStage.CLASS_VALUES],
         packageValues = results[MetricsStage.PACKAGE_VALUES],
         jarValues = results[MetricsStage.JAR_VALUES],
-        cycleComponents = results[CycleComponentStage.CYCLE_COMPONENTS]
+        cycleComponents = results[TangleStage.CYCLE_COMPONENTS]
     )
 }

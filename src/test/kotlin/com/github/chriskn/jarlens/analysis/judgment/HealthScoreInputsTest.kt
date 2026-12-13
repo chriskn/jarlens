@@ -4,9 +4,9 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.model.code.ClassKind
 import com.github.chriskn.jarlens.model.findings.ViolationType
 import com.github.chriskn.jarlens.model.jar.JarSummary
-import com.github.chriskn.jarlens.model.structure.CycleComponent
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.Tangle
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aDependency
 import com.github.chriskn.jarlens.testdata.aMethod
@@ -30,7 +30,7 @@ class HealthScoreInputsTest : FunSpec({
 
     context("the share of classes in class tangles, without nested-only ones, gives up to 20 points") {
         fun tangle(id: String, members: List<String>, nestedOnly: Boolean) =
-            CycleComponent(id, CycleLevel.CLASS, members, 3, nestedOnly, emptyList(), emptyList())
+            Tangle(id, CycleLevel.CLASS, members, 3, nestedOnly, emptyList(), emptyList())
 
         /** 200 classes; [tangled] of them in one class tangle, [nested] more in a nested-only tangle. */
         fun resultWith(tangled: Int, nested: Int = 0): AnalysisResult.Success {
@@ -41,7 +41,7 @@ class HealthScoreInputsTest : FunSpec({
             )
             return anAnalysisResult(
                 packages = listOf(aPackage("com.example", names.map { aClass(it) })),
-                cycleComponents = CycleComponents(emptyList(), components)
+                cycleComponents = Tangles(emptyList(), components)
             )
         }
 
@@ -132,7 +132,7 @@ class HealthScoreInputsTest : FunSpec({
 
     context("violation totals") {
         fun packageTangle(id: String, vararg members: String) =
-            CycleComponent(id, CycleLevel.PACKAGE, members.toList(), 1, false, emptyList(), emptyList())
+            Tangle(id, CycleLevel.PACKAGE, members.toList(), 1, false, emptyList(), emptyList())
 
         test("each finding is counted once: a tangle is one violation however many paths it holds") {
             // One god class (WMC 112, CBO 16) whose seven methods have CC 16 (> 15): 1 god class + 7 complex methods
@@ -140,7 +140,7 @@ class HealthScoreInputsTest : FunSpec({
             val godClass = aClass("com.example.GodClass", methods, emptySet(), coupledTo(16, "com.example.GodClass"))
             val result = anAnalysisResult(
                 packages = listOf(aPackage("com.example", listOf(godClass))),
-                cycleComponents = CycleComponents(
+                cycleComponents = Tangles(
                     listOf(packageTangle("PKGSCC_001", "a", "b"), packageTangle("PKGSCC_002", "b", "c")),
                     emptyList()
                 )
@@ -161,7 +161,7 @@ class HealthScoreInputsTest : FunSpec({
 
     context("the share of packages in a package component, without parent/child ones, gives up to 40 design points") {
         fun component(id: String, members: List<String>, parentChildOnly: Boolean) =
-            CycleComponent(id, CycleLevel.PACKAGE, members, 1, parentChildOnly, emptyList(), emptyList())
+            Tangle(id, CycleLevel.PACKAGE, members, 1, parentChildOnly, emptyList(), emptyList())
 
         /** 100 packages; [tangled] of them in one package component, [parentChild] more in a parent/child one. */
         fun resultWith(tangled: Int, parentChild: Int = 0): AnalysisResult.Success {
@@ -172,7 +172,7 @@ class HealthScoreInputsTest : FunSpec({
             )
             return anAnalysisResult(
                 packages = names.map { aPackage(it) },
-                cycleComponents = CycleComponents(components, emptyList())
+                cycleComponents = Tangles(components, emptyList())
             )
         }
 
@@ -203,13 +203,14 @@ class HealthScoreInputsTest : FunSpec({
             design(10, parentChild = 50) shouldBe -10
         }
 
-        test("a result without packages has no package component share") {
-            HealthScoreCalculator.calculate(summary, anAnalysisResult()).packageComponentPercent shouldBe 0.0
+        test("a result without packages has no package tangle share") {
+            HealthScoreCalculator.calculate(summary, anAnalysisResult())
+                .packageTanglePercentWithoutParentChild shouldBe 0.0
         }
 
         test("the share is reported with the health scores") {
-            HealthScoreCalculator.calculate(summary, resultWith(20, parentChild = 10)).packageComponentPercent shouldBe
-                20.0
+            HealthScoreCalculator.calculate(summary, resultWith(20, parentChild = 10))
+                .packageTanglePercentWithoutParentChild shouldBe 20.0
         }
 
         test("the share of packages in cycles does not change the design score") {

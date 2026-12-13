@@ -20,6 +20,7 @@ import { classModel } from '../classScatterModel';
 import { fillWidth } from '../cells';
 import { columnsFor, NAME_COLUMNS } from '../grid';
 import { link, parseParams, type LinkParams } from '../links';
+import { arranged, DEFAULT_COLUMNS } from '../metricsColumns';
 
 // The violations columns are part of the rows (the writer counts them); the methods come by package, when one is selected.
 const loaded = guard(() => ({
@@ -41,20 +42,6 @@ const violationCounts = (place: (row: Row) => LinkParams): Record<string, (row: 
   violations: (r) => link('violations', place(r)),
   ...Object.fromEntries(Object.entries(SEVERITY_KEYS).map(([key, severity]) => [key, (r: Row) => link('violations', { ...place(r), severity })]))
 });
-
-// The columns each table starts with, in this order; every other column is in the Columns menu.
-const FINDINGS = ['violations', 'violationsCritical', 'violationsHigh'];
-const DEFAULTS = {
-  packages: ['package', 'totalInstructions', 'classes', 'publicClasses', 'dataClassShare', ...FINDINGS, 'avgWmc', 'maxWmc', 'internalCoupling', 'ca', 'ce', 'coupling', 'cohesion', 'abstractness', 'distance', 'cycles'],
-  classes: ['class', 'visibility', 'kind', 'frameworkInstantiated', ...FINDINGS, 'methodCount', 'avgParams', 'maxParams', 'avgMethodCc', 'maxMethodCc', 'internalCoupling', 'afferentCoupling', 'efferentCoupling', 'cbo', 'atfd', 'atfdClasses', 'cycles'],
-  methods: ['method', 'class', 'visibility', 'kind', 'parameters', 'instructions', ...FINDINGS, 'cyclomaticComplexity', 'maxStack', 'maxLocals', 'fanIn', 'fanOut', 'instability', 'atfd', 'isGenerated']
-};
-/** The default columns first, in their order, then the rest; the rest starts hidden. */
-const arranged = (keys: string[], defaults: string[]) => {
-  const first = defaults.filter((k) => keys.includes(k));
-  const rest = keys.filter((k) => !first.includes(k));
-  return { keys: [...first, ...rest], hide: rest };
-};
 
 // The first column (the name of the place) starts pinned at the left; its width is capped so the others keep room.
 const NAME_WIDTH = 360;
@@ -94,7 +81,7 @@ async function showMethods(pkg: string | undefined) {
   try {
     const rows = await loadShardRows(entry.keys, 'methods');
     if (pkg === methodPackage.value) {
-      const { keys, hide } = arranged(data?.keys.methods ?? [], DEFAULTS.methods);
+      const { keys, hide } = arranged(data?.keys.methods ?? [], DEFAULT_COLUMNS.methods);
       methodColumns.value ??= pinFirst(columnsFor(keys, rows, {
         file: 'methods',
         hide,
@@ -115,12 +102,12 @@ const applyClass = () => methodGrid.value?.filterColumn('class', selectedClass.v
 
 const packageColumns = (() => {
   if (!data) return [];
-  const { keys, hide } = arranged(data.keys.packages, DEFAULTS.packages);
+  const { keys, hide } = arranged(data.keys.packages, DEFAULT_COLUMNS.packages);
   return pinFirst(columnsFor(keys, data.packages, { file: 'packages', hide, counts: violationCounts((r) => ({ pkg: String(r.package) })) }));
 })();
 const classColumns = (() => {
   if (!data) return [];
-  const { keys, hide } = arranged(data.keys.classes, DEFAULTS.classes);
+  const { keys, hide } = arranged(data.keys.classes, DEFAULT_COLUMNS.classes);
   return pinFirst(columnsFor(keys, data.classes, { file: 'classes', hide, counts: violationCounts((r) => ({ class: String(r.class) })) }));
 })();
 // The violation columns are in no group of the legend (the groups are the metric categories); the hotspot columns are
@@ -242,7 +229,7 @@ const TITLES: Record<Tool, string> = {
   dsm: 'Dependency Structure Matrix', treemap: 'Treemap', scatter: 'Scatter plot',
   classDsm: 'Dependency Structure Matrix of classes', classTreemap: 'Treemap of classes', classScatter: 'Scatter plot of classes'
 };
-const toolCount = computed(() => (isClassTool(tool.value) ? plural(shownClasses.value.length, 'class') : plural(visiblePackages.value.length, 'package', 'packages')));
+const toolCount = computed(() => (isClassTool(tool.value) ? plural(shownClasses.value.length, 'class', 'classes') : plural(visiblePackages.value.length, 'package', 'packages')));
 
 const HELP: HelpBlock[] = [
   {

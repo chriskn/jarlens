@@ -5,15 +5,15 @@ import com.github.chriskn.jarlens.export.table.ReportLegend
 import com.github.chriskn.jarlens.export.table.SummaryReport
 import com.github.chriskn.jarlens.export.table.row.ClassDependencyRows
 import com.github.chriskn.jarlens.export.table.row.ClassRows
-import com.github.chriskn.jarlens.export.table.row.CycleBackEdgeRows
-import com.github.chriskn.jarlens.export.table.row.CycleComponentRows
-import com.github.chriskn.jarlens.export.table.row.CycleMemberRows
 import com.github.chriskn.jarlens.export.table.row.ExternalDependencyRows
 import com.github.chriskn.jarlens.export.table.row.MethodRows
 import com.github.chriskn.jarlens.export.table.row.NodeRows
 import com.github.chriskn.jarlens.export.table.row.PackageDependencyRows
 import com.github.chriskn.jarlens.export.table.row.PackageRows
 import com.github.chriskn.jarlens.export.table.row.SyntheticMethodRows
+import com.github.chriskn.jarlens.export.table.row.TangleBackEdgeRows
+import com.github.chriskn.jarlens.export.table.row.TangleMemberRows
+import com.github.chriskn.jarlens.export.table.row.TangleRows
 import com.github.chriskn.jarlens.export.table.row.ViolationRows
 import com.github.chriskn.jarlens.model.findings.HealthScores
 import com.github.chriskn.jarlens.model.jar.JarSummary
@@ -88,9 +88,9 @@ class ExcelExporter {
             SheetData("Violations", ViolationRows.COLUMNS, { ViolationRows.rows(result) }),
             SheetData("Package Dependencies", PackageDependencyRows.COLUMNS, { PackageDependencyRows.rows(result) }),
             SheetData("Class Dependencies", ClassDependencyRows.COLUMNS, { ClassDependencyRows.rows(result) }),
-            SheetData(CycleComponentRows.SHEET, CycleComponentRows.COLUMNS, { CycleComponentRows.rows(result) }),
-            SheetData(CycleMemberRows.SHEET, CycleMemberRows.COLUMNS, { CycleMemberRows.rows(result) }),
-            SheetData(CycleBackEdgeRows.SHEET, CycleBackEdgeRows.COLUMNS, { CycleBackEdgeRows.rows(result) }),
+            SheetData(TangleRows.SHEET, TangleRows.COLUMNS, { TangleRows.rows(result) }),
+            SheetData(TangleMemberRows.SHEET, TangleMemberRows.COLUMNS, { TangleMemberRows.rows(result) }),
+            SheetData(TangleBackEdgeRows.SHEET, TangleBackEdgeRows.COLUMNS, { TangleBackEdgeRows.rows(result) }),
             SheetData(
                 ExternalDependencyRows.SHEET,
                 ExternalDependencyRows.COLUMNS,
@@ -235,19 +235,6 @@ class ExcelExporter {
             // Summary sheet metrics
             "JAR" -> "JAR file name"
             "Analysis Date" -> "Timestamp when analysis was performed"
-            "Packages" -> "Total number of packages analyzed"
-            "Abstract Classes" -> "Number of abstract classes"
-            "Interfaces" -> "Number of interfaces"
-            "Enums" -> "Number of enum types"
-            "Methods" -> "Total number of methods across all classes"
-            "Packages In Cycles" -> "Number of packages in a tangle: a package that is part of at least one cycle is in a tangle"
-            "Avg Ca" -> "Average afferent coupling (incoming dependencies) across packages"
-            "Max Ca" -> "Maximum afferent coupling in any package"
-            "Avg Ce" -> "Average efferent coupling (outgoing dependencies) across packages"
-            "Max Ce" -> "Maximum efferent coupling in any package"
-            "Avg Instability" -> "Average instability (Ce / (Ca + Ce)) across packages. Range: 0.0 (stable) to 1.0 (unstable)"
-            "Min Instability" -> "Minimum instability value (most stable package)"
-            "Max Instability" -> "Maximum instability value (most unstable package)"
 
             // Health sheet metrics
             "Overall Health" -> "Composite architecture health score, from 0 to 100: the average of the coupling, complexity, cohesion and design quality scores. The grade bands are in the thresholds"
@@ -300,45 +287,45 @@ class ExcelExporter {
 
         // Data
         val dataRow = sheet.createRow(1)
-        val values = listOf(
-            summary.jarName,
-            summary.analysisDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
-            summary.packages,
-            summary.classes,
-            summary.abstractClasses,
-            summary.interfaces,
-            summary.enums,
-            summary.methods,
-            summary.publicMethods,
-            summary.protectedMethods,
-            summary.packagePrivateMethods,
-            summary.privateMethods,
-            summary.totalInstructions,
-            summary.avgInstructionsPerClass,
-            summary.maxInstructionsPerClass,
-            summary.cycles,
-            summary.packagesInCycles,
-            summary.packageTanglePercent,
-            summary.avgCa,
-            summary.maxCa,
-            summary.avgCe,
-            summary.maxCe,
-            summary.avgInstability,
-            summary.minInstability,
-            summary.maxInstability,
-            summary.avgWMC,
-            summary.maxWMC,
-            summary.avgMethodCC,
-            summary.maxMethodCC,
-            summary.avgLCOM4,
-            summary.maxLCOM4,
-            summary.avgPackageCohesion,
-            summary.avgCBO,
-            summary.maxCBO,
-            summary.publicClassesPercent
+        // Each value sits under the header of its metric, so a metric added to the model cannot shift the others
+        val byMetric = mapOf(
+            MetricMetadata.JAR_PACKAGES to summary.packages,
+            MetricMetadata.JAR_CLASSES to summary.classes,
+            MetricMetadata.JAR_ABSTRACT_CLASSES to summary.abstractClasses,
+            MetricMetadata.JAR_INTERFACES to summary.interfaces,
+            MetricMetadata.JAR_ENUMS to summary.enums,
+            MetricMetadata.JAR_METHODS to summary.methods,
+            MetricMetadata.JAR_PUBLIC_METHODS to summary.publicMethods,
+            MetricMetadata.JAR_PROTECTED_METHODS to summary.protectedMethods,
+            MetricMetadata.JAR_PACKAGE_PRIVATE_METHODS to summary.packagePrivateMethods,
+            MetricMetadata.JAR_PRIVATE_METHODS to summary.privateMethods,
+            MetricMetadata.JAR_TOTAL_INSTRUCTIONS to summary.totalInstructions,
+            MetricMetadata.JAR_AVG_INSTRUCTIONS_PER_CLASS to summary.avgInstructionsPerClass,
+            MetricMetadata.JAR_MAX_INSTRUCTIONS_PER_CLASS to summary.maxInstructionsPerClass,
+            MetricMetadata.JAR_CYCLES to summary.cycles,
+            MetricMetadata.JAR_PACKAGES_IN_CYCLES to summary.packagesInCycles,
+            MetricMetadata.JAR_PACKAGE_TANGLE_PERCENT to summary.packageTanglePercent,
+            MetricMetadata.JAR_AVG_CA to summary.avgCa,
+            MetricMetadata.JAR_MAX_CA to summary.maxCa,
+            MetricMetadata.JAR_AVG_CE to summary.avgCe,
+            MetricMetadata.JAR_MAX_CE to summary.maxCe,
+            MetricMetadata.JAR_AVG_INSTABILITY to summary.avgInstability,
+            MetricMetadata.JAR_MIN_INSTABILITY to summary.minInstability,
+            MetricMetadata.JAR_MAX_INSTABILITY to summary.maxInstability,
+            MetricMetadata.JAR_AVG_WMC to summary.avgWMC,
+            MetricMetadata.JAR_MAX_WMC to summary.maxWMC,
+            MetricMetadata.JAR_AVG_METHOD_CC to summary.avgMethodCC,
+            MetricMetadata.JAR_MAX_METHOD_CC to summary.maxMethodCC,
+            MetricMetadata.JAR_AVG_LCOM4 to summary.avgLCOM4,
+            MetricMetadata.JAR_MAX_LCOM4 to summary.maxLCOM4,
+            MetricMetadata.JAR_AVG_PACKAGE_COHESION to summary.avgPackageCohesion,
+            MetricMetadata.JAR_AVG_CBO to summary.avgCBO,
+            MetricMetadata.JAR_MAX_CBO to summary.maxCBO,
+            MetricMetadata.JAR_PUBLIC_CLASSES_PERCENT to summary.publicClassesPercent
         )
-
-        values.forEachIndexed { i, value -> cells.write(dataRow, i, value) }
+        cells.write(dataRow, 0, summary.jarName)
+        cells.write(dataRow, 1, summary.analysisDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
+        SUMMARY_METRICS.forEachIndexed { i, metric -> cells.write(dataRow, i + 2, byMetric.getValue(metric)) }
 
         // Auto-size columns
         headers.indices.forEach { sheet.autoSizeColumn(it) }
@@ -582,7 +569,7 @@ class ExcelExporter {
                 cellStyle = xssfHeaderStyle
                 addCellComment(
                     this,
-                    "Circular dependency path between packages. Zero cycles is ideal for maintainability."
+                    "Circular dependency path between packages, zero cycles is ideal for maintainability"
                 )
             }
 
@@ -616,7 +603,7 @@ class ExcelExporter {
                 cellStyle = xssfHeaderStyle
                 addCellComment(
                     this,
-                    "Circular dependency path between classes. Class cycles can indicate tight coupling."
+                    "Circular dependency path between classes, class cycles can indicate tight coupling"
                 )
             }
 
@@ -642,8 +629,8 @@ class ExcelExporter {
         const val STREAMING_WINDOW_ROWS = 100 // Rows kept in memory while the Methods sheet is written
         const val METHODS_SHEET_INDEX = 4 // After Summary, Health, Packages and Classes
         const val PACKAGE_CYCLES_DESCRIPTION = "Number of package-level dependency cycles this package " +
-            "participates in (listed on the Package Cycles sheet). Zero is ideal."
+            "participates in (listed on the Package Cycles sheet), zero is ideal"
         const val CLASS_CYCLES_DESCRIPTION = "Number of class-level dependency cycles this class " +
-            "participates in (listed on the Class Cycles sheet). Zero is ideal."
+            "participates in (listed on the Class Cycles sheet), zero is ideal"
     }
 }

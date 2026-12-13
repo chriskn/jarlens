@@ -107,19 +107,19 @@ totalCouplingPkg:
 # ------------------------------------------------------------ tangles: severity of the violation
 # One circular dependency violation per tangle, not per path. The value is the number of members;
 # a tangle is always a violation, the severity says how serious (see tangles.csv).
-packageComponentSize:                      # a package tangle that is not a package with its direct sub-packages
+packageTangleSize:                      # a package tangle that is not a package with its direct sub-packages
   acceptable: "<= 0"
   severity: [">= 3: CRITICAL", "else: HIGH"]
 
-packageParentChildComponent:               # a package with its direct sub-packages: the cheapest to fix
+packageParentChildTangle:               # a package with its direct sub-packages: the cheapest to fix
   acceptable: "<= 0"
   severity: ["else: MEDIUM"]
 
-classComponentWithinPackage:               # a class tangle inside one package (an outer class with only its nested
+classTangleWithinPackage:               # a class tangle inside one package (an outer class with only its nested
   acceptable: "<= 0"                       # classes is no violation). Class tangles are never CRITICAL
   severity: ["else: MEDIUM"]
 
-classComponentAcrossPackages:
+classTangleAcrossPackages:
   acceptable: "<= 0"
   severity: [">= 3: HIGH", "else: MEDIUM"]
 
@@ -154,10 +154,10 @@ jarMaxWmc:
 jarAvgLcom4:
   healthPoints: ["< 2: 60", "< 5: 40", "< 10: 20", "else: 10"]
 
-jarAvgPackageCohesion:
+jarAvgRelationalCohesion:
   healthPoints: ["between 1.5 and 4.0: 40", "< 1.0: 10", "< 1.5: 25", "else: 20"]
 
-jarPackageComponentPercent:                # share of the packages in tangles, without a package and its
+jarPackageTanglePercentWithoutParentChild:                # share of the packages in tangles, without a package and its
   healthPoints: ["< 10: 40", "< 40: 30", "< 60: 20", "< 80: 10", "else: 0"]   # direct sub-packages (PO, 2026-11-21)
 
 jarAvgDistance:
@@ -228,11 +228,11 @@ distributions:
   minN: 30                                 # fewer entities than this: the population is flagged small (lowN)
   confidence: 0.95                         # level of the interval around each percentile, above 0 and below 1
 
-# The lengths of the top lists: a package needs this many classes to be listed under Zone of Pain and under Most
-# Dependent, and the violation catalog keeps this many entries in topCritical.
+# The lengths of the top lists: a package needs this many classes to be listed under Zone of Pain and under Packages with most
+# dependencies, and the violation catalog keeps this many entries in topCritical.
 summaryLists:
   zoneOfPainMinClasses: 5                  # Zone of Pain: packages of fewer classes are left out
-  mostDependentMinClasses: 3               # Most Dependent: packages of fewer classes are left out
+  mostDependentMinClasses: 3               # Packages with most dependencies: packages of fewer classes are left out
   topCriticalCount: 10                     # entries of topCritical in the violation catalog (1 and more)
-  complexAndWidelyUsedMinWmc: 0           # Complex And Widely Used: classes of a lower WMC are left out (0 = no minimum)
-  complexAndWidelyUsedTangleFactor: 2     # Complex And Widely Used: impact x this for a class in a class tangle (1 = off)
+  complexAndWidelyUsedMinWmc: 0           # Complex and widely used: classes of a lower WMC are left out (0 = no minimum)
+  complexAndWidelyUsedTangleFactor: 2     # Complex and widely used: impact x this for a class in a class tangle (1 = off)

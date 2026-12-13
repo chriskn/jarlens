@@ -8,9 +8,9 @@ import com.github.chriskn.jarlens.model.findings.ViolationCatalog
 import com.github.chriskn.jarlens.model.graph.CodeGraph
 import com.github.chriskn.jarlens.model.jar.JarSummary
 import com.github.chriskn.jarlens.model.metrics.MetricValues
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.DsmClusters
 import com.github.chriskn.jarlens.model.structure.DsmLayers
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.model.summary.ReportSummary
 import com.github.chriskn.jarlens.model.thresholds.ThresholdConfig
 
@@ -35,7 +35,7 @@ sealed class AnalysisResult {
         val health: HealthScores, // The health scores and violation counts the thresholds give
         val report: ReportSummary, // Provenance, violation and class counts, the worst methods, classes, packages
         val warnings: List<String> = emptyList(),
-        val cycleComponents: CycleComponents = CycleComponents.NONE, // The tangles of the packages and the classes
+        val cycleComponents: Tangles = Tangles.NONE, // The tangles of the packages and the classes
         // The dependencies on classes outside the JAR; the graph does not hold them
         val externalDependencies: List<ExternalDependency> = emptyList()
     ) : AnalysisResult() {

@@ -2,7 +2,7 @@ import { loadFile } from './data/loader';
 
 /** Words of the report that are no column of a data file, by key. */
 const WORDS: Record<string, string> = {
-  topMethod: 'Top Method', topMethodCc: 'Top Method CC', topMethodLine: 'Method line', reasons: 'Reason', impact: 'Impact', inTangle: 'In Tangle'
+  topMethod: 'Top Method', topMethodCc: 'Top Method CC', topMethodLine: 'Top Method Line', reasons: 'Reasons', impact: 'Impact', inTangle: 'In Tangle'
 };
 
 let names: Map<string, string> | undefined;

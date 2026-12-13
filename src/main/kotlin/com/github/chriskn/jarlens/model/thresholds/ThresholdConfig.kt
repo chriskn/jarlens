@@ -65,11 +65,11 @@ class ThresholdConfig(
          */
         val EXTRA_IDS: Set<String> = setOf(
             "jarClassTanglePercent",
-            "jarPackageComponentPercent",
-            "packageComponentSize",
-            "packageParentChildComponent",
-            "classComponentWithinPackage",
-            "classComponentAcrossPackages",
+            "jarPackageTanglePercentWithoutParentChild",
+            "packageTangleSize",
+            "packageParentChildTangle",
+            "classTangleWithinPackage",
+            "classTangleAcrossPackages",
             "overallHealth",
             "couplingHealth",
             "complexityHealth",

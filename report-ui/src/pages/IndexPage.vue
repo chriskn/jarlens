@@ -112,12 +112,12 @@ const tangleBar = (label: string, percent: number, inputId: string): BarItem[] =
 }];
 // the tangles of packages and of classes, added up for the header
 const tangleTotal = s ? Number(s.judgmentInputs.packageTangles) + Number(s.judgmentInputs.classTangles) : 0;
-const packageTangles = s ? tangleBar('Packages in tangles', s.judgmentInputs.packageTanglePercentWithoutParentChild as number, 'jarPackageComponentPercent') : [];
+const packageTangles = s ? tangleBar('Packages in tangles', s.judgmentInputs.packageTanglePercentWithoutParentChild as number, 'jarPackageTanglePercentWithoutParentChild') : [];
 const classTangles = s ? tangleBar('Classes in tangles', s.judgmentInputs.classTanglePercent as number, 'jarClassTanglePercent') : [];
 // the same three figures for packages and for classes, side by side
 const TANGLE_ROWS: [string, string, string, string][] = s ? [
   ['Tangles', count(Number(s.judgmentInputs.packageTangles)), 'Tangles', count(Number(s.judgmentInputs.classTangles))],
-  ['Largest tangle', plural(Number(s.judgmentInputs.largestPackageTangle), 'package', 'packages'), 'Largest tangle', plural(Number(s.judgmentInputs.largestClassTangle), 'class')],
+  ['Largest tangle', plural(Number(s.judgmentInputs.largestPackageTangle), 'package', 'packages'), 'Largest tangle', plural(Number(s.judgmentInputs.largestClassTangle), 'class', 'classes')],
   ['Tangles of a package with only its sub-packages', count(Number(s.judgmentInputs.packageParentChildOnlyTangles)), 'Tangles of a class with only its nested classes', count(Number(s.judgmentInputs.nestedOnlyClassTangles))]
 ] : [];
 

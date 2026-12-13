@@ -60,6 +60,16 @@ object ThresholdLoader {
 
     private val bundled: ThresholdConfig by lazy { readDefaults() }
 
+    /** The ids of the thresholds that said component or package cohesion before the tangle names. */
+    internal val OLD_METRIC_IDS = mapOf(
+        "packageComponentSize" to "packageTangleSize",
+        "packageParentChildComponent" to "packageParentChildTangle",
+        "classComponentWithinPackage" to "classTangleWithinPackage",
+        "classComponentAcrossPackages" to "classTangleAcrossPackages",
+        "jarPackageComponentPercent" to "jarPackageTanglePercentWithoutParentChild",
+        "jarAvgPackageCohesion" to "jarAvgRelationalCohesion"
+    )
+
     /** The defaults of this JarLens version, read once. */
     fun defaults(): ThresholdConfig = bundled
 
@@ -82,11 +92,12 @@ object ThresholdLoader {
 
     /** The thresholds written in [text]; [source] names the file in messages, [onWarning] hears about old names. */
     fun parse(text: String, source: String, onWarning: (String) -> Unit = {}): ThresholdConfig {
-        val (raw, sections) = try {
+        val (read, sections) = try {
             split(text)
         } catch (e: YamlException) {
             throw ThresholdConfigException("$source: ${e.message}", e)
         }
+        val raw = renamedMetrics(read, source, onWarning)
         return ThresholdConfig(
             raw.mapValues { (id, parts) -> threshold(id, parts, source) },
             sections[SUPPRESSION]?.let { SectionReader(source, SUPPRESSION).suppression(it) } ?: SuppressionRules(),
@@ -98,6 +109,24 @@ object ThresholdLoader {
             sections[SUMMARY_LISTS]?.let { SectionReader(source, SUMMARY_LISTS).summaryLists(it) }
                 ?: SummaryListRules()
         )
+    }
+
+    /** The metrics under their current ids; an old id is read with a warning, and both in one file stop the run. */
+    private fun renamedMetrics(
+        raw: Map<String, RawThreshold>,
+        source: String,
+        onWarning: (String) -> Unit
+    ): Map<String, RawThreshold> {
+        val current = raw.toMutableMap()
+        OLD_METRIC_IDS.forEach { (old, new) ->
+            val value = current.remove(old) ?: return@forEach
+            if (new in current) {
+                throw ThresholdConfigException("$source: metric '$old' is the old name of '$new', name only '$new'")
+            }
+            current[new] = value
+            onWarning("$source: $old is now $new. The old name will be removed in a later release")
+        }
+        return current
     }
 
     /** The metric entries, and the sections that are not metrics (suppression and the rules of the summary). */

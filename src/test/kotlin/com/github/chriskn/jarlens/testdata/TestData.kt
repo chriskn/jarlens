@@ -2,7 +2,7 @@ package com.github.chriskn.jarlens.testdata
 
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.analysis.RunInfo
-import com.github.chriskn.jarlens.analysis.components.CycleComponentCalculator
+import com.github.chriskn.jarlens.analysis.components.TangleCalculator
 import com.github.chriskn.jarlens.analysis.judgment.HealthScoreCalculator
 import com.github.chriskn.jarlens.analysis.judgment.ViolationDetector
 import com.github.chriskn.jarlens.analysis.metrics.ComplexityMetrics
@@ -36,9 +36,9 @@ import com.github.chriskn.jarlens.model.jar.JarSummary
 import com.github.chriskn.jarlens.model.metrics.MetricLevel
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
 import com.github.chriskn.jarlens.model.metrics.MetricValues
-import com.github.chriskn.jarlens.model.structure.CycleComponents
 import com.github.chriskn.jarlens.model.structure.DsmClusters
 import com.github.chriskn.jarlens.model.structure.DsmLayers
+import com.github.chriskn.jarlens.model.structure.Tangles
 import com.github.chriskn.jarlens.model.summary.ReportSummary
 import com.github.chriskn.jarlens.model.summary.RunOptions
 import com.github.chriskn.jarlens.model.thresholds.RuleSyntax
@@ -82,8 +82,8 @@ fun anAnalysisResult(
         MetricsStage.jarValues(packages, classValues, methodValues, packageValues, cycles, dsmLayers, dsmClusters),
     thresholds: ThresholdConfig = ThresholdLoader.defaults(),
     violations: ViolationCatalog? = null,
-    cycleComponents: CycleComponents =
-        CycleComponentCalculator.calculate(graph, cycles, classCycles, packageValues, classValues)
+    cycleComponents: Tangles =
+        TangleCalculator.calculate(graph, cycles, classCycles, packageValues, classValues)
 ): AnalysisResult.Success {
     val noViolations = ViolationCatalog(ViolationSummary(0, 0, 0, 0, 0), emptyMap(), emptyMap(), emptyList())
     val summary = JarSummaryCalculator.calculate(jarValues, graph.jar.name)
@@ -593,10 +593,10 @@ fun ViolationThresholds(
             "lcom4" to threshold(lcom4, scaled(lcom4, 3.0)),
             "instabilityPkg" to threshold(instability, listOf("else: MEDIUM")),
             "avgCboPkg" to threshold(cbo, listOf("else: MEDIUM")),
-            "packageComponentSize" to threshold(0, listOf(">= 3: CRITICAL", "else: HIGH")),
-            "packageParentChildComponent" to threshold(0, listOf("else: MEDIUM")),
-            "classComponentWithinPackage" to threshold(0, listOf("else: MEDIUM")),
-            "classComponentAcrossPackages" to threshold(0, listOf(">= 3: HIGH", "else: MEDIUM"))
+            "packageTangleSize" to threshold(0, listOf(">= 3: CRITICAL", "else: HIGH")),
+            "packageParentChildTangle" to threshold(0, listOf("else: MEDIUM")),
+            "classTangleWithinPackage" to threshold(0, listOf("else: MEDIUM")),
+            "classTangleAcrossPackages" to threshold(0, listOf(">= 3: HIGH", "else: MEDIUM"))
         )
     )
 }

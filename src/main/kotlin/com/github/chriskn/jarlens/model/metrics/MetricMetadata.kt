@@ -122,7 +122,7 @@ enum class MetricMetadata(
     ),
     ATFD_METHOD(
         id = "atfdMethod",
-        description = "Access To Foreign Data: fields of unrelated classes of the JAR this method reads or " +
+        description = "Access to Foreign Data: fields of unrelated classes of the JAR this method reads or " +
             "writes, directly or through getters and setters. Constants (static final) are not counted",
         category = MetricCategory.COUPLING,
         level = MetricLevel.METHOD,
@@ -163,7 +163,7 @@ enum class MetricMetadata(
     // level metrics start with `jar`.
     METHOD_COUNT(
         id = "methodCount",
-        description = "Total number of methods in class",
+        description = "Number of methods of the class",
         category = MetricCategory.SIZE,
         level = MetricLevel.CLASS,
         columnName = "Method Count"
@@ -285,7 +285,7 @@ enum class MetricMetadata(
     ),
     RESPONSE_FOR_CLASS(
         id = "responseForClass",
-        description = "Response For Class: the methods of the class plus the distinct methods of other classes that " +
+        description = "Response for Class: the methods of the class plus the distinct methods of other classes that " +
             "they call",
         category = MetricCategory.COUPLING,
         level = MetricLevel.CLASS,
@@ -363,23 +363,23 @@ enum class MetricMetadata(
     ),
     ACCESSOR_RATIO(
         id = "accessorRatio",
-        description = "Share of behavioural methods that are plain getters or setters (0.0-1.0). " +
-            "Close to 1 = data holder. $BEHAVIOURAL_METHODS. Undefined without behavioural methods",
+        description = "Share of behavioural methods that are plain getters or setters, from 0 to 1. " +
+            "Close to 1 = data holder. $BEHAVIOURAL_METHODS. Not defined without behavioural methods",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
         columnName = "Accessor Ratio"
     ),
     DELEGATION_RATIO(
         id = "delegationRatio",
-        description = "Share of behavioural methods that only forward to another class of the JAR (0.0-1.0). " +
-            "Close to 1 = facade or wrapper. $BEHAVIOURAL_METHODS. Undefined without behavioural methods",
+        description = "Share of behavioural methods that only forward to another class of the JAR, from 0 to 1. " +
+            "Close to 1 = facade or wrapper. $BEHAVIOURAL_METHODS. Not defined without behavioural methods",
         category = MetricCategory.ROLE,
         level = MetricLevel.CLASS,
         columnName = "Delegation Ratio"
     ),
     ATFD_CLASS(
         id = "atfd",
-        description = "Access To Foreign Data (Lanza & Marinescu): distinct fields of unrelated classes of the JAR " +
+        description = "Access to Foreign Data (Lanza & Marinescu): distinct fields of unrelated classes of the JAR " +
             "that the class reads or writes, directly or through getters and setters. Unrelated: not the class, " +
             "its nested classes or their supertypes. Constants (static final) are not counted",
         category = MetricCategory.COUPLING,
@@ -435,7 +435,7 @@ enum class MetricMetadata(
     ),
     CLASS_COUNT(
         id = "classCount",
-        description = "Total number of classes in package",
+        description = "Number of classes of the package",
         category = MetricCategory.SIZE,
         level = MetricLevel.PACKAGE,
         columnName = "Classes"
@@ -641,12 +641,10 @@ enum class MetricMetadata(
     ),
 
     // Quirk (kept, 18-RESEARCH.md section 5): averages over an empty list are 0.0.
-    // The legend texts below are today's Excel Summary comments word for word, including the ones that say "in package"
-    // (Classes, Total Instructions, Avg/Max WMC, Max Method CC, Avg LCOM4). Max LCOM4, Avg CBO and Max CBO have no
-    // comment today; the texts here are new. The Summary sheet shows them as cell comments (ExcelExporter).
+    // The legend texts below are the cell comments of the Summary sheet as well (ExcelExporter).
     JAR_PACKAGES(
         id = "jarPackages",
-        description = "Total number of packages analyzed",
+        description = "Total number of packages analysed",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
         columnName = "Packages"
@@ -742,7 +740,7 @@ enum class MetricMetadata(
 
     JAR_MAX_INSTRUCTIONS_PER_CLASS(
         id = "jarMaxInstructionsPerClass",
-        description = "Maximum bytecode instructions in any single class",
+        description = "Highest number of bytecode instructions of any class of the JAR",
         category = MetricCategory.SIZE,
         level = MetricLevel.JAR,
         columnName = "Max Instructions"
@@ -877,7 +875,7 @@ enum class MetricMetadata(
     ),
 
     JAR_AVG_PACKAGE_COHESION(
-        id = "jarAvgPackageCohesion",
+        id = "jarAvgRelationalCohesion",
         description = "Average relational cohesion, H = (R + 1) / N, over the packages",
         category = MetricCategory.COHESION,
         level = MetricLevel.JAR,
@@ -886,7 +884,7 @@ enum class MetricMetadata(
 
     JAR_AVG_CBO(
         id = "jarAvgCbo",
-        description = "Average CBO (coupling between objects) of all classes",
+        description = "Average CBO (Coupling Between Objects) of all classes",
         category = MetricCategory.COUPLING,
         level = MetricLevel.JAR,
         columnName = "Avg CBO"

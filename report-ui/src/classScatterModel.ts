@@ -2,7 +2,7 @@ import type { Row } from './data/loader';
 import { limitOf } from './limits';
 import type { Metric, Preset, ScatterModel } from './scatterModel';
 
-export const CLASS_GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Violations'];
+export const CLASS_GROUPS = ['Size', 'Coupling', 'Complexity', 'Cohesion', 'Design', 'Structure', 'Violations'];
 
 /** The class metrics a scatter plot can show, grouped as the Columns menu of the class table groups them; the names come from `labels.ts`. */
 export const CLASS_METRICS: Metric[] = [
@@ -28,7 +28,7 @@ export const CLASS_METRICS: Metric[] = [
   { key: 'accessorRatio', group: 'Design', scale: 'ratio' },
   { key: 'delegationRatio', group: 'Design', scale: 'ratio' },
   { key: 'violations', group: 'Violations', scale: 'count' },
-  { key: 'cycles', group: 'Violations', scale: 'count' }
+  { key: 'cycles', group: 'Structure', scale: 'count' }
 ];
 
 /**
@@ -36,10 +36,10 @@ export const CLASS_METRICS: Metric[] = [
  * 3 the Complex and widely used list of the summary, 4 the God class rule of Lanza and Marinescu (literature, not tested by our research).
  */
 export const CLASS_PRESETS: Preset[] = [
-  { id: 'tier', label: 'Look first: complexity × most complex method', x: 'wmc', y: 'maxMethodCc', size: 'methodCount', colour: 'violations' },
-  { id: 'dominant', label: 'Dominant method or flat dispatch: most complex method × local variables', x: 'maxMethodCc', y: 'maxLocals', size: 'methodCount', colour: 'wmc' },
-  { id: 'risk', label: 'Risk: complexity × afferent coupling (Ca)', x: 'wmc', y: 'ca', size: 'methodCount', colour: 'violations' },
-  { id: 'god', label: 'God class (Lanza and Marinescu): foreign data × complexity', x: 'atfd', y: 'wmc', size: 'methodCount', colour: 'tcc' }
+  { id: 'tier', label: 'Look first: WMC × Max Method CC', x: 'wmc', y: 'maxMethodCc', size: 'methodCount', colour: 'violations' },
+  { id: 'dominant', label: 'Dominant method or flat dispatch: Max Method CC × Max Locals', x: 'maxMethodCc', y: 'maxLocals', size: 'methodCount', colour: 'wmc' },
+  { id: 'risk', label: 'Risk: WMC × Ca', x: 'wmc', y: 'ca', size: 'methodCount', colour: 'violations' },
+  { id: 'god', label: 'God class (Lanza and Marinescu): ATFD × WMC', x: 'atfd', y: 'wmc', size: 'methodCount', colour: 'tcc' }
 ];
 
 /** Limits that are not in the thresholds of the report: ATFD of the God class rule (Lanza and Marinescu); above it a class reaches into foreign data. */

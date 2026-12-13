@@ -14,14 +14,14 @@ import { columnsFor } from '../grid';
 import { link, parseParams } from '../links';
 
 const loaded = guard(() => ({
-  components: loadRows('tangles', 'tangles'),
+  tangles: loadRows('tangles', 'tangles'),
   members: loadRows('tangle-members', 'tangleMembers'),
   backEdges: loadRows('tangle-back-edges', 'tangleBackEdges'),
   nodes: loadRows('nodes', 'nodes'),
   packageDependencies: loadRows('package-dependencies', 'dependencies'),
   manifest: loadManifest(),
   keys: {
-    components: columnKeys('tangles'),
+    tangles: columnKeys('tangles'),
     members: columnKeys('tangle-members'),
     backEdges: columnKeys('tangle-back-edges'),
     classDependencies: columnKeys('class-dependencies')
@@ -47,7 +47,7 @@ async function loadDependenciesOf(packages: string[]) {
   }
 }
 
-const selected = ref<string | undefined>(parseParams(window.location.search).cycle);
+const selected = ref<string | undefined>(parseParams(window.location.search).tangle);
 const selectedEdge = ref<Row | undefined>();
 const showDsm = ref(false);
 function select(row: object | null) {
@@ -82,7 +82,7 @@ async function openDsm() {
   opening.value = false;
 }
 
-const component = computed(() => data?.components.find((c) => c.id === selected.value));
+const tangle = computed(() => data?.tangles.find((c) => c.id === selected.value));
 const members = computed(() => data?.members.filter((r) => r.tangle === selected.value) ?? []);
 const backEdges = computed(() => data?.backEdges.filter((r) => r.tangle === selected.value) ?? []);
 
@@ -93,7 +93,7 @@ const packageNamed = (name: unknown): string => packageOf.value.get(String(name)
 const breakout = computed<Row[]>(() => {
   const edge = selectedEdge.value;
   if (!edge || !data) return [];
-  const level = component.value?.level;
+  const level = tangle.value?.level;
   return classDependencies.value.filter((d) =>
     level === 'class'
       ? d.from === edge.from && d.to === edge.to
@@ -101,9 +101,9 @@ const breakout = computed<Row[]>(() => {
   );
 });
 
-const componentColumns = data ? columnsFor(data.keys.components, data.components, { file: 'tangles', hide: ['hubs', 'backEdges', 'members'] }) : [];
+const tangleColumns = data ? columnsFor(data.keys.tangles, data.tangles, { file: 'tangles', hide: ['hubs', 'backEdges', 'members'] }) : [];
 // the biggest tangles first, and among equal ones those with the most dependencies to cut
-for (const column of componentColumns) {
+for (const column of tangleColumns) {
   if (column.colId === 'size') Object.assign(column, { sort: 'desc', sortIndex: 0 });
   if (column.colId === 'backEdgeTotal') Object.assign(column, { sort: 'desc', sortIndex: 1 });
 }
@@ -132,20 +132,20 @@ const breakoutColumns = data ? columnsFor(data.keys.classDependencies, [], {
 
 const dsmFilter = computed(() => {
   const names = members.value.map((m) => String(m.member));
-  return component.value?.level === 'class' ? { classes: names } : { packages: names };
+  return tangle.value?.level === 'class' ? { classes: names } : { packages: names };
 });
 </script>
 
 <template>
   <Layout page="tangles" wide title="Tangles" :error="loaded.error" :help="HELP">
     <template v-if="data">
-      <DataGrid :rows="data.components" :columns="componentColumns" height="200px" empty="No tangles found" selectable @select="select" />
+      <DataGrid :rows="data.tangles" :columns="tangleColumns" height="200px" empty="No tangles found" selectable @select="select" />
 
-      <template v-if="selected && component">
-        <h2>{{ selected }}: {{ plural(Number(component.size), String(component.level), component.level === 'class' ? 'classes' : 'packages') }}</h2>
+      <template v-if="selected && tangle">
+        <h2>{{ selected }}: {{ plural(Number(tangle.size), String(tangle.level), tangle.level === 'class' ? 'classes' : 'packages') }}</h2>
         <p>
           <button type="button" class="btn-tool" :disabled="opening" @click="openDsm"><Icon name="dsm" />{{ opening ? 'Opening DSM ...' : 'Open DSM of this tangle' }}</button>
-          <a class="btn-tool gap" :href="link('graph', { cycle: selected })"><Icon name="graph" />Show this tangle in the graph</a>
+          <a class="btn-tool gap" :href="link('graph', { tangle: selected })"><Icon name="graph" />Show this tangle in the graph</a>
         </p>
         <div class="two">
           <div>
@@ -153,7 +153,7 @@ const dsmFilter = computed(() => {
             <DataGrid :rows="members" :columns="memberColumns" height="240px" empty="No members" />
           </div>
           <div>
-            <h3>Dependencies to cut first <span class="muted">({{ component.backEdgeTotal }} in total, {{ backEdges.length }} listed)</span></h3>
+            <h3>Dependencies to cut first <span class="muted">({{ tangle.backEdgeTotal }} in total, {{ backEdges.length }} listed)</span></h3>
             <DataGrid :rows="backEdges" :columns="edgeColumns" height="240px" empty="No back edges" selectable @select="selectEdge" />
           </div>
         </div>
@@ -161,7 +161,7 @@ const dsmFilter = computed(() => {
         <section v-if="selectedEdge" class="card breakout">
           <h3>{{ selectedEdge.from }} → {{ selectedEdge.to }}</h3>
           <p class="muted">
-            <template v-if="component.level === 'package'">The {{ breakout.length }} class dependencies behind this package dependency. Cut or move these.</template>
+            <template v-if="tangle.level === 'package'">The {{ breakout.length }} class dependencies behind this package dependency. Cut or move these.</template>
             <template v-else>This class dependency lies inside the tangle.</template>
           </p>
           <DataGrid :rows="breakout" :columns="breakoutColumns" height="200px" empty="No class dependencies behind this edge" :page-size="5" />

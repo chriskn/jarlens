@@ -1,13 +1,13 @@
 package com.github.chriskn.jarlens.analysis.components
 
-import com.github.chriskn.jarlens.analysis.components.CycleComponentCalculator.Edge
-import com.github.chriskn.jarlens.analysis.components.CycleComponentCalculator.Stats
+import com.github.chriskn.jarlens.analysis.components.TangleCalculator.Edge
+import com.github.chriskn.jarlens.analysis.components.TangleCalculator.Stats
 import com.github.chriskn.jarlens.model.graph.ClassNode
 import com.github.chriskn.jarlens.model.graph.CodeGraph
 import com.github.chriskn.jarlens.model.graph.JarInfo
 import com.github.chriskn.jarlens.model.graph.PackageNode
-import com.github.chriskn.jarlens.model.structure.CycleBackEdge
 import com.github.chriskn.jarlens.model.structure.CycleLevel
+import com.github.chriskn.jarlens.model.structure.TangleBackEdge
 import com.github.chriskn.jarlens.testdata.aClass
 import com.github.chriskn.jarlens.testdata.aCodeGraph
 import com.github.chriskn.jarlens.testdata.aPackage
@@ -15,7 +15,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 
-class CycleComponentCalculatorTest : FunSpec({
+class TangleCalculatorTest : FunSpec({
     fun edge(from: String, to: String, references: Int = 1) = Edge(from, to, references)
 
     fun components(
@@ -24,7 +24,7 @@ class CycleComponentCalculatorTest : FunSpec({
         stats: (String) -> Stats = { Stats(0, 0, Double.NaN) },
         parentChildOnly: (List<String>, List<Edge>) -> Boolean = { _, _ -> false },
         level: CycleLevel = CycleLevel.PACKAGE
-    ) = CycleComponentCalculator.components(level, edges, cycles, stats, parentChildOnly)
+    ) = TangleCalculator.components(level, edges, cycles, stats, parentChildOnly)
 
     context("which tangles are components") {
         test("no edges, no components") {
@@ -43,7 +43,7 @@ class CycleComponentCalculatorTest : FunSpec({
             result.single().level shouldBe CycleLevel.PACKAGE
             result.single().members shouldBe listOf("A", "B")
             result.single().size shouldBe 2
-            result.single().paths shouldBe 1
+            result.single().cycles shouldBe 1
         }
 
         test("a self-loop alone is not a component") {
@@ -86,7 +86,7 @@ class CycleComponentCalculatorTest : FunSpec({
                 cycles
             )
 
-            result.map { it.paths } shouldBe listOf(2, 1)
+            result.map { it.cycles } shouldBe listOf(2, 1)
         }
     }
 
@@ -108,7 +108,7 @@ class CycleComponentCalculatorTest : FunSpec({
 
     context("parent and child at package level") {
         fun parentChild(members: List<String>, vararg arcs: Pair<String, String>) =
-            CycleComponentCalculator.parentChildPackages(members, arcs.map { edge(it.first, it.second) })
+            TangleCalculator.parentChildPackages(members, arcs.map { edge(it.first, it.second) })
 
         test("a package and its direct sub-package") {
             parentChild(listOf("a.b", "a.b.c"), "a.b" to "a.b.c", "a.b.c" to "a.b") shouldBe true
@@ -183,8 +183,8 @@ class CycleComponentCalculatorTest : FunSpec({
 
             nested.outermostClassName("p.Outer\$Inner\$Deep") shouldBe "p.Outer"
             nested.outermostClassName("p.Outer") shouldBe "p.Outer"
-            CycleComponentCalculator.sameTopLevelClass(listOf("p.Outer", "p.Outer\$Inner\$Deep"), nested) shouldBe true
-            CycleComponentCalculator.sameTopLevelClass(listOf("p.Outer", "p.Other"), nested) shouldBe false
+            TangleCalculator.sameTopLevelClass(listOf("p.Outer", "p.Outer\$Inner\$Deep"), nested) shouldBe true
+            TangleCalculator.sameTopLevelClass(listOf("p.Outer", "p.Other"), nested) shouldBe false
         }
     }
 
@@ -222,14 +222,14 @@ class CycleComponentCalculatorTest : FunSpec({
         test("a triangle is cut at the edge that closes it, with its class edges") {
             val result = components(listOf(edge("A", "B", 5), edge("B", "C", 5), edge("C", "A", 2)))
 
-            result.single().backEdges shouldBe listOf(CycleBackEdge("C", "A", 2))
+            result.single().backEdges shouldBe listOf(TangleBackEdge("C", "A", 2))
         }
 
         test("a mutual pair is cut where the stable package depends on the unstable one") {
             val stats = { name: String -> Stats(1, 1, if (name == "A") 0.2 else 0.8) }
             val result = components(listOf(edge("A", "B", 3), edge("B", "A", 3)), stats = stats)
 
-            result.single().backEdges shouldBe listOf(CycleBackEdge("A", "B", 3))
+            result.single().backEdges shouldBe listOf(TangleBackEdge("A", "B", 3))
         }
 
         test("edges against the instability direction come before the others, then fewer class edges") {
@@ -253,7 +253,7 @@ class CycleComponentCalculatorTest : FunSpec({
             )
             val result = components(edges, stats = stats).single()
 
-            result.backEdges.first() shouldBe CycleBackEdge("P", "Q", 9)
+            result.backEdges.first() shouldBe TangleBackEdge("P", "Q", 9)
         }
 
         test("at most ten back edges") {

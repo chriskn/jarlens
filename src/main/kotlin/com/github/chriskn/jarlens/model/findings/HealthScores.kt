@@ -27,7 +27,7 @@ data class HealthScores(
     val couplingHealth: Int,
     val complexityHealth: Int,
     val cohesionHealth: Int,
-    /** From [packageComponentPercent] and the average distance from the main sequence. */
+    /** From [packageTanglePercentWithoutParentChild] and the average distance from the main sequence. */
     val designQualityHealth: Int,
 
     // Violation summary (5 columns): the violations by category, without the suppressed ones
@@ -68,7 +68,7 @@ data class HealthScores(
 
     // The input of the design score that replaced the share of the packages in cycles: the share of the packages in
     // package components, without the parent/child ones (percent)
-    val packageComponentPercent: Double = 0.0,
+    val packageTanglePercentWithoutParentChild: Double = 0.0,
 
     /** The inputs of the four scores by score id (`couplingHealth`, ...), in the order of the score. */
     val inputs: Map<String, List<HealthInput>> = emptyMap()

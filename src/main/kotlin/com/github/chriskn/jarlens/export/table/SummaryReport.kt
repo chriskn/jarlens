@@ -102,7 +102,7 @@ internal object SummaryReport {
         "Dominant Method" to "Dominant method",
         "Broad Classes" to "Broad classes",
         "Cycle Hubs" to "Packages in most cycles",
-        "Zone of Pain" to "Zone of pain",
+        "Zone of Pain" to "Zone of Pain",
         "Complex And Widely Used" to "Complex and widely used",
         "Most Dependent" to "Packages with most dependencies"
     )
@@ -242,7 +242,10 @@ internal object SummaryReport {
                 SummaryEntry("Packages In Cycles", result.summary.packagesInCycles),
                 SummaryEntry("Package Tangle Percent", result.summary.packageTanglePercent),
                 SummaryEntry("Class Tangle Percent", result.health.classTanglePercent),
-                SummaryEntry("Package Tangle Percent Without Parent Child", result.health.packageComponentPercent),
+                SummaryEntry(
+                    "Package Tangle Percent Without Parent Child",
+                    result.health.packageTanglePercentWithoutParentChild
+                ),
                 SummaryEntry("Package Tangles", components.packages.size),
                 SummaryEntry("Class Tangles", components.classes.size),
                 SummaryEntry("Largest Package Tangle", components.packages.maxOfOrNull { it.size } ?: 0),
@@ -252,7 +255,7 @@ internal object SummaryReport {
                 SummaryEntry("Unstable Packages", filtered(result, ViolationType.UNSTABLE_PACKAGE)),
                 SummaryEntry("Highly Coupled Packages", result.health.highlyCoupledPackages),
                 SummaryEntry("God Classes", filtered(result, ViolationType.GOD_CLASS)),
-                SummaryEntry("High Coupling Classes", filtered(result, ViolationType.HIGH_COUPLING_CLASS)),
+                SummaryEntry("Highly Coupled Classes", filtered(result, ViolationType.HIGH_COUPLING_CLASS)),
                 SummaryEntry("Complex Methods", filtered(result, ViolationType.HIGH_COMPLEXITY_METHOD)),
                 SummaryEntry("Low Cohesion Classes", filtered(result, ViolationType.LOW_COHESION_CLASS))
             )
@@ -284,8 +287,8 @@ internal object SummaryReport {
     private fun reviewCandidateCounts(result: AnalysisResult.Success) = ScalarSection(
         "Review Candidate Counts",
         listOf(
-            SummaryEntry("Dominant Method", result.report.reviewCandidateCounts.dominantMethod),
-            SummaryEntry("Broad Classes", result.report.reviewCandidateCounts.broad),
+            SummaryEntry("Dominant method", result.report.reviewCandidateCounts.dominantMethod),
+            SummaryEntry("Broad classes", result.report.reviewCandidateCounts.broad),
             SummaryEntry("Dropped As Flat Switch", result.report.reviewCandidateCounts.droppedAsFlatSwitch)
         )
     )

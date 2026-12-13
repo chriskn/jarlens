@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import Layout from '../components/Layout.vue';
 import { guard, loadFile } from '../data/loader';
 import { filterColumns, fileLabel, groupSettings, orderFiles, settingValue, type LegendFile, type Rule } from '../legendModel';
-import { SORT_HELP, type HelpBlock } from '../help';
+import type { HelpBlock } from '../help';
 import { rule } from '../format';
 import { withSeverityNames } from '../levels';
 

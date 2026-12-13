@@ -82,13 +82,13 @@ function toggle(id: string) {
   else next.add(id);
   expanded.value = next;
 }
-const collapseAll = () => { expanded.value = new Set(pinned.value); };
+const foldAll = () => { expanded.value = new Set(pinned.value); };
 function expandLevel() {
   const next = new Set(expanded.value);
   for (const id of rows.value) if (isExpandable(id)) next.add(id);
   expanded.value = next;
 }
-const expandAll = () => { expanded.value = allParents(); };
+const unfoldAll = () => { expanded.value = allParents(); };
 
 function ancestors(id: string): string[] {
   const chain: string[] = [];
@@ -437,9 +437,9 @@ const typeOf = (d: ClassDep) => props.classDependencies.find((x) => x.from === d
       <section v-if="!flat">
         <h4>Hierarchy</h4>
         <div class="row">
-          <button type="button" :disabled="expanded.size === pinned.size" @click="collapseAll">Fold all</button>
+          <button type="button" :disabled="expanded.size === pinned.size" @click="foldAll">Fold all</button>
           <button type="button" @click="expandLevel">Unfold one level</button>
-          <button type="button" @click="expandAll">Unfold all</button>
+          <button type="button" @click="unfoldAll">Unfold all</button>
         </div>
       </section>
       <section>
