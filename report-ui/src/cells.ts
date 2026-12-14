@@ -96,3 +96,17 @@ export function fillWidth(defs: ColDef[], names: ReadonlySet<string>): ColDef[] 
   const first = defs.find((d) => d.hide !== true && names.has(String(d.field)));
   return defs.map((d) => (d === first ? { ...d, flex: 1, minWidth: d.width } : d));
 }
+
+/** The least width of a column that shares the room with others. */
+const SHARED_MIN_WIDTH = 120;
+
+/**
+ * Columns that share the room: each takes a part of it as long as its longest shown name, so a short name does not get
+ * what a long one needs. The columns of [longest] (key -> characters of the longest name) change, the others stay.
+ */
+export function shareWidth(defs: ColDef[], longest: ReadonlyMap<string, number>): ColDef[] {
+  return defs.map((d) => {
+    const chars = longest.get(String(d.field));
+    return chars === undefined ? d : { ...d, flex: Math.max(chars, 1), minWidth: SHARED_MIN_WIDTH };
+  });
+}

@@ -32,10 +32,11 @@ const theme = themeQuartz.withParams({
 /** A named group of column keys, such as the metric category Size. */
 export type ColumnGroup = [name: string, keys: readonly string[]];
 
-const props = withDefaults(defineProps<{ rows: object[]; columns: ColDef[]; height?: string; selectable?: boolean; groups?: readonly ColumnGroup[]; pageSize?: number; empty?: string }>(), {
+const props = withDefaults(defineProps<{ rows: object[]; columns: ColDef[]; height?: string; selectable?: boolean; list?: boolean; groups?: readonly ColumnGroup[]; pageSize?: number; empty?: string }>(), {
   height: '420px',
   pageSize: 20,
   selectable: false,
+  list: false,
   groups: undefined,
   empty: 'No rows'
 });
@@ -285,6 +286,23 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', measureFit);
 });
 
+// A list has no toolbar and no pager and takes the height its page gives it. The arrow keys move the selection, as a click does.
+function moveSelection(event: KeyboardEvent) {
+  const grid = api.value;
+  const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+  if (!props.list || !props.selectable || !grid || step === 0 || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
+    return;
+  }
+  const current = grid.getSelectedNodes()[0]?.rowIndex ?? (step > 0 ? -1 : grid.getDisplayedRowCount());
+  const next = grid.getDisplayedRowAtIndex(current + step);
+  if (next) {
+    event.preventDefault();
+    grid.setNodesSelected({ nodes: [next], newValue: true, source: 'api' });
+    grid.ensureNodeVisible(next);
+    emit('select', (next.data as object | undefined) ?? null);
+  }
+}
+
 /** Deselects the selected row (the selection-changed event follows). */
 function clearSelection() {
   api.value?.deselectAll();
@@ -315,8 +333,8 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
 </script>
 
 <template>
-  <div ref="root" :class="['wrap', { fullscreen }]">
-    <div class="toolbar">
+  <div ref="root" :class="['wrap', { fullscreen, list }]" :tabindex="list && selectable ? 0 : undefined" @keydown="moveSelection">
+    <div v-if="!list" class="toolbar">
       <details ref="columnsMenu" class="columns">
         <summary><Icon name="columns" />Columns</summary>
         <div class="menu">
@@ -357,12 +375,12 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
       <span class="tools" @click="leaveFullscreen"><slot name="toolbar" /></span>
       <button type="button" class="btn-icon" :title="fullscreen ? 'Close the fullscreen' : 'Open the table in fullscreen'" :aria-label="fullscreen ? 'Close the fullscreen' : 'Open the table in fullscreen'" @click="toggleFullscreen"><Icon :name="fullscreen ? 'minimize' : 'maximize'" /></button>
     </div>
-    <div v-show="topVisible" ref="topScroll" class="top-scroll" aria-hidden="true" @scroll="followTop"><div :style="{ width: topWidth + 'px' }" /></div>
+    <div v-if="!list" v-show="topVisible" ref="topScroll" class="top-scroll" aria-hidden="true" @scroll="followTop"><div :style="{ width: topWidth + 'px' }" /></div>
     <AgGridVue
       class="grid"
-      :style="fullscreen ? { flex: 1, minHeight: 0 } : scrolls ? { height: `max(${height}, 600px)` } : undefined"
-      :domLayout="scrolls || fullscreen ? 'normal' : 'autoHeight'"
-      :pagination="true"
+      :style="fullscreen || list ? { flex: 1, minHeight: 0 } : scrolls ? { height: `max(${height}, 600px)` } : undefined"
+      :domLayout="scrolls || fullscreen || list ? 'normal' : 'autoHeight'"
+      :pagination="!list"
       :paginationPageSize="rowsPerPage"
       :paginationPageSizeSelector="false"
       :suppressPaginationPanel="true"
@@ -386,7 +404,7 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
       @displayed-columns-changed="measureTop"
       @first-data-rendered="watchBody"
     />
-    <div class="pager">
+    <div v-if="!list" class="pager">
       <label class="size">
         Rows per page:
         <select v-model="size" aria-label="Rows per page">
@@ -411,6 +429,8 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
 .wrap { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-2); }
 .grid { width: 100%; }
 .tools { display: contents; }
+.wrap.list { height: 100%; display: flex; flex-direction: column; margin-bottom: 0; overflow: hidden; }
+.wrap.list:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .wrap.fullscreen { overflow: hidden; position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; margin: 0; border: 0; border-radius: 0; }
 .top-scroll { overflow-x: auto; overflow-y: hidden; height: 14px; border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
 .top-scroll > div { height: 1px; }
