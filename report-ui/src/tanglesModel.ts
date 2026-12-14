@@ -2,11 +2,11 @@ import { count, plural } from './format';
 
 export type TangleLevel = 'package' | 'class';
 
-/** The fields of a tangle the page reads. */
-export interface TangleRow { id: unknown; level: unknown; size: unknown; cycles: unknown; backEdgeTotal: unknown; parentChildOnly: unknown }
-/** A listed back edge: a dependency between two packages or two classes. */
-export interface EdgeRow { from: unknown; to: unknown }
-export interface DependencyRow { from: unknown; to: unknown }
+/** A row of the data files. The page reads of a tangle: id, level, size, cycles, backEdgeTotal and parentChildOnly. */
+export type TangleRow = Record<string, unknown>;
+/** A listed back edge or a class dependency: from and to name two packages or two classes. */
+export type EdgeRow = Record<string, unknown>;
+export type DependencyRow = Record<string, unknown>;
 
 /** From coarse to fine, the order of the tabs. */
 const LEVELS: readonly { level: TangleLevel; label: string }[] = [{ level: 'package', label: 'Packages' }, { level: 'class', label: 'Classes' }];
