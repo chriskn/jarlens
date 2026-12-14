@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 – Breaking naming changes and html improvements
 
 Every output uses one name for one thing. Names, JSON keys, files, sheets, descriptions and the report agree, and a JSON key is always the camel-case form of the column name. Values do not change.
 
