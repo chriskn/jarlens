@@ -61,6 +61,14 @@ function openLevel(next: TangleLevel) {
 }
 // The list selects its first row, or the linked one, when it is built: on opening and on every change of the tab.
 function onReady(grid: GridApi) {
+  pickRow(grid);
+  // the grid may sort and lay out after it is ready: what is not selected by then is picked again
+  requestAnimationFrame(() => {
+    if (grid.isDestroyed() || grid.getSelectedNodes().length > 0) return;
+    pickRow(grid);
+  });
+}
+function pickRow(grid: GridApi) {
   let node: IRowNode | undefined;
   grid.forEachNode((n) => { if (linked !== undefined && (n.data as Row | undefined)?.id === linked) node = n; });
   linked = undefined;
@@ -181,9 +189,11 @@ function measure() {
   const box = split.value;
   if (!box) return;
   stacked.value = getComputedStyle(box).gridTemplateColumns.trim().split(/\s+/).length < 2;
-  const own = (tangleRows.value.length + 1) * ROW + 2;
+  // the header wraps its names to up to three lines
+  const header = Math.max(ROW, box.querySelector<HTMLElement>('.list .ag-header')?.offsetHeight ?? 0);
+  const own = tangleRows.value.length * ROW + header + 2;
   if (stacked.value) {
-    listHeight.value = `${Math.min(own, (STACKED_ROWS + 1) * ROW + 2)}px`;
+    listHeight.value = `${Math.min(own, STACKED_ROWS * ROW + header + 2)}px`;
     return;
   }
   const top = box.getBoundingClientRect().top + window.scrollY;
@@ -203,7 +213,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Layout page="tangles" title="Tangles" :error="loaded.error" :help="HELP">
+  <Layout page="tangles" wide title="Tangles" :error="loaded.error" :help="HELP">
     <template v-if="data">
       <div class="page">
         <div class="tabs" role="tablist">
