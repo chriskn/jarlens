@@ -5,6 +5,7 @@ import { hotspotsHelp } from '../hotspotsHelp';
 import { SORT_HELP } from '../help';
 import type { ColDef } from 'ag-grid-community';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import FoldPanel from '../components/FoldPanel.vue';
 import DataGrid, { type ColumnGroup } from '../components/DataGrid.vue';
 import HotspotBars from '../components/HotspotBars.vue';
 import HotspotFigures from '../components/HotspotFigures.vue';
@@ -235,26 +236,19 @@ const { figures } = overview;
       <template v-for="level in LEVELS" :key="level">
         <h2>{{ level }}</h2>
         <div class="lists">
-          <section v-for="h in HOTSPOTS.filter((x) => x.level === level)" :id="h.key" :key="h.key" :class="['panel', { folded: folded.has(h.key) }]">
-            <h3 class="head" role="button" tabindex="0" :aria-expanded="!folded.has(h.key)" :title="folded.has(h.key) ? 'Show the list' : 'Hide the list'"
-              @click="fold(h.key)" @keydown.enter.prevent="fold(h.key)" @keydown.space.prevent="fold(h.key)">
-              <span :class="['chevron', { open: !folded.has(h.key) }]" aria-hidden="true">&rsaquo;</span>
-              <span>{{ h.title }}</span>
-            </h3>
-            <div v-show="!folded.has(h.key)">
-              <p class="question">{{ h.question }}</p>
-              <p v-if="h.note" class="muted note">{{ h.note }}</p>
-              <p v-if="countsOf(h.key).length > 0">
-                <span v-for="[name, count] in countsOf(h.key)" :key="name" class="chip count">{{ COUNT_LABELS[name] ?? name }}: {{ count }}</span>
-              </p>
-              <DataGrid :ref="(el) => setGrid(h.key, el)" :rows="shownRows[h.key]" :columns="grids[h.key].columns" :groups="grids[h.key].groups" :page-size="grids[h.key].pageSize"
-                height="470px" :empty="emptyText(h)" selectable @select="(row) => onPick(h, row)" />
-              <details v-if="summary.listDefinitions[h.key]" class="definition">
-                <summary class="muted">How this list is made</summary>
-                <p class="muted"><strong>Order:</strong> {{ definition(summary.listDefinitions[h.key].order) }}<br /><strong>Filter:</strong> {{ definition(summary.listDefinitions[h.key].filter) }}</p>
-              </details>
-            </div>
-          </section>
+          <FoldPanel v-for="h in HOTSPOTS.filter((x) => x.level === level)" :id="h.key" :key="h.key" :title="h.title" :open="!folded.has(h.key)" @toggle="fold(h.key)">
+            <p class="question">{{ h.question }}</p>
+            <p v-if="h.note" class="muted note">{{ h.note }}</p>
+            <p v-if="countsOf(h.key).length > 0">
+              <span v-for="[name, count] in countsOf(h.key)" :key="name" class="chip count">{{ COUNT_LABELS[name] ?? name }}: {{ count }}</span>
+            </p>
+            <DataGrid :ref="(el) => setGrid(h.key, el)" :rows="shownRows[h.key]" :columns="grids[h.key].columns" :groups="grids[h.key].groups" :page-size="grids[h.key].pageSize"
+              height="470px" :empty="emptyText(h)" selectable @select="(row) => onPick(h, row)" />
+            <details v-if="summary.listDefinitions[h.key]" class="definition">
+              <summary class="muted">How this list is made</summary>
+              <p class="muted"><strong>Order:</strong> {{ definition(summary.listDefinitions[h.key].order) }}<br /><strong>Filter:</strong> {{ definition(summary.listDefinitions[h.key].filter) }}</p>
+            </details>
+          </FoldPanel>
         </div>
       </template>
     </template>
@@ -268,13 +262,7 @@ const { figures } = overview;
 .lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .chip { margin-right: var(--space-2); }
 .count { background: var(--ag-header-bg); }
-.head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); cursor: pointer; user-select: none; }
-.head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.chevron { display: inline-block; width: 1em; text-align: center; font-size: 1.3em; line-height: 1; transition: transform 0.12s; }
-.chevron.open { transform: rotate(90deg); }
 .panel { scroll-margin-top: 64px; }
-.panel.folded { padding-bottom: 0; }
-.panel.folded > .head:first-child { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius); }
 .question { margin: 0 0 var(--space-1); font-weight: 600; }
 .note { margin: 0 0 var(--space-2); font-size: var(--fs-1); }
 .definition { margin-top: var(--space-2); font-size: var(--fs-1); }
