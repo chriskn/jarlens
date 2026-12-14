@@ -4,7 +4,7 @@ import RegexFilter from './components/RegexFilter.vue';
 import { labelOf } from './labels';
 import { link, type LinkParams, type Page } from './links';
 import { loadFile, type Row } from './data/loader';
-import { compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, widthOf } from './cells';
+import { compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, shareWidth, widthOf } from './cells';
 import { colourLimits, stepColor, type ColorStep } from './colourSteps';
 import { severityLevel, severityName } from './levels';
 
@@ -25,6 +25,8 @@ export interface ColumnOptions {
   labels?: Record<string, string>;
   /** Descriptions of columns the legend does not have: key -> text. */
   describe?: Record<string, string>;
+  /** Name columns that share the width: each gets room as long as its longest shown name (at least 120 px). */
+  share?: string[];
 }
 
 /** Names of classes, packages and methods: monospace, relative to the root package, the tooltip has the whole name. */
@@ -161,5 +163,11 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       }
       return def;
     });
-  return fillWidth(defs, NAME_COLUMNS);
+  const filled = fillWidth(defs, NAME_COLUMNS);
+  if (!options.share) {
+    return filled;
+  }
+  const shownName = (key: string, r: Row) => (PACKAGE_NAMES.has(key) ? relativeName(formatCell(r[key]), root) : formatCell(r[key]));
+  const longest = new Map(options.share.map((key) => [key, Math.max(0, ...rows.map((r) => shownName(key, r).length))]));
+  return shareWidth(filled, longest);
 }

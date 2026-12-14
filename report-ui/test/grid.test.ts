@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareCells, fillWidth, widthOf } from '../src/cells';
+import { compareCells, fillWidth, shareWidth, widthOf } from '../src/cells';
 
 const sorted = (values: unknown[], descending: boolean) => {
   // the grid reverses the result of a descending sort itself
@@ -64,5 +64,23 @@ describe('filling the width of a table', () => {
     const out = fillWidth(defs, names);
     expect(out[1]).toBe(defs[1]);
     expect(defs[0]).toEqual({ field: 'class', width: 100 });
+  });
+});
+
+describe('columns that share the width', () => {
+  const defs = [{ field: 'from', width: 300, flex: 1 }, { field: 'to', width: 200 }, { field: 'weight', width: 80 }];
+  const out = shareWidth(defs, new Map([['from', 60], ['to', 30]]));
+
+  it('take a part of the room as long as their longest name, at least 120 px', () => {
+    expect(out.map((c) => [c.flex, c.minWidth])).toEqual([[60, 120], [30, 120], [undefined, undefined]]);
+  });
+
+  it('leave the other columns and the input alone', () => {
+    expect(out[2]).toBe(defs[2]);
+    expect(defs[0]).toEqual({ field: 'from', width: 300, flex: 1 });
+  });
+
+  it('give an empty column the smallest share', () => {
+    expect(shareWidth([{ field: 'from' }], new Map([['from', 0]]))[0].flex).toBe(1);
   });
 });
