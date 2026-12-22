@@ -10,6 +10,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 
 class DsmPartitionerTest : FunSpec({
@@ -231,10 +232,10 @@ class DsmPartitionerTest : FunSpec({
             result.feedbackDependencies shouldHaveSize 1
 
             val feedbackDep = result.feedbackDependencies[0]
-            // Feedback is the one going against topological order
+            // The ordering is foundation first: feedback is the dependency on a later package
             val fromIdx = result.ordering.indexOf(feedbackDep.from)
             val toIdx = result.ordering.indexOf(feedbackDep.to)
-            fromIdx shouldBeGreaterThan toIdx
+            fromIdx shouldBeLessThan toIdx
         }
 
         test("minimal feedback dependencies in acyclic graph") {
@@ -276,22 +277,15 @@ class DsmPartitionerTest : FunSpec({
     }
 
     context("layer quality metric") {
-        test("acyclic graph has high layer quality") {
-            val pkgA = createPackage("com.a")
-            val pkgB = createPackage("com.b")
-
-            val deps = listOf(
-                createDep("com.b", "com.a") // Acyclic dependency
-            )
-
+        test("a cleanly layered graph has quality 1.0 and no feedback dependencies") {
             val result = partitioner.partitionByLayers(
-                packages = listOf(pkgA, pkgB),
-                dependencies = deps
+                packages = listOf(createPackage("com.ui"), createPackage("com.service"), createPackage("com.model")),
+                dependencies = listOf(createDep("com.ui", "com.service"), createDep("com.service", "com.model"))
             )
 
-            // Acyclic graph should have good quality (>= 0.0)
-            // Actual value depends on topological sort result
-            result.layerQuality shouldBeGreaterThan(-0.1)
+            result.ordering shouldBe listOf("com.model", "com.service", "com.ui")
+            result.feedbackDependencies shouldHaveSize 0
+            result.layerQuality shouldBe 1.0
         }
 
         test("poor layering has quality < 1.0") {

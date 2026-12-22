@@ -215,7 +215,7 @@ class DsmPartitioner {
     }
 
     /**
-     * Identify dependencies that go backward (below diagonal) in the given ordering.
+     * Identify the dependencies that go backward in the given ordering, from a package to one ordered after it.
      */
     private fun identifyFeedbackDependencies(
         ordering: List<String>,
@@ -226,7 +226,7 @@ class DsmPartitioner {
         return dependencies.filter { dep ->
             val fromIdx = orderMap[dep.from] ?: return@filter false
             val toIdx = orderMap[dep.to] ?: return@filter false
-            fromIdx > toIdx // Backward dependency
+            fromIdx < toIdx // The ordering is foundation first, so a dependency on a later package goes backward
         }
     }
 
