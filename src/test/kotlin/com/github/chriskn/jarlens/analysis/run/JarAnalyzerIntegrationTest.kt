@@ -1,5 +1,6 @@
 package com.github.chriskn.jarlens.analysis.run
 
+import com.github.chriskn.jarlens.FixtureJar
 import com.github.chriskn.jarlens.JarFixture
 import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.model.code.Method
@@ -21,13 +22,52 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
+import java.io.File
+import java.util.jar.JarEntry
+import java.util.jar.JarFile
+import java.util.jar.JarOutputStream
 
 private val ANONYMOUS_NAME = Regex(".*\\$\\d+$")
+private const val VISIBILITIES = "fixtures/visibility/Visibilities.class"
+
+/** Analyses the JAR of the visibility fixture (one class) with one more class file, made from the fixture class. */
+private fun analyzeWith(entry: String, content: (fixtureClass: ByteArray) -> ByteArray): AnalysisResult.Success {
+    val fixture = JarFile(FixtureJar.build("fixtures/visibility")).use { jar ->
+        jar.getInputStream(jar.getEntry(VISIBILITIES)).use { it.readBytes() }
+    }
+    val jar = File.createTempFile("class-files", ".jar").apply { deleteOnExit() }
+    JarOutputStream(jar.outputStream()).use { out ->
+        mapOf(VISIBILITIES to fixture, entry to content(fixture)).forEach { (name, bytes) ->
+            out.putNextEntry(JarEntry(name))
+            out.write(bytes)
+            out.closeEntry()
+        }
+    }
+    val result = JarAnalyzer().analyze(jar.path)
+    result.shouldBeInstanceOf<AnalysisResult.Success>()
+    return result
+}
+
+private fun moduleInfo(): ByteArray = ClassWriter(0).apply {
+    visit(Opcodes.V21, Opcodes.ACC_MODULE, "module-info", null, null, null)
+    visitModule("fixtures.visibility", 0, null).visitEnd()
+    visitEnd()
+}.toByteArray()
+
+/** As javac writes it: a synthetic interface without members. */
+private fun packageInfo(): ByteArray = ClassWriter(0).apply {
+    val access = Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT or Opcodes.ACC_SYNTHETIC
+    visit(Opcodes.V21, access, "fixtures/visibility/package-info", null, "java/lang/Object", null)
+    visitEnd()
+}.toByteArray()
 
 /**
  * The old JAR (`src/test/resources/jarlens.jar`) through the whole analysis: reader, parser, resolve, graph, metrics
  * and structure. The JAR is analysed once; the tests state invariants that hold for any JAR (names, ranges, both
- * directions of a relation) and the exact shape of a few classes of this one.
+ * directions of a relation) and the exact shape of a few classes of this one. What the old JAR does not hold (a
+ * multi-release variant, module-info, package-info) comes from a small JAR made for the test.
  */
 class JarAnalyzerIntegrationTest : FunSpec({
 
@@ -54,6 +94,26 @@ class JarAnalyzerIntegrationTest : FunSpec({
         test("module-info, anonymous classes and the standard library are not classes of the result") {
             classes.none { it.name.contains("module-info") } shouldBe true
             classes.none { it.name.matches(ANONYMOUS_NAME) } shouldBe true
+        }
+    }
+
+    context("class files that are no classes of their own") {
+        test("the variant of a class under META-INF/versions is not a second class") {
+            val result = analyzeWith("META-INF/versions/17/$VISIBILITIES") { it }
+
+            result.packages.flatMap { it.classes }.map { it.name } shouldBe listOf("fixtures.visibility.Visibilities")
+        }
+
+        test("module-info is no class and makes no default package") {
+            val result = analyzeWith("module-info.class") { moduleInfo() }
+
+            result.packages.map { it.name } shouldBe listOf("fixtures.visibility")
+        }
+
+        test("package-info is no interface and does not raise the abstractness") {
+            val result = analyzeWith("fixtures/visibility/package-info.class") { packageInfo() }
+
+            result.valuesOf(result.packages.single())[MetricMetadata.ABSTRACTNESS] shouldBe 0.0
         }
     }
 
