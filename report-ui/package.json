@@ -24,7 +24,7 @@
   "devDependencies": {
     "@types/cytoscape": "3.21.9",
     "@types/dagre": "0.7.54",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@vitejs/plugin-vue": "5.2.4",
     "jsdom": "27.0.1",
     "playwright-core": "1.66.0",
