@@ -23,7 +23,6 @@ JarLens is a static analyzer for compiled Java and Kotlin code. It reads the byt
 
 ## Disclaimer
 
-!!! warning
-    JarLens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on more than 300 JARs. There is no guarantee of any kind.
+> JarLens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on more than 300 JARs. There is no guarantee of any kind.
 
 JarLens is released under the MIT License.
