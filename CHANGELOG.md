@@ -1,15 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.18.1 â€“ Bug fixes of the metrics
 
-- **Fixed, switch cases:** a `case` that shares the `default` branch is no longer counted in a `switch` over sparse values (CC, WMC, `Switch Cases`), as already for dense values.
-- **Fixed, most complex methods:** a suppressed generated method no longer hides a method of the same signature that was merged into the same class from another one.
-- **Fixed, cohesion of records:** the generated `equals`, `hashCode` and `toString` count as reading the components, so LCOM4 and TCC of records, the averages above them and the cohesion score no longer report them as unrelated.
-- **Fixed, class files that are no classes:** multi-release variants under `META-INF/versions`, `module-info` and `package-info` are no longer analysed. Class and package counts, abstractness, distance and the averages over classes and packages change for JARs that hold them.
-- **Fixed, classes inside local classes:** a member class of a local or anonymous class keeps its dependencies on and calls to that class, which count for the class it is merged into (Ce, Ca, CBO, instability, fan-in, possibly new cycles).
-- **Fixed, calls and fields of merged classes:** methods and fields of the same name in a class and in an anonymous, local or (with `--merge-nested`) nested class merged into it are kept apart. Fan-in, fan-out, coupling factor, called classes, RFC, internal coupling, LCOM4 and TCC change for such classes.
-- **Fixed, inherited methods of merged classes:** a call of a method that a merged class inherits from its own superclass is no longer lost.
-- **Fixed, inheritance with `--merge-nested`:** a superclass that is a nested class counts for DIT, and its subclasses count as children (NOC) of the class it is merged into.
+Metric values change, no column or key does. Reports of 0.18.0 and 0.18.1 are therefore not comparable for the metrics named here.
+
+- **Class files that are no classes:** multi-release variants under `META-INF/versions`, `module-info` and `package-info` are no longer analysed. For JARs that hold them, class and package counts, abstractness, distance and the averages over classes and packages change.
+- **Merged classes (anonymous, local and, with `--merge-nested`, nested):** methods and fields of the same name are kept apart, calls of inherited methods are no longer lost, and a member class of a local or anonymous class keeps its dependencies on that class. This changes fan-in, fan-out, coupling factor, called classes, RFC, internal coupling, LCOM4, TCC, Ce, Ca, CBO, instability and the class tangles.
+- **Inheritance with `--merge-nested`:** a superclass that is a nested class counts for DIT, and its subclasses count as children (NOC) of the class it is merged into.
+- **Cohesion of records:** the generated `equals`, `hashCode` and `toString` count as reading the components, so records are no longer reported as incoherent.
+- **Switch cases:** a `case` that shares the `default` branch is no longer counted for sparse values (CC, WMC, `Switch Cases`), as already for dense values.
+- **Most complex methods:** a suppressed generated method no longer hides a method of the same signature from the list.
 
 ## 0.18.0 – Breaking naming changes and html improvements
 
