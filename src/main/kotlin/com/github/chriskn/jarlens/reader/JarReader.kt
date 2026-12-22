@@ -10,8 +10,9 @@ import java.util.jar.JarFile
 class JarReader {
 
     /**
-     * Reads all .class files from a JAR and returns their bytecode, together with the classes listed in
-     * its `META-INF/services` files.
+     * Reads the .class files of a JAR and returns their bytecode, together with the classes listed in
+     * its `META-INF/services` files. Left out are the multi-release variants under `META-INF/versions`
+     * and `module-info` and `package-info`, which are no classes of the design.
      * @param jarPath Path to the JAR file
      * @return Success with map of class entry names to bytecode, or Failure with error message
      */
@@ -28,16 +29,19 @@ class JarReader {
         }
     }
 
-    /** Collects the bytes of the `.class` entries of [jar] into [classes] and the provider names into [services]. */
+    /** Collects the bytes of the class entries of [jar] into [classes] and the provider names into [services]. */
     private fun readEntries(jar: JarFile, classes: MutableMap<String, ByteArray>, services: MutableSet<String>) {
         jar.entries().asSequence().filter { !it.isDirectory }.forEach { entry ->
             when {
-                entry.name.endsWith(".class") -> jar.getInputStream(entry).use { classes[entry.name] = it.readBytes() }
+                isClassEntry(entry.name) -> jar.getInputStream(entry).use { classes[entry.name] = it.readBytes() }
                 entry.name.startsWith(SERVICES_DIR) ->
                     jar.getInputStream(entry).use { services += serviceClassNames(it.bufferedReader().readText()) }
             }
         }
     }
+
+    private fun isClassEntry(name: String): Boolean =
+        name.endsWith(".class") && !name.startsWith(VERSIONS_DIR) && name.substringAfterLast('/') !in NO_CLASSES
 
     /** Class names of a service provider file (one per line, `#` starts a comment) as internal names. */
     private fun serviceClassNames(text: String): List<String> =
@@ -49,6 +53,8 @@ class JarReader {
 
     private companion object {
         const val SERVICES_DIR = "META-INF/services/"
+        const val VERSIONS_DIR = "META-INF/versions/"
+        val NO_CLASSES = setOf("module-info.class", "package-info.class")
     }
 }
 

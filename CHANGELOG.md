@@ -5,6 +5,7 @@
 - **Fixed, switch cases:** a `case` that shares the `default` branch is no longer counted in a `switch` over sparse values (CC, WMC, `Switch Cases`), as already for dense values.
 - **Fixed, most complex methods:** a suppressed generated method no longer hides a method of the same signature that was merged into the same class from another one.
 - **Fixed, cohesion of records:** the generated `equals`, `hashCode` and `toString` count as reading the components, so LCOM4 and TCC of records, the averages above them and the cohesion score no longer report them as unrelated.
+- **Fixed, class files that are no classes:** multi-release variants under `META-INF/versions`, `module-info` and `package-info` are no longer analysed. Class and package counts, abstractness, distance and the averages over classes and packages change for JARs that hold them.
 
 ## 0.18.0 – Breaking naming changes and html improvements
 
