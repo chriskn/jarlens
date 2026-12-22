@@ -68,4 +68,24 @@ public class Flow {
             default: return 0;
         }
     }
+
+    // tableswitch whose last case shares the default branch: two cases -> CC 3
+    int denseSharedDefault(int x) {
+        switch (x) {
+            case 1: return 10;
+            case 2: return 20;
+            case 3:
+            default: return 0;
+        }
+    }
+
+    // The same as a lookupswitch: two cases -> CC 3
+    int lookupSharedDefault(int x) {
+        switch (x) {
+            case 1: return 10;
+            case 100: return 20;
+            case 1000:
+            default: return 0;
+        }
+    }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed, switch cases:** a `case` that shares the `default` branch is no longer counted in a `switch` over sparse values (CC, WMC, `Switch Cases`), as already for dense values.
+
 ## 0.18.0 – Breaking naming changes and html improvements
 
 Every output uses one name for one thing. Names, JSON keys, files, sheets, descriptions and the report agree, and a JSON key is always the camel-case form of the column name. Values do not change.
