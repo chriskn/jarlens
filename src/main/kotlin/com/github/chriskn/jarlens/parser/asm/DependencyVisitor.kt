@@ -297,14 +297,17 @@ class DependencyVisitor(
     override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray, labels: Array<Label>) {
         instructionCount++
         markShapeNotSimple()
-        switchCaseCount += keys.size
-        cyclomaticComplexity += keys.size // Each case adds a decision point
+        countSwitchCases(dflt, labels)
     }
 
     override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) {
         instructionCount++
         markShapeNotSimple()
-        // Each case adds a decision point; gaps in the value range jump to default and are not cases
+        countSwitchCases(dflt, labels)
+    }
+
+    /** Each case adds a decision point; labels of the default branch (gaps, cases that share it) are not cases. */
+    private fun countSwitchCases(dflt: Label, labels: Array<out Label>) {
         val cases = labels.count { it != dflt }
         switchCaseCount += cases
         cyclomaticComplexity += cases

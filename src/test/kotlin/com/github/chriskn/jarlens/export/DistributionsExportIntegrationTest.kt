@@ -5,6 +5,7 @@ import com.github.chriskn.jarlens.analysis.AnalysisResult
 import com.github.chriskn.jarlens.analysis.RunInfo
 import com.github.chriskn.jarlens.analysis.run.JarAnalyzer
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
+import com.github.chriskn.jarlens.export.table.MetricText
 import com.github.chriskn.jarlens.export.table.ReportLegend
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
 import com.github.chriskn.jarlens.export.table.excel.XlsxReportWriter
@@ -69,7 +70,7 @@ class DistributionsExportIntegrationTest : FunSpec({
         wmc["max"]!!.jsonPrimitive.double shouldBe expected.max
         wmc["limit"]!!.jsonPrimitive.double shouldBe expected.limit
         val p90 = checkNotNull(expected.percentiles["p90"])
-        wmc["p90"]!!.jsonObject["value"]!!.jsonPrimitive.double shouldBe p90.value
+        wmc["p90"]!!.jsonObject["value"]!!.jsonPrimitive.double shouldBe MetricText.round(p90.value)
         wmc["p90"]!!.jsonObject["hiOpen"]!!.jsonPrimitive.boolean shouldBe p90.interval.hiOpen
         json["confidence"]!!.jsonPrimitive.double shouldBe distributions.confidence
         json["minN"]!!.jsonPrimitive.int shouldBe distributions.minN

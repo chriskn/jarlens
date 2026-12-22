@@ -126,6 +126,11 @@ class MethodMetricsRegressionTest : FunSpec({
             flow.method("denseSwitch").cyclomaticComplexity shouldBe 4
             flow.method("lookupSwitch").cyclomaticComplexity shouldBe 4
         }
+
+        test("a case that shares the default branch is no decision, in a tableswitch and in a lookupswitch") {
+            flow.method("denseSharedDefault").cyclomaticComplexity shouldBe 3
+            flow.method("lookupSharedDefault").cyclomaticComplexity shouldBe 3
+        }
     }
 
     context("switch case count") {
@@ -138,6 +143,11 @@ class MethodMetricsRegressionTest : FunSpec({
         test("dense tableswitch and lookupswitch count their cases") {
             flow.method("denseSwitch").switchCaseCount shouldBe 3
             flow.method("lookupSwitch").switchCaseCount shouldBe 3
+        }
+
+        test("a case that shares the default branch is not counted, in a tableswitch and in a lookupswitch") {
+            flow.method("denseSharedDefault").switchCaseCount shouldBe 2
+            flow.method("lookupSharedDefault").switchCaseCount shouldBe 2
         }
 
         test("methods without a switch have no cases") {
