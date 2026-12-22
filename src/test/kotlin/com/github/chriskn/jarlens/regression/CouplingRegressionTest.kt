@@ -8,6 +8,7 @@ import com.github.chriskn.jarlens.classNamed
 import com.github.chriskn.jarlens.filter.ExclusionFilter
 import com.github.chriskn.jarlens.model.code.DependencyType
 import com.github.chriskn.jarlens.model.metrics.MetricMetadata
+import com.github.chriskn.jarlens.testdata.fanIn
 import com.github.chriskn.jarlens.testdata.fanOut
 import com.github.chriskn.jarlens.testdata.incomingOf
 import com.github.chriskn.jarlens.testdata.outgoingOf
@@ -127,6 +128,17 @@ class CouplingRegressionTest : FunSpec({
         test("a local class merges into its enclosing class instead of disappearing") {
             result.classNamed("fixtures.anon.WithLocal").methods.map { it.name } shouldContain "twice"
             result.packages.flatMap { it.classes }.map { it.name } shouldNotContain "fixtures.anon.WithLocal\$1Helper"
+        }
+
+        test("a member class of a local class depends on the class the local class is merged into") {
+            val member = result.classNamed("fixtures.anon.WithLocalMember\$1Local\$Member")
+
+            result.outgoingOf(member).map { it.to } shouldBe listOf("fixtures.anon.WithLocalMember")
+        }
+
+        test("the call of a member class counts for the method of the local class") {
+            // called by run() and by Member.read()
+            result.classNamed("fixtures.anon.WithLocalMember").methods.single { it.name == "value" }.fanIn shouldBe 2
         }
     }
 
