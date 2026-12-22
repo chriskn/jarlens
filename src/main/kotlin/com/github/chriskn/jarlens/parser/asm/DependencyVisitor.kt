@@ -198,13 +198,20 @@ class DependencyVisitor(
         }
     }
 
-    /** A method handle target (method reference or lambda body) is a dependency and a method call. */
+    /**
+     * A method handle target (method reference or lambda body) is a dependency and a method call; a field handle (the
+     * components of a record in its generated `equals`, `hashCode` and `toString`) is a field access.
+     */
     private fun addHandleTarget(handle: Handle) {
         addOperandDependency(handle.owner)
         val targetSig = handle.name + handle.desc
+        if (handle.tag in FIELD_HANDLE_TAGS) {
+            _accesses.add(FieldRef(handle.owner, handle.name))
+            return
+        }
         if (handle.owner == currentClass && Method.isLambdaName(handle.name)) _lambdaBodies.add(targetSig)
         val isSelfCall = handle.owner == currentClass && targetSig == currentMethod
-        if (handle.tag !in FIELD_HANDLE_TAGS && !isSelfCall) {
+        if (!isSelfCall) {
             _invokes.add(
                 Invocation(
                     fromClass = currentClass,

@@ -25,6 +25,10 @@ class CohesionRegressionTest : FunSpec({
         test("unrelated field groups still form separate components") {
             result.classNamed("fixtures.cohesion.TwoGroups").lackOfCohesionOfMethods4 shouldBe 2
         }
+
+        test("the generated equals, hashCode and toString of a record read its components and link them") {
+            result.classNamed("fixtures.cohesion.Range").lackOfCohesionOfMethods4 shouldBe 1
+        }
     }
 
     context("cohesion is measured on instance fields and is N/A without them") {
