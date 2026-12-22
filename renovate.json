@@ -1,9 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:best-practices", ":semanticCommits", "schedule:monthly"],
-  "dependencyDashboard": {
-    "enabled": true
-  },
+  "extends": ["config:best-practices", ":semanticCommits", ":disableDependencyDashboard"],
   "commitMessagePrefix": "build(deps):",
   "lockFileMaintenance": { "enabled": false },
   "platformAutomerge": true,
@@ -11,8 +8,8 @@
   "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "Merge every update, major ones included, once the required checks pass",
-      "matchUpdateTypes": ["major", "minor", "patch", "pin", "pinDigest", "digest"],
+      "description": "Merge minor and patch updates once the required checks pass, major ones stay open for review",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
       "automerge": true
     },
     {
