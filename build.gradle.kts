@@ -30,7 +30,7 @@ val log4jVersion = "2.26.1"
 val nodeVersion = "22.11.0" // downloaded by the node plugin; the build of report-ui/ needs no local Node
 
 group = "com.github.chriskn"
-version = "0.18.0"
+version = "0.18.1"
 
 repositories {
     mavenCentral()
