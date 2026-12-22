@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.18.1 â€“ Bug fixes of the metrics
+## 0.18.1 – Bug fixes of the metrics
 
 Metric values change, no column or key does. Reports of 0.18.0 and 0.18.1 are therefore not comparable for the metrics named here.
 
