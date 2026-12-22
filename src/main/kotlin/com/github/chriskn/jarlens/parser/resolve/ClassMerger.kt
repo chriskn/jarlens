@@ -26,10 +26,14 @@ object ClassMerger {
      * rewritten, in every class (a member class of a local class names it); dependencies on named nested
      * classes keep their identity.
      *
-     * @param classes List of parsed classes, may include anonymous and local classes
+     * The tables javac generates for a `switch` over an enum are anonymous classes too, but no code of the
+     * enclosing class: they are left out, so neither their initializer nor their enums count for it.
+     *
+     * @param all List of parsed classes, may include anonymous and local classes
      * @return List with anonymous and local classes merged into their enclosing classes
      */
-    fun mergeAnonymousClasses(classes: List<ParsedClass>): List<ParsedClass> {
+    fun mergeAnonymousClasses(all: List<ParsedClass>): List<ParsedClass> {
+        val classes = all.filterNot { it.isCompilerHelper() }
         val embedded = classes.filter { it.isAnonymousOrLocal() }
         if (embedded.isEmpty()) {
             return classes
@@ -37,14 +41,12 @@ object ClassMerger {
 
         val byName = classes.associateBy { it.name }
         val mergeTargets = embedded.associate { it.name to resolveHost(it, byName) }
-        // A reference to a synthetic class (javac's switch map) is no dependency on the class it is merged into
-        val referable = mergeTargets - embedded.filter { it.isSynthetic }.map { it.name }.toSet()
 
         return classes
             .groupBy { mergeTargets[it.name] ?: it.name }
             .map { (hostName, group) ->
                 if (group.size == 1 && group.single().name == hostName) {
-                    group.single().withReferences(referable)
+                    group.single().withReferences(mergeTargets)
                 } else {
                     mergeIntoHost(hostName, group, mergeTargets)
                 }
@@ -53,6 +55,10 @@ object ClassMerger {
 
     private fun ParsedClass.isAnonymousOrLocal(): Boolean =
         innerClassInfo?.isAnonymous == true || innerClassInfo?.isLocal == true
+
+    /** A synthetic anonymous class without methods of its own: a switch table or a constructor access tag. */
+    private fun ParsedClass.isCompilerHelper(): Boolean =
+        isSynthetic && innerClassInfo?.isAnonymous == true && methods.all { it.name == "<clinit>" }
 
     /**
      * Follows the enclosing-class chain until it reaches a class that is neither anonymous nor local.

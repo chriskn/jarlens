@@ -136,12 +136,6 @@ class CouplingRegressionTest : FunSpec({
             result.outgoingOf(member).map { it.to } shouldBe listOf("fixtures.anon.WithLocalMember")
         }
 
-        test("the switch map javac generates for a member class is no dependency on its outer class") {
-            val reader = result.classNamed("fixtures.anon.WithSwitch\$Reader")
-
-            result.outgoingOf(reader).map { it.to } shouldBe emptyList()
-        }
-
         test("the call of a member class counts for the method of the local class") {
             // called by run() and by Member.read()
             result.classNamed("fixtures.anon.WithLocalMember").methods.single { it.name == "value" }.fanIn shouldBe 2
@@ -156,6 +150,21 @@ class CouplingRegressionTest : FunSpec({
 
             // called by the run() of the local class and the go() of the anonymous class
             base.methods.single { it.name == "inherited" }.fanIn shouldBe 2
+        }
+    }
+
+    context("the class javac generates for a switch over an enum is no part of the class that encloses it") {
+        val result = FixtureJar.analyze("fixtures/anon")
+        val outer = result.classNamed("fixtures.anon.WithSwitch")
+        val reader = result.classNamed("fixtures.anon.WithSwitch\$Reader")
+
+        test("the outer class gets no static initializer") {
+            outer.methods.map { it.name } shouldBe listOf("<init>")
+        }
+
+        test("the outer class does not depend on the enum, the class with the switch does") {
+            result.outgoingOf(outer).map { it.to } shouldBe emptyList()
+            result.outgoingOf(reader).map { it.to } shouldBe listOf("fixtures.anon.Unit")
         }
     }
 
