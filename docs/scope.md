@@ -11,7 +11,9 @@ JarLens analyzes the classes of one JAR. Everything outside it is surrounding co
 
 The analysis covers the classes of the JAR after exclusions and merging. A library that is bundled into the JAR (a fat JAR, shaded or relocated packages) is part of it. Exclude such packages with `--exclude-package` if they are not the subject of the analysis.
 
-Of a multi-release JAR only the base version is analysed: class files under `META-INF/versions` are left out, also a class that exists only there. `module-info` and `package-info` are no classes and are not analysed, so the annotations they carry are no dependencies. The table classes javac generates for a `switch` over an enum are not analysed either.\n\nClasses that cannot be read are skipped and reported as warnings. The summary lists the excluded and the skipped classes.
+Of a multi-release JAR only the base version is analysed: class files under `META-INF/versions` are left out, also a class that exists only there. `module-info` and `package-info` are no classes and are not analysed, so the annotations they carry are no dependencies. The table classes javac generates for a `switch` over an enum are not analysed either.
+
+Classes that cannot be read are skipped and reported as warnings. The summary lists the excluded and the skipped classes.
 
 ## Surrounding code
 
