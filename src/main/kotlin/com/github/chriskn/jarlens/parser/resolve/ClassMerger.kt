@@ -14,6 +14,7 @@ import com.github.chriskn.jarlens.parser.ParsedMethod
  * (the Kotlin artifacts $WhenMappings and $$serializer are dropped by the DropKotlinArtifacts step before).
  * Dependencies are rewritten so that A$B -> X$Y becomes A -> X.
  */
+@Suppress("TooManyFunctions") // one small helper per part of a class that a merge rewrites
 object ClassMerger {
     /**
      * Merges anonymous, lambda and local classes into the class that encloses them.
@@ -22,7 +23,8 @@ object ClassMerger {
      *
      * The merge target is the nearest enclosing class that is itself neither anonymous nor local
      * (e.g. `A$B$1` merges into `A$B`, not into `A`). Only references to the merged classes are
-     * rewritten; dependencies on named nested classes keep their identity.
+     * rewritten, in every class (a member class of a local class names it); dependencies on named nested
+     * classes keep their identity.
      *
      * @param classes List of parsed classes, may include anonymous and local classes
      * @return List with anonymous and local classes merged into their enclosing classes
@@ -40,7 +42,7 @@ object ClassMerger {
             .groupBy { mergeTargets[it.name] ?: it.name }
             .map { (hostName, group) ->
                 if (group.size == 1 && group.single().name == hostName) {
-                    group.single()
+                    group.single().withReferences(mergeTargets)
                 } else {
                     mergeIntoHost(hostName, group, mergeTargets)
                 }
@@ -111,17 +113,20 @@ object ClassMerger {
 
         // For each group, merge if needed; a class that is not merged keeps its name, its references follow
         return grouped.values.map { group ->
-            when {
-                group.size > 1 -> mergeClassGroup(group, parentMap)
-                renamed.isEmpty() -> group.single()
-                else -> group.single().copy(
-                    methods = rewriteInvokes(group.single().methods, renamed),
-                    dependencies = mergeDependencies(group, renamed),
-                    typedDependencies = mergeTypedDependencies(group, renamed),
-                    dependencyWeights = DependencyWeights.merge(group, renamed, group.single().name)
-                )
-            }
+            if (group.size > 1) mergeClassGroup(group, parentMap) else group.single().withReferences(renamed)
         }
+    }
+
+    /** A class that is not merged keeps its name; its references to the classes [renamed] by a merge follow it. */
+    private fun ParsedClass.withReferences(renamed: Map<String, String>): ParsedClass {
+        if (renamed.isEmpty()) return this
+        val group = listOf(this)
+        return copy(
+            methods = rewriteInvokes(methods, renamed),
+            dependencies = mergeDependencies(group, renamed),
+            typedDependencies = mergeTypedDependencies(group, renamed),
+            dependencyWeights = DependencyWeights.merge(group, renamed, name)
+        )
     }
 
     /**

@@ -6,6 +6,7 @@
 - **Fixed, most complex methods:** a suppressed generated method no longer hides a method of the same signature that was merged into the same class from another one.
 - **Fixed, cohesion of records:** the generated `equals`, `hashCode` and `toString` count as reading the components, so LCOM4 and TCC of records, the averages above them and the cohesion score no longer report them as unrelated.
 - **Fixed, class files that are no classes:** multi-release variants under `META-INF/versions`, `module-info` and `package-info` are no longer analysed. Class and package counts, abstractness, distance and the averages over classes and packages change for JARs that hold them.
+- **Fixed, classes inside local classes:** a member class of a local or anonymous class keeps its dependencies on and calls to that class, which count for the class it is merged into (Ce, Ca, CBO, instability, fan-in, possibly new cycles).
 
 ## 0.18.0 – Breaking naming changes and html improvements
 
