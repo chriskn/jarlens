@@ -159,7 +159,8 @@ class ClassInfoVisitor : ClassVisitor(Opcodes.ASM9) {
                     descriptor = descriptor,
                     visibility = extractVisibility(access),
                     isStatic = (access and Opcodes.ACC_STATIC) != 0,
-                    isFinal = (access and Opcodes.ACC_FINAL) != 0
+                    isFinal = (access and Opcodes.ACC_FINAL) != 0,
+                    declaringClass = className
                 )
             )
 

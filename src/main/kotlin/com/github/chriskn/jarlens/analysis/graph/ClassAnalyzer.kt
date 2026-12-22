@@ -1,6 +1,7 @@
 package com.github.chriskn.jarlens.analysis.graph
 
 import com.github.chriskn.jarlens.model.code.Class
+import com.github.chriskn.jarlens.model.code.Method
 import com.github.chriskn.jarlens.model.code.MethodCall
 import com.github.chriskn.jarlens.model.code.Package
 import com.github.chriskn.jarlens.model.code.TypeHierarchy
@@ -18,7 +19,7 @@ class ClassAnalyzer {
      *
      * @param packages List of packages with classes containing ParsedMethod call records
      * @param allMethodCalls All method call records from parsing
-     * @param hierarchy Supertypes of the JAR's classes, used to resolve calls to inherited methods
+     * @param hierarchy Supertypes of the JAR's classes before any merge, used to resolve calls to inherited methods
      * @return Enriched packages with Method objects containing call relationships
      */
     fun enrichWithMethodCalls(
@@ -26,11 +27,11 @@ class ClassAnalyzer {
         allMethodCalls: List<Invocation>,
         hierarchy: TypeHierarchy = TypeHierarchy()
     ): List<Package> {
-        // Step 1: Build set of all method keys in the JAR for filtering
-        val allMethodKeys = buildMethodKeySet(packages)
+        // Step 1: Build the keys of all methods in the JAR for filtering
+        val methodClasses = buildMethodClasses(packages)
 
         // Step 2: Build bidirectional call graph
-        val callGraph = buildMethodCallGraph(allMethodCalls, MethodIndex(allMethodKeys, hierarchy))
+        val callGraph = buildMethodCallGraph(allMethodCalls, MethodIndex(methodClasses, hierarchy))
 
         // Step 3: Enrich each package with method call info
         return packages.map { pkg ->
@@ -38,19 +39,18 @@ class ClassAnalyzer {
         }
     }
 
-    private fun buildMethodKeySet(packages: List<Package>): Set<String> {
-        val keys = mutableSetOf<String>()
-        packages.forEach { pkg ->
-            pkg.classes.forEach { cls ->
-                cls.methods.forEach { method ->
-                    // Use internal name format for matching
-                    val classInternal = cls.name.replace('.', '/')
-                    keys.add("$classInternal#${method.signature}")
-                }
-            }
-        }
-        return keys
-    }
+    /** The key of every method, mapped to the internal name of the class that holds it. */
+    private fun buildMethodClasses(packages: List<Package>): Map<String, String> =
+        packages.flatMap { it.classes }
+            .flatMap { cls -> cls.methods.map { methodKey(cls, it) to cls.name.replace('.', '/') } }
+            .toMap()
+
+    /**
+     * `declaringClass#signature` with the internal class name: merged classes can hold several methods of one
+     * signature, the class each was compiled into tells them apart.
+     */
+    private fun methodKey(cls: Class, method: Method): String =
+        "${cls.declaringClassOf(method).replace('.', '/')}#${method.signature}"
 
     private fun buildMethodCallGraph(
         allMethodCalls: List<Invocation>,
@@ -65,18 +65,20 @@ class ClassAnalyzer {
 
         // Process each method call record
         allMethodCalls.forEach { record ->
-            val fromKey = "${record.fromClass}#${record.fromMethod}"
-            val toKey = index.resolve(record.toClass, record.toMethod)
+            val fromKey = "${record.fromDeclaringClass}#${record.fromMethod}"
+            val toKey = index.resolve(record.toDeclaringClass, record.toMethod)
 
             // Only include calls between methods within the JAR
             if (fromKey in index.keys && toKey != null && fromKey != toKey) {
                 // Convert to domain model MethodCall
                 val methodCall = MethodCall(
-                    fromClass = TypeConverter.internalToClassName(record.fromClass),
+                    fromClass = TypeConverter.internalToClassName(index.classOf(fromKey)),
                     fromMethod = record.fromMethod,
-                    toClass = TypeConverter.internalToClassName(toKey.substringBefore('#')),
+                    toClass = TypeConverter.internalToClassName(index.classOf(toKey)),
                     toMethod = toKey.substringAfter('#'),
-                    type = record.type
+                    type = record.type,
+                    fromDeclaringClass = TypeConverter.internalToClassName(record.fromDeclaringClass),
+                    toDeclaringClass = TypeConverter.internalToClassName(toKey.substringBefore('#'))
                 )
 
                 // Add outgoing edge from caller
@@ -91,9 +93,14 @@ class ClassAnalyzer {
     }
 
     /**
-     * Method keys (`class#signature`, internal class names) of the JAR, with call target resolution.
+     * Method keys (`declaringClass#signature`, internal class names) of the JAR, with call target resolution.
      */
-    private class MethodIndex(val keys: Set<String>, private val hierarchy: TypeHierarchy) {
+    private class MethodIndex(private val classes: Map<String, String>, private val hierarchy: TypeHierarchy) {
+        val keys: Set<String> = classes.keys
+
+        /** The class that holds the method [key]: its declaring class, or the class that one was merged into. */
+        fun classOf(key: String): String = classes.getValue(key)
+
         private val signaturesByName = keys.groupBy(
             keySelector = { key -> key.substringBefore('(') },
             valueTransform = { key -> key.substringAfter('#') }
@@ -128,11 +135,8 @@ class ClassAnalyzer {
     }
 
     private fun enrichClass(cls: Class, callGraph: Map<String, MethodCallInfo>): Class {
-        val classInternal = cls.name.replace('.', '/')
-
         val enrichedMethods = cls.methods.map { method ->
-            val methodKey = "$classInternal#${method.signature}"
-            val callInfo = callGraph[methodKey]
+            val callInfo = callGraph[methodKey(cls, method)]
 
             if (callInfo != null) {
                 method.copy(

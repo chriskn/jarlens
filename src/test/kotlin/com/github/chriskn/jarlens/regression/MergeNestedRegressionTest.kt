@@ -79,4 +79,22 @@ class MergeNestedRegressionTest : FunSpec({
             reader.atfdClasses shouldBe 1
         }
     }
+
+    context("with --merge-nested, a superclass that is a nested class (Child extends Outer.Base)") {
+        val result = FixtureJar.analyze("fixtures/mergenested/inherited", mergeNested = true)
+
+        test("a call of a method inherited from it reaches the top-level class") {
+            val call = result.classNamed("$P.inherited.Caller").methods.single { it.name == "call" }
+
+            call.outgoingCalls.map { it.toClass } shouldBe listOf("$P.inherited.Outer")
+        }
+
+        test("the DIT of the subclass still counts it") {
+            result.classNamed("$P.inherited.Child").depthOfInheritance shouldBe 2
+        }
+
+        test("the subclass is a child of the top-level class") {
+            result.classNamed("$P.inherited.Outer").numberOfChildren shouldBe 1
+        }
+    }
 })

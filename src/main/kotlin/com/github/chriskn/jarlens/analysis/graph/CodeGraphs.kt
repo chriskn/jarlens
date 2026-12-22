@@ -9,12 +9,14 @@ import com.github.chriskn.jarlens.model.graph.JarInfo
 import com.github.chriskn.jarlens.model.graph.PackageNode
 import com.github.chriskn.jarlens.parser.ParsedClass
 import com.github.chriskn.jarlens.parser.asm.TypeConverter
+import com.github.chriskn.jarlens.parser.mergedNames
 import com.github.chriskn.jarlens.parser.resolve.NestNames
 
 /**
  * The BuildCodeGraph step of the Model stage: one code graph of the packages and classes of the domain model.
  * - `Contains`: every package to its classes, in the order of the domain model.
- * - `Nests` and `Inherits`: from the parsed classes, where both ends are inside the JAR.
+ * - `Nests` and `Inherits`: from the parsed classes, where both ends are inside the JAR; a supertype that was merged
+ *   into another class is that class, and no class inherits from itself.
  * - `DependsOn`: from the typed dependencies of the parsed classes, to classes of the JAR other than the class
  *   itself, class by class in the order of the domain model.
  * - `PackageDependsOn`: from every `DependsOn` edge between two packages, counted per package pair.
@@ -39,13 +41,17 @@ internal object CodeGraphs {
             generateSequence(internalName) { name -> NestNames.enclosing(name).takeIf { it != name } }
                 .firstNotNullOfOrNull(::node)
 
+        val mergedNames = analysedClasses.mergedNames()
+        fun supertypeNode(internalName: String): ClassNode? = mergedNames[internalName]?.let(::node)
+
         analysedClasses.forEach { parsed ->
             val cls = node(parsed.name) ?: return@forEach
             val outer = parsed.innerClassInfo?.outerName?.let(::hostNode)
-            val superclass = parsed.superName?.let(::node)
+            val superclass = parsed.superName?.let(::supertypeNode)?.takeIf { it != cls }
             outer?.let { builder.nests(it, cls) }
             superclass?.let { builder.inherits(cls, it, InheritanceKind.EXTENDS) }
-            parsed.interfaces.mapNotNull(::node).forEach { builder.inherits(cls, it, InheritanceKind.IMPLEMENTS) }
+            parsed.interfaces.mapNotNull(::supertypeNode).distinct().filter { it != cls }
+                .forEach { builder.inherits(cls, it, InheritanceKind.IMPLEMENTS) }
         }
         addDependencies(builder, packages, analysedClasses, classes)
         return builder.build(jar)

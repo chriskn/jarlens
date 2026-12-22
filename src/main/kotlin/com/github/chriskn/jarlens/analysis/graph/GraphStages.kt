@@ -48,8 +48,8 @@ object GraphStages {
                     DOMAIN_MODEL,
                     setOf(analysedClasses)
                 ) { DomainModel.build(it[analysedClasses]) },
-                AnalysisStep("Inheritance", WITH_INHERITANCE, setOf(DOMAIN_MODEL)) {
-                    DomainModel.withInheritance(it[DOMAIN_MODEL])
+                AnalysisStep("Inheritance", WITH_INHERITANCE, setOf(DOMAIN_MODEL, analysedClasses)) {
+                    DomainModel.withInheritance(it[DOMAIN_MODEL], it[analysedClasses])
                 },
                 AnalysisStep("CallGraph", PACKAGES, setOf(WITH_INHERITANCE, analysedClasses)) {
                     DomainModel.withCallGraph(it[WITH_INHERITANCE], it[analysedClasses])

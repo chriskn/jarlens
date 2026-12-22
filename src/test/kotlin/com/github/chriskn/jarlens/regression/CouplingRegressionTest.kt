@@ -142,6 +142,17 @@ class CouplingRegressionTest : FunSpec({
         }
     }
 
+    context("calls of a method that an anonymous or local class inherits from its own supertype") {
+        val result = FixtureJar.analyze("fixtures/anon")
+
+        test("reach the method, although the host does not have that supertype") {
+            val base = result.classNamed("fixtures.anon.AnonymousInherits\$Base")
+
+            // called by the run() of the local class and the go() of the anonymous class
+            base.methods.single { it.name == "inherited" }.fanIn shouldBe 2
+        }
+    }
+
     test("an exclusion pattern on a nested class also works with --merge-nested") {
         val result = FixtureJar.analyze(
             "fixtures/anon",

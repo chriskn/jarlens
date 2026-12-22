@@ -10,6 +10,7 @@ import com.github.chriskn.jarlens.model.code.TypeHierarchy
 import com.github.chriskn.jarlens.parser.ParsedClass
 import com.github.chriskn.jarlens.parser.ParsedMethod
 import com.github.chriskn.jarlens.parser.asm.TypeConverter
+import com.github.chriskn.jarlens.parser.mergedNames
 import com.github.chriskn.jarlens.model.code.Class as DomainClass
 
 /**
@@ -22,8 +23,12 @@ internal object DomainModel {
     /** The packages of the domain model (BuildDomainModel). The dependencies between classes are code graph edges. */
     fun build(analysedClasses: List<ParsedClass>): List<Package> = convertToDomainModels(analysedClasses)
 
-    /** The packages with the DIT and NOC of each class (the Inheritance step). */
-    fun withInheritance(packages: List<Package>): List<Package> = enrichWithInheritanceMetrics(packages)
+    /**
+     * The packages with the DIT and NOC of each class (the Inheritance step), in the hierarchy of the parsed classes
+     * before any merge: a superclass that was merged into another class still counts.
+     */
+    fun withInheritance(packages: List<Package>, classes: List<ParsedClass>): List<Package> =
+        enrichWithInheritanceMetrics(packages, classes)
 
     /**
      * The packages with their method call graph (the CallGraph step): every call record
@@ -31,9 +36,10 @@ internal object DomainModel {
      */
     fun withCallGraph(packages: List<Package>, classes: List<ParsedClass>): List<Package> {
         val allMethodCalls = classes.flatMap { cls -> cls.methods.flatMap { it.invokes } }
+        val types = classes.flatMap { it.originalTypes }
         val hierarchy = TypeHierarchy(
-            superclassOf = classes.mapNotNull { c -> c.superName?.let { c.name to it } }.toMap(),
-            interfacesOf = classes.associate { it.name to it.interfaces }
+            superclassOf = types.mapNotNull { t -> t.superName?.let { t.name to it } }.toMap(),
+            interfacesOf = types.associate { it.name to it.interfaces }
         )
         return ClassAnalyzer().enrichWithMethodCalls(packages, allMethodCalls, hierarchy)
     }
@@ -134,50 +140,33 @@ internal object DomainModel {
                 descriptor = f.descriptor,
                 visibility = f.visibility,
                 isStatic = f.isStatic,
-                isFinal = f.isFinal
+                isFinal = f.isFinal,
+                declaringClass = f.declaringClass?.let(TypeConverter::internalToClassName)
             )
         }
 
-    private fun enrichWithInheritanceMetrics(packages: List<Package>): List<Package> {
-        // Build map of className -> Class for lookup
-        val classMap = mutableMapOf<String, DomainClass>()
-        packages.forEach { pkg ->
-            pkg.classes.forEach { cls ->
-                classMap[cls.name] = cls
-            }
-        }
+    /**
+     * DIT: the superclasses above the class itself, for a merged class those of the top-level class. NOC: the classes
+     * whose superclass is the class or one of the classes merged into it.
+     */
+    private fun enrichWithInheritanceMetrics(packages: List<Package>, classes: List<ParsedClass>): List<Package> {
+        val superclassOf = classes.flatMap { it.originalTypes }.associate { it.name to it.superName }
+        fun depth(superName: String?): Int = if (superName == null) 0 else 1 + depth(superclassOf[superName])
+        val depths = classes.associate { TypeConverter.internalToClassName(it.name) to depth(it.superName) }
 
-        // Calculate DIT for each class
-        val ditMap = mutableMapOf<String, Int>()
-        fun calculateDIT(className: String): Int {
-            ditMap[className]?.let { return it }
+        val mergedNames = classes.mergedNames()
+        val children = classes
+            .mapNotNull { cls -> mergedNames[cls.superName]?.takeIf { it != cls.name } }
+            .groupingBy { TypeConverter.internalToClassName(it) }
+            .eachCount()
 
-            val superName = classMap[className]?.superClassName
-            val depth = if (superName == null) 0 else 1 + calculateDIT(superName)
-            ditMap[className] = depth
-            return depth
-        }
-
-        classMap.keys.forEach { className ->
-            calculateDIT(className)
-        }
-
-        // Calculate NOC (count children for each class)
-        val nocMap = mutableMapOf<String, Int>()
-        classMap.values.forEach { cls ->
-            cls.superClassName?.let { superName ->
-                nocMap[superName] = (nocMap[superName] ?: 0) + 1
-            }
-        }
-
-        // Rebuild packages with updated classes
         return packages.map { pkg ->
             Package(
                 name = pkg.name,
                 classes = pkg.classes.map { cls ->
                     cls.copy(
-                        depthOfInheritance = ditMap[cls.name] ?: 0,
-                        numberOfChildren = nocMap[cls.name] ?: 0
+                        depthOfInheritance = depths[cls.name] ?: 0,
+                        numberOfChildren = children[cls.name] ?: 0
                     )
                 }
             )

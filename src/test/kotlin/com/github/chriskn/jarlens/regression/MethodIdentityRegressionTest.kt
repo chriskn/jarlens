@@ -5,8 +5,11 @@ import com.github.chriskn.jarlens.classNamed
 import com.github.chriskn.jarlens.export.exportWithExcel
 import com.github.chriskn.jarlens.export.json.JsonReportWriter
 import com.github.chriskn.jarlens.export.table.csv.CsvExporter
+import com.github.chriskn.jarlens.testdata.fanOut
+import com.github.chriskn.jarlens.testdata.tightClassCohesion
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -20,6 +23,9 @@ import java.io.File
 import java.nio.file.Files
 
 private const val HOST = "fixtures.overload.AnonymousRuns"
+
+// Has a run()V of its own besides that of its anonymous class
+private const val HOST_RUN = "fixtures.overload.HostRun"
 
 /**
  * Anonymous classes, and with
@@ -80,6 +86,17 @@ class MethodIdentityRegressionTest : FunSpec({
 
         violations.map { Triple(it.text("type"), it.text("descriptor"), it.text("declaringClass")) } shouldBe
             listOf(Triple("HIGH_COMPLEXITY_METHOD", "()V", "$HOST\$1"))
+    }
+
+    test("the calls of the anonymous run() do not count for the run() of its host") {
+        val runs = result.classNamed(HOST_RUN).methods.filter { it.name == "run" }
+
+        runs.associate { it.declaringClass to it.fanOut } shouldBe mapOf(HOST_RUN to 0, "$HOST_RUN\$1" to 1)
+    }
+
+    test("the field access of the host's run() counts for TCC") {
+        // run() and next() share count: 1 of the 10 pairs of task, run, next, helper and the anonymous run
+        result.classNamed(HOST_RUN).tightClassCohesion shouldBe (0.1 plusOrMinus 0.0001)
     }
 })
 
