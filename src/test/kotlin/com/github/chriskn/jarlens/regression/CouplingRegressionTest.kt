@@ -136,6 +136,12 @@ class CouplingRegressionTest : FunSpec({
             result.outgoingOf(member).map { it.to } shouldBe listOf("fixtures.anon.WithLocalMember")
         }
 
+        test("the switch map javac generates for a member class is no dependency on its outer class") {
+            val reader = result.classNamed("fixtures.anon.WithSwitch\$Reader")
+
+            result.outgoingOf(reader).map { it.to } shouldBe emptyList()
+        }
+
         test("the call of a member class counts for the method of the local class") {
             // called by run() and by Member.read()
             result.classNamed("fixtures.anon.WithLocalMember").methods.single { it.name == "value" }.fanIn shouldBe 2

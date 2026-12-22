@@ -37,12 +37,14 @@ object ClassMerger {
 
         val byName = classes.associateBy { it.name }
         val mergeTargets = embedded.associate { it.name to resolveHost(it, byName) }
+        // A reference to a synthetic class (javac's switch map) is no dependency on the class it is merged into
+        val referable = mergeTargets - embedded.filter { it.isSynthetic }.map { it.name }.toSet()
 
         return classes
             .groupBy { mergeTargets[it.name] ?: it.name }
             .map { (hostName, group) ->
                 if (group.size == 1 && group.single().name == hostName) {
-                    group.single().withReferences(mergeTargets)
+                    group.single().withReferences(referable)
                 } else {
                     mergeIntoHost(hostName, group, mergeTargets)
                 }
