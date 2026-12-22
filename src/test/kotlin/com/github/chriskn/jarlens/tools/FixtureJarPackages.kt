@@ -27,6 +27,7 @@ internal val JAVA_FIXTURE_PACKAGES = listOf(
     "fixtures/inherit",
     "fixtures/kinds",
     "fixtures/mergenested/app",
+    "fixtures/mergenested/inherited",
     "fixtures/mergenested/model",
     "fixtures/mergenested/other",
     "fixtures/methodcols",

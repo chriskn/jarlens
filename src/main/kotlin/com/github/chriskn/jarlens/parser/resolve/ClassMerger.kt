@@ -87,7 +87,8 @@ object ClassMerger {
             fields = host.fields + embedded.flatMap { it.fields },
             dependencies = mergeDependencies(group, mergeTargets),
             typedDependencies = mergeTypedDependencies(group, mergeTargets),
-            dependencyWeights = DependencyWeights.merge(group, mergeTargets, hostName)
+            dependencyWeights = DependencyWeights.merge(group, mergeTargets, hostName),
+            mergedTypes = group.flatMap { it.originalTypes }
         )
     }
 
@@ -176,7 +177,8 @@ object ClassMerger {
             dependencies = mergedDependencies,
             typedDependencies = mergedTypedDependencies,
             dependencyWeights = DependencyWeights.merge(group, parentMap, parentMap[parent.name] ?: parent.name),
-            frameworkReasons = FrameworkResolver.merge((listOf(parent) + nested).map { it.frameworkReasons })
+            frameworkReasons = FrameworkResolver.merge((listOf(parent) + nested).map { it.frameworkReasons }),
+            mergedTypes = group.flatMap { it.originalTypes }
         )
     }
 

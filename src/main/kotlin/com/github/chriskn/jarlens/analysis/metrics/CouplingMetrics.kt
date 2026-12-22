@@ -121,7 +121,7 @@ internal object CouplingMetrics {
 
     private fun responseForClass(cls: Class): Int {
         val externalCalls = cls.methods.flatMap { method ->
-            method.outgoingCalls.filter { it.toClass != cls.name }.map { "${it.toClass}#${it.toMethod}" }
+            method.outgoingCalls.filter { it.toClass != cls.name }.map { "${it.toDeclaringClass}#${it.toMethod}" }
         }.distinct().size
         return cls.methods.size + externalCalls
     }

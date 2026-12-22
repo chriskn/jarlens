@@ -41,25 +41,25 @@ internal object CohesionMetrics {
     /** Number of connected components of the method graph; 1 (cohesive) without methods or instance fields. */
     private fun lackOfCohesion(cls: Class): Int {
         val methods = cohesionMethods(cls)
-        val fields = instanceFieldNames(cls)
+        val fields = instanceFields(cls)
         if (methods.isEmpty() || fields.isEmpty()) return 1
-        val graph = connectivityGraph(cls, methods, fieldAccess(methods, fields))
+        val graph = connectivityGraph(cls, methods, fieldAccess(cls, methods, fields))
         return countConnectedComponents(graph)
     }
 
     /** Share of method pairs that use a common instance field; NaN without a method pair or instance state. */
     private fun tightClassCohesion(cls: Class): Double {
         val methods = cohesionMethods(cls)
-        val fields = instanceFieldNames(cls)
+        val fields = instanceFields(cls)
         if (methods.size < 2 || fields.isEmpty()) return Double.NaN
 
-        val access = fieldAccess(methods, fields)
-        val signatures = methods.map { it.signature }
+        val access = fieldAccess(cls, methods, fields)
+        val keys = methods.map { key(cls, it) }
         var connectedPairs = 0
-        for (i in signatures.indices) {
-            val first = access[signatures[i]] ?: continue
-            for (j in (i + 1) until signatures.size) {
-                val second = access[signatures[j]] ?: continue
+        for (i in keys.indices) {
+            val first = access[keys[i]] ?: continue
+            for (j in (i + 1) until keys.size) {
+                val second = access[keys[j]] ?: continue
                 if (first.intersect(second).isNotEmpty()) connectedPairs++
             }
         }
@@ -71,35 +71,44 @@ internal object CohesionMetrics {
     private fun cohesionMethods(cls: Class): List<Method> =
         cls.methods.filter { !it.isKotlinDataClassGenerated && it.name != "<init>" }
 
-    /** Cohesion is about shared instance state; static fields do not count. */
-    private fun instanceFieldNames(cls: Class): Set<String> = cls.fields.filter { !it.isStatic }.map { it.name }.toSet()
+    private fun key(cls: Class, method: Method) = Member(cls.declaringClassOf(method), method.signature)
 
-    private fun fieldAccess(methods: List<Method>, instanceFields: Set<String>): Map<String, Set<String>> =
-        methods.associate { it.signature to it.selfFieldAccesses.intersect(instanceFields) }
-            .filterValues { it.isNotEmpty() }
+    /** Cohesion is about shared instance state; static fields do not count. */
+    private fun instanceFields(cls: Class): Set<Member> =
+        cls.fields.filter { !it.isStatic }.map { Member(it.declaringClass ?: cls.name, it.name) }.toSet()
+
+    private fun fieldAccess(cls: Class, methods: List<Method>, instanceFields: Set<Member>): Map<Member, Set<Member>> =
+        methods.associate { method ->
+            val declaring = cls.declaringClassOf(method)
+            val accessed = method.selfFieldAccesses.map { Member(declaring, it) }
+            key(cls, method) to accessed.filterTo(HashSet()) { it in instanceFields }
+        }.filterValues { it.isNotEmpty() }
 
     /** Two methods are connected if they share a field or one calls the other (Hitz & Montazeri 1995). */
     private fun connectivityGraph(
         cls: Class,
         methods: List<Method>,
-        access: Map<String, Set<String>>
-    ): Map<String, Set<String>> {
-        val graph = mutableMapOf<String, MutableSet<String>>()
-        val signatures = methods.map { it.signature }
-        signatures.forEach { graph[it] = mutableSetOf() }
+        access: Map<Member, Set<Member>>
+    ): Map<Member, Set<Member>> {
+        val graph = mutableMapOf<Member, MutableSet<Member>>()
+        val keys = methods.map { key(cls, it) }
+        keys.forEach { graph[it] = mutableSetOf() }
 
-        methods.forEach { caller ->
-            caller.outgoingCalls
-                .filter { it.toClass == cls.name && it.toMethod in graph && it.toMethod != caller.signature }
-                .forEach { call ->
-                    graph.getValue(caller.signature).add(call.toMethod)
-                    graph.getValue(call.toMethod).add(caller.signature)
+        methods.forEach { method ->
+            val caller = key(cls, method)
+            method.outgoingCalls
+                .filter { it.toClass == cls.name }
+                .map { Member(it.toDeclaringClass, it.toMethod) }
+                .filter { it in graph && it != caller }
+                .forEach { callee ->
+                    graph.getValue(caller).add(callee)
+                    graph.getValue(callee).add(caller)
                 }
         }
 
-        signatures.forEach { first ->
+        keys.forEach { first ->
             val firstFields = access[first] ?: return@forEach
-            signatures.forEach { second ->
+            keys.forEach { second ->
                 if (first == second) return@forEach
                 if (firstFields.intersect(access[second] ?: emptySet()).isEmpty()) return@forEach
                 graph[first]?.add(second)
@@ -109,8 +118,8 @@ internal object CohesionMetrics {
         return graph
     }
 
-    private fun countConnectedComponents(graph: Map<String, Set<String>>): Int {
-        val visited = mutableSetOf<String>()
+    private fun countConnectedComponents(graph: Map<Member, Set<Member>>): Int {
+        val visited = mutableSetOf<Member>()
         var components = 0
         graph.keys.forEach { node ->
             if (node !in visited) {
@@ -121,8 +130,11 @@ internal object CohesionMetrics {
         return components
     }
 
-    private fun visit(node: String, graph: Map<String, Set<String>>, visited: MutableSet<String>) {
+    private fun visit(node: Member, graph: Map<Member, Set<Member>>, visited: MutableSet<Member>) {
         visited.add(node)
         graph[node]?.forEach { neighbor -> if (neighbor !in visited) visit(neighbor, graph, visited) }
     }
+
+    /** A method (signature) or field (name) of the class it was compiled into; merged classes share names. */
+    private data class Member(val declaringClass: String, val name: String)
 }

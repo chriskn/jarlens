@@ -28,8 +28,21 @@ data class ParsedClass(
     val kind: ClassKind = ClassKind.CLASS, // Set by ClassKindResolver
     val sourceFile: String = "", // SourceFile attribute (Foo.kt); empty if the compiler left it out
     // Per dependency: the members (header, fields, methods) of this class that name the target; empty if not parsed
-    val dependencyWeights: Map<String, Int> = emptyMap()
-)
+    val dependencyWeights: Map<String, Int> = emptyMap(),
+    // This class and those merged into it, as compiled; empty if nothing was merged into it
+    val mergedTypes: List<ParsedType> = emptyList()
+) {
+    /** The classes compiled into this one, itself included, with their names and supertypes before any merge. */
+    val originalTypes: List<ParsedType>
+        get() = mergedTypes.ifEmpty { listOf(ParsedType(name, superName, interfaces)) }
+}
+
+/** A class as compiled: its internal name and supertypes. */
+data class ParsedType(val name: String, val superName: String?, val interfaces: List<String>)
+
+/** The name of every compiled class, mapped to the name of the class it is part of (itself, if not merged). */
+fun List<ParsedClass>.mergedNames(): Map<String, String> =
+    flatMap { cls -> cls.originalTypes.map { it.name to cls.name } }.toMap()
 
 /**
  * Complexity metrics captured during bytecode parsing.
@@ -81,13 +94,16 @@ data class ParsedMethod(
 /**
  * The `invokes` relation of the member model (`18-DOMAIN.md`): one method calls another, also in another class, with
  * the strength of the dependency. Uses internal class names (com/example/Foo) that will be converted later.
+ * A merge renames [fromClass] and [toClass] to the merged classes; the declaring classes stay as compiled.
  */
 data class Invocation(
     val fromClass: String, // Internal name: com/example/Foo
     val fromMethod: String, // Signature: "methodName(Ljava/lang/String;)V"
     val toClass: String, // Internal name: com/example/Bar
     val toMethod: String, // Signature: "targetMethod(I)I"
-    val type: DependencyType
+    val type: DependencyType,
+    val fromDeclaringClass: String = fromClass, // Class the caller was compiled into
+    val toDeclaringClass: String = toClass // Class the bytecode names as the owner of the callee
 )
 
 /**
@@ -99,7 +115,8 @@ data class ParsedField(
     val visibility: Visibility = Visibility.PUBLIC, // Field visibility (Phase 10: from ASM)
     val isStatic: Boolean = false, // True if field is static
     val isFinal: Boolean = false, // True if field is final
-    val annotations: List<String> = emptyList() // Annotation descriptors until resolved, then dropped
+    val annotations: List<String> = emptyList(), // Annotation descriptors until resolved, then dropped
+    val declaringClass: String? = null // Internal name of the class compiled with this field; kept by merges
 )
 
 data class InnerClassInfo(

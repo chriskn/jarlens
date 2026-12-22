@@ -224,10 +224,14 @@ class JarAnalyzerIntegrationTest : FunSpec({
             val withCalls = methods.filter { it.outgoingCalls.isNotEmpty() || it.incomingCalls.isNotEmpty() }
             (withCalls.size.toDouble() / methods.size > 0.3) shouldBe true
 
-            val byKey = classes.flatMap { cls -> cls.methods.map { "${cls.name}#${it.signature}" to it } }.toMap()
+            // a merged class can hold several methods of one signature: the declaring class tells them apart
+            val byKey = classes
+                .flatMap { cls -> cls.methods.map { "${cls.declaringClassOf(it)}#${it.signature}" to it } }
+                .toMap()
+            byKey.size shouldBe methods.size
             byKey.values.forEach { method ->
                 method.outgoingCalls.forEach { call ->
-                    val target = byKey["${call.toClass}#${call.toMethod}"]
+                    val target = byKey["${call.toDeclaringClass}#${call.toMethod}"]
                     if (target != null) {
                         target.incomingCalls.contains(call) shouldBe true
                     }
