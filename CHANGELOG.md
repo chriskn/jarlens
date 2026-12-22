@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fixed, switch cases:** a `case` that shares the `default` branch is no longer counted in a `switch` over sparse values (CC, WMC, `Switch Cases`), as already for dense values.
+- **Fixed, most complex methods:** a suppressed generated method no longer hides a method of the same signature that was merged into the same class from another one.
 
 ## 0.18.0 – Breaking naming changes and html improvements
 

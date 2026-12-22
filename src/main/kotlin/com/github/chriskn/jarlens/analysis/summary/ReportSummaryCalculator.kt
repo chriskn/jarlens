@@ -120,7 +120,10 @@ object ReportSummaryCalculator {
 
     private fun topMethods(result: AnalysisResult.Success, top: Int): Pair<List<TopMethod>, Int> {
         val suppressedMethods = suppressedViolations(result, ViolationType.HIGH_COMPLEXITY_METHOD)
-            .map { Triple(it.location.`class`, it.location.method, it.location.descriptor) }.toSet()
+            .map {
+                val at = it.location
+                listOf(at.`class`, at.method, at.descriptor, at.declaringClass ?: at.`class`)
+            }.toSet()
         return result.packages.flatMap { it.classes }
             .flatMap { cls ->
                 cls.methods.zip(result.methodValues.getValue(cls.name)) { method, values ->
@@ -144,7 +147,9 @@ object ReportSummaryCalculator {
                     .thenBy { it.descriptor }
             )
             .let { sorted ->
-                pick(sorted, top) { Triple(it.className, it.methodName, it.descriptor) in suppressedMethods }
+                pick(sorted, top) {
+                    listOf(it.className, it.methodName, it.descriptor, it.declaringClass) in suppressedMethods
+                }
             }
     }
 

@@ -241,6 +241,30 @@ class ReportSummaryCalculatorTest : FunSpec({
         summary.skipped.topMethods shouldBe 1
     }
 
+    test("a suppressed method does not hide the method of the same signature of another declaring class") {
+        // --merge-nested: the generated equals of a nested data class and the hand-written one of its outer class
+        val signature = "(Ljava/lang/Object;)Z"
+        val outer = aClass(
+            "app.Outer",
+            listOf(
+                aMethod("equals", signature, cyclomaticComplexity = 30, declaringClass = "app.Outer"),
+                aMethod(
+                    "equals",
+                    signature,
+                    cyclomaticComplexity = 40,
+                    isGenerated = true,
+                    declaringClass = "app.Outer\$Data"
+                )
+            )
+        )
+        val judged = anAnalysisResult(packages = listOf(aPackage("app", listOf(outer))))
+
+        val summary = ReportSummaryCalculator.calculate(judged, RunInfo("9.9.9"), options, 0)
+
+        summary.topMethods.map { it.declaringClass } shouldBe listOf("app.Outer")
+        summary.skipped.topMethods shouldBe 1
+    }
+
     test("without suppressed violations nothing is skipped") {
         summary().skipped.topMethods shouldBe 0
     }
