@@ -86,6 +86,15 @@ private fun resolve(
 
 class FrameworkResolverTest : FunSpec({
 
+    context("injection") {
+        test("@Inject on a constructor marks the class") {
+            val constructor = method("<init>", annotations = listOf("Ljakarta/inject/Inject;"))
+
+            resolve(listOf(cls("Service", methods = listOf(constructor)))) shouldBe
+                mapOf("Service" to listOf("annotation:Inject"))
+        }
+    }
+
     context("services") {
         test("a class listed in META-INF/services is framework-instantiated") {
             resolve(listOf(cls("JsonPlugin"), cls("Other")), services = setOf("JsonPlugin")) shouldBe mapOf(

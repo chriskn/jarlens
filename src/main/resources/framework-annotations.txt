@@ -40,12 +40,20 @@ method jakarta/enterprise/inject/Produces
 method javax/enterprise/inject/Produces
 method jakarta/annotation/PostConstruct
 method javax/annotation/PostConstruct
+method jakarta/annotation/PreDestroy
+method javax/annotation/PreDestroy
+method jakarta/inject/Inject
+method javax/inject/Inject
 field jakarta/inject/Inject
 field javax/inject/Inject
 field jakarta/annotation/Resource
 field javax/annotation/Resource
 bean jakarta/enterprise/inject/Produces
 bean javax/enterprise/inject/Produces
+
+# Guice
+method com/google/inject/Inject
+field com/google/inject/Inject
 
 # JAX-RS and servlets
 class jakarta/ws/rs/Path
