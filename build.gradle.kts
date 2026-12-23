@@ -5,7 +5,7 @@ import io.gitlab.arturbosch.detekt.Detekt
 plugins {
     id("org.jetbrains.kotlin.jvm") version "2.5.0"
     id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
-    id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
+    id("io.gitlab.arturbosch.detekt") version "1.23.8" // must equal detektVersion below
     id("com.gradleup.shadow") version "9.6.1"
     id("com.github.node-gradle.node") version "7.1.0" // builds report-ui/
     id("com.adarshr.test-logger") version "4.0.0"
@@ -24,7 +24,7 @@ val archunitVersion = "1.5.1"
 val poiVersion = "6.0.0"
 val jgraphtVersion = "1.5.3"
 val kamlVersion = "0.104.0"
-val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
+val detektVersion = "1.23.8" // detekt-formatting; must equal the version of the detekt plugin above
 val slf4jVersion = "2.0.20"
 val log4jVersion = "2.26.1"
 val nodeVersion = "22.11.0" // downloaded by the node plugin; the build of report-ui/ needs no local Node
