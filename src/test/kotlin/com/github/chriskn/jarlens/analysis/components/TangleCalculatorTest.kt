@@ -279,6 +279,22 @@ class TangleCalculatorTest : FunSpec({
             result.backEdgeTotal shouldBe result.backEdges.size
         }
 
+        test("the class dependencies count every back edge, also the ones beyond the ten listed") {
+            val nodes = (1..12).map { "N%02d".format(it) }
+            val edges = nodes.flatMap { from -> nodes.filter { it != from }.map { edge(from, it, 3) } }
+            val result = components(edges).single()
+
+            result.backEdgeClassDependencies shouldBe 66 * 3
+        }
+
+        test("in a class tangle, one class dependency per edge, the class dependencies equal the total") {
+            val nodes = (1..12).map { "N%02d".format(it) }
+            val edges = nodes.flatMap { from -> nodes.filter { it != from }.map { edge(from, it) } }
+            val result = components(edges, level = CycleLevel.CLASS).single()
+
+            result.backEdgeClassDependencies shouldBe result.backEdgeTotal
+        }
+
         test("the same input gives the same back edges in any edge order") {
             val edges = listOf(
                 edge("A", "B"),

@@ -126,7 +126,7 @@ watch(needed, (packages) => void loadDependenciesOf(packages), { immediate: true
 const cuts = computed(() => (tangle.value && !waiting.value ? dependenciesToCut(String(tangle.value.level), backEdges.value, classDependencies.value as Row[], packageOf.value) : []));
 
 const LIST_WIDTHS: Record<string, number> = { size: 105, parentChildOnly: 90, backEdgeTotal: 110 };
-const listColumns = data ? columnsFor(data.keys.tangles, data.tangles, { file: 'tangles', hide: ['level', 'cycles', 'hubs', 'backEdges', 'members'] }).map((column) => {
+const listColumns = data ? columnsFor(data.keys.tangles, data.tangles, { file: 'tangles', hide: ['level', 'cycles', 'hubs', 'backEdges', 'backEdgeClassDependencies', 'members'] }).map((column) => {
   const key = String(column.colId);
   // the biggest tangles first, and among equal ones those with the most dependencies to cut
   if (key === 'size') Object.assign(column, { sort: 'desc', sortIndex: 0 });

@@ -27,6 +27,8 @@ internal object TangleRows {
         "Back Edges" to "The up to 10 dependencies to cut first (greedy feedback arc set, those against the " +
             "instability direction first), each as from -> to (class dependencies), joined with semicolons",
         "Back Edge Total" to "Number of all back edges of the tangle, of which Back Edges lists the first 10",
+        "Back Edge Class Dependencies" to "Number of class dependencies behind all back edges of the tangle. " +
+            "Equals Back Edge Total for a class tangle",
         "Members" to "Every package or class of the tangle, joined with semicolons"
     )
 
@@ -43,6 +45,7 @@ internal object TangleRows {
             component.hubs.joinToString(";") { "${it.name} [cycles ${it.inCycles}, ca ${it.ca}, ce ${it.ce}]" },
             component.backEdges.joinToString(";") { "${it.from} -> ${it.to} (${it.classEdges})" },
             component.backEdgeTotal,
+            component.backEdgeClassDependencies,
             component.members.joinToString(";")
         )
     }
@@ -86,6 +89,7 @@ internal object TangleRows {
                 }
             ),
             "backEdgeTotal" to JsonPrimitive(component.backEdgeTotal),
+            "backEdgeClassDependencies" to JsonPrimitive(component.backEdgeClassDependencies),
             "members" to JsonArray(component.members.map { JsonPrimitive(it) })
         )
     )
