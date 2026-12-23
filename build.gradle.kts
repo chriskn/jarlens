@@ -104,18 +104,19 @@ configurations["smokeTestRuntimeOnly"].extendsFrom(configurations.testRuntimeOnl
 
 kotlin.target.compilations.getByName("smokeTest").associateWith(kotlin.target.compilations.getByName("test"))
 
-val smokeTest by tasks.registering(Test::class) {
+val smokeTest = tasks.register<Test>("smokeTest") {
     description = "Runs the built fat JAR as a process"
     group = "verification"
     testClassesDirs = sourceSets["smokeTest"].output.classesDirs
     classpath = sourceSets["smokeTest"].runtimeClasspath
     val fatJar = tasks.shadowJar.flatMap { it.archiveFile }
+    val projectVersion = version.toString()
     dependsOn(tasks.shadowJar)
     shouldRunAfter(tasks.test)
     useJUnitPlatform()
     doFirst {
         systemProperty("jarlens.fatJar", fatJar.get().asFile.absolutePath)
-        systemProperty("jarlens.version", project.version.toString())
+        systemProperty("jarlens.version", projectVersion)
     }
 }
 
@@ -189,11 +190,13 @@ tasks.jacocoTestCoverageVerification {
 tasks.register("generateVersionFile") {
     description = "Generates version file"
     val versionFile = layout.buildDirectory.file("resources/main/version.properties")
+    val projectVersion = version.toString()
+    inputs.property("version", projectVersion)
     outputs.file(versionFile)
     doLast {
         versionFile.get().asFile.apply {
             parentFile.mkdirs()
-            writeText("version=${project.version}\n")
+            writeText("version=$projectVersion\n")
         }
     }
 }
@@ -311,7 +314,12 @@ tasks.shadowJar {
         // The terminal library behind Clikt loads JNA; this keeps newer JDKs from warning about native access on every run
         attributes["Enable-Native-Access"] = "ALL-UNNAMED"
     }
-    // Merge service files to avoid conflicts
+    // Merge service files to avoid conflicts. The merge only sees every copy of a file when duplicates are included for
+    // the files that are merged. All others stay excluded, so the jar holds each entry once.
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    filesNotMatching(listOf("META-INF/services/**", "META-INF/*.kotlin_module")) {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
     mergeServiceFiles()
 }
 

@@ -11,6 +11,7 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
+    "@lucide/vue": "1.96.0",
     "ag-grid-community": "36.3.0",
     "ag-grid-vue3": "36.3.0",
     "cytoscape": "3.35.1",
@@ -18,7 +19,6 @@
     "cytoscape-fcose": "2.2.0",
     "dagre": "0.8.5",
     "echarts": "6.1.0",
-    "lucide-vue-next": "1.0.0",
     "vue": "3.5.48"
   },
   "devDependencies": {
@@ -26,7 +26,6 @@
     "@types/dagre": "0.7.54",
     "@types/node": "26.6.12",
     "@vitejs/plugin-vue": "5.2.4",
-    "jsdom": "27.4.0",
     "playwright-core": "1.66.1",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
