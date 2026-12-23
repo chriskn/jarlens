@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fewer dependencies to cut:** the back edges of a tangle no longer hold a dependency whose cut is not needed to break the cycles. `Back Edges`, `Back Edge Total` and `tangle-back-edges` change. Cutting all back edges still makes the tangle acyclic. Other values do not change.
+
 ## 0.18.1 – Bug fixes of the metrics
 
 Metric values change, no column or key does. Reports of 0.18.0 and 0.18.1 are therefore not comparable for the metrics named here.
