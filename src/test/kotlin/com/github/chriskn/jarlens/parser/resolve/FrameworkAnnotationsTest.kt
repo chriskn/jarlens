@@ -21,6 +21,15 @@ class FrameworkAnnotationsTest : FunSpec({
             bundled.match(Level.BEAN, "Lorg/springframework/context/annotation/Bean;") shouldBe "Bean"
         }
 
+        test("injection into constructors and methods, Guice fields and PreDestroy") {
+            bundled.match(Level.METHOD, "Ljakarta/inject/Inject;") shouldBe "Inject"
+            bundled.match(Level.METHOD, "Ljavax/inject/Inject;") shouldBe "Inject"
+            bundled.match(Level.METHOD, "Lcom/google/inject/Inject;") shouldBe "Inject"
+            bundled.match(Level.FIELD, "Lcom/google/inject/Inject;") shouldBe "Inject"
+            bundled.match(Level.METHOD, "Ljakarta/annotation/PreDestroy;") shouldBe "PreDestroy"
+            bundled.match(Level.METHOD, "Ljavax/annotation/PreDestroy;") shouldBe "PreDestroy"
+        }
+
         test("each level has its own list") {
             // JsonProperty is a field annotation only, Inject is no class annotation
             bundled.match(Level.METHOD, "Lcom/fasterxml/jackson/annotation/JsonProperty;") shouldBe null

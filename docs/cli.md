@@ -81,7 +81,7 @@ For Kotlin code, without the flag companion objects and sealed class variants ap
 
 ## Framework annotations
 
-The `Framework Instantiated` column marks classes that a framework creates (see [Framework Instantiated](bytecode.md#framework-instantiated)). The bundled list covers Spring, Jakarta and javax (inject, CDI, EJB, JAX-RS, servlets, JPA), Jackson, Avro, kotlinx.serialization, the AWS DynamoDB mapper and Micronaut. Add your own annotations with a file in the same format:
+The `Framework Instantiated` column marks classes that a framework creates (see [Framework Instantiated](bytecode.md#framework-instantiated)). The bundled list covers Spring, Jakarta and javax (inject, CDI, EJB, JAX-RS, servlets, JPA), Guice, Jackson, Avro, kotlinx.serialization, the AWS DynamoDB mapper and Micronaut. Add your own annotations with a file in the same format:
 
 ```bash
 java -jar jarlens-<version>.jar -i myapp.jar --framework-annotations my-annotations.txt -o reports/
