@@ -2,7 +2,7 @@ import { count, plural } from './format';
 
 export type TangleLevel = 'package' | 'class';
 
-/** A row of the data files. The page reads of a tangle: id, level, size, cycles, backEdgeTotal and parentChildOnly. */
+/** A row of the data files. The page reads of a tangle: id, level, size, cycles, backEdgeTotal, backEdgeClassDependencies and parentChildOnly. */
 export type TangleRow = Record<string, unknown>;
 /** A listed back edge or a class dependency: from and to name two packages or two classes. */
 export type EdgeRow = Record<string, unknown>;
@@ -26,11 +26,15 @@ export function openingLevel(tangles: readonly TangleRow[], linkedId: string | u
   return (linked as TangleLevel | undefined) ?? levelTabs(tangles)[0]?.level;
 }
 
-/** `CLSSCC_001: 4,712 classes, 43,852 cycles, 2,879 dependencies to cut`, and `, parent and child only` for such a tangle. */
+/**
+ * `CLSSCC_001: 4,712 classes, 43,852 cycles, 2,879 dependencies to cut`, for a package tangle followed by the class
+ * dependencies behind them, `(5,534 class dependencies)`, and `, parent and child only` for such a tangle.
+ */
 export function tangleTitle(tangle: TangleRow): string {
   const members = tangle.level === 'class' ? plural(Number(tangle.size), 'class', 'classes') : plural(Number(tangle.size), 'package', 'packages');
   const cuts = Number(tangle.backEdgeTotal);
-  const parts = [members, plural(Number(tangle.cycles), 'cycle', 'cycles'), `${count(cuts)} ${cuts === 1 ? 'dependency' : 'dependencies'} to cut`];
+  const behind = tangle.level === 'class' ? '' : ` (${plural(Number(tangle.backEdgeClassDependencies), 'class dependency', 'class dependencies')})`;
+  const parts = [members, plural(Number(tangle.cycles), 'cycle', 'cycles'), `${count(cuts)} ${cuts === 1 ? 'dependency' : 'dependencies'} to cut${behind}`];
   if (tangle.parentChildOnly === true) parts.push('parent and child only');
   return `${tangle.id}: ${parts.join(', ')}`;
 }

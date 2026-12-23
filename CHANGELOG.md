@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fewer dependencies to cut:** the back edges of a tangle no longer hold a dependency whose cut is not needed to break the cycles. `Back Edges`, `Back Edge Total` and `tangle-back-edges` change. Cutting all back edges still makes the tangle acyclic. Other values do not change.
+- **Size of the cuts:** `tangles` (CSV, Excel, JSON) has the new column `Back Edge Class Dependencies` (`backEdgeClassDependencies`), the class dependencies behind all back edges. The title of a package tangle in the HTML report shows it. `Members` moves by one column, which matters to readers that take columns by position.
 
 ## 0.18.1 – Bug fixes of the metrics
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { dependenciesToCut, fromPackages, levelTabs, openingLevel, tangleTitle } from '../src/tanglesModel';
 
-const t = (over: Record<string, unknown>) => ({ id: 'X', level: 'class', size: 2, cycles: 1, backEdgeTotal: 1, parentChildOnly: false, ...over });
+const t = (over: Record<string, unknown>) => ({ id: 'X', level: 'class', size: 2, cycles: 1, backEdgeTotal: 1, backEdgeClassDependencies: 1, parentChildOnly: false, ...over });
 const classTangle = t({ id: 'CLSSCC_001', level: 'class', size: 4712, cycles: 43852, backEdgeTotal: 2879 });
-const packageTangle = t({ id: 'PKGSCC_001', level: 'package', size: 371, cycles: 5440, backEdgeTotal: 10 });
+const packageTangle = t({ id: 'PKGSCC_001', level: 'package', size: 371, cycles: 5440, backEdgeTotal: 1055, backEdgeClassDependencies: 5534 });
 
 describe('the level tabs', () => {
   it('come as packages, then classes, with their counts', () => {
@@ -39,18 +39,23 @@ describe('the opening level', () => {
 });
 
 describe('the title of a tangle', () => {
-  it('names the id, the classes, the cycles and the dependencies to cut', () => {
+  it('names the id, the members, the cycles and the dependencies to cut, for packages with the class dependencies', () => {
     expect(tangleTitle(classTangle)).toBe('CLSSCC_001: 4,712 classes, 43,852 cycles, 2,879 dependencies to cut');
-    expect(tangleTitle(packageTangle)).toBe('PKGSCC_001: 371 packages, 5,440 cycles, 10 dependencies to cut');
+    expect(tangleTitle(packageTangle)).toBe('PKGSCC_001: 371 packages, 5,440 cycles, 1,055 dependencies to cut (5,534 class dependencies)');
   });
 
   it('uses the singular for one', () => {
     expect(tangleTitle(t({ id: 'A', size: 1, cycles: 1, backEdgeTotal: 1 }))).toBe('A: 1 class, 1 cycle, 1 dependency to cut');
-    expect(tangleTitle(t({ id: 'P', level: 'package', size: 1, cycles: 1, backEdgeTotal: 1 }))).toBe('P: 1 package, 1 cycle, 1 dependency to cut');
+    expect(tangleTitle(t({ id: 'P', level: 'package', size: 1, cycles: 1, backEdgeTotal: 1 }))).toBe('P: 1 package, 1 cycle, 1 dependency to cut (1 class dependency)');
   });
 
   it('says parent and child only', () => {
     expect(tangleTitle(t({ id: 'A', size: 15, cycles: 3, backEdgeTotal: 11, parentChildOnly: true }))).toBe('A: 15 classes, 3 cycles, 11 dependencies to cut, parent and child only');
+    expect(tangleTitle(t({ id: 'P', level: 'package', size: 2, cycles: 1, parentChildOnly: true }))).toBe('P: 2 packages, 1 cycle, 1 dependency to cut (1 class dependency), parent and child only');
+  });
+
+  it('shows the class dependencies of a package tangle also when both numbers are equal', () => {
+    expect(tangleTitle(t({ id: 'P', level: 'package', size: 2, cycles: 1, backEdgeTotal: 3, backEdgeClassDependencies: 3 }))).toBe('P: 2 packages, 1 cycle, 3 dependencies to cut (3 class dependencies)');
   });
 });
 

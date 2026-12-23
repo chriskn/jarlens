@@ -17,7 +17,7 @@ import com.github.chriskn.jarlens.model.structure.Tangles
  */
 internal object TangleCalculator {
     // Limits of one tangle's listing: the 5 members that lie on most cycle paths (the hubs) and the first 10 back-edges
-    // (the dependencies to cut first); `backEdgeTotal` still holds the number of all back-edges, `members` all nodes
+    // (the dependencies to cut first); the totals count all back-edges, `members` all nodes
     private const val MAX_HUBS = 5
     private const val MAX_BACK_EDGES = 10
     private val UNKNOWN = Stats(0, 0, Double.NaN)
@@ -98,7 +98,8 @@ internal object TangleCalculator {
                 parentChildOnly = parentChildOnly(members, arcsInside),
                 hubs = hubs(members, inCycles, stats),
                 backEdges = backEdges.take(MAX_BACK_EDGES),
-                backEdgeTotal = backEdges.size
+                backEdgeTotal = backEdges.size,
+                backEdgeClassDependencies = backEdges.sumOf { it.classEdges }
             )
         }
     }

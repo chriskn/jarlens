@@ -19,7 +19,8 @@ data class TangleBackEdge(val from: String, val to: String, val classEdges: Int)
  *   hub; a package and one sub-package is the smallest case); class level, all
  *   members belong to one top-level class (the outer class and its nested classes).
  * - [hubs] are the members in most cycles, [backEdges] the dependencies to cut first (the first ten of them);
- *   [backEdgeTotal] is the number of all back edges, the listed ones included.
+ *   [backEdgeTotal] is the number of all back edges, the listed ones included, and
+ *   [backEdgeClassDependencies] the class dependencies they hold together.
  */
 data class Tangle(
     val id: String,
@@ -29,7 +30,8 @@ data class Tangle(
     val parentChildOnly: Boolean,
     val hubs: List<CycleHub>,
     val backEdges: List<TangleBackEdge>,
-    val backEdgeTotal: Int = backEdges.size
+    val backEdgeTotal: Int = backEdges.size,
+    val backEdgeClassDependencies: Int = backEdges.sumOf { it.classEdges }
 ) {
     val size: Int get() = members.size
 }

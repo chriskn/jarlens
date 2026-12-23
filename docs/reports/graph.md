@@ -25,7 +25,7 @@ The dependency graph as tables, so a graph tool or a script loads it without par
 
 The cycle files list cycles. The tangle table says how many separate tangles there are and what to cut. One row per strongly connected component of two or more packages or classes: many cycles can lie in a single tangle.
 
-`ID, Level, Size, Cycles, Parent Child Only, Hubs, Back Edges, Back Edge Total, Members`
+`ID, Level, Size, Cycles, Parent Child Only, Hubs, Back Edges, Back Edge Total, Back Edge Class Dependencies, Members`
 
 | Column | Meaning |
 |---|---|
@@ -37,9 +37,10 @@ The cycle files list cycles. The tangle table says how many separate tangles the
 | `Hubs` | the up to 5 members in the most cycles, each as `name [cycles n, ca n, ce n]`, joined with `;` |
 | `Back Edges` | the up to 10 dependencies to cut first, each as `from -> to (class dependencies)`, joined with `;`. They come from a greedy feedback arc set. Dependencies where a stable package depends on a less stable one come first, then those with the fewest class dependencies |
 | `Back Edge Total` | the number of all back edges of the tangle. `Back Edges` lists the first 10 of them, so a total above 10 means the list is cut |
+| `Back Edge Class Dependencies` | the number of class dependencies behind all back edges, the unlisted ones included. Equals `Back Edge Total` for a class tangle |
 | `Members` | every package or class of the tangle, joined with `;` |
 
-In JSON (`tangles.json`, `schemaVersion` and `tangles`) the hubs (`name, inCycles, ca, ce`), back edges (`from, to, classEdges`) and members are arrays. `backEdgeTotal` is a number. Excel has a sheet `Tangles`. An Excel cell holds at most 32,767 characters, so a tangle with thousands of members is cut after the last whole entry with a marker (the CSV and JSON files keep all of it). The CSV cell can be longer than the 131,072 characters that Python's `csv` module reads by default. Raise `csv.field_size_limit` or read the JSON.
+In JSON (`tangles.json`, `schemaVersion` and `tangles`) the hubs (`name, inCycles, ca, ce`), back edges (`from, to, classEdges`) and members are arrays. `backEdgeTotal` and `backEdgeClassDependencies` are numbers. Excel has a sheet `Tangles`. An Excel cell holds at most 32,767 characters, so a tangle with thousands of members is cut after the last whole entry with a marker (the CSV and JSON files keep all of it). The CSV cell can be longer than the 131,072 characters that Python's `csv` module reads by default. Raise `csv.field_size_limit` or read the JSON.
 
 `packages.csv` and `classes.csv` end with `Tangle` (the id of the tangle the package or class is in, empty if none). `package-dependencies` and `class-dependencies` end with `Tangle` and `Cyclic`: `Cyclic` is true when both ends are in the same tangle, so the dependencies inside tangles are a filter on that column. The summary's Judgment Inputs count `Package Tangles`, `Class Tangles`, the `Largest Package Tangle` and `Largest Class Tangle`, and `Package Parent Child Only Tangles` and `Nested Only Class Tangles`.
 
