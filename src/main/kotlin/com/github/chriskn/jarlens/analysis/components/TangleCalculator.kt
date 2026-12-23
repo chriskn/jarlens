@@ -71,9 +71,9 @@ internal object TangleCalculator {
     ): List<Tangle> {
         val arcs = edges.filter { it.from != it.to }.distinctBy { it.from to it.to }
         val adjacency = sortedMapOf<String, MutableSet<String>>()
-        arcs.forEach { arc ->
+        for (arc in arcs) {
             adjacency.getOrPut(arc.from) { sortedSetOf() }.add(arc.to)
-            adjacency.getOrPut(arc.to) { sortedSetOf() }
+            adjacency.putIfAbsent(arc.to, sortedSetOf())
         }
         val tangles = TarjanScc(adjacency.mapValues { (_, targets) -> targets.toList() }).components()
             .filter { it.size > 1 }
@@ -109,10 +109,11 @@ internal object TangleCalculator {
             .map { CycleHub(it, inCycles[it] ?: 0, stats(it).ca, stats(it).ce) }
 
     /**
-     * The dependencies to cut first: the arcs that point backwards in a greedy feedback-arc-set order (Eades, Lin and
-     * Smyth), those against the instability direction first (a stable node depending on a less stable one), then
-     * those holding the fewest class dependencies. All of them, in that order; the caller lists the first
-     * [MAX_BACK_EDGES].
+     * The dependencies to cut first: of the arcs that point backwards in a greedy feedback-arc-set order (Eades,
+     * Lin and Smyth), those that are needed to break the cycles. Without them the component is acyclic, and no single
+     * one can be left out. It is not the smallest possible set. Those against the instability direction come first (a
+     * stable node depending on a less stable one), then those holding the fewest class dependencies. All of them, in
+     * that order; the caller lists the first [MAX_BACK_EDGES].
      */
     private fun backEdges(members: List<String>, arcs: List<Edge>, stats: (String) -> Stats): List<TangleBackEdge> {
         val instability = members.associateWith { stats(it).instability }
@@ -126,12 +127,19 @@ internal object TangleCalculator {
             val to = instability.getValue(arc.to)
             return !from.isNaN() && !to.isNaN() && from < to
         }
-        return arcs.filter { position.getValue(it.from) > position.getValue(it.to) }
+        val byName = compareBy<Edge> { it.from }.thenBy { it.to }
+        val (backward, forward) = arcs.partition { position.getValue(it.from) > position.getValue(it.to) }
+        // The expensive arcs are put back first and the arcs against the direction last, so the others stay in the cut.
+        val attempts = backward.sortedWith(
+            compareByDescending<Edge> { it.references }
+                .thenBy { if (against(it)) 1 else 0 }
+                .then(byName)
+        )
+        return CutReduction(members, forward).reduce(attempts)
             .sortedWith(
                 compareBy<Edge> { if (against(it)) 0 else 1 }
                     .thenBy { it.references }
-                    .thenBy { it.from }
-                    .thenBy { it.to }
+                    .then(byName)
             )
             .map { TangleBackEdge(it.from, it.to, it.references) }
     }
@@ -232,4 +240,44 @@ private class FeedbackOrder(
     }
 
     private fun unstable(node: Int): Double = instability.getValue(members[node]).let { if (it.isNaN()) -1.0 else it }
+}
+
+/**
+ * Shrinks a cut: [kept] are the arcs outside it, without a cycle among them. An arc of the cut is put back unless its
+ * target reaches its source over the kept arcs, because then it would close a cycle.
+ */
+private class CutReduction(members: List<String>, kept: List<TangleCalculator.Edge>) {
+    private val index = members.withIndex().associate { (i, name) -> name to i }
+    private val successors = Array(members.size) { mutableListOf<Int>() }
+
+    init {
+        kept.forEach { keep(it) }
+    }
+
+    /** The arcs of [cut] that stay in it, tried in the order given; an arc put back counts for the later ones. */
+    fun reduce(cut: List<TangleCalculator.Edge>): List<TangleCalculator.Edge> = cut.filter { arc ->
+        val needed = reaches(index.getValue(arc.to), index.getValue(arc.from))
+        if (!needed) keep(arc)
+        needed
+    }
+
+    private fun keep(arc: TangleCalculator.Edge) {
+        successors[index.getValue(arc.from)].add(index.getValue(arc.to))
+    }
+
+    // Depth first with an own stack: tangles have thousands of classes.
+    private fun reaches(start: Int, goal: Int): Boolean {
+        val seen = BooleanArray(successors.size)
+        seen[start] = true
+        val open = mutableListOf(start)
+        while (open.isNotEmpty() && !seen[goal]) {
+            successors[open.removeLast()].forEach { next ->
+                if (!seen[next]) {
+                    seen[next] = true
+                    open.add(next)
+                }
+            }
+        }
+        return seen[goal]
+    }
 }

@@ -291,5 +291,74 @@ class TangleCalculatorTest : FunSpec({
 
             components(edges.reversed()).single().backEdges shouldBe components(edges).single().backEdges
         }
+
+        test("a dependency whose cut is not needed to break the cycles stays") {
+            val edges = listOf(
+                edge("A", "C"),
+                edge("A", "D"),
+                edge("B", "A"),
+                edge("B", "C"),
+                edge("C", "D"),
+                edge("D", "B")
+            )
+
+            components(edges).single().backEdges shouldBe listOf(TangleBackEdge("D", "B", 1))
+        }
+
+        // The smallest such graph has five nodes, so the graphs below do not cover it: of the four dependencies that
+        // point backwards, one is put back and closes the only other way of a second one.
+        test("a dependency put back into the graph counts for the next ones") {
+            val arcs = listOf("AD", "AE", "BA", "BE", "CB", "CE", "DC", "DE", "EB", "ED")
+            val result = components(arcs.map { edge(it.take(1), it.drop(1)) }).single()
+
+            result.backEdges.map { it.from + it.to } shouldBe listOf("DC", "EB", "ED")
+        }
+
+        // Every back edge of these graphs is listed: four nodes have at most six, below the limit of ten.
+        context("over every strongly connected graph of three and four nodes") {
+            val graphs = stronglyConnectedGraphs(3) + stronglyConnectedGraphs(4)
+
+            test("there are 18 and 1606 of them") {
+                graphs.groupingBy { arcs -> arcs.map { it.first }.distinct().size }.eachCount() shouldBe
+                    mapOf(3 to 18, 4 to 1606)
+            }
+
+            listOf<Pair<String, (Int) -> Int>>(
+                "equal" to { _ -> 1 },
+                "different" to { index -> 1 + index * 7 % 5 }
+            ).forEach { (name, references) ->
+                test("with $name numbers of class dependencies the cut is acyclic and no arc can be left out of it") {
+                    val failures = graphs.filterNot { arcs ->
+                        val edges = arcs.mapIndexed { i, (from, to) -> edge(from, to, references(i)) }
+                        val cut = components(edges).single().backEdges.map { it.from to it.to }.toSet()
+                        val kept = arcs - cut
+                        isAcyclic(kept) && cut.all { !isAcyclic(kept + it) }
+                    }
+
+                    failures.shouldBeEmpty()
+                }
+            }
+        }
     }
 })
+
+/** The arcs of every strongly connected directed graph without self-loops on the first [size] letters. */
+private fun stronglyConnectedGraphs(size: Int): List<List<Pair<String, String>>> {
+    val nodes = ('A' until 'A' + size).map { it.toString() }
+    val pairs = nodes.flatMap { from -> nodes.filter { it != from }.map { from to it } }
+    return (0 until (1 shl pairs.size))
+        .map { mask -> pairs.filterIndexed { i, _ -> mask and (1 shl i) != 0 } }
+        .filter { arcs -> nodes.all { reachable(it, arcs).containsAll(nodes) } }
+}
+
+private fun reachable(start: String, arcs: List<Pair<String, String>>): Set<String> {
+    val seen = mutableSetOf<String>()
+    val open = mutableListOf(start)
+    while (open.isNotEmpty()) {
+        val node = open.removeLast()
+        arcs.filter { it.first == node && seen.add(it.second) }.forEach { open.add(it.second) }
+    }
+    return seen
+}
+
+private fun isAcyclic(arcs: List<Pair<String, String>>): Boolean = arcs.none { it.first in reachable(it.second, arcs) }
