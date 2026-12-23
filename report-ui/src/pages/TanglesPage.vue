@@ -156,7 +156,7 @@ const HELP: HelpBlock[] = [
   },
   {
     heading: 'Dependencies to cut first',
-    text: 'The title of the selected tangle gives its size, its cycles and its dependencies to cut. These run against the direction of the others, from a more stable to a less stable member, and the table lists the ones to cut first. Cutting or reversing them makes the tangle acyclic.'
+    text: 'The title of the selected tangle gives its size, its cycles and its dependencies to cut, for packages also the class dependencies behind them. The table lists up to ten of them, first those from a more stable to a less stable member. The tangle is acyclic only when all dependencies counted in the title are cut, and in a large tangle the listed ones are only a start.'
   },
   {
     heading: 'What a row says',

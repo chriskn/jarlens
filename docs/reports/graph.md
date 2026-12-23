@@ -35,8 +35,8 @@ The cycle files list cycles. The tangle table says how many separate tangles the
 | `Cycles` | cycles of `package-cycles.txt` / `class-cycles.txt` that lie inside it. Every listed cycle lies in exactly one tangle |
 | `Parent Child Only` | package level: one hub package with its direct sub-packages, and every dependency inside the tangle touches the hub (no dependency between two children). A package and one sub-package is the smallest case. Class level: all classes belong to one top-level class (the outer class and its nested classes). The cheapest kind of tangle to fix |
 | `Hubs` | the up to 5 members in the most cycles, each as `name [cycles n, ca n, ce n]`, joined with `;` |
-| `Back Edges` | the up to 10 dependencies to cut first, each as `from -> to (class dependencies)`, joined with `;`. They come from a greedy feedback arc set. Dependencies where a stable package depends on a less stable one come first, then those with the fewest class dependencies |
-| `Back Edge Total` | the number of all back edges of the tangle. `Back Edges` lists the first 10 of them, so a total above 10 means the list is cut |
+| `Back Edges` | the up to 10 dependencies to cut first, each as `from -> to (class dependencies)`, joined with `;`. They come from a greedy feedback arc set, without those whose cut is not needed to break the cycles. Dependencies where a stable package depends on a less stable one come first, then those with the fewest class dependencies |
+| `Back Edge Total` | the number of all back edges of the tangle. Cutting all of them makes the tangle acyclic, and none of them can be left out, but a smaller set may exist. `Back Edges` lists the first 10, so a total above 10 means that cutting the listed ones is not enough |
 | `Back Edge Class Dependencies` | the number of class dependencies behind all back edges, the unlisted ones included. Equals `Back Edge Total` for a class tangle |
 | `Members` | every package or class of the tangle, joined with `;` |
 
