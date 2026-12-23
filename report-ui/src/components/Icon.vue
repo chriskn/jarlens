@@ -21,7 +21,7 @@ import {
   RotateCcw,
   Scan,
   X
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 
 const ICONS = {
   columns: Columns3,

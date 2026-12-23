@@ -52,9 +52,9 @@ class CycleDetector {
     /** Adjacency list with sorted, distinct successors so that traversal order is deterministic. */
     private fun buildAdjacencyList(edges: List<Pair<String, String>>): Map<String, List<String>> {
         val graph = sortedMapOf<String, MutableSet<String>>()
-        edges.forEach { (from, to) ->
+        for ((from, to) in edges) {
             graph.getOrPut(from) { sortedSetOf() }.add(to)
-            graph.getOrPut(to) { sortedSetOf() }
+            graph.putIfAbsent(to, sortedSetOf())
         }
         return graph.mapValues { (_, targets) -> targets.toList() }
     }

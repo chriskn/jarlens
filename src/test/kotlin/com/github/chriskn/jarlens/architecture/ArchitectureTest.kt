@@ -94,7 +94,7 @@ private class PackageCyclesAreParentAndChildren : ArchCondition<JavaClass>(
                 .filter { it.name in own && it.packageName != cls.packageName }
                 .forEach { target ->
                     targets.add(target.packageName)
-                    dependencies.getOrPut(target.packageName) { HashSet() }
+                    dependencies.putIfAbsent(target.packageName, HashSet())
                 }
         }
     }
