@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@lucide/vue": "1.96.0",
-    "ag-grid-community": "36.3.0",
-    "ag-grid-vue3": "36.3.0",
+    "ag-grid-community": "37.0.0",
+    "ag-grid-vue3": "37.0.0",
     "cytoscape": "3.35.1",
     "cytoscape-dagre": "4.1.0",
     "cytoscape-fcose": "2.2.0",
