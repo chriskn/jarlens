@@ -66,6 +66,12 @@
       "matchManagers": ["npm"],
       "matchPackageNames": ["echarts"],
       "groupName": "echarts"
+    },
+    {
+      "description": "vue-tsc does not run with TypeScript 7 yet (npm, report-ui); remove this rule when it does",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
     }
   ]
 }
