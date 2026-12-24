@@ -1,16 +1,17 @@
 <script lang="ts">
 // A column filter that lists the possible values (AG Grid Community has the set filter in Enterprise only). Any number
 // of values can be chosen, and the rows without a value when the column has such rows; nothing chosen is "(all)".
-import type { IDoesFilterPassParams, IFilterParams } from 'ag-grid-community';
+// This is the panel only, the rows are tested in filters.ts.
+import type { FilterDisplayParams } from 'ag-grid-community';
 import { defineComponent, type PropType } from 'vue';
-import { fromModel, isActive, NO_CHOICE, passes, toggled, toModel, type Choice } from '../enumFilter';
+import { fromModel, isActive, toggled, toModel, type Choice } from '../enumFilter';
 
-type EnumFilterParams = IFilterParams & { values: string[]; hasEmpty?: boolean };
+type EnumFilterParams = FilterDisplayParams & { values: string[]; hasEmpty?: boolean };
 
 export default defineComponent({
   props: { params: { type: Object as PropType<EnumFilterParams>, required: true } },
   data() {
-    return { choice: NO_CHOICE as Choice };
+    return { choice: fromModel(this.params.model) as Choice };
   },
   computed: {
     all(): boolean {
@@ -18,21 +19,13 @@ export default defineComponent({
     }
   },
   methods: {
-    isFilterActive(): boolean {
-      return isActive(this.choice);
-    },
-    doesFilterPass(pass: IDoesFilterPassParams): boolean {
-      return passes(this.choice, this.params.getValue(pass.node));
-    },
-    getModel() {
-      return toModel(this.choice);
-    },
-    setModel(model: { type?: string; filter?: string; values?: string[]; blank?: boolean } | null) {
-      this.choice = fromModel(model);
+    refresh(next: EnumFilterParams): boolean {
+      this.choice = fromModel(next.model);
+      return true;
     },
     change(next: Choice) {
       this.choice = next;
-      this.params.filterChangedCallback();
+      this.params.onModelChange(toModel(next));
     },
     toggle(value: string) {
       this.change(toggled(this.choice, value));
