@@ -385,6 +385,7 @@ defineExpose({ visibleRows, filterColumn, clearSelection, selectWhere });
       :paginationPageSizeSelector="false"
       :suppressPaginationPanel="true"
       :theme="theme"
+      :enableFilterHandlers="true"
       :rowData="rows"
       :columnDefs="columns"
       :defaultColDef="defaultColDef"
