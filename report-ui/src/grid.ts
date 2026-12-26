@@ -1,6 +1,5 @@
 import type { ColDef, ICellRendererParams } from 'ag-grid-community';
-import EnumFilter from './components/EnumFilter.vue';
-import RegexFilter from './components/RegexFilter.vue';
+import { ENUM_FILTER, REGEX_FILTER } from './filters';
 import { labelOf } from './labels';
 import { link, type LinkParams, type Page } from './links';
 import { loadFile, type Row } from './data/loader';
@@ -134,7 +133,7 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
           const values = listedValues(key, rows);
           const hasEmpty = rows.some((r) => isEmpty(r[key]));
           if (values && (values.length > 1 || (values.length === 1 && hasEmpty))) {
-            def.filter = EnumFilter;
+            def.filter = ENUM_FILTER;
             def.filterParams = { values, hasEmpty };
           }
         }
@@ -147,7 +146,7 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
         def.cellClass = (p) => ['ag-right-aligned-cell', colorOf(p.value, steps) ?? ''];
       }
       if (options.regex?.includes(key)) {
-        def.filter = RegexFilter;
+        def.filter = REGEX_FILTER;
       }
       const count = options.counts?.[key];
       if (count) {
