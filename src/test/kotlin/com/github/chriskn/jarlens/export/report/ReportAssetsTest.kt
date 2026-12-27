@@ -29,12 +29,14 @@ class ReportAssetsTest : FunSpec({
             File(report, "assets/$page.css").isFile shouldBe true
         }
         File(report, "assets/NOTICE").isFile shouldBe true
+        File(report, "assets/favicon.svg").isFile shouldBe true
     }
 
     test("a page loads its scripts from the folder, so it needs no server") {
         val index = File(report, "index.html").readText()
 
         index shouldContain "assets/index.js"
+        index shouldContain "assets/favicon.svg"
         index shouldContain "data/summary.js"
     }
 
