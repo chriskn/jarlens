@@ -227,6 +227,7 @@ val reportUiBuild = tasks.register<com.github.gradle.node.npm.task.NpmTask>("rep
     inputs.files("report-ui/package.json", "report-ui/package-lock.json", "report-ui/tsconfig.json")
     inputs.dir("report-ui/src")
     inputs.dir("report-ui/scripts")
+    inputs.file("docs/assets/favicon.svg")
     outputs.dir("report-ui/dist/report")
 }
 

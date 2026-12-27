@@ -1,7 +1,7 @@
 // One Vite build per page with IIFE output: Chrome blocks ES modules on file://, and Rollup writes no IIFE
 // for a build with several inputs (26-CONTEXT correction 2). Shared code is bundled into each page.
 import vue from '@vitejs/plugin-vue';
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -32,6 +32,7 @@ function html(name: string): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${page.title} - JarLens</title>
+  <link rel="icon" href="assets/favicon.svg">
   <link rel="stylesheet" href="assets/${name}.css">
 ${shellHead()}
 </head>
@@ -46,6 +47,8 @@ ${scripts}
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
+// the documentation site uses the same icon
+copyFileSync(join(ROOT, '..', 'docs', 'assets', 'favicon.svg'), join(OUT, 'assets', 'favicon.svg'));
 
 const sizes: Record<string, { js: number; css: number }> = {};
 for (const name of Object.keys(PAGES)) {
